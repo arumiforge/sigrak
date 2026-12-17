@@ -194,7 +194,11 @@ export function ContextPicker({ className }: { className?: string }) {
     <button
       ref={triggerRef}
       type="button"
-      aria-label={t('nav.context.trigger_label', { level, name })}
+      aria-label={
+        context.kind === 'global'
+          ? t('nav.context.trigger_label_global')
+          : t('nav.context.trigger_label', { level, name })
+      }
       aria-haspopup="dialog"
       // The popover's trigger opens it on desktop; the phone sheet has no trigger of its own.
       onClick={desktop ? undefined : () => onOpenChange(true)}

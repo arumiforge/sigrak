@@ -508,6 +508,37 @@
       },
       "text": {
         "preview_link": "Tautan pratinjau teks dibuat"
+      },
+      "announcement": {
+        "created": "Kabar disimpan sebagai draf",
+        "updated": "Kabar diubah",
+        "published": "Kabar diterbitkan",
+        "unpublished": "Kabar ditarik kembali menjadi draf",
+        "deleted": "Kabar dihapus"
+      },
+      "event": {
+        "created": "Acara disimpan sebagai draf",
+        "updated": "Acara diubah",
+        "published": "Acara diterbitkan",
+        "unpublished": "Acara ditarik kembali menjadi draf",
+        "archived": "Acara diarsipkan",
+        "restored": "Acara dipulihkan dari arsip",
+        "deleted": "Acara dihapus"
+      },
+      "story": {
+        "created": "Cerita Sekolah disimpan sebagai draf",
+        "updated": "Cerita Sekolah diubah",
+        "published": "Cerita Sekolah diterbitkan",
+        "unpublished": "Cerita Sekolah ditarik kembali menjadi draf",
+        "archived": "Cerita Sekolah diarsipkan",
+        "restored": "Cerita Sekolah dipulihkan dari arsip",
+        "deleted": "Cerita Sekolah dihapus"
+      },
+      "legal_document": {
+        "draft_started": "Draf halaman hukum dibuat",
+        "updated": "Draf halaman hukum diubah",
+        "published": "Halaman hukum diterbitkan",
+        "draft_discarded": "Draf halaman hukum dibuang"
       }
     }
   },

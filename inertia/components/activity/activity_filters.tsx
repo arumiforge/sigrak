@@ -464,7 +464,7 @@ function SaveViewDialog({
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '') {
-      setError(t('console_resource.views.name_required'))
+      setError(t('console_resource.views.name_required_note'))
       return
     }
     setProcessing(true)

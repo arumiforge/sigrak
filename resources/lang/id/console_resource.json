@@ -118,6 +118,6 @@
   "views": {
     "custom": "Filter sendiri",
     "save_intro": "Simpan filter yang sedang dipakai agar bisa dibuka lagi dengan satu ketukan.",
-    "name_required": "Isi nama tampilan dulu."
+    "name_required_note": "Isi nama tampilan dulu."
   }
 }
