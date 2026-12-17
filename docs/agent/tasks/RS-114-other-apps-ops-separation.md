@@ -46,6 +46,21 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 - `docs/server/aplikasi-lain.md` (Indonesian, D-419): running another app on `sigrak-1` or on its own VPS, its port and tunnel route, GlitchTip projects and alert rules per app, Uptime Kuma group, Netdata view, the Access bypass for a remote app, signs that it is time to move the app off `sigrak-1`, and the move steps; linked from `docs/server/README.md` and `pemantauan.md`.
 - `docs/agent/decisions/operations.md`: D-671 refined with the interview answers.
 
+## Review round 1 fixes (reviewed `3207b854`)
+
+`qa` pass with notes, `security` changes needed. Fixes, by owner of the file:
+
+- `devops` (`deploy/`):
+  - `glitchtip-ingest` in `deploy/ops/compose.yaml`: nginx with the production image pin, on the `ops` network only in the base file, listening on 8000, passing only `POST ^/api/[0-9]+/(envelope|store)/$` to `glitchtip-web:8000` (Host `glitchtip`, `X-Forwarded-For` set to `$remote_addr`, never appended), everything else 404; small CPU and memory limits counted in the D-508 budget if ops is counted there. `compose.apps.example.yaml` attaches the app networks to `glitchtip-ingest` (alias `glitchtip`), never to `glitchtip-web`. App DSN unchanged: `http://<key>@glitchtip:8000/<id>`.
+  - `networks.sh`: on each `<app>-ops-ingest` report any member other than `sigrak-ops-glitchtip-ingest-*` and `<app>-*`; on `sigrak-ops-ingest` and `sigrak-ops-probe` report any member not named `sigrak-production-*`, `sigrak-staging-*` or `sigrak-ops-*`, in the plain run too, report only (the plain run keeps its exit code, so `deploy.sh` is never stopped by it); `OPS_APPS` parsing drops inline `#` comments and accepts an `export ` prefix; tests for each.
+  - `deploy/server/base/setup.sh`: systemd drop-in `CPUWeight=400` for `cloudflared.service`, idempotent.
+  - `compose.apps.example.yaml` step 3 uses `sudo install -m 600`; the `deploy/ops/compose.yaml` header names the two-file start when `compose.apps.yaml` exists.
+- `technical-writer` (`docs/server/`):
+  - `aplikasi-lain.md`: a "Tidak boleh di `sigrak-1`" list (host network, privileged, `pid: host`, Docker socket, bind mounts under `/opt/apps/sigrak`, any `sigrak-*` network); one GlitchTip organization per app, the app's people never invited to SIGRAK's; 2FA on every GlitchTip account; a Cloudflare rate-limit rule with the Access bypass; on a rebuild run `networks.sh` before any app stack; commands that read `/opt/apps/sigrak/ops` run with `sudo`; `glitchtip-ingest` instead of `glitchtip-web`; EYD for `-nya` after foreign words.
+  - `pemantauan.md`: the same `sudo` fix for `stack.env` commands and the `ops` alias.
+  - `compose-and-processes.md`: one sentence on the CPU weight linking to `aplikasi-lain.md`.
+- Follow-up: the `ops` alias never loads the Backrest override (`deploy/backup/backrest/compose.backrest.yaml`), older than this task, in BACKLOG as RS-117.
+
 ## Done when
 
 - [ ] Interview answers recorded in D-671 and below, committed before the rest
