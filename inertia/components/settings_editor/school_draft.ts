@@ -268,6 +268,24 @@ export function schoolDraftOf(fields: readonly SchoolField[], edits: SchoolEdits
   return { items }
 }
 
+/** A term item of the same draft (`termItemOf` of term_draft.ts). */
+export type SchoolTermItem = { subject: 'text'; key: string; value?: string; clear?: true }
+
+/**
+ * The draft a term sends from its dialog: the setting edits collected
+ * on the page first, the term last, so the draft route (which replaces
+ * the open draft) gets them together and none is dropped. `tooMany`
+ * when the draft would pass MAX_SCHOOL_ITEMS; nothing is sent then.
+ */
+export function schoolDraftWithTerm(
+  fields: readonly SchoolField[],
+  edits: SchoolEdits,
+  term: SchoolTermItem
+) {
+  const items: (SchoolDraftItem | SchoolTermItem)[] = [...schoolDraftOf(fields, edits).items, term]
+  return { items, tooMany: items.length > MAX_SCHOOL_ITEMS }
+}
+
 /** Groups that hold unsaved edits (the dot in the group list and the accordion). */
 export function schoolDirtyGroups(fields: readonly SchoolField[], edits: SchoolEdits) {
   return new Set(

@@ -53,6 +53,8 @@ import {
   schoolChangedKeys,
   schoolDirtyGroups,
   schoolDraftOf,
+  schoolDraftWithTerm,
+  type SchoolTermItem,
   schoolEditorPropsOf,
   schoolFilterFields,
   schoolProblemsOf,
@@ -466,6 +468,8 @@ export default function SchoolSettings(pageProps: Props) {
           row={editingTerm}
           needsPrincipal={termsNeedPrincipal}
           canPreview={Boolean(can?.previewTerms)}
+          draftWith={(term) => schoolDraftWithTerm(fields, edits, term)}
+          onRefused={(errors, sentKeys) => setServerErrors(errorsByKey(errors, sentKeys))}
           onClose={() => setEditingTerm(null)}
         />
       )}
@@ -512,12 +516,6 @@ function Note({
     </p>
   )
 }
-
-/**
- * The value editor of one setting in a dialog (a bottom sheet on
- * phones). "Lanjut ke ringkasan" keeps the change as a draft; "Ikuti
- * tingkat di atasnya" removes the school's own value. Neither saves.
- */
 
 /* ----------------------------------------------------------------------
  * Istilah (RS-75 part c, D-584)
@@ -632,12 +630,18 @@ function TermEditor({
   row,
   needsPrincipal,
   canPreview,
+  draftWith,
+  onRefused,
   onClose,
 }: {
   row: TermRow
   needsPrincipal: boolean
   /** "Lihat di layar asli" only for a member whose pages show the term. */
   canPreview: boolean
+  /** The page's draft with this term last (`schoolDraftWithTerm`): setting edits travel along. */
+  draftWith: (term: SchoolTermItem) => ReturnType<typeof schoolDraftWithTerm>
+  /** A refused draft: the page puts each setting's message on its card. */
+  onRefused: (errors: Record<string, string>, sentKeys: string[]) => void
   onClose: () => void
 }) {
   const t = useT()
@@ -657,13 +661,22 @@ function TermEditor({
   const changes = termDraftChanges(row, state.draft)
   const source = termSourceOf(row)
 
+  // The draft route replaces the open draft, so the setting edits
+  // collected on the page go in the same draft as the term.
   const propose = (value: string | null) => {
-    router.post(SCHOOL_DRAFT_PATH, termItemOf(row.key, value), {
+    const body = draftWith(termItemOf(row.key, value).items[0])
+    if (body.tooMany) {
+      state.setServerError(t('settings_editor.bar.too_many', { max: MAX_SCHOOL_ITEMS }))
+      return
+    }
+    const sentKeys = body.items.map((item) => item.key)
+    router.post(SCHOOL_DRAFT_PATH, { items: body.items } as unknown as RequestPayload, {
       preserveScroll: true,
       preserveState: true,
       onStart: () => setSending(value === null ? 'reset' : 'save'),
       onFinish: () => setSending(null),
       onError: (errors) => {
+        onRefused(errors as Record<string, string>, sentKeys)
         const messages = refusalMessagesOf(errors)
         state.setServerError(
           messages.length > 0 ? messages.join(' ') : t('configuration.refused.invalid_value')

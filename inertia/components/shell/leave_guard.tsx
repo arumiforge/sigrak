@@ -12,6 +12,11 @@ import { hasUnsavedEdits, visitLeavesPage, type LeavingVisit } from '~/lib/unsav
  * stops at "Perubahan belum disimpan" with the focus on "Tetap di
  * sini"; closing or reloading the tab gets the browser's own question.
  * Mounted once in each shell.
+ *
+ * Not covered, by choice: the browser's Back and Forward buttons. Inertia
+ * restores history entries on `popstate` without a `before` event, and a
+ * popstate cannot be cancelled without rewriting history, so those leave
+ * without asking (the guide says so).
  */
 export function LeaveGuard() {
   const t = useT()

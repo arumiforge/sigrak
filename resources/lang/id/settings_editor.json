@@ -128,6 +128,7 @@
       "locked_above": "Dikunci oleh Tim SIGRAK atau wilayah. Sekolah tidak bisa mengubahnya.",
       "principal_only": "Hanya kepala sekolah yang bisa mengubah pengaturan ini.",
       "already_open": "Sudah ada usulan untuk pengaturan ini. Tunggu sampai selesai, atau tarik usulannya dulu.",
+      "already_open_above": "Tim SIGRAK sedang mengubah pengaturan ini. Tunggu sampai perubahannya selesai.",
       "not_allowed": "Anda bisa melihat pengaturan ini, tetapi tidak bisa mengubahnya."
     },
     "approvals": {

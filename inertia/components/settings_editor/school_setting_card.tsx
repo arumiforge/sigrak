@@ -92,6 +92,18 @@ const REASON_ICON: Record<SchoolReason, IconName> = {
 /** An ISO instant as its WIB date, "13 Desember 2026". */
 const dateOf = (iso: string) => formatDate(toJakartaDate(iso))
 
+/** Request statuses with their own chip text (`configuration.status.*`). */
+const OPEN_CHIP_STATUSES = new Set(['pending_principal', 'pending_owner', 'approved', 'scheduled'])
+
+/**
+ * The chip status of an open request: who it waits for ("Menunggu
+ * kepala sekolah", "Menunggu Pemilik") or that it is approved; an
+ * unknown status reads as waiting.
+ */
+function openChipStatus(status: string) {
+  return OPEN_CHIP_STATUSES.has(status) ? status : 'pending_owner'
+}
+
 /**
  * One setting of Pengaturan sekolah (admin-panel.md §7 and §16, D-593):
  * label, help, source badge, the control (or the value in force),
@@ -130,6 +142,9 @@ export const SchoolSettingCard = memo(function SchoolSettingCardView({
   const format = useFormatSettingValue(field.key)
   const editable = schoolEditable(field)
   const reason = schoolReasonOf(field, role)
+  // An open request the school cannot see or withdraw: Tim SIGRAK's change from the console.
+  const openFromAbove =
+    field.open !== null && requestHref === null && field.open.status !== 'pending_principal'
   const changed = schoolEditChanges(field, edit)
   const clearing = editable && edit?.mode === 'clear'
   const setting = editable && edit?.mode === 'set'
@@ -179,6 +194,8 @@ export const SchoolSettingCard = memo(function SchoolSettingCardView({
               value={value}
               onChange={(next) => onEdit(field.key, { mode: 'set', value: next as JsonValue })}
               label={t('settings_editor.school.value_label')}
+              // The message below is tied to the control (aria-invalid, aria-describedby).
+              errorId={error ? errorId : undefined}
             />
           </SettingKeyProvider>
           {error && (
@@ -210,7 +227,7 @@ export const SchoolSettingCard = memo(function SchoolSettingCardView({
           <StatusChip tone={field.open.status === 'scheduled' ? 'primary' : 'info'} icon="calendar">
             {field.open.status === 'scheduled' && field.open.startsAt
               ? t('settings_editor.pending.scheduled', { date: dateOf(field.open.startsAt) })
-              : t('settings_editor.pending.pending_principal')}
+              : t(`configuration.status.${openChipStatus(field.open.status)}`)}
           </StatusChip>
           {proposed && (
             <span className="text-muted-foreground">
@@ -229,7 +246,11 @@ export const SchoolSettingCard = memo(function SchoolSettingCardView({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="setting-reason">
             <p className="flex items-start gap-1.5">
               <Icon name={REASON_ICON[reason]} size={16} className="mt-0.5 shrink-0" />
-              <span>{t(`settings_editor.school.reasons.${reason}`)}</span>
+              <span>
+                {t(
+                  `settings_editor.school.reasons.${reason === 'already_open' && openFromAbove ? 'already_open_above' : reason}`
+                )}
+              </span>
             </p>
             {reason === 'already_open' && requestHref && (
               <Link

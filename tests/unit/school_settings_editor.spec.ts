@@ -53,6 +53,11 @@ const school = (await import(`../../inertia/${'components/settings_editor/school
     fields: Field[],
     edits: Record<string, Edit>
   ) => { items: Record<string, unknown>[] }
+  schoolDraftWithTerm: (
+    fields: Field[],
+    edits: Record<string, Edit>,
+    term: { subject: 'text'; key: string; value?: string; clear?: true }
+  ) => { items: Record<string, unknown>[]; tooMany: boolean }
   schoolDirtyGroups: (fields: Field[], edits: Record<string, Edit>) => Set<string>
   schoolSourceGroupOf: (field: Field) => string
   schoolFilterFields: (fields: Field[], filters: Filters, edits: Record<string, Edit>) => Field[]
@@ -208,6 +213,31 @@ test.group('School settings editor: edits and draft', () => {
     })
     assert.deepEqual([...school.schoolDirtyGroups(fields, edits)], ['a', 'b'])
     assert.equal(school.MAX_SCHOOL_ITEMS, 50)
+  })
+
+  test('a term goes in one draft with the collected setting edits, within the cap', ({
+    assert,
+  }) => {
+    const fields = [field({ key: 'a.one', group: 'a' }), field({ key: 'b.two', group: 'b' })]
+    const edits: Record<string, Edit> = { 'b.two': { mode: 'set', value: '06:45' } }
+    const term = { subject: 'text' as const, key: 'terms.homeroom_teacher', value: 'Guru kelas' }
+    assert.deepEqual(school.schoolDraftWithTerm(fields, edits, term), {
+      items: [{ key: 'b.two', value: '06:45' }, term],
+      tooMany: false,
+    })
+    // No setting edits: the term alone.
+    assert.deepEqual(school.schoolDraftWithTerm(fields, {}, term).items, [term])
+
+    const many = Array.from({ length: school.MAX_SCHOOL_ITEMS }, (_, index) =>
+      field({ key: `many.k${index}`, group: 'many' })
+    )
+    const manyEdits = Object.fromEntries(
+      many.map((one) => [one.key, { mode: 'set', value: '06:45' } as Edit])
+    )
+    const full = school.schoolDraftWithTerm(many, manyEdits, term)
+    assert.lengthOf(full.items, school.MAX_SCHOOL_ITEMS + 1)
+    assert.isTrue(full.tooMany)
+    assert.isFalse(school.schoolDraftWithTerm(many.slice(1), manyEdits, term).tooMany)
   })
 
   test('half-done values are flagged before sending', ({ assert }) => {

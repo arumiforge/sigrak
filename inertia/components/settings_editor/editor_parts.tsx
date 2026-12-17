@@ -20,7 +20,13 @@ import { Switch } from '~/components/ui/switch'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { motionIsReduced } from '~/lib/motion_preference'
-import { EMPTY_FILTERS, SOURCE_FILTERS, type Filters, type SourceFilter } from './settings_draft'
+import {
+  EMPTY_FILTERS,
+  SOURCE_FILTERS,
+  hasFilters,
+  type Filters,
+  type SourceFilter,
+} from './settings_draft'
 
 /**
  * The parts the settings editors share (admin-panel.md §7): the console
@@ -367,14 +373,20 @@ export function EditorFilteredEmpty({
           : t('settings_editor.empty.filtered')
       }
       action={
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="clear-filters"
-          onClick={() => onChange(searchOnly ? { ...filters, query: '' } : EMPTY_FILTERS)}
-        >
-          {searchOnly ? t('settings_editor.empty.clear_search') : t('settings_editor.empty.clear')}
-        </Button>
+        // Nothing to clear when no filter or search is set (e.g. only the hidden
+        // ones are left): no button then.
+        hasFilters(filters) && (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="clear-filters"
+            onClick={() => onChange(searchOnly ? { ...filters, query: '' } : EMPTY_FILTERS)}
+          >
+            {searchOnly
+              ? t('settings_editor.empty.clear_search')
+              : t('settings_editor.empty.clear')}
+          </Button>
+        )
       }
     />
   )
