@@ -26,12 +26,14 @@ import type { ActionMail } from '#mails/action_mail'
 import UrgentApprovalMail from '#mails/urgent_approval_mail'
 import type StaffUser from '#models/staff_user'
 import { cookieOf, fakeMail, inertiaPage, signIn, type Session } from '#tests/accounts'
+import { search } from '#tests/functional/palette/helpers'
 import { createSchool, createStaff, currentCode, visit } from '#tests/helpers'
 import {
   freshOwnerCode,
   globalSettingValue,
   setGlobalSecret,
   setGlobalSetting,
+  staffChangesApplyDirectly,
 } from '#tests/settings'
 
 /**
@@ -46,6 +48,7 @@ const KEY = 'trial.extend_max_days'
 const global = { level: 'global' } as const
 const HELP = 'features.help_requests'
 const SECRET_KEY = 'turnstile.secret_key'
+const DAY = 24 * 60 * 60_000
 
 const PLACE_ENTRY: SettingEntry = {
   key: 'test_only.inbox_flag',
@@ -169,6 +172,56 @@ test.group('Configuration | Persetujuan inbox, lists', (group) => {
     for (const request of own) assert.equal(request.fingerprint, '')
     const detail = await consoleRequest(admin, sent.requestId)
     assert.equal(detail?.fingerprint, '')
+  })
+
+  test('Pemilik gets no fingerprint on a scheduled or decided usulan', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const scheduled = await propose(staffOf(admin), extendTo(30), {
+      startsAt: new Date(Date.now() + DAY),
+    })
+    await decideAsOwner(owner, [scheduled.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(await statusOf(scheduled.requestId), 'scheduled')
+    const rejected = await propose(staffOf(admin), [switchOff()])
+    await decideAsOwner(owner, [rejected.requestId], { approve: false, note: 'Belum perlu' })
+    assert.equal(await statusOf(rejected.requestId), 'rejected')
+
+    const lists = await consoleRequests(owner)
+    const inScheduled = lists.scheduled.filter((request) => request.id === scheduled.requestId)
+    const inDecided = lists.decided.filter((request) => request.id === rejected.requestId)
+    assert.lengthOf(inScheduled, 1)
+    assert.lengthOf(inDecided, 1)
+    for (const request of [...lists.scheduled, ...lists.decided]) {
+      assert.equal(request.fingerprint, '')
+    }
+    const scheduledView = await consoleRequest(owner, scheduled.requestId)
+    const rejectedView = await consoleRequest(owner, rejected.requestId)
+    assert.equal(scheduledView?.fingerprint, '')
+    assert.equal(rejectedView?.fingerprint, '')
+  })
+
+  test('the palette search of usulan carries no fingerprint', async ({ client, assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const sent = await propose(staffOf(admin), extendTo(30))
+    const seen = await consoleRequest(owner, sent.requestId)
+    assert.match(seen!.fingerprint, /^[0-9a-f]{32}$/)
+    const { waiting } = await consoleRequests(owner, { fingerprints: false })
+    assert.lengthOf(waiting, 1)
+    for (const request of waiting) assert.equal(request.fingerprint, '')
+
+    const session = await signIn(client, 'admin', owner.email)
+    const { response, body } = await search(client, session, admin.name)
+    assert.equal(response.status(), 200)
+    assert.deepEqual(
+      body.results.filter((row) => row.group === 'setting_changes').map((row) => row.id),
+      [`usulan:${sent.requestId}`]
+    )
+    assert.notInclude(response.text(), seen!.fingerprint)
+    assert.notInclude(response.text(), 'fingerprint')
   })
 
   test('kinds by origin and subject; several subjects are mixed', ({ assert }) => {
@@ -799,6 +852,67 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
       const fourth = await propose(staffOf(admin), [off('features.self_sign_up')], urgent)
       assert.equal(fourth.status, 'pending_owner')
       assert.equal(mailsTo(fake), 3)
+    } finally {
+      restore()
+    }
+  })
+
+  test('a change that applies at once keeps urgent false and never counts toward the cap', async ({
+    assert,
+  }) => {
+    await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const urgent = { urgent: true, reason: 'Fitur bermasalah' }
+    const mailsTo = (fake: ReturnType<typeof fakeMail>['fake']) =>
+      fake.mails.queued((mail) => mail instanceof UrgentApprovalMail).length
+    const off = (key: string): FeatureChangeInput => ({
+      subject: 'feature',
+      key,
+      target: { kind: 'global' },
+      state: key === 'features.early_access',
+    })
+    const { fake, restore } = fakeMail()
+    try {
+      await staffChangesApplyDirectly()
+      settings.clearCache()
+      const direct = await propose(staffOf(admin), extendTo(30), urgent)
+      assert.equal(direct.status, 'applied')
+      const row = await requestRow(direct.requestId)
+      assert.isFalse(row.urgent)
+      assert.equal(mailsTo(fake), 0)
+
+      // Three urgent usulan (switches always wait for Pemilik) still each mail.
+      await propose(staffOf(admin), [off(HELP)], urgent)
+      await propose(staffOf(admin), [off('features.map_trial')], urgent)
+      await propose(staffOf(admin), [off('features.early_access')], urgent)
+      assert.equal(mailsTo(fake), 3)
+    } finally {
+      restore()
+    }
+  })
+
+  test('two urgent usulan on one subject sent at once mail only once', async ({ assert }) => {
+    await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const urgent = { urgent: true, reason: 'Fitur bermasalah' }
+    const { fake, restore } = fakeMail()
+    try {
+      const sent = await Promise.all([
+        propose(staffOf(admin), [switchOff()], urgent),
+        propose(
+          staffOf(admin),
+          [{ subject: 'feature', key: HELP, target: { kind: 'plan', ref: 'guru' }, state: false }],
+          urgent
+        ),
+      ])
+      assert.deepEqual(
+        sent.map((one) => one.status),
+        ['pending_owner', 'pending_owner']
+      )
+      assert.lengthOf(
+        fake.mails.queued((mail) => mail instanceof UrgentApprovalMail),
+        1
+      )
     } finally {
       restore()
     }

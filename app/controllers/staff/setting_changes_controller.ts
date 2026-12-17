@@ -946,8 +946,8 @@ export default class SettingChangesController {
   }
 
   async withdraw(ctx: HttpContext) {
-    // `withdraw` takes back the proposer's own usulan, or cancels a scheduled one that
-    // Pemilik (here) or the principal (on the school side) may cancel.
+    // `withdraw` takes back the proposer's own usulan, or cancels a scheduled one, which
+    // Pemilik may always do and the principal may do on the school side (D-573).
     const staff = await draftStaff(ctx, 'look')
     try {
       const { was } = await withdraw({ kind: 'staff', staff }, Number(ctx.params.request))

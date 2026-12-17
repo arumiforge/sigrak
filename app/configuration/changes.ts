@@ -1919,8 +1919,12 @@ export async function propose(
         : summary.route === 'pending_principal'
           ? 'pending_principal'
           : 'applied'
-    // Darurat: one proposer's urgent usulan get ids in commit order, for the mail brake.
-    if (options.urgent && proposer.kind === 'staff' && status === 'pending_owner') {
+    // Darurat only on a staff usulan that waits for Pemilik: a change that applies at once
+    // keeps `urgent` false, so it never counts toward the mail brake (D-592).
+    const urgent =
+      Boolean(options.urgent) && proposer.kind === 'staff' && status === 'pending_owner'
+    // One proposer's urgent usulan get ids in commit order, for the mail brake.
+    if (urgent && proposer.kind === 'staff') {
       await lockUrgentMail(client, proposer.staff.id)
     }
     const now = new Date()
@@ -1944,7 +1948,7 @@ export async function propose(
         proposed_by_user_id: proposer.kind === 'school' ? proposer.userId : null,
         school_id: proposer.kind === 'school' ? proposer.schoolId : null,
         reason: options.reason?.trim() || null,
-        urgent: Boolean(options.urgent),
+        urgent,
         summary: JSON.stringify({
           schools: Math.max(...summary.items.map((item) => item.schools)),
         }),

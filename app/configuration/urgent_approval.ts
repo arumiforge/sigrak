@@ -25,6 +25,8 @@ import type { RequestKind } from './changes.js'
  * back the first still mails. Whatever the subject, a proposer who
  * already sent `URGENT_MAIL_PROPOSER_CAP` or more earlier urgent usulan
  * in that window (withdrawn ones included) sends no more mail either.
+ * Only a staff usulan that went to Pemilik is stored as urgent (`propose`),
+ * so a change that applied at once never counts here.
  *
  * Two urgent usulan from one proposer at the same moment: `lockUrgentMail`
  * is taken per proposer both where the urgent request is inserted (so
