@@ -63,7 +63,6 @@
   "restore": {
     "body": "Nilai ini masuk ke Ringkasan perubahan dulu. Anda bisa memeriksanya sebelum disimpan atau diusulkan.",
     "value_title": "Pulihkan “{value}” untuk {target}?",
-    "empty_title": "Kosongkan lagi {label} untuk {target}?",
     "value_confirm": "Lanjut ke Ringkasan perubahan",
     "version_title": "Pulihkan versi {number} untuk {name}?",
     "version_confirm": "Lanjut ke Ringkasan perubahan"

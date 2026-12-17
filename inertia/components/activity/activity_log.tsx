@@ -468,17 +468,10 @@ function DetailItems({ detail }: { detail: ActivityDetail }) {
           open
           onOpenChange={(open) => !open && setRestoring(null)}
           href={restoring.restoreHref}
-          title={
-            restoring.old === null
-              ? t('console_resource.restore.empty_title', {
-                  label: restoring.label,
-                  target: restoring.target,
-                })
-              : t('console_resource.restore.value_title', {
-                  value: restoring.old,
-                  target: restoring.target || restoring.label,
-                })
-          }
+          title={t('console_resource.restore.value_title', {
+            value: restoring.old ?? '',
+            target: restoring.target || restoring.label,
+          })}
           confirmLabel={t('console_resource.restore.value_confirm')}
         />
       )}

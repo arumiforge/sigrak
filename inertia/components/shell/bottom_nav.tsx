@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { Link } from '@inertiajs/react'
 import { LayoutGroup, motion } from 'motion/react'
 import { Icon } from '~/components/icon'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+  useSheetVisitFocus,
+} from '~/components/ui/drawer'
 import { useT } from '~/lib/i18n'
 import { spring } from '~/lib/motion'
 import { isActive, splitForBottomNav, type NavItem } from '~/lib/navigation'
@@ -23,6 +29,7 @@ const slot =
 export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const visit = useSheetVisitFocus()
   const { primary, more } = splitForBottomNav(items)
   const moreActive = more.some((item) => isActive(item, url))
 
@@ -98,7 +105,7 @@ export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
         </ul>
       </LayoutGroup>
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent>
+        <DrawerContent onCloseAutoFocus={visit.onCloseAutoFocus}>
           <DrawerTitle className="px-3 pb-1">{t('nav.more_title')}</DrawerTitle>
           <DrawerDescription className="sr-only">{t('nav.label')}</DrawerDescription>
           <div className="pt-2">
@@ -106,7 +113,10 @@ export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
               items={more}
               url={url}
               label={t('nav.more_title')}
-              onNavigate={() => setOpen(false)}
+              onNavigate={() => {
+                visit.leave()
+                setOpen(false)
+              }}
             />
           </div>
         </DrawerContent>

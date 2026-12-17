@@ -12,12 +12,18 @@ import { Button } from '~/components/ui/button'
 import { resourceSettingsHrefOf, type ResourceSettingsPayload } from '~/lib/console_resource'
 import { useT } from '~/lib/i18n'
 
-/** The tab never edits: no control, no "Atur untuk konteks ini", no lock, no reason note. */
+/** Lock notes stay: they say why the value cannot change anywhere, not just here. */
+const KEPT_REASONS: ReadonlySet<SettingField['reason']> = new Set(['locked_above', 'env'])
+
+/**
+ * The tab never edits: no control, no "Atur untuk konteks ini", no lock, and no note on why
+ * this person cannot edit; a lock from above or from the server environment still shows.
+ */
 const readOnly = (field: SettingField): SettingField => ({
   ...field,
   editable: false,
   lockable: false,
-  reason: null,
+  reason: KEPT_REASONS.has(field.reason) ? field.reason : null,
   state: field.state === 'level_not_allowed' ? 'default' : field.state,
 })
 

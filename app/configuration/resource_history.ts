@@ -25,7 +25,9 @@ import {
  *
  * - A version is one change request's rows for the resource; a row
  *   written without a request is a version on its own. Versions are
- *   numbered 1…n oldest first; the list shows the newest first.
+ *   numbered 1…n oldest first; the list shows the newest first. At most
+ *   `ROW_LIMIT` rows are read (the newest, with the rest of any request
+ *   they cut); older versions only shift the numbers, so they stay stable.
  * - Waiting or scheduled requests that touch the resource show first as
  *   "Belum berlaku", without a number (a school's own request still
  *   waiting for its principal is the school's business and is left out).
@@ -70,7 +72,12 @@ export interface VersionHistory {
 export const VERSIONS_SHOWN = 100
 
 /** Rows read per resource; a school changes its own configuration far less often. */
-const ROW_LIMIT = 5000
+export const ROW_LIMIT = 5000
+
+export interface ResourceHistoryOptions {
+  /** Rows read at most (`ROW_LIMIT`); a test lowers it to cover the window. */
+  rowLimit?: number
+}
 
 type Kind = 'setting' | 'feature' | 'text' | 'template' | 'staff_scope'
 
@@ -169,46 +176,92 @@ export async function resourceHistory(
   staff: StaffUser,
   ref: ResourceRef,
   t: Translate,
-  compare: [number, number] | null = null
+  compare: [number, number] | null = null,
+  options: ResourceHistoryOptions = {}
 ): Promise<VersionHistory> {
   const kinds = await historyKindsFor(staff, ref)
   if (kinds.length === 0) return { versions: [], compare: null }
+  const rowLimit = options.rowLimit ?? ROW_LIMIT
 
   return staffTransaction(async (client) => {
-    const rows = (await joinPlaces(
-      whereResource(client.from('config_versions as v'), 'v', ref, kinds)
-        .leftJoin('staff_users as a', 'a.id', 'v.actor_staff_id')
-        .leftJoin('staff_users as p', 'p.id', 'v.approved_by_staff_id')
-        .leftJoin('users as u', 'u.id', 'v.actor_user_id')
-        .leftJoin('users as pu', 'pu.id', 'v.approved_by_user_id')
-        // The newest rows, so a busy resource always shows its latest versions;
-        // reversed below to read oldest first.
-        .orderBy('v.created_at', 'desc')
-        .orderBy('v.id', 'desc')
-        .limit(ROW_LIMIT)
-        .select(
-          'v.id',
-          'v.subject_kind',
-          'v.subject_key',
-          'v.level',
-          'v.region_id',
-          'v.school_id',
-          'v.version',
-          'v.value',
-          'v.old_value',
-          'v.cleared',
-          'v.locked',
-          'v.change_request_id',
-          'v.created_at',
-          client.raw('COALESCE(a.name, u.name) AS actor_name'),
-          client.raw('COALESCE(p.name, pu.name) AS approver_name')
-        ),
-      'v'
+    const resource = () => whereResource(client.from('config_versions as v'), 'v', ref, kinds)
+    const select = (query: any) =>
+      joinPlaces(
+        query
+          .leftJoin('staff_users as a', 'a.id', 'v.actor_staff_id')
+          .leftJoin('staff_users as p', 'p.id', 'v.approved_by_staff_id')
+          .leftJoin('users as u', 'u.id', 'v.actor_user_id')
+          .leftJoin('users as pu', 'pu.id', 'v.approved_by_user_id')
+          .select(
+            'v.id',
+            'v.subject_kind',
+            'v.subject_key',
+            'v.level',
+            'v.region_id',
+            'v.school_id',
+            'v.version',
+            'v.value',
+            'v.old_value',
+            'v.cleared',
+            'v.locked',
+            'v.change_request_id',
+            'v.created_at',
+            client.raw('COALESCE(a.name, u.name) AS actor_name'),
+            client.raw('COALESCE(p.name, pu.name) AS approver_name')
+          ),
+        'v'
+      )
+    // The newest rows, so a busy resource always shows its latest versions;
+    // reversed to read oldest first.
+    const rows = (await select(
+      resource().orderBy('v.created_at', 'desc').orderBy('v.id', 'desc').limit(rowLimit)
     )) as VersionRow[]
-    // Oldest first. On a resource with more than ROW_LIMIT rows the oldest are not read, so
-    // version 1 is then the oldest version read, not the resource's first; a request cut by
-    // the limit counts only its rows read.
     rows.reverse()
+
+    // A full window may leave out the resource's oldest rows. A request the window cuts
+    // gets its older rows back, so each version is whole; the versions wholly older than
+    // the window give the offset, so the numbers stay the same as the resource grows.
+    let offset = 0
+    if (rows.length > 0 && rows.length >= rowLimit) {
+      const edge = rows[0]
+      const older = (query: any) =>
+        query.where((inner: any) => {
+          inner
+            .where('v.created_at', '<', edge.created_at)
+            .orWhere((same: any) =>
+              same.where('v.created_at', edge.created_at).where('v.id', '<', Number(edge.id))
+            )
+        })
+      const cut = [
+        ...new Set(
+          rows
+            .filter((row) => row.change_request_id !== null)
+            .map((row) => Number(row.change_request_id))
+        ),
+      ]
+      if (cut.length > 0) {
+        const rest = (await select(
+          older(resource())
+            .whereIn('v.change_request_id', cut)
+            .orderBy('v.created_at', 'asc')
+            .orderBy('v.id', 'asc')
+        )) as VersionRow[]
+        rows.unshift(...rest)
+      }
+      const counted = (await older(resource())
+        .where((inner: any) => {
+          inner.whereNull('v.change_request_id')
+          if (cut.length > 0) inner.orWhereNotIn('v.change_request_id', cut)
+          else inner.orWhereNotNull('v.change_request_id')
+        })
+        .select(
+          client.raw(
+            'COUNT(DISTINCT v.change_request_id) + COUNT(*) FILTER (WHERE v.change_request_id IS NULL) AS versions'
+          )
+        )
+        .first()) as { versions: number | string } | null
+      offset = Number(counted?.versions ?? 0)
+    }
 
     // Versions: one per request, or per row written without one; numbered oldest first.
     const groups: VersionRow[][] = []
@@ -234,7 +287,7 @@ export async function resourceHistory(
       const last = group[group.length - 1]
       const requestId = first.change_request_id === null ? null : Number(first.change_request_id)
       return {
-        number: index + 1,
+        number: offset + index + 1,
         at: iso(last.created_at),
         staff: first.actor_name,
         approver: first.approver_name,
@@ -250,7 +303,7 @@ export async function resourceHistory(
 
     return {
       versions: [...pending, ...applied.slice(-VERSIONS_SHOWN).reverse()],
-      compare: compare ? await compareOf(client, t, groups, compare) : null,
+      compare: compare ? await compareOf(client, t, groups, offset, compare) : null,
     }
   })
 }
@@ -331,18 +384,22 @@ async function compareOf(
   client: QueryClientContract,
   t: Translate,
   groups: VersionRow[][],
+  offset: number,
   [a, b]: [number, number]
 ): Promise<VersionHistory['compare']> {
-  if (a === b || a < 1 || b < 1 || a > groups.length || b > groups.length) return null
+  // Numbers run from `offset + 1`; a version older than the rows read is not compared.
+  const [ia, ib] = [a - offset, b - offset]
+  if (ia === ib || ia < 1 || ib < 1 || ia > groups.length || ib > groups.length) return null
   const touched = new Map<string, VersionRow>()
-  for (const row of [...groups[a - 1], ...groups[b - 1]]) touched.set(identityOf(row), row)
+  for (const row of [...groups[ia - 1], ...groups[ib - 1]]) touched.set(identityOf(row), row)
   const names = await scopeNamesOf(client, groups.flat())
   const after = (number: number, identity: string) => {
     let found: VersionRow | null = null
-    for (const group of groups.slice(0, number)) {
+    for (const group of groups.slice(0, number - offset)) {
       for (const row of group) if (identityOf(row) === identity) found = row
     }
-    if (!found) return null
+    // Nothing set here after that version: the resource follows the level above.
+    if (!found) return t('activity.values.cleared')
     return valueText(t, found, found.value, {
       cleared: found.cleared,
       scope: found.subject_kind === 'staff_scope' ? names.scopeOf(found)?.scope : null,

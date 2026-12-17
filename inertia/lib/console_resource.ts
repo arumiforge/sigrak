@@ -181,7 +181,9 @@ const localHref = (value: unknown) =>
   typeof value === 'string' &&
   value.startsWith('/') &&
   !value.startsWith('//') &&
-  !value.startsWith('/\\')
+  // A control character or a backslash can turn the path into another host in some browsers.
+  // eslint-disable-next-line no-control-regex
+  !/[\u0000-\u001f\\]/.test(value)
     ? value
     : null
 

@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import i18nManager from '@adonisjs/i18n/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
@@ -6,7 +7,7 @@ import type { ApiClient } from '@japa/api-client'
 import { logStaffActivity } from '#accounts/activity_log'
 import { applyFromServer, propose, type ChangeInput } from '#configuration/changes'
 import { registerTestEntry, registry } from '#configuration/registry'
-import { parseCompare } from '#configuration/resource_history'
+import { parseCompare, resourceHistory } from '#configuration/resource_history'
 import { settings } from '#configuration/settings'
 import { staffScopeInput } from '#configuration/staff_scopes'
 import type { SettingEntry } from '#configuration/types'
@@ -483,8 +484,9 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     assert.lengthOf(rows.rows, 2)
     const countRow = [...byLabel.values()].find((row: any) => row.a === '4') as Props
     assert.include(countRow, { a: '4', b: '5', secret: false })
-    const flagRow = [...byLabel.values()].find((row: any) => row.a === null) as Props
-    assert.include(flagRow, { b: 'Aktif' })
+    // Not set at the school after version 1: it follows the level above.
+    const flagRow = [...byLabel.values()].find((row: any) => row.b === 'Aktif') as Props
+    assert.include(flagRow, { a: 'Ikut tingkat di atasnya' })
 
     // The pair is ordered, so `2,1` compares as `1,2`.
     const reversed = await propsAt(
@@ -504,6 +506,168 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
       `/sekolah/${school.id}?tab=riwayat-versi&banding=1,9`
     )
     assert.isNull(bad.versions.compare)
+  })
+
+  test('the log restores a change only while it is the newest at its target', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Terbaru Uji')
+    const owner = await createStaff(['owner'])
+    const first = await applyFromServer(owner, [count(school, 4)])
+    const second = await applyFromServer(owner, [count(school, 9)])
+    const third = await applyFromServer(owner, [count(school, 11)])
+
+    const session = await signIn(client, 'admin', owner.email)
+    // A later change replaced the second one: restoring would overwrite 11 unseen.
+    const replaced = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(second)}`)
+    assert.include(replaced.body.items[0], { old: '4', new: '9', restoreHref: null })
+    // The newest change restores the one before it.
+    const newest = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(third)}`)
+    const [previous] = await versionIdsOf(second)
+    assert.include(newest.body.items[0], {
+      old: '9',
+      new: '11',
+      restorable: true,
+      restoreHref: `/pengaturan/riwayat/${previous}/pulihkan`,
+    })
+    // A change elsewhere (Nasional) never counts as a later one at the school.
+    await applyFromServer(owner, [{ key: SCHOOL_COUNT.key, target: { level: 'global' }, value: 2 }])
+    const still = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(third)}`)
+    assert.isString(still.body.items[0].restoreHref)
+    const oldest = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(first)}`)
+    assert.isNull(oldest.body.items[0].restoreHref)
+  })
+
+  test('the log restores a change whose previous version was a clear', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Hapus Uji')
+    const owner = await createStaff(['owner'])
+    await applyFromServer(owner, [count(school, 4)])
+    const cleared = await applyFromServer(owner, [
+      { key: SCHOOL_COUNT.key, target: atSchool(school), clear: true },
+    ])
+    const after = await applyFromServer(owner, [count(school, 6)])
+
+    const session = await signIn(client, 'admin', owner.email)
+    const detail = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(after)}`)
+    const [item] = detail.body.items
+    const [clearVersion] = await versionIdsOf(cleared)
+    // The restore dialog names `old`: never null while a restore is offered.
+    assert.include(item, {
+      old: 'Ikut tingkat di atasnya',
+      new: '6',
+      restorable: true,
+      restoreHref: `/pengaturan/riwayat/${clearVersion}/pulihkan`,
+    })
+
+    // Following it drafts the clear: the school follows the level above again.
+    const draft = await postForm(client, session, item.restoreHref, {}, '/pengaturan')
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+    const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')
+    assert.isTrue(summary.inertiaProps.restore)
+    const drafted = summary.inertiaProps.items as Props[]
+    assert.lengthOf(drafted, 1)
+    assert.include(drafted[0], { key: SCHOOL_COUNT.key, clears: true, current: 6, next: 3 })
+  })
+
+  test('the detail names a principal approver only within schools.view', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Kepala Uji')
+    const principal = await createMember(school, 'principal')
+    await db
+      .connection('owner')
+      .from('users')
+      .where('id', principal.user.id)
+      .update({ name: 'Ibu Kepala Rahasia' })
+    const owner = await createStaff(['owner'])
+    const sent = await propose(
+      { kind: 'school', schoolId: school.id, userId: principal.user.id, role: 'principal' },
+      [count(school, 5)]
+    )
+    assert.equal(sent.status, 'applied')
+    await logStaffActivity(owner, 'setting_change.applied', 'setting_change', sent.requestId, {})
+    const logId = await changeLogId(sent.requestId)
+
+    const asOwner = await signIn(client, 'admin', owner.email)
+    const named = await jsonAt(client, asOwner, `/log-aktivitas/${logId}`)
+    assert.equal(named.body.approver, 'Ibu Kepala Rahasia')
+
+    // Admin reads the log everywhere, but its schools.view reaches another region only.
+    const { regency } = await testRegions()
+    const outside = await createStaff(['admin'], { regionIds: [999999] })
+    const asOutside = await signIn(client, 'admin', outside.email)
+    const hidden = await jsonAt(client, asOutside, `/log-aktivitas/${logId}`)
+    assert.equal(hidden.status, 200)
+    assert.equal(hidden.body.approver, 'Kepala sekolah')
+    assert.notInclude(JSON.stringify(hidden.body), 'Ibu Kepala Rahasia')
+
+    const inside = await createStaff(['admin'], { regionIds: [regency.id] })
+    const asInside = await signIn(client, 'admin', inside.email)
+    const near = await jsonAt(client, asInside, `/log-aktivitas/${logId}`)
+    assert.equal(near.body.approver, 'Ibu Kepala Rahasia')
+  })
+
+  test('Riwayat versi reads a window of rows and keeps the numbers stable', async ({ assert }) => {
+    const school = await createSchool('SD Jendela Uji')
+    const owner = await createStaff(['owner'])
+    const flag = (value: boolean): ChangeInput => ({
+      key: SCHOOL_FLAG.key,
+      target: atSchool(school),
+      value,
+    })
+    await applyFromServer(owner, [count(school, 4)])
+    const two = await applyFromServer(owner, [count(school, 5), flag(true)])
+    await applyFromServer(owner, [count(school, 6)])
+    await applyFromServer(owner, [flag(false)])
+    const t = (key: string, values?: Record<string, unknown>) =>
+      i18nManager.locale('id').t(key, values)
+    const ref = { kind: 'school', id: school.id } as const
+    const read = (rowLimit: number, compare: [number, number] | null = null) =>
+      resourceHistory(owner, ref, t, compare, { rowLimit })
+    const shape = (history: Awaited<ReturnType<typeof read>>) =>
+      history.versions.map((version) => [version.number, version.changeCount])
+
+    // All rows: newest first, numbered oldest first.
+    const all = await read(100)
+    assert.deepEqual(shape(all), [
+      [4, 1],
+      [3, 1],
+      [2, 2],
+      [1, 1],
+    ])
+    // Two rows: versions 3 and 4 only, still numbered 3 and 4.
+    assert.deepEqual(shape(await read(2)), [
+      [4, 1],
+      [3, 1],
+    ])
+    // Three rows cut request `two`: its other row comes back, so the version is whole.
+    const cut = await read(3)
+    assert.deepEqual(shape(cut), [
+      [4, 1],
+      [3, 1],
+      [2, 2],
+    ])
+    assert.equal(cut.versions[2].requestId, two)
+    assert.deepEqual(cut.versions, all.versions.slice(0, 3))
+
+    // Compare by the stable numbers; a version older than the window is not compared.
+    const compared = await read(3, [2, 4])
+    const whole = await read(100, [2, 4])
+    assert.deepEqual(compared.compare, whole.compare)
+    assert.sameDeepMembers(
+      compared.compare!.rows.map((row) => [row.a, row.b]),
+      [
+        ['5', '6'],
+        ['Aktif', 'Nonaktif'],
+      ]
+    )
+    const outside = await read(2, [1, 4])
+    assert.isNull(outside.compare)
   })
 
   test('Riwayat versi never restores or shows a secret version', async ({ client, assert }) => {

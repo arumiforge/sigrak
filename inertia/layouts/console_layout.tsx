@@ -20,7 +20,13 @@ import { canPickContext } from '~/lib/console_context'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { TextPreviewBanner } from '~/components/configuration/text_parts'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+  useSheetVisitFocus,
+} from '~/components/ui/drawer'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
 import { useFeatureFlags } from '~/lib/features'
@@ -60,6 +66,11 @@ function ConsoleShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   /** The header menu button: the focus returns here from a panel opened in the phone menu. */
   const menuButton = useRef<HTMLButtonElement>(null)
+  const menuVisit = useSheetVisitFocus()
+  const leaveMenu = () => {
+    menuVisit.leave()
+    setMenuOpen(false)
+  }
   const { props, url } = usePage()
   const { viewer, staffAbilities, navigation } = props
   const features = useFeatureFlags()
@@ -153,7 +164,10 @@ function ConsoleShell({ children }: { children: ReactNode }) {
       </div>
 
       <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
-        <DrawerContent className="sidebar-console bg-sidebar text-sidebar-foreground">
+        <DrawerContent
+          className="sidebar-console bg-sidebar text-sidebar-foreground"
+          onCloseAutoFocus={menuVisit.onCloseAutoFocus}
+        >
           <DrawerTitle className="px-3 pb-1 text-sidebar-foreground">
             {t('nav.console.label')}
           </DrawerTitle>
@@ -163,7 +177,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
               items={items}
               url={url}
               label={t('nav.console.label')}
-              onNavigate={() => setMenuOpen(false)}
+              onNavigate={leaveMenu}
               lead={
                 <AllServicesButton
                   onOpen={() => {
@@ -172,9 +186,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
                   }}
                 />
               }
-              afterTop={
-                <FavoritesGroup items={favorites} url={url} onNavigate={() => setMenuOpen(false)} />
-              }
+              afterTop={<FavoritesGroup items={favorites} url={url} onNavigate={leaveMenu} />}
               badges={badges}
             />
           </div>

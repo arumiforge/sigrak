@@ -15,7 +15,7 @@ import {
   valueText,
   type NamedRow,
 } from '#configuration/version_view'
-import { loadStaffAccess } from '#staff/access'
+import { loadStaffAccess, withinScope } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { subjectNames, type Translate } from './subjects.js'
 
@@ -446,7 +446,50 @@ function itemValue(
 interface VersionRow extends ItemRow {
   id: number
   locked: boolean
-  approver_name: string | null
+  approver_staff_name: string | null
+  approver_user_name: string | null
+}
+
+/**
+ * Who approved, as the person reading may see it: a staff approver by
+ * name; a school's principal by name only to staff whose `schools.view`
+ * reaches that school, else by role ("Kepala sekolah").
+ */
+async function approverOf(
+  staff: StaffUser,
+  t: Translate,
+  versions: VersionRow[],
+  request: RequestApproval | null
+): Promise<string | null> {
+  const byStaff = versions.find((version) => version.approver_staff_name)?.approver_staff_name
+  if (byStaff) return byStaff
+  const byUser = versions.find((version) => version.approver_user_name)
+  const principal = byUser
+    ? {
+        name: byUser.approver_user_name,
+        schoolId: byUser.school_id ?? request?.school_id ?? null,
+      }
+    : null
+  if (!principal && request?.owner_name) return request.owner_name
+  const found =
+    principal ??
+    (request?.principal_name
+      ? { name: request.principal_name, schoolId: request.school_id ?? null }
+      : null)
+  if (!found) return null
+  const schoolId = found.schoolId === null ? null : Number(found.schoolId)
+  const named =
+    schoolId !== null &&
+    Number.isSafeInteger(schoolId) &&
+    (await withinScope(staff, 'schools.view', schoolId))
+  return named ? found.name : t('accounts.roles.principal')
+}
+
+interface RequestApproval {
+  status: string
+  school_id: number | null
+  owner_name: string | null
+  principal_name: string | null
 }
 
 /**
@@ -492,8 +535,8 @@ export async function activityDetail(
       .leftJoin('staff_users as od', 'od.id', 'r.owner_decided_by')
       .leftJoin('users as pd', 'pd.id', 'r.principal_decided_by')
       .where('r.id', requestId)
-      .select('r.status', client.raw('COALESCE(od.name, pd.name) AS approver_name'))
-      .first()) as { status: string; approver_name: string | null } | null
+      .select('r.status', 'r.school_id', 'od.name as owner_name', 'pd.name as principal_name')
+      .first()) as RequestApproval | null
 
     const versions = (await joinPlaces(
       client
@@ -514,15 +557,15 @@ export async function activityDetail(
           'v.cleared',
           'v.locked',
           'v.change_request_id',
-          client.raw('COALESCE(p.name, pu.name) AS approver_name')
+          'p.name as approver_staff_name',
+          'pu.name as approver_user_name'
         ),
       'v'
     )) as VersionRow[]
 
-    const previous = await previousVersionsOf(
-      client,
-      versions.map((version) => Number(version.id))
-    )
+    const versionIds = versions.map((version) => Number(version.id))
+    const previous = await previousVersionsOf(client, versionIds)
+    const superseded = await supersededVersionsOf(client, versionIds)
     const openItems = versions.length > 0 ? null : await itemsOf(client, [requestId])
     const rows: (ItemRow & { id?: number; locked?: boolean })[] =
       openItems === null ? versions : (openItems.get(requestId) ?? [])
@@ -535,16 +578,23 @@ export async function activityDetail(
       // target (D-591). None (the old value was inherited or the default): no restore.
       const prior = versionId === null ? undefined : previous.get(versionId)
       const canRestore = prior !== undefined && !secret && !isSecretRow(prior) && restorable(prior)
+      // Only while this change is still the newest at its target, so a later change is
+      // never overwritten without being seen (that one's own row restores it instead).
+      const current = versionId !== null && !superseded.has(versionId)
       return {
         label: rowLabel(t, item),
         target: rowTarget(t, item, scopes.staffNames),
-        old: itemValue(t, item, item.old_value, false, scopes, 'old'),
+        // The dialog names `old`: after a clear the target followed the level above.
+        old:
+          prior?.cleared && !secret
+            ? t('activity.values.cleared')
+            : itemValue(t, item, item.old_value, false, scopes, 'old'),
         new: itemValue(t, item, item.value, item.cleared, scopes, 'new'),
         secret,
         versionId,
         restorable: canRestore,
         restoreHref:
-          canRestore && prior && mayActOn(staff, [restoreSubjectOf(item)], 'restore')
+          canRestore && current && prior && mayActOn(staff, [restoreSubjectOf(item)], 'restore')
             ? `/pengaturan/riwayat/${prior.id}/pulihkan`
             : null,
       }
@@ -553,16 +603,42 @@ export async function activityDetail(
     const open = request !== null && OPEN_STATUSES.includes(request.status)
     return {
       entry,
-      approver:
-        versions.find((version) => version.approver_name)?.approver_name ??
-        request?.approver_name ??
-        null,
+      approver: await approverOf(staff, t, versions, request),
       requestId,
       requestHref: open ? '/persetujuan' : null,
       items,
       details: null,
     }
   })
+}
+
+/**
+ * The version ids among `ids` that a later version of the same key at the
+ * same target (kind, key, level and target ids) has replaced.
+ */
+async function supersededVersionsOf(
+  client: QueryClientContract,
+  ids: number[]
+): Promise<Set<number>> {
+  if (ids.length === 0) return new Set()
+  const result = await client.rawQuery(
+    `SELECT cur.id
+       FROM config_versions cur
+      WHERE cur.id = ANY(?)
+        AND EXISTS (
+          SELECT 1 FROM config_versions later
+           WHERE later.subject_kind = cur.subject_kind
+             AND later.subject_key = cur.subject_key
+             AND later.level = cur.level
+             AND later.region_id IS NOT DISTINCT FROM cur.region_id
+             AND later.school_id IS NOT DISTINCT FROM cur.school_id
+             AND later.user_id IS NOT DISTINCT FROM cur.user_id
+             AND later.staff_user_id IS NOT DISTINCT FROM cur.staff_user_id
+             AND (later.created_at > cur.created_at
+                  OR (later.created_at = cur.created_at AND later.id > cur.id)))`,
+    [ids]
+  )
+  return new Set((result.rows as { id: number }[]).map((row) => Number(row.id)))
 }
 
 type PreviousVersion = Parameters<typeof restorable>[0] & { id: number }
