@@ -168,7 +168,7 @@ Aplikasi lain mengirim error ke GlitchTip yang sama, tetapi lewat jaringan inter
 
 Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah yang membacanya dijalankan dengan `sudo`. Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
 
-1. Tambahkan nama aplikasi ke `OPS_APPS` di `stack.env` ops. Beberapa aplikasi dipisah spasi, misalnya `OPS_APPS=kasir perpus`. Nama hanya huruf kecil, angka, dan `-`, paling panjang 40 karakter.
+1. Tambahkan nama proyek Compose aplikasi ke `OPS_APPS` di `stack.env` ops, misalnya `kasir-production`. Nama di `OPS_APPS` wajib sama dengan nama yang dipakai di `docker compose -p <nama>`. Di jaringan `<nama>-ops-ingest`, `networks.sh` memeriksa nama kontainer dan juga label proyek Compose-nya (`com.docker.compose.project`). Kontainer diterima hanya bila labelnya sama dengan nama itu dan namanya diawali `<nama>-`. Kontainer dengan nama proyek lain dilaporkan sebagai baris `[!!]`, walaupun milik aplikasi yang sama. Beberapa aplikasi dipisah spasi, misalnya `OPS_APPS=kasir-production perpus-production`. Nama hanya huruf kecil, angka, dan `-`, paling panjang 40 karakter.
 
    ```bash
    sudoedit /opt/apps/sigrak/ops/stack.env
@@ -180,27 +180,27 @@ Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah y
    sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps
    ```
 
-   Hasilnya harus berisi `[ok] network kasir-ops-ingest created (…, internal)`. Baris `NEXT: add kasir-ops-ingest to …` muncul selama langkah 3 belum dikerjakan.
+   Hasilnya harus berisi `[ok] network kasir-production-ops-ingest created (…, internal)`. Baris `NEXT: add kasir-production-ops-ingest to …` muncul selama langkah 3 belum dikerjakan.
 
-3. Salin contoh berkas tambahan, lalu ganti `example` dengan nama aplikasi:
+3. Salin contoh berkas tambahan, lalu ganti `example` dengan nama aplikasi di `OPS_APPS`:
 
    ```bash
    sudo install -m 600 /opt/apps/sigrak/src/deploy/ops/compose.apps.example.yaml /opt/apps/sigrak/ops/compose.apps.yaml
    sudoedit /opt/apps/sigrak/ops/compose.apps.yaml
    ```
 
-   Untuk `kasir`, isinya menjadi seperti ini. Setiap aplikasi tambahan mendapat satu baris di bawah `glitchtip-ingest` dan satu blok di bawah `networks`. Jaringan aplikasi tidak pernah ditambahkan ke `glitchtip-web`:
+   Untuk `kasir-production`, isinya menjadi seperti ini. Setiap aplikasi tambahan mendapat satu baris di bawah `glitchtip-ingest` dan satu blok di bawah `networks`. Jaringan aplikasi tidak pernah ditambahkan ke `glitchtip-web`:
 
    ```yaml
    services:
      glitchtip-ingest:
        networks:
-         kasir-ingest:
+         kasir-production-ingest:
            aliases: [glitchtip]
 
    networks:
-     kasir-ingest:
-       name: kasir-ops-ingest
+     kasir-production-ingest:
+       name: kasir-production-ops-ingest
        external: true
    ```
 
@@ -224,7 +224,7 @@ Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah y
 
 Orang dari tim aplikasi itu hanya diundang ke organisasi aplikasinya, tidak pernah ke organisasi `SIGRAK`. Dengan begitu, mereka tidak pernah melihat error SIGRAK. Setiap akun GlitchTip, termasuk akun pemilik, wajib memasang autentikasi dua faktor (TOTP) di halaman **Profile**. Simpan kode cadangannya di password manager. Access "SIGRAK ops" saat ini hanya untuk grup pemilik ([cloudflare-access.md](cloudflare-access.md) bagian 3), jadi pemilik meneruskan error kepada tim aplikasi sampai ada keputusan lain.
 
-Pengembang aplikasi menambahkan ini ke compose aplikasinya, hanya di layanan yang mengirim error:
+Pengembang aplikasi menambahkan ini ke compose aplikasinya, hanya di layanan yang mengirim error. Aplikasi tetap dijalankan dengan nama proyek yang sama dengan namanya di `OPS_APPS` (`docker compose -p kasir-production`):
 
 ```yaml
 services:
@@ -235,18 +235,24 @@ services:
 
 networks:
   ops-ingest:
-    name: kasir-ops-ingest
+    name: kasir-production-ops-ingest
     external: true
 ```
 
-Setelah aplikasi dijalankan ulang, periksa isi jaringannya. Yang muncul hanya `sigrak-ops-glitchtip-ingest-1` dan kontainer `kasir-production-…`. `networks.sh --apps` juga melaporkan kontainer lain yang ada di jaringan ini:
+Setelah aplikasi dijalankan ulang, periksa isi jaringannya. Yang muncul hanya `sigrak-ops-glitchtip-ingest-1` dan kontainer `kasir-production-…`. Lalu kirim error uji:
 
 ```bash
-docker network inspect kasir-ops-ingest -f '{{range .Containers}}{{.Name}} {{end}}'
+docker network inspect kasir-production-ops-ingest -f '{{range .Containers}}{{.Name}} {{end}}'
 docker compose -p kasir-production exec app php artisan sentry:test
 ```
 
 Error uji harus muncul di proyek `kasir-server`. GlitchTip ada di balik Access, jadi browser pengguna tidak bisa mengirim langsung ke sana. Bila aplikasi ingin melaporkan error dari browser, kirim lewat server aplikasinya sendiri, seperti SIGRAK.
+
+`networks.sh --apps` juga melaporkan setiap kontainer lain di jaringan ini, termasuk kontainer aplikasi yang dijalankan dengan nama proyek lain. Laporannya seperti ini, diikuti baris `NEXT:`:
+
+```text
+[!!] container kasir-staging-app-1 (compose project kasir-staging) is on kasir-production-ops-ingest, where only kasir-production-* (compose project kasir-production) and sigrak-ops-glitchtip-ingest-* (compose project sigrak-ops) belong
+```
 
 > **Penting:** aplikasi lain tidak pernah bergabung ke `sigrak-ops-ingest` atau `sigrak-ops-probe`. Kedua jaringan itu milik SIGRAK dan menyambung ke database serta Redis produksi. Aplikasi lain hanya memakai `<app>-ops-ingest` miliknya ([Tidak boleh di `sigrak-1`](#tidak-boleh-di-sigrak-1)).
 
@@ -272,8 +278,8 @@ Urutannya:
 1. Hentikan aplikasinya, atau hapus jaringan `ops-ingest` dari compose aplikasi.
 2. Hapus namanya dari `OPS_APPS` dan blok miliknya dari `compose.apps.yaml`. Bila tidak ada aplikasi lain lagi, hapus `compose.apps.yaml` dan kembalikan alias `ops` ke satu berkas.
 3. Jalankan ulang `sigrak-ops` dengan perintah langkah 4 (atau dengan satu berkas bila `compose.apps.yaml` sudah dihapus).
-4. Jalankan `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps`. Skrip tidak pernah menghapus jaringan, hanya melaporkan `[--] network kasir-ops-ingest belongs to an app no longer in OPS_APPS`.
-5. Hapus jaringan itu sendiri: `docker network rm kasir-ops-ingest`.
+4. Jalankan `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps`. Skrip tidak pernah menghapus jaringan, hanya melaporkan `[--] network kasir-production-ops-ingest belongs to an app no longer in OPS_APPS`.
+5. Hapus jaringan itu sendiri: `docker network rm kasir-production-ops-ingest`.
 
 ## 3. Uptime Kuma dan Netdata
 
