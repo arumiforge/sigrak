@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react'
 import { Link, usePage } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import { SCHOOL_PRINT_PATH, SCHOOL_SETTINGS_PATH } from '~/components/configuration/print_draft'
 import { Icon, type IconName } from '~/components/icon'
 import { useT } from '~/lib/i18n'
 import { spring } from '~/lib/motion'
+import { schoolApprovalBadge, schoolApprovalCountOf } from '~/lib/school_approvals'
 import { cn } from '~/lib/utils'
 
 export type SchoolSettingsTab = 'settings' | 'print' | 'approvals' | 'log'
@@ -12,7 +14,8 @@ export type SchoolSettingsTab = 'settings' | 'print' | 'approvals' | 'log'
  * The tabs of Pengaturan sekolah (admin-panel.md §16, D-586):
  * Pengaturan, Kop dan tanda tangan, Persetujuan (the principal) and Log
  * pengaturan. Each tab is its own page and URL; on a narrow phone the
- * row wraps, so every tab stays in sight. Without the `templates`
+ * row scrolls sideways and brings the current tab into view (D-593).
+ * Persetujuan carries the principal's waiting count. Without the `templates`
  * messages (a route that does not load them) it shows nothing, and the
  * page keeps its own links.
  */
@@ -23,9 +26,17 @@ export function useSchoolSettingsTabs() {
 
 export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
   const t = useT()
-  const { role } = usePage().props as { role?: string | null }
+  const props = usePage().props as Record<string, unknown> & { role?: string | null }
+  const role = props.role
   const available = useSchoolSettingsTabs()
+  const currentRef = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    currentRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [active])
   if (!available) return null
+
+  const waiting = schoolApprovalCountOf(props)
+  const waitingText = schoolApprovalBadge(waiting)
 
   const tabs: {
     key: SchoolSettingsTab
@@ -33,6 +44,7 @@ export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
     label: string
     icon: IconName
     testId?: string
+    badge?: { text: string; label: string }
   }[] = [
     {
       key: 'settings',
@@ -55,6 +67,12 @@ export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
             label: t('nav.approvals'),
             icon: 'done' as const,
             testId: 'approvals-link',
+            badge: waitingText
+              ? {
+                  text: waitingText,
+                  label: t('nav.school_approvals_waiting', { count: waiting }),
+                }
+              : undefined,
           },
         ]
       : []),
@@ -68,13 +86,17 @@ export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
   ]
 
   return (
-    <nav aria-label={t('templates.school_print.tabs.label')} className="mb-6 border-b">
-      <ul className="-ml-3 flex flex-wrap gap-x-1">
+    <nav
+      aria-label={t('templates.school_print.tabs.label')}
+      className="-mx-4 mb-6 overflow-x-auto overscroll-x-contain border-b [scrollbar-width:none] sm:mx-0 [&::-webkit-scrollbar]:hidden"
+    >
+      <ul className="flex w-max min-w-full flex-nowrap gap-x-1 px-1 sm:-ml-3 sm:px-0">
         {tabs.map((tab) => {
           const current = tab.key === active
           return (
-            <li key={tab.key} className="relative">
+            <li key={tab.key} className="relative shrink-0">
               <Link
+                ref={current ? currentRef : undefined}
                 href={tab.href}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
@@ -85,6 +107,18 @@ export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
               >
                 <Icon name={tab.icon} size={16} />
                 {tab.label}
+                {tab.badge && (
+                  <>
+                    <span
+                      aria-hidden
+                      data-slot="tab-badge"
+                      className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] leading-5 font-bold text-primary-foreground tabular-nums"
+                    >
+                      {tab.badge.text}
+                    </span>
+                    <span className="sr-only">, {tab.badge.label}</span>
+                  </>
+                )}
               </Link>
               {current && (
                 <motion.span

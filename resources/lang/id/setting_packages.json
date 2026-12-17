@@ -1,6 +1,6 @@
 {
   "title": "Paket pengaturan",
-  "intro": "Pengaturan yang sudah dicoba di server uji coba bisa dibawa ke server utama sebagai satu paket. Rahasia dan nilai khusus server tidak pernah ikut. Paket yang diimpor menjadi satu usulan, dan usulan itu baru berlaku setelah pemilik menyetujuinya.",
+  "intro": "Pengaturan yang sudah dicoba di server uji coba bisa dibawa ke server utama sebagai satu paket. Rahasia dan nilai khusus server tidak pernah ikut. Paket yang diimpor menjadi satu usulan, dan usulan itu baru berlaku setelah Pemilik menyetujuinya.",
   "scope": {
     "global": "Global",
     "province": "Provinsi",
@@ -33,12 +33,12 @@
     "blocked": {
       "production": "Ini server utama. Buat paket di server uji coba, lalu impor berkasnya di sini.",
       "no_key": "Kunci paket belum diatur di server ini. Minta tim teknis mengaturnya dengan nilai yang sama di server uji coba dan server utama.",
-      "no_power": "Anda belum punya izin untuk mengekspor paket. Minta pemilik menambahkan izin ini ke peran Anda."
+      "no_power": "Anda belum punya izin untuk mengekspor paket. Minta Pemilik menambahkan izin ini ke peran Anda."
     }
   },
   "import": {
     "title": "Impor",
-    "intro": "Unggah berkas paket dari server uji coba. Anda akan melihat ringkasan perubahannya dulu, lalu usulan dikirim ke pemilik.",
+    "intro": "Unggah berkas paket dari server uji coba. Anda akan melihat ringkasan perubahannya dulu, lalu usulan dikirim ke Pemilik.",
     "file_label": "Berkas paket",
     "file_hint": "Berkas JSON dari bagian Ekspor, paling besar 1 MB.",
     "too_large": "Berkas ini lebih dari 1 MB. Pilih berkas paket dari bagian Ekspor.",
@@ -47,7 +47,7 @@
     "blocked_title": "Impor tidak tersedia",
     "blocked": {
       "no_key": "Kunci paket belum diatur di server ini. Minta tim teknis mengaturnya dengan nilai yang sama di server uji coba dan server utama.",
-      "no_power": "Anda belum punya izin untuk mengimpor paket. Minta pemilik menambahkan izin ini ke peran Anda."
+      "no_power": "Anda belum punya izin untuk mengimpor paket. Minta Pemilik menambahkan izin ini ke peran Anda."
     }
   },
   "history": {
@@ -72,7 +72,7 @@
   },
   "summary": {
     "package_title": "Usulan dari paket pengaturan",
-    "package_note": "Usulan ini dibuat dari paket yang diimpor. Usulan dari paket selalu menunggu persetujuan pemilik dengan kode autentikator yang baru.",
+    "package_note": "Usulan ini dibuat dari paket yang diimpor. Usulan dari paket selalu menunggu persetujuan Pemilik dengan kode autentikator yang baru.",
     "package_origin_note": "Paket ini dibuat di {source} pada {date} pukul {time} WIB.",
     "source_env": {
       "staging": "server uji coba",
@@ -88,7 +88,7 @@
     "imported": "Paket sudah dibaca. Periksa ringkasan perubahannya, lalu kirim.",
     "production": "Paket tidak bisa dibuat di server utama. Buat paket di server uji coba.",
     "no_key": "Kunci paket belum diatur di server ini. Minta tim teknis mengaturnya, lalu coba lagi.",
-    "no_power": "Anda belum punya izin untuk ini. Minta pemilik menambahkan izin paket pengaturan ke peran Anda.",
+    "no_power": "Anda belum punya izin untuk ini. Minta Pemilik menambahkan izin paket pengaturan ke peran Anda.",
     "bad_file": "Berkas ini bukan paket pengaturan SIGRAK. Pilih berkas dari bagian Ekspor, lalu coba lagi.",
     "bad_signature": "Isi paket ini sudah berubah, atau paket dibuat dengan kunci lain. Buat paket baru di server uji coba, lalu impor lagi.",
     "wrong_format_version": "Paket ini dibuat oleh versi SIGRAK yang berbeda. Buat paket baru di server uji coba, lalu impor lagi.",
@@ -100,7 +100,7 @@
   "reasons": {
     "unknown_key": "Pengaturan ini tidak dikenal di server ini.",
     "not_portable": "Pengaturan ini tidak boleh dibawa lewat paket.",
-    "no_right": "Anda tidak berhak mengubah pengaturan ini. Minta pemilik mengimpor paket ini.",
+    "no_right": "Anda tidak berhak mengubah pengaturan ini. Minta Pemilik mengimpor paket ini.",
     "scope_not_found": "Wilayah atau sekolahnya tidak ada di server ini.",
     "invalid_value": "Nilainya tidak sesuai aturan pengaturan ini.",
     "no_change": "Nilainya sudah sama dengan di server ini.",

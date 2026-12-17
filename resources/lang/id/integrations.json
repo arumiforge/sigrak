@@ -2,7 +2,7 @@
   "title": "Integrasi",
   "head_title": "Integrasi",
   "intro": "Email, chatbot, penyimpanan, dan kunci AI Tim SIGRAK. Kunci rahasia disimpan terenkripsi dan hanya ditampilkan empat karakter terakhirnya.",
-  "read_only": "Hanya pemilik dan admin yang bisa mengubah pengaturan ini.",
+  "read_only": "Hanya Pemilik dan Admin yang bisa mengubah pengaturan ini.",
   "save": "Simpan",
   "saved": "Pengaturan integrasi sudah disimpan.",
   "unchanged": "Tidak ada yang berubah.",
@@ -51,7 +51,7 @@
   },
   "chatbot": {
     "title": "Penyedia chatbot",
-    "intro": "Alamat API, model, dan kunci OpenAI-compatible milik pemilik untuk chatbot. Chatbot sendiri menyusul di tahap berikutnya.",
+    "intro": "Alamat API, model, dan kunci OpenAI-compatible milik Pemilik untuk chatbot. Chatbot sendiri menyusul di tahap berikutnya.",
     "base_url": "Alamat API",
     "base_url_hint": "Misalnya https://api.openai.com/v1.",
     "model": "Model",
@@ -146,7 +146,7 @@
   "models": {
     "title": "Model AI",
     "intro": "Model aktif dan urutan cadangan untuk setiap keperluan. Jika model aktif tidak tersedia, model berikutnya dicoba. Perubahan berlaku untuk langkah berikutnya tanpa memasang ulang aplikasi.",
-    "read_only": "Hanya pemilik dan admin yang bisa mengubah dan menguji model.",
+    "read_only": "Hanya Pemilik dan Admin yang bisa mengubah dan menguji model.",
     "purposes": {
       "demo": "Coba AI",
       "document_long": "Dokumen panjang",

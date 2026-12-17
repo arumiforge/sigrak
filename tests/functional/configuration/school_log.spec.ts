@@ -13,6 +13,7 @@ import { registerTestEntry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import type { SettingEntry } from '#configuration/types'
 import type School from '#models/school'
+import { endSupportSession, startSupportSession } from '#help/support_sessions'
 import { seedRegionList } from '#regions/region_list'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { inertiaPage, signIn } from '#tests/accounts'
@@ -271,5 +272,50 @@ test.group('Configuration | school settings log (§11.2)', (group) => {
     const session = await signIn(client, 'app', teacher.user.email)
     const refused = await inertiaPage(client, session, '/log-pengaturan')
     assert.equal(refused.status(), 403)
+  })
+
+  test('GET /log-pengaturan: Tim SIGRAK reads by role; a support session never shows', async ({
+    client,
+    assert,
+  }) => {
+    const { schoolA, operatorA } = await history()
+    // A support session at the school (D-341): recorded for Tim SIGRAK only, never in the log.
+    const support = await createStaff(['support'])
+    support.name = 'Staf Uji Sesi Bantuan'
+    await support.save()
+    await startSupportSession(support, schoolA.id)
+    await endSupportSession(support)
+    const logged = await db
+      .connection('owner')
+      .from('staff_activity_logs')
+      .where('staff_user_id', support.id)
+      .whereIn('action', ['support_session.start', 'support_session.end'])
+    assert.lengthOf(logged, 2)
+
+    const session = await signIn(client, 'app', operatorA.user.email)
+    const page = await inertiaPage(client, session, '/log-pengaturan')
+    assert.equal(page.status(), 200)
+    const entries = page.inertiaProps.entries as {
+      kind: string
+      scope: string
+      actor: { kind: string; role?: string | null; name?: string | null }
+      actorText: string
+    }[]
+    assert.lengthOf(entries, 6)
+    const body = JSON.stringify(page.body())
+    assert.notInclude(body, support.name)
+    // The page's lang and shared props name support sessions; the entries never do.
+    assert.notInclude(JSON.stringify(entries), 'support')
+    assert.notInclude(body, STAFF_NAME)
+
+    // Tim SIGRAK with the role (D-568), never a name; school members by name.
+    const fromStaff = entries.filter((entry) => entry.actor.kind === 'staff')
+    assert.lengthOf(fromStaff, 4)
+    for (const entry of fromStaff) {
+      assert.equal(entry.actorText, 'Tim SIGRAK (Admin)')
+      assert.notProperty(entry.actor, 'name')
+    }
+    const fromSchool = entries.filter((entry) => entry.actor.kind === 'school')
+    assert.isTrue(fromSchool.every((entry) => !entry.actorText.startsWith('Tim SIGRAK')))
   })
 })

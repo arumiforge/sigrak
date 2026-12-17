@@ -22,7 +22,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 |---|---|---|---|---|
 | Platform and foundation | 5 | 0 | 0 | 5 |
 | Accounts and access | 4 | 2 | 1 | 7 |
-| Internal console | 7 | 5 | 1 | 13 |
+| Internal console | 9 | 3 | 1 | 13 |
 | Configuration system | 5 | 1 | 0 | 6 |
 | Public site, trial and billing | 2 | 2 | 2 | 6 |
 | Policy foundation | 1 | 3 | 6 | 10 |
@@ -33,7 +33,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Assessment and reports | 0 | 1 | 7 | 8 |
 | TKA exam | 0 | 1 | 1 | 2 |
 | Portals | 0 | 1 | 6 | 7 |
-| Total | 35 | 23 | 45 | 103 |
+| Total | 37 | 21 | 45 | 103 |
 
 ## Platform and foundation
 
@@ -69,9 +69,9 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Kesehatan Sistem (queues, failed jobs, disk, backup, services) | built | tests | decided | D-316 | `app/system_health`, `start/routes/system_health.ts` | handbook §4.10; R2-04 | no live check recorded |
 | Publishing: targeted Kabar, Acara, Cerita Sekolah, contact inbox | built | tests | decided | D-319, D-509, D-510 | `app/publishing`, `start/routes/publishing.ts` | handbook §4.10; R2-05 | `tests/functional/publishing` |
 | School maps (map trial with tile archives, Sebaran and Peta sekolah) | partial | tests | decided | D-437, D-492, D-493, D-170 | `app/maps`, `start/routes/maps.ts` | handbook §4.1, §4.10 | only `/peta-uji-coba` and tile archive publishing; Sebaran sekolah with Excel and a published school map not rebuilt |
-| Command palette and recent items (app and console) | partial | tests | decided | D-506, D-565 | `app/palette`, `start/routes/palette.ts` | handbook §4.10 | search and recent items built; palette over settings and actions in RS-77 |
+| Command palette and recent items (app and console) | built | tests | decided | D-506, D-565, D-588 | `app/palette`, `start/routes/palette.ts` | handbook §4.10 | search, recent items, Wilayah and Usulan perubahan, Pengaturan over the registry and Tindakan (opens pages) built in RS-77 |
 | Saved table views | built | tests | decided | D-510 | `app/table_views`, `start/routes/table_views.ts` | handbook §8.2 | `tests/functional/table_views` |
-| Console structure and school settings (service groups, favourites, logs, approval inbox, Pengaturan sekolah) | partial | tests | decided | D-565, D-569 | `app/staff/console_home.ts`, `app/controllers/staff/home_controller.ts` | handbook §5.9; RS-77 | console home only (console_pass.spec.ts); rest in RS-77 |
+| Console structure and school settings (service groups, favourites, logs, approval inbox, Pengaturan sekolah) | built | tests | decided | D-565, D-569, D-587, D-591, D-592, D-593 | `app/configuration/shared/navigation.ts`, `app/configuration/shared/console_context.ts`, `app/staff/activity/`, `app/configuration/resource_history.ts`, `app/configuration/urgent_approval.ts`, `inertia/components/shell/`, `inertia/components/resource/`, `inertia/components/settings_editor/` | handbook §4.10, §5.9; admin-panel §2–§10, §16 | built in RS-77; follow-ups RS-84 (colour line, favourites drag), RS-88 (write-path and access follow-ups) |
 | Console Validator for Tim Validasi | planned | none | decided | D-547 | — | BACKLOG RS-62 | RS-62, start of R5 |
 | Retention per data type set in the console | partial | tests | decided | D-318 | `app/jobs/early_access_prune.ts`, `app/jobs/contact_messages_prune.ts` | handbook §4.10, §5.7 | only fixed prune jobs for early access and contact messages; the console retention settings are not built |
 
@@ -80,7 +80,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
 |---|---|---|---|---|---|---|---|
 | Settings registry, resolver and settings service | built | tests | decided | D-557, D-558, D-570, D-568 | `app/configuration/registry`, `app/configuration/resolve.ts`, `app/configuration/settings.ts` | handbook §5.9; `docs/drafts/configuration-model.md`, `settings-inventory.md`; RS-73 | RS-73 and RS-74 done; texts and templates join in RS-75 and RS-76 |
-| Change flow: Ringkasan perubahan and Persetujuan with Pemilik approval | built | tests | decided | D-561, D-571, D-560 | `app/configuration/changes.ts`, `app/controllers/staff/setting_changes_controller.ts`, `app/controllers/school/approvals_controller.ts` | handbook §5.9; RS-73 part b | built for console writes, operator proposals, trial length and package imports; more Persetujuan item types in RS-77 |
+| Change flow: Ringkasan perubahan and Persetujuan with Pemilik approval | built | tests | decided | D-561, D-571, D-560, D-592 | `app/configuration/changes.ts`, `app/controllers/staff/setting_changes_controller.ts`, `app/controllers/school/approvals_controller.ts` | handbook §5.9; RS-73 part b | built for console writes, operator proposals, trial length and package imports; Persetujuan types, changed values, bulk results and Darurat email in RS-77 (D-592) |
 | Version history, restore, scheduled changes and the school's settings log | built | tests | decided | D-560, D-562 | `app/configuration/history.ts`, `app/configuration/changes.ts` | handbook §5.9; RS-73 part d | |
 | Settings packages from staging to production | built | tests | decided | D-567, D-575 | `app/configuration/packages.ts`, `app/controllers/staff/setting_packages_controller.ts`, `inertia/pages/console/setting_packages.tsx` | handbook §5.9; RS-73 part f | not yet tried between the live servers; needs `CONFIG_PACKAGE_KEY` on both |
 | Integrations and secrets (mail, storage, Turnstile, AI keys, chatbot provider) | built | tests | decided | D-572, D-315, D-326, D-393 | `app/integrations`, `app/configuration/secrets.ts`, `start/routes/integrations.ts` | handbook §4.10, §5.9; R2-03; RS-73 part c | console test mail received on `sigrak-1` (2 Dec), before the part c rewrite, so current code not tried live; AI model per purpose is under AI content |

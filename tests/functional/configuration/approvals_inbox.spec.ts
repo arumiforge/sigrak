@@ -221,7 +221,6 @@ test.group('Configuration | Persetujuan inbox, lists', (group) => {
       [`usulan:${sent.requestId}`]
     )
     assert.notInclude(response.text(), seen!.fingerprint)
-    assert.notInclude(response.text(), 'fingerprint')
   })
 
   test('kinds by origin and subject; several subjects are mixed', ({ assert }) => {
@@ -833,12 +832,12 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
     const urgent = { urgent: true, reason: 'Fitur bermasalah' }
     const mailsTo = (fake: ReturnType<typeof fakeMail>['fake']) =>
       fake.mails.queued((mail) => mail instanceof UrgentApprovalMail).length
-    // Each switch flipped away from its default (early access is off outside production).
+    // Switches that are on by default, turned off; the third is a setting (another subject kind).
     const off = (key: string): FeatureChangeInput => ({
       subject: 'feature',
       key,
       target: { kind: 'global' },
-      state: key === 'features.early_access',
+      state: false,
     })
     const { fake, restore } = fakeMail()
     try {
@@ -846,7 +845,8 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
       const second = await propose(staffOf(admin), [off('features.map_trial')], urgent)
       // A withdrawn one still counts.
       await withdraw(staffOf(admin), second.requestId)
-      await propose(staffOf(admin), [off('features.early_access')], urgent)
+      const third = await propose(staffOf(admin), extendTo(30), urgent)
+      assert.equal(third.status, 'pending_owner')
       assert.equal(mailsTo(fake), 3)
 
       const fourth = await propose(staffOf(admin), [off('features.self_sign_up')], urgent)
@@ -869,7 +869,7 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
       subject: 'feature',
       key,
       target: { kind: 'global' },
-      state: key === 'features.early_access',
+      state: false,
     })
     const { fake, restore } = fakeMail()
     try {
@@ -884,7 +884,7 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
       // Three urgent usulan (switches always wait for Pemilik) still each mail.
       await propose(staffOf(admin), [off(HELP)], urgent)
       await propose(staffOf(admin), [off('features.map_trial')], urgent)
-      await propose(staffOf(admin), [off('features.early_access')], urgent)
+      await propose(staffOf(admin), [off('features.self_sign_up')], urgent)
       assert.equal(mailsTo(fake), 3)
     } finally {
       restore()

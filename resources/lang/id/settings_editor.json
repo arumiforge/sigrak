@@ -39,7 +39,9 @@
   "empty": {
     "none": "Belum ada pengaturan yang bisa Anda lihat di konteks ini. Pilih konteks lain di bagian atas.",
     "filtered": "Tidak ada pengaturan yang cocok. Ubah kata pencarian atau saringannya.",
-    "clear": "Hapus saringan"
+    "clear": "Hapus saringan",
+    "no_match": "Tidak ada pengaturan yang cocok dengan “{query}”.",
+    "clear_search": "Hapus pencarian"
   },
   "field": {
     "default": "Bawaan SIGRAK: {value}",
@@ -112,5 +114,32 @@
     "review": "Tinjau perubahan",
     "discarded": "Perubahan yang belum disimpan sudah dibuang.",
     "undo": "Urungkan"
+  },
+  "school": {
+    "value_label": "Nilai untuk sekolah ini",
+    "set_here": "Atur untuk sekolah ini",
+    "set_here_label": "Atur {name} untuk sekolah ini",
+    "follow_pending": "Setelah disimpan, sekolah memakai lagi nilai dari tingkat di atasnya.",
+    "proposed": "Diusulkan: {value}",
+    "proposed_follow": "ikuti tingkat di atasnya",
+    "see_request": "Lihat usulan",
+    "other_group": "Lainnya",
+    "term_with_settings": "{count} perubahan pengaturan lain ikut masuk ke ringkasan bersama istilah ini.",
+    "term_settings_problems": "Istilah ini belum dikirim karena {count} isian pengaturan lain perlu diperbaiki. Perbaiki isian itu dulu, lalu ubah istilah ini lagi.",
+    "term_fix_settings": "Perbaiki pengaturan",
+    "reasons": {
+      "locked_above": "Dikunci oleh Tim SIGRAK atau wilayah. Sekolah tidak bisa mengubahnya.",
+      "principal_only": "Hanya kepala sekolah yang bisa mengubah pengaturan ini.",
+      "already_open": "Sudah ada usulan untuk pengaturan ini. Tunggu sampai selesai, atau tarik usulannya dulu.",
+      "already_open_above": "Tim SIGRAK sedang mengubah pengaturan ini. Tunggu sampai perubahannya selesai.",
+      "not_allowed": "Anda bisa melihat pengaturan ini, tetapi tidak bisa mengubahnya."
+    },
+    "approvals": {
+      "empty_waiting": "Tidak ada perubahan yang menunggu kepala sekolah.",
+      "note_hint": "Tulis alasannya agar operator tahu apa yang perlu diubah."
+    },
+    "log": {
+      "empty": "Belum ada perubahan pengaturan. Perubahan dari sekolah dan dari Tim SIGRAK akan tercatat di sini."
+    }
   }
 }

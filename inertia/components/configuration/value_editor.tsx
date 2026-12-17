@@ -213,6 +213,29 @@ type EditorProps = {
   hint?: string
   /** Hide the label visually (rows of a list or map name it already). */
   srOnlyLabel?: boolean
+  /**
+   * The id of the caller's error message for this value: the control is
+   * marked invalid and described by it. Top level only; nested rows
+   * do not repeat it.
+   */
+  errorId?: string
+}
+
+/** The ids that describe a control, or undefined when there are none. */
+function describedByOf(...ids: (string | undefined)[]) {
+  return ids.filter(Boolean).join(' ') || undefined
+}
+
+/** FormField's control props with the caller's error tied to the control. */
+function withErrorId<
+  P extends { 'aria-invalid': true | undefined; 'aria-describedby': string | undefined },
+>(field: P, errorId: string | undefined): P {
+  if (!errorId) return field
+  return {
+    ...field,
+    'aria-invalid': true,
+    'aria-describedby': describedByOf(field['aria-describedby'], errorId),
+  }
 }
 
 /**
@@ -234,7 +257,7 @@ export function ValueEditor(props: EditorProps) {
   return <SimpleEditor {...props} />
 }
 
-function BooleanEditor({ value, onChange, label, hint }: EditorProps) {
+function BooleanEditor({ value, onChange, label, hint, errorId }: EditorProps) {
   const t = useT()
   const id = useId()
   return (
@@ -251,7 +274,8 @@ function BooleanEditor({ value, onChange, label, hint }: EditorProps) {
             id={id}
             checked={value === true}
             onCheckedChange={(checked) => onChange(checked)}
-            aria-describedby={hint ? `${id}-hint` : undefined}
+            aria-invalid={errorId ? true : undefined}
+            aria-describedby={describedByOf(hint ? `${id}-hint` : undefined, errorId)}
           />
         </div>
       </div>
@@ -264,7 +288,7 @@ function BooleanEditor({ value, onChange, label, hint }: EditorProps) {
   )
 }
 
-function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: EditorProps) {
+function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel, errorId }: EditorProps) {
   const t = useT()
   const names = useNames()
   const kind = type.kind
@@ -278,7 +302,7 @@ function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: Edito
           const options = isEnum(type) ? type.values : WEEKDAYS
           return (
             <select
-              {...field}
+              {...withErrorId(field, errorId)}
               value={String(value ?? '')}
               onChange={(event) => {
                 const picked = options.find((option) => String(option) === event.target.value)
@@ -299,7 +323,7 @@ function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: Edito
           return (
             <div className="flex items-center gap-2">
               <input
-                {...field}
+                {...withErrorId(field, errorId)}
                 type="number"
                 inputMode={fractional || kind === 'score' ? 'decimal' : 'numeric'}
                 min={fractional ? 0.1 : NUMBER_MIN[kind]}
@@ -322,7 +346,7 @@ function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: Edito
         const inputType = kind === 'date' ? 'date' : kind === 'colour' ? 'color' : 'text'
         return (
           <input
-            {...field}
+            {...withErrorId(field, errorId)}
             type={inputType}
             value={typeof value === 'string' ? value : ''}
             onChange={(event) =>
@@ -351,7 +375,7 @@ function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: Edito
  * value then carries that text, so the change flow refuses it if it is
  * sent anyway, and the field says what to fix.
  */
-function TimeOfDayEditor({ value, onChange, label, hint, srOnlyLabel }: EditorProps) {
+function TimeOfDayEditor({ value, onChange, label, hint, srOnlyLabel, errorId }: EditorProps) {
   const t = useT()
   const stored = typeof value === 'string' ? value : ''
   const [text, setText] = useState(() => timeOfDayText(stored))
@@ -372,7 +396,7 @@ function TimeOfDayEditor({ value, onChange, label, hint, srOnlyLabel }: EditorPr
     >
       {(field) => (
         <TimeOfDayInput
-          {...field}
+          {...withErrorId(field, errorId)}
           value={text}
           onChange={(next) => {
             setText(next)
@@ -388,14 +412,17 @@ function TimeOfDayEditor({ value, onChange, label, hint, srOnlyLabel }: EditorPr
 }
 
 /** `MM-DD` as a day and a month. */
-function MonthDayEditor({ value, onChange, label, hint }: EditorProps) {
+function MonthDayEditor({ value, onChange, label, hint, errorId }: EditorProps) {
   const t = useT()
   const id = useId()
   const [month, day] = typeof value === 'string' ? value.split('-').map(Number) : [1, 1]
   const set = (nextMonth: number, nextDay: number) =>
     onChange(`${String(nextMonth).padStart(2, '0')}-${String(nextDay).padStart(2, '0')}`)
   return (
-    <fieldset className="space-y-1.5" aria-describedby={hint ? `${id}-hint` : undefined}>
+    <fieldset
+      className="space-y-1.5"
+      aria-describedby={describedByOf(hint ? `${id}-hint` : undefined, errorId)}
+    >
       <legend className="text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
         <select
@@ -433,14 +460,17 @@ function MonthDayEditor({ value, onChange, label, hint }: EditorProps) {
 }
 
 /** Weekdays or enum choices as checkboxes, kept in their natural order. */
-function ChoiceListEditor({ type, value, onChange, label, hint }: EditorProps) {
+function ChoiceListEditor({ type, value, onChange, label, hint, errorId }: EditorProps) {
   const names = useNames()
   const id = useId()
   const of = (type as { of: SettingTypeView }).of
   const options: readonly (string | number)[] = isEnum(of) ? of.values : WEEKDAYS
   const picked = Array.isArray(value) ? value : []
   return (
-    <fieldset className="space-y-1.5" aria-describedby={hint ? `${id}-hint` : undefined}>
+    <fieldset
+      className="space-y-1.5"
+      aria-describedby={describedByOf(hint ? `${id}-hint` : undefined, errorId)}
+    >
       <legend className="text-sm font-semibold">{label}</legend>
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
@@ -475,7 +505,7 @@ function ChoiceListEditor({ type, value, onChange, label, hint }: EditorProps) {
   )
 }
 
-function ListEditor({ type, value, onChange, label, hint }: EditorProps) {
+function ListEditor({ type, value, onChange, label, hint, errorId }: EditorProps) {
   const t = useT()
   const id = useId()
   const of = (type as { of: SettingTypeView }).of
@@ -483,7 +513,10 @@ function ListEditor({ type, value, onChange, label, hint }: EditorProps) {
   const set = (index: number, item: SettingValue) =>
     onChange(items.map((current, at) => (at === index ? item : current)))
   return (
-    <fieldset className="space-y-2" aria-describedby={hint ? `${id}-hint` : undefined}>
+    <fieldset
+      className="space-y-2"
+      aria-describedby={describedByOf(hint ? `${id}-hint` : undefined, errorId)}
+    >
       <legend className="text-sm font-semibold">{label}</legend>
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
@@ -532,7 +565,7 @@ function ListEditor({ type, value, onChange, label, hint }: EditorProps) {
   )
 }
 
-function ObjectEditor({ type, value, onChange, label, hint }: EditorProps) {
+function ObjectEditor({ type, value, onChange, label, hint, errorId }: EditorProps) {
   const names = useNames()
   const id = useId()
   const fields = (type as { fields: Record<string, SettingTypeView> }).fields
@@ -540,7 +573,7 @@ function ObjectEditor({ type, value, onChange, label, hint }: EditorProps) {
   return (
     <fieldset
       className="space-y-3 rounded-lg border p-3"
-      aria-describedby={hint ? `${id}-hint` : undefined}
+      aria-describedby={describedByOf(hint ? `${id}-hint` : undefined, errorId)}
     >
       <legend className="px-1 text-sm font-semibold">{label}</legend>
       {hint && (
@@ -562,7 +595,7 @@ function ObjectEditor({ type, value, onChange, label, hint }: EditorProps) {
 }
 
 /** Keys from a code list, each with a value of one type; rows can be added and removed. */
-function MapEditor({ type, value, onChange, label, hint }: EditorProps) {
+function MapEditor({ type, value, onChange, label, hint, errorId }: EditorProps) {
   const t = useT()
   const names = useNames()
   const id = useId()
@@ -572,7 +605,10 @@ function MapEditor({ type, value, onChange, label, hint }: EditorProps) {
   const keyOptions = map.key.kind === 'enum' ? map.key.values : null
   const unusedKey = keyOptions?.find((option) => !entries.some(([key]) => key === option))
   return (
-    <fieldset className="space-y-2" aria-describedby={hint ? `${id}-hint` : undefined}>
+    <fieldset
+      className="space-y-2"
+      aria-describedby={describedByOf(hint ? `${id}-hint` : undefined, errorId)}
+    >
       <legend className="text-sm font-semibold">{label}</legend>
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">

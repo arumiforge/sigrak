@@ -34,7 +34,7 @@ export const OWNER_DECISION_VERSIONS = [
 ] as const
 
 export const OWNER_DECISION_NOTE =
-  'Disahkan dan diterbitkan atas keputusan pemilik (D-482), tanpa pengesahan staf.'
+  'Disahkan dan diterbitkan atas keputusan Pemilik (D-482), tanpa pengesahan staf.'
 
 export type OwnerDecisionOutcome =
   'published' | 'already_published' | 'rolled_back' | 'missing' | 'no_data'

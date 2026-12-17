@@ -3,6 +3,7 @@ import vine from '@vinejs/vine'
 import { RoleRequiredException, requireRole } from '#accounts/http'
 import { ChangeRefusedException, decideAsPrincipal, schoolRequests } from '#configuration/changes'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
+import { settingTypeOf } from '#controllers/school/school_settings_controller'
 import { schoolLog } from '#configuration/history'
 import { labelKey } from '#configuration/types'
 import { defaultTextOf } from '#configuration/texts'
@@ -30,10 +31,16 @@ export default class ApprovalsController {
   async index(ctx: HttpContext) {
     const membership = requireRole(ctx, 'principal')
     const requests = await schoolRequests(membership.schoolId, membership.userId)
+    // Each setting item carries its registry type, so values read by type (D-593).
+    const typed = (views: typeof requests.waiting) =>
+      views.map((view) => ({
+        ...view,
+        items: view.items.map((item) => ({ ...item, type: settingTypeOf(item) })),
+      }))
     return ctx.inertia.render('school/approvals', {
-      waiting: requests.waiting,
-      scheduled: requests.scheduled,
-      decided: requests.decided,
+      waiting: typed(requests.waiting),
+      scheduled: typed(requests.scheduled),
+      decided: typed(requests.decided),
     })
   }
 
@@ -46,6 +53,8 @@ export default class ApprovalsController {
     return ctx.inertia.render('school/setting_log', {
       entries: entries.map((entry) => ({
         ...entry,
+        // A setting entry's registry type, so values read by type; null for terms and templates.
+        type: settingTypeOf(entry),
         // A term reads by its standard wording ("Istilah “Wali kelas”"), D-581.
         // A letterhead or signers entry reads by its template name (D-586).
         label:
