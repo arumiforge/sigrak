@@ -207,13 +207,13 @@ export function isChanged(request: RequestLike) {
 }
 
 /**
- * A moved item whose value the server can no longer read (`readable:
- * false`): the usulan cannot be applied, so "Setujui dengan nilai
- * sekarang berubah" is not offered; Pemilik rejects or the proposer
- * withdraws it.
+ * An item the server can no longer read (`readable: false`), moved or not,
+ * for example a key gone from the registry: the usulan cannot be applied,
+ * so no approve is offered (approving would only close it); Pemilik rejects
+ * or the proposer withdraws it.
  */
 export function isUnreadable(request: RequestLike) {
-  return request.items.some((item) => item.moved && item.readable === false)
+  return request.items.some((item) => item.readable === false)
 }
 
 /** The bulk answer's row for one request, if any. */

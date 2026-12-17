@@ -949,8 +949,15 @@ export default class SettingChangesController {
     // `withdraw` takes back only the staff member's own usulan.
     const staff = await draftStaff(ctx, 'look')
     try {
-      await withdraw({ kind: 'staff', staff }, Number(ctx.params.request))
-      ctx.session.flash('success', ctx.i18n.t('configuration.flash.withdrawn'))
+      const { was } = await withdraw({ kind: 'staff', staff }, Number(ctx.params.request))
+      ctx.session.flash(
+        'success',
+        ctx.i18n.t(
+          was === 'scheduled'
+            ? 'configuration.flash.schedule_cancelled'
+            : 'configuration.flash.withdrawn'
+        )
+      )
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))

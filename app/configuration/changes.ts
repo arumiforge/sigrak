@@ -3728,13 +3728,13 @@ async function rebaseMoved(
     .where('change_request_id', request.id)
     .orderBy('id')
     .select(staffRequest ? [...ITEM_COLUMNS, 'new_value_encrypted'] : ITEM_COLUMNS)) as ItemRow[]
-  const seen: [number, number][] = []
+  const seen: Seen[] = []
   const moved: { item: ItemRow; now: ItemNow }[] = []
   for (const item of items) {
     // The same items `viewsOf` puts into the fingerprint: open ones whose key still parses.
     const now = item.is_open === false ? null : await itemNow(client, item, true)
     if (!now) continue
-    seen.push([Number(item.id), now.version])
+    seen.push(seenOf(item, now))
     if (!now.moved || !(await rebasable(client, request, item, now))) continue
     moved.push({ item, now })
   }
@@ -4167,7 +4167,7 @@ export interface RequestView {
    * (`null` for Nasional; the console fills in its word), or `mixed`.
    */
   context: { level: 'global' | 'region' | 'school' | 'mixed'; name: string | null }
-  /** Opaque; changes when any open item's current version changes (D-592). */
+  /** Opaque; changes when any open item's current version or value changes (D-592). */
   fingerprint: string
 }
 
@@ -4192,11 +4192,26 @@ export function requestKindOf(origin: string, subjects: Subject[]): RequestKind 
   return kinds.values().next().value ?? 'setting'
 }
 
-/** The fingerprint of a request from its open items' current versions (`[itemId, version]`). */
-function fingerprintOf(requestId: number, versions: [number, number][]) {
+/** An open item's part of the fingerprint: `[itemId, version, sha256(JSON(value now))]`. */
+type Seen = [number, number, string]
+
+/**
+ * The value is hashed in `itemNow`'s form (a secret as its stored marker,
+ * never plaintext), so a target changed without a version bump (a staff
+ * scope, say) still changes the fingerprint.
+ */
+function seenOf(item: ItemRow, now: ItemNow): Seen {
+  const hash = createHash('sha256')
+    .update(JSON.stringify(now.value ?? null))
+    .digest('hex')
+  return [Number(item.id), now.version, hash]
+}
+
+/** The fingerprint of a request from its open items' current versions and values. */
+function fingerprintOf(requestId: number, versions: Seen[]) {
   const text = [...versions]
     .sort((a, b) => a[0] - b[0])
-    .map(([id, version]) => `${id}:${version}`)
+    .map(([id, version, hash]) => `${id}:${version}:${hash}`)
     .join(',')
   return createHash('sha256').update(`${requestId}|${text}`).digest('hex').slice(0, 32)
 }
@@ -4411,18 +4426,19 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
-    // The open items' current versions (the fingerprint) and the moved items' values now.
+    // The open items' current versions and values (the fingerprint) and the moved items' values now.
     // An item is skipped below only when its key no longer parses, which `itemNow` skips
     // too, so `rebaseMoved` hashes the same set.
-    const seen: [number, number][] = []
+    const seen: Seen[] = []
     const nowOf = async (
       item: ItemRow,
       version: number | null,
       moved: boolean
     ): Promise<{ current: SettingValue | null; readable: boolean }> => {
-      if (version !== null) seen.push([Number(item.id), version])
+      // The value now, read the way `rebaseMoved` reads it, for the fingerprint.
+      const now = version !== null ? await itemNow(client, item, false) : null
+      if (now) seen.push(seenOf(item, now))
       if (!moved) return { current: null, readable: knownKey(item) }
-      const now = await itemNow(client, item, false)
       if (!now?.readable) return { current: null, readable: false }
       return { current: now.value, readable: await rebasable(client, request, item, now) }
     }

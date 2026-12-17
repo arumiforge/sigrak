@@ -217,6 +217,20 @@ export function ApprovalDetail({
     <div className="space-y-5" data-testid={`approval-detail-${request.id}`}>
       {failed && <ResultReason result={failed} />}
 
+      {unreadable && !changed && (
+        <Alert
+          variant="warning"
+          className="has-[>svg]:grid-cols-[1.25rem_minmax(0,1fr)]"
+          data-testid="unreadable-banner"
+        >
+          <AlertDescription>
+            <p className="font-semibold" data-testid="stale-unreadable">
+              {t(`console_approvals.stale.unreadable_${can.decide ? 'owner' : 'proposer'}`)}
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {changed && (
         <StaleBanner
           request={request}
@@ -327,7 +341,7 @@ export function ApprovalDetail({
             exit={{ opacity: 0 }}
             className="flex flex-wrap gap-2"
           >
-            {mayApprove && !changed && (
+            {mayApprove && !changed && !unreadable && (
               <Button
                 type="button"
                 onClick={() => open({ action: 'approve', changed: false })}

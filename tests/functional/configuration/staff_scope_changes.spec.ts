@@ -531,6 +531,38 @@ test.group('Configuration | staff scopes, change flow', (group) => {
       0
     )
   })
+  test('a scope changed without a version bump changes the fingerprint (D-592)', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['validator'])
+    const sent = await propose(staffOf(admin), [
+      scopeChange(member, 'validator', { levels: ['mi'] }),
+    ])
+    const rewrite = (levels: string[], bump: number) =>
+      db.connection('owner').rawQuery(
+        `UPDATE staff_role_assignments
+            SET levels = ?::text[], scope_version = scope_version + ?
+          WHERE staff_user_id = ? AND role = 'validator'`,
+        [levels, bump, member.id]
+      )
+    // Moved with a version bump: Pemilik reads the usulan and its fingerprint.
+    await rewrite(['sd'], 1)
+    const seen = (await consoleRequest(owner, sent.requestId))!
+    assert.isTrue(seen.items[0].moved)
+    // Moved again, the version left as it was: the fingerprint Pemilik saw is stale.
+    await rewrite(['smp'], 0)
+    const now = (await consoleRequest(owner, sent.requestId))!
+    assert.notEqual(now.fingerprint, seen.fingerprint)
+    const [kept] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: sent.requestId, fingerprint: seen.fingerprint }],
+    })
+    assert.equal(kept.status, 'changed')
+    assert.deepEqual((await assignment(member, 'validator'))!.levels, ['smp'])
+  })
 })
 
 test.group('Staff | scope on the Staf page', (group) => {

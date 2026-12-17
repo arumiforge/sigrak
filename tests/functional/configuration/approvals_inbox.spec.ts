@@ -492,6 +492,46 @@ test.group('Configuration | Persetujuan inbox, pages', (group) => {
     assert.equal(await statusOf(moved.requestId), 'rejected')
   })
 
+  test('withdrawing a scheduled usulan flashes "Jadwal perubahan dibatalkan"', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const scheduled = await propose(staffOf(admin), extendTo(30), {
+      startsAt: new Date(Date.now() + 24 * 60 * 60_000),
+    })
+    await decideAsOwner(owner, [scheduled.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(await statusOf(scheduled.requestId), 'scheduled')
+    const waiting = await propose(staffOf(admin), [switchOff()])
+
+    const session = await signIn(client, 'admin', admin.email)
+    const cancelled = await postJson(
+      client,
+      session,
+      `/persetujuan/${scheduled.requestId}/tarik`,
+      {}
+    )
+    assert.equal(cancelled.response.header('location'), '/persetujuan')
+    const page = await inertiaPage(client, cancelled.session, '/persetujuan')
+    const flash = (page.body().flash ?? {}) as { success?: string }
+    assert.equal(flash.success, 'Jadwal perubahan dibatalkan. Nilai pengaturan tidak berubah.')
+    assert.equal(await statusOf(scheduled.requestId), 'withdrawn')
+
+    const withdrawn = await postJson(
+      client,
+      cancelled.session,
+      `/persetujuan/${waiting.requestId}/tarik`,
+      {}
+    )
+    const after = await inertiaPage(client, withdrawn.session, '/persetujuan')
+    const next = (after.body().flash ?? {}) as { success?: string }
+    assert.equal(next.success, 'Usulan ditarik.')
+  })
+
   test('a wrong code comes back on the code field; a failed decision returns to its page', async ({
     client,
     assert,
@@ -712,6 +752,38 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
         .where('proposed_by_staff_id', admin.id)
         .update({ created_at: new Date(Date.now() - 16 * 60_000) })
       await propose(staffOf(admin), [switchOff()], urgent)
+      assert.equal(mailsTo(fake), 3)
+    } finally {
+      restore()
+    }
+  })
+
+  test('a 4th urgent usulan within 15 minutes mails no one, whatever the subject', async ({
+    assert,
+  }) => {
+    await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const urgent = { urgent: true, reason: 'Fitur bermasalah' }
+    const mailsTo = (fake: ReturnType<typeof fakeMail>['fake']) =>
+      fake.mails.queued((mail) => mail instanceof UrgentApprovalMail).length
+    // Each switch flipped away from its default (early access is off outside production).
+    const off = (key: string): FeatureChangeInput => ({
+      subject: 'feature',
+      key,
+      target: { kind: 'global' },
+      state: key === 'features.early_access',
+    })
+    const { fake, restore } = fakeMail()
+    try {
+      await propose(staffOf(admin), [off(HELP)], urgent)
+      const second = await propose(staffOf(admin), [off('features.map_trial')], urgent)
+      // A withdrawn one still counts.
+      await withdraw(staffOf(admin), second.requestId)
+      await propose(staffOf(admin), [off('features.early_access')], urgent)
+      assert.equal(mailsTo(fake), 3)
+
+      const fourth = await propose(staffOf(admin), [off('features.self_sign_up')], urgent)
+      assert.equal(fourth.status, 'pending_owner')
       assert.equal(mailsTo(fake), 3)
     } finally {
       restore()

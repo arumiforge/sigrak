@@ -203,7 +203,7 @@ test.group('Console approvals: changed values and actions', () => {
     assert.deepEqual(lib.acceptChangedOf(request({ items: [{ moved: true }] })), [])
   })
 
-  test('a moved value that cannot be read blocks approving over it', ({ assert }) => {
+  test('an item that cannot be read blocks approving, moved or not', ({ assert }) => {
     const unreadable = request({
       id: 9,
       fingerprint: 'def',
@@ -224,8 +224,12 @@ test.group('Console approvals: changed values and actions', () => {
     assert.isFalse(lib.isUnreadable(readable))
     assert.deepEqual(lib.acceptChangedOf(readable), [{ id: 10, fingerprint: 'ghi' }])
     assert.isFalse(lib.isUnreadable(request({ items: [{ moved: true }] })))
-    // Only moved items count.
-    assert.isFalse(lib.isUnreadable(request({ items: [{ moved: false, readable: false }] })))
+    // An unmoved item counts too (a key gone from the registry): no approve at all.
+    const gone = request({ id: 11, fingerprint: 'jkl', items: [{ moved: false, readable: false }] })
+    assert.isFalse(lib.isChanged(gone))
+    assert.isTrue(lib.isUnreadable(gone))
+    assert.deepEqual(lib.acceptChangedOf(gone), [])
+    assert.isFalse(lib.isUnreadable(request({ items: [{ moved: false, readable: true }] })))
   })
 
   test('only the proposer withdraws a waiting console usulan', ({ assert }) => {

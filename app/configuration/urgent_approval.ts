@@ -22,9 +22,12 @@ import type { RequestKind } from './changes.js'
  * is created and pinned as usual but sends no mail. The same subject is
  * the same set of item keys, a feature switch counted by its name
  * whatever its target. Only earlier ones count, so of two sent back to
- * back the first still mails.
+ * back the first still mails. Whatever the subject, a proposer who
+ * already sent `URGENT_MAIL_PROPOSER_CAP` or more earlier urgent usulan
+ * in that window (withdrawn ones included) sends no more mail either.
  */
 export const URGENT_MAIL_QUIET_MINUTES = 15
+export const URGENT_MAIL_PROPOSER_CAP = 3
 
 /** The subject of an item for the brake: a switch by its name, anything else by kind and key. */
 function subjectOf(row: { subject_kind: string; subject_key: string }) {
@@ -50,6 +53,8 @@ async function heldBack(
     .where('created_at', '>=', since)
     .select('id')) as { id: number | string }[]
   if (earlier.length === 0) return false
+  // The per-proposer cap: enough mails from one proposer, whatever the subject.
+  if (earlier.length >= URGENT_MAIL_PROPOSER_CAP) return true
   const items = (await client
     .from('setting_change_items')
     .whereIn('change_request_id', [requestId, ...earlier.map((row) => row.id)])
