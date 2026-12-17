@@ -102,10 +102,12 @@ Bobot bukan batas atas. Bobot hanya berpengaruh saat semua core sibuk. Saat ada 
 
 Periksa bobot dan batas yang sebenarnya di `sigrak-1`:
 
+Nomor kontainer `web` dan `worker-exports` berganti setiap deploy (misalnya `sigrak-production-web-17`), jadi perintah di bawah memilih salah satu kontainer yang sedang jalan lewat namanya:
+
 ```bash
 stat -fc %T /sys/fs/cgroup
-docker exec sigrak-production-web-1 cat /sys/fs/cgroup/cpu.weight /sys/fs/cgroup/cpu.max
-docker exec sigrak-production-worker-exports-1 cat /sys/fs/cgroup/cpu.weight /sys/fs/cgroup/cpu.max
+docker exec "$(docker ps -q -f name=sigrak-production-web- | head -n 1)" cat /sys/fs/cgroup/cpu.weight /sys/fs/cgroup/cpu.max
+docker exec "$(docker ps -q -f name=sigrak-production-worker-exports- | head -n 1)" cat /sys/fs/cgroup/cpu.weight /sys/fs/cgroup/cpu.max
 docker exec kasir-production-app-1 cat /sys/fs/cgroup/cpu.weight
 systemctl show cloudflared -p CPUWeight
 docker exec sigrak-crowdsec-crowdsec-1 cat /sys/fs/cgroup/cpu.weight
@@ -141,8 +143,10 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
 1. Ambil versi repo terbaru:
 
    ```bash
-   git -C /opt/apps/sigrak/src pull
+   sudo git -C /opt/apps/sigrak/src pull --ff-only
    ```
+
+   Folder ini milik root, jadi `git` dijalankan dengan `sudo`.
 
 2. Jalankan `setup.sh` lagi supaya `cloudflared` mendapat `CPUWeight=400`. Skrip ini aman diulang dan memakai lagi pilihan SSH dari jalannya yang terakhir:
 
@@ -158,7 +162,13 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
 
    Di output harus ada baris `started sigrak-crowdsec`. Bila muncul `CrowdSec did not become healthy`, baca log-nya dengan `sudo docker compose -p sigrak-crowdsec logs crowdsec`. Jalan kedua harus `changes: 0`.
 
-4. Deploy SIGRAK dengan tag yang sudah jalan di staging ([compose-and-processes.md](compose-and-processes.md#deploy)). Deploy pertama dengan pengaturan CPU baru membuat ulang PostgreSQL dan Redis, jadi SIGRAK berhenti melayani selama beberapa detik. Karena itu, deploy di luar jam sekolah:
+4. Deploy SIGRAK dengan tag baru. `deploy.sh` mengambil folder `deploy/` dari commit tag itu, jadi pengaturan CPU baru hanya ikut bila commit-nya sudah memuat RS-114. Deploy ulang tag yang sedang jalan tidak mengubah pengaturan CPU, karena `deploy.sh` memakai lagi folder rilis yang lama. Tag adalah 12 karakter pertama commit `main` yang terbaru, sama dengan nama image `ghcr.io/arumiforge/sigrak:<tag>` yang dibuat untuk setiap commit `main`. Ambil tag itu setelah langkah 1:
+
+   ```bash
+   sudo git -C /opt/apps/sigrak/src log -1 --format=%h --abbrev=12
+   ```
+
+   Deploy tag itu ke staging lebih dulu ([compose-and-processes.md](compose-and-processes.md#deploy)). Deploy pertama dengan pengaturan CPU baru membuat ulang PostgreSQL dan Redis, jadi SIGRAK berhenti melayani selama beberapa detik. Karena itu, deploy produksi di luar jam sekolah, setelah tag yang sama berjalan baik di staging:
 
    ```bash
    sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>
@@ -234,11 +244,13 @@ Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah y
      --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
    ```
 
-   Ubah juga alias `ops` di `~/.bashrc` supaya selalu membawa kedua berkas ([pemantauan.md](pemantauan.md) bagian 1):
+   Ubah juga alias `ops` di `~/.zshrc` supaya selalu membawa kedua berkas ([pemantauan.md](pemantauan.md) bagian 1):
 
    ```bash
    alias ops='sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml -f /opt/apps/sigrak/ops/compose.apps.yaml --env-file /opt/apps/sigrak/ops/stack.env'
    ```
+
+   Lalu muat ulang pengaturan shell dengan `source ~/.zshrc`, atau buka terminal baru.
 
 5. Di GlitchTip (`https://glitchtip.sigrak.com`), buat organisasi baru khusus aplikasi itu, misalnya `Kasir`. Di organisasi itu, buat proyeknya, misalnya `kasir-server` dengan platform Laravel. Error tiap aplikasi tidak pernah dicampur dengan SIGRAK, baik dalam satu proyek maupun satu organisasi.
 6. Di proyek itu, **Settings → Alerts**: buat aturan peringatan sendiri dengan penerima **Webhook** ke Slack. Boleh ke kanal Slack lain supaya peringatan aplikasi tidak tercampur dengan SIGRAK.
