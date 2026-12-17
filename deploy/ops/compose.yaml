@@ -90,7 +90,7 @@ services:
 
     glitchtip-redis:
         <<: *service
-        image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+        image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         # Cache and task broker only; a lost task is retried by the next event, so no persistence.
         command:
             [
@@ -179,7 +179,7 @@ services:
     # join glitchtip-web, sigrak-ops-ingest or sigrak-ops-probe.
     glitchtip-ingest:
         <<: *service
-        image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+        image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
         read_only: true
         tmpfs:
             - /run
@@ -212,7 +212,7 @@ services:
     # Only GET on /containers, /info, /version, /events, /_ping; never POST, exec or images.
     docker-proxy:
         <<: *service
-        image: tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
+        image: tecnativa/docker-socket-proxy:3.4@sha256:0467aabfeed03217eda01a041ac7b207d764370658c6f3e1d48a08cbe2d8204d
         environment:
             CONTAINERS: '1'
             INFO: '1'
@@ -237,7 +237,7 @@ services:
     # --- Uptime Kuma: internal checks only, no public status page (D-426) ---------------------
     uptime-kuma:
         <<: *service
-        image: louislam/uptime-kuma:2.5.12@sha256:8e4b6bef96417ec98a35dc103c99cc64fc229a01e584e56d95d9004d2003c02a
+        image: louislam/uptime-kuma:2.5.13@sha256:d4cc60d8f4f2b103425ae4206ddbb2f2cc8f01b3280c7b9f9b4f1a5dc9eb279e
         environment:
             TZ: Asia/Jakarta
             UPTIME_KUMA_DISABLE_FRAME_SAMEORIGIN: 'false'
@@ -316,7 +316,7 @@ services:
     # loopback only, kept on the latest stable version.
     portainer:
         <<: *service
-        image: portainer/portainer-ce:2.45.4-alpine@sha256:15f6680e9c3260154684343566df3c168956e352a8cca8a50bcd81ce31df0143
+        image: portainer/portainer-ce:2.45.5-alpine@sha256:99d943f885f46455480dc4b23e865d155b8769357844e0de5cec0360a72899b5
         command: ['--http-enabled', '--bind=:9000']
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock
@@ -341,7 +341,7 @@ services:
     # --- PgHero: slow queries from pg_stat_statements, index advice (D-429) ------------------
     pghero:
         <<: *service
-        image: ankane/pghero:v4.1.0@sha256:c4860f72eeb7a5fd44e6f1e664414be14910587f077d3daa7851b4df8aa46306
+        image: ankane/pghero:v4.1.0@sha256:4a935c92b4ba08ffd8707d6926e5c635a97e72b5d952003217bfeb53e5f6808a
         environment:
             PGHERO_CONFIG_PATH: /app/config/pghero.yml
             MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
@@ -369,7 +369,7 @@ services:
     backrest:
         <<: *service
         profiles: [backup]
-        image: garethgeorge/backrest:v1.14.1@sha256:b852979754281026230cc69fb11428e6d57c9a97784ab4a444ffc7934c53a215
+        image: garethgeorge/backrest:v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
         environment:
             BACKREST_DATA: /data
             BACKREST_CONFIG: /config/config.json

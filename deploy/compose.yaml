@@ -164,7 +164,7 @@ x-app: &app
 services:
     # --- Entry: the only published port (D-414, R3-04: deploy/nginx/) ----------
     nginx:
-        image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+        image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
         restart: unless-stopped
         init: true
         read_only: true
@@ -485,7 +485,7 @@ services:
         logging: *logging
 
     pgbouncer:
-        image: edoburu/pgbouncer:v1.26.1-p0@sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624
+        image: edoburu/pgbouncer:v1.26.2-p0@sha256:001ba8507c02529935f25116d7ca678b95a1112c7b1d8b682f6d986b8c76f28c
         restart: unless-stopped
         init: true
         user: postgres
@@ -538,7 +538,7 @@ services:
     # noeviction (BullMQ needs it) + AOF. The password is read from the
     # environment into a config on stdin, so it never shows in the process list.
     redis:
-        image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+        image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         restart: unless-stopped
         init: true
         user: redis
@@ -586,7 +586,7 @@ services:
     # Caches that can be rebuilt (D-480): allkeys-lru, memory cap, no AOF, no RDB,
     # no volume. Losing it slows pages and loses no data.
     redis-cache:
-        image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+        image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         restart: unless-stopped
         init: true
         user: redis
