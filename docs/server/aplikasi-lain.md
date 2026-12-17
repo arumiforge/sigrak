@@ -21,6 +21,27 @@ Aplikasi lain mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fo
 
 Semua milik aplikasi ada di `/opt/apps/<app>/`, dengan satu folder per lingkungan: `/opt/apps/kasir/production/`. Nama proyek Compose-nya `kasir-production`, jadi kontainernya bernama `kasir-production-<layanan>-1`. Database, Redis, dan backup aplikasi berjalan di proyek itu sendiri, tidak memakai PostgreSQL atau Redis SIGRAK.
 
+### Tidak boleh di `sigrak-1`
+
+Setiap hal di bawah ini memberi aplikasi lain jalan ke SIGRAK atau ke seluruh server. Compose aplikasi lain tidak boleh memakai:
+
+- jaringan host (`network_mode: host`)
+- mode privileged (`privileged: true`)
+- namespace proses host (`pid: host`)
+- Docker socket (`/var/run/docker.sock`), juga dalam mode baca-saja
+- bind mount dari `/opt/apps/sigrak/` atau folder di bawahnya
+- jaringan `sigrak-*` mana pun, termasuk `sigrak-ops-ingest`, `sigrak-ops-probe`, dan jaringan proyek SIGRAK
+- nama proyek atau kontainer yang diawali `sigrak-`
+
+Periksa setiap kali compose aplikasi berubah:
+
+```bash
+docker inspect $(docker ps -q --filter label=com.docker.compose.project=kasir-production) \
+  --format '{{.Name}} net={{.HostConfig.NetworkMode}} privileged={{.HostConfig.Privileged}} pid={{.HostConfig.PidMode}} {{range .Mounts}}{{.Source}} {{end}}'
+```
+
+Setiap baris harus menunjukkan `privileged=false`, `pid=` kosong, `net=` jaringan milik `kasir-production`, dan tidak ada folder `/opt/apps/sigrak/` atau `/var/run/docker.sock`. `networks.sh` juga melaporkan kontainer yang bukan milik SIGRAK di `sigrak-ops-ingest` dan `sigrak-ops-probe`, setiap kali skrip itu berjalan.
+
 ### Memilih port
 
 Port aplikasi diambil dari 8100–8199. SIGRAK dan panel ops sudah memakai 8192–8199, jadi aplikasi lain mengambil port bebas berikutnya dari atas: 8191, lalu 8190, dan seterusnya ke bawah.
@@ -46,7 +67,9 @@ Pakai tunnel `sigrak-1` yang sudah ada, tidak perlu tunnel baru. Di Cloudflare: 
 
 ### CPU: SIGRAK didahulukan
 
-Semua layanan produksi SIGRAK memakai `cpu_shares: 5793` (`deploy/compose.yaml`). Aturan ini hanya berlaku saat semua core sibuk. Saat CPU tidak penuh, setiap aplikasi boleh memakai semua core.
+Semua layanan produksi SIGRAK memakai `cpu_shares: 5793` (`deploy/compose.yaml`). `cloudflared` di host juga mendapat bobot yang sama, `CPUWeight=400`, dari `deploy/server/base/setup.sh`, karena semua permintaan ke SIGRAK lewat `cloudflared`.
+
+Bobot ini bukan batas atas. Ia hanya berlaku saat semua core sibuk. Saat ada core yang menganggur, setiap aplikasi boleh memakainya, sampai batas `cpus` layanannya sendiri.
 
 Saat CPU penuh, Linux membagi CPU menurut bobot `cpu.weight` (cgroup v2). Nilai 5793 menjadi bobot sekitar 400. Aplikasi tanpa pengaturan CPU mendapat bobot 100. Jadi, saat berebut, SIGRAK mendapat sekitar empat kali bagian aplikasi lain. Aplikasi lain dan `sigrak-ops` tidak perlu mengatur apa pun.
 
@@ -56,19 +79,20 @@ Periksa bobot yang sebenarnya di `sigrak-1`:
 stat -fc %T /sys/fs/cgroup
 docker exec sigrak-production-web-1 cat /sys/fs/cgroup/cpu.weight
 docker exec kasir-production-app-1 cat /sys/fs/cgroup/cpu.weight
+systemctl show cloudflared -p CPUWeight
 ```
 
-Hasil yang diharapkan: `cgroup2fs`, lalu sekitar `400` (biasanya `401`), lalu `100`. Bila SIGRAK menunjukkan sekitar `221`, versi runc di server masih lama: SIGRAK tetap didahulukan, tetapi hanya sekitar dua kali. Beri tahu pengembang.
+Hasil yang diharapkan: `cgroup2fs`, lalu sekitar `400` (biasanya `401`), lalu `100`, lalu `CPUWeight=400`. Bila SIGRAK menunjukkan sekitar `221`, versi runc di server masih lama: SIGRAK tetap didahulukan, tetapi hanya sekitar dua kali. Beri tahu pengembang bila hal itu terjadi, atau bila `cloudflared` tidak menunjukkan `CPUWeight=400`.
 
 ### Memori
 
-Aplikasi lain berada di luar pembagian memori SIGRAK (D-508). SIGRAK dan `sigrak-ops` sudah memakai batas sekitar 20,5 GiB dari sekitar 23 GiB yang terbaca ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Sisanya juga dipakai sistem operasi, Docker, dan cache disk. Karena itu setiap layanan aplikasi lain wajib memasang batas memorinya sendiri di compose-nya, dan pemilik memantau RAM di Netdata (bagian 3).
+Aplikasi lain berada di luar pembagian memori SIGRAK (D-508). SIGRAK dan `sigrak-ops` sudah memakai batas sekitar 20,3 GiB dari sekitar 23 GiB yang terbaca ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Sisanya juga dipakai sistem operasi, Docker, dan cache disk. Karena itu setiap layanan aplikasi lain wajib memasang batas memorinya sendiri di compose-nya, dan pemilik memantau RAM di Netdata (bagian 3).
 
 ## 2. GlitchTip untuk aplikasi di `sigrak-1`
 
-Aplikasi lain mengirim error ke GlitchTip yang sama, tetapi lewat jaringan internalnya sendiri, `<app>-ops-ingest`. Hanya kontainer aplikasi itu dan GlitchTip web yang ada di jaringan ini. Daftar aplikasinya disimpan di server, jadi menambah aplikasi tidak memerlukan rilis SIGRAK.
+Aplikasi lain mengirim error ke GlitchTip yang sama, tetapi lewat jaringan internalnya sendiri, `<app>-ops-ingest`. Di jaringan ini hanya ada kontainer aplikasi itu dan `glitchtip-ingest`. `glitchtip-ingest` adalah proxy kecil di `sigrak-ops`: ia hanya meneruskan kiriman error (`POST /api/<id>/envelope/` dan `/store/`) ke GlitchTip. Halaman login, API, dan panel GlitchTip lainnya tidak bisa dijangkau aplikasi. Daftar aplikasinya disimpan di server, jadi menambah aplikasi tidak memerlukan rilis SIGRAK.
 
-Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
+Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah yang membacanya dijalankan dengan `sudo`. Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
 
 1. Tambahkan nama aplikasi ke `OPS_APPS` di `stack.env` ops. Beberapa aplikasi dipisah spasi, misalnya `OPS_APPS=kasir perpus`. Nama hanya huruf kecil, angka, dan `-`, paling panjang 40 karakter.
 
@@ -91,11 +115,11 @@ Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
    sudoedit /opt/apps/sigrak/ops/compose.apps.yaml
    ```
 
-   Untuk `kasir`, isinya menjadi seperti ini. Setiap aplikasi tambahan mendapat satu baris di bawah `glitchtip-web` dan satu blok di bawah `networks`:
+   Untuk `kasir`, isinya menjadi seperti ini. Setiap aplikasi tambahan mendapat satu baris di bawah `glitchtip-ingest` dan satu blok di bawah `networks`. Jaringan aplikasi tidak pernah ditambahkan ke `glitchtip-web`:
 
    ```yaml
    services:
-     glitchtip-web:
+     glitchtip-ingest:
        networks:
          kasir-ingest:
            aliases: [glitchtip]
@@ -109,7 +133,7 @@ Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
 4. Jalankan ulang `sigrak-ops` dengan kedua berkas:
 
    ```bash
-   docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+   sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
      -f /opt/apps/sigrak/ops/compose.apps.yaml \
      --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
    ```
@@ -117,12 +141,14 @@ Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
    Ubah juga alias `ops` di `~/.bashrc` supaya selalu membawa kedua berkas ([pemantauan.md](pemantauan.md) bagian 1):
 
    ```bash
-   alias ops='docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml -f /opt/apps/sigrak/ops/compose.apps.yaml --env-file /opt/apps/sigrak/ops/stack.env'
+   alias ops='sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml -f /opt/apps/sigrak/ops/compose.apps.yaml --env-file /opt/apps/sigrak/ops/stack.env'
    ```
 
-5. Di GlitchTip (`https://glitchtip.sigrak.com`), buat proyek khusus aplikasi itu, misalnya `kasir-server` dengan platform Laravel. Error tiap aplikasi tidak pernah dicampur dalam satu proyek.
+5. Di GlitchTip (`https://glitchtip.sigrak.com`), buat organisasi baru khusus aplikasi itu, misalnya `Kasir`. Di organisasi itu, buat proyeknya, misalnya `kasir-server` dengan platform Laravel. Error tiap aplikasi tidak pernah dicampur dengan SIGRAK, baik dalam satu proyek maupun satu organisasi.
 6. Di proyek itu, **Settings → Alerts**: buat aturan peringatan sendiri dengan penerima **Webhook** ke Slack. Boleh ke kanal Slack lain supaya peringatan aplikasi tidak tercampur dengan SIGRAK.
 7. Di proyek itu, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti skema dengan `http` dan host dengan `glitchtip:8000`, misalnya `http://<kunci>@glitchtip:8000/<id proyek>`. Berikan DSN ini kepada pengembang aplikasi.
+
+Orang dari tim aplikasi itu hanya diundang ke organisasi aplikasinya, tidak pernah ke organisasi `SIGRAK`. Dengan begitu, mereka tidak pernah melihat error SIGRAK. Setiap akun GlitchTip, termasuk akun pemilik, wajib memasang autentikasi dua faktor (TOTP) di halaman **Profile**. Simpan kode cadangannya di password manager. Access "SIGRAK ops" saat ini hanya untuk grup pemilik ([cloudflare-access.md](cloudflare-access.md) bagian 3), jadi pemilik meneruskan error kepada tim aplikasi sampai ada keputusan lain.
 
 Pengembang aplikasi menambahkan ini ke compose aplikasinya, hanya di layanan yang mengirim error:
 
@@ -139,7 +165,7 @@ networks:
     external: true
 ```
 
-Setelah aplikasi dijalankan ulang, periksa isi jaringannya. Yang muncul hanya `sigrak-ops-glitchtip-web-1` dan kontainer `kasir-production-…`:
+Setelah aplikasi dijalankan ulang, periksa isi jaringannya. Yang muncul hanya `sigrak-ops-glitchtip-ingest-1` dan kontainer `kasir-production-…`. `networks.sh --apps` juga melaporkan kontainer lain yang ada di jaringan ini:
 
 ```bash
 docker network inspect kasir-ops-ingest -f '{{range .Containers}}{{.Name}} {{end}}'
@@ -148,11 +174,11 @@ docker compose -p kasir-production exec app php artisan sentry:test
 
 Error uji harus muncul di proyek `kasir-server`. GlitchTip ada di balik Access, jadi browser pengguna tidak bisa mengirim langsung ke sana. Bila aplikasi ingin melaporkan error dari browser, kirim lewat server aplikasinya sendiri, seperti SIGRAK.
 
-> **Penting:** aplikasi lain tidak pernah bergabung ke `sigrak-ops-ingest` atau `sigrak-ops-probe`. Kedua jaringan itu milik SIGRAK dan menyambung ke database serta Redis produksi. Aplikasi lain hanya memakai `<app>-ops-ingest` miliknya.
+> **Penting:** aplikasi lain tidak pernah bergabung ke `sigrak-ops-ingest` atau `sigrak-ops-probe`. Kedua jaringan itu milik SIGRAK dan menyambung ke database serta Redis produksi. Aplikasi lain hanya memakai `<app>-ops-ingest` miliknya ([Tidak boleh di `sigrak-1`](#tidak-boleh-di-sigrak-1)).
 
-> **Penting:** setelah `compose.apps.yaml` ada, `sigrak-ops` selalu dijalankan dengan kedua berkas (`-f` dua kali), termasuk saat pembaruan image. Bila berkas kedua lupa, GlitchTip web dibuat ulang tanpa jaringan aplikasi, dan error aplikasi lain berhenti masuk tanpa tanda apa pun.
+> **Penting:** setelah `compose.apps.yaml` ada, `sigrak-ops` selalu dijalankan dengan kedua berkas (`-f` dua kali), termasuk saat pembaruan image. Bila berkas kedua lupa, `glitchtip-ingest` dibuat ulang tanpa jaringan aplikasi, dan error aplikasi lain berhenti masuk tanpa tanda apa pun.
 
-> **Penting:** jaringan yang disebut di `compose.apps.yaml` tetapi tidak ada di server membuat `sigrak-ops` gagal menyala. Di server yang dibangun ulang (misalnya setelah [pemulihan-darurat.md](pemulihan-darurat.md)), jalankan `networks.sh --apps` sebelum menyalakan `sigrak-ops`.
+> **Penting:** di server yang dibangun ulang (misalnya setelah [pemulihan-darurat.md](pemulihan-darurat.md)), jalankan `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps` lebih dulu, sebelum `sigrak-ops` dan sebelum aplikasi lain mana pun dinyalakan. Dengan begitu, setiap jaringan dibuat oleh skrip itu: internal dan dengan alamat tetapnya. Jaringan yang disebut di `compose.apps.yaml` atau di compose aplikasi tetapi belum ada di server membuat proyek itu gagal menyala.
 
 ### Melepas aplikasi dari GlitchTip
 
@@ -206,12 +232,19 @@ Aplikasi di VPS lain punya tunnel sendiri. Ia tidak bisa memakai jaringan intern
 
 Saat ini belum ada aplikasi seperti ini, jadi belum ada bypass yang dibuka. Kerjakan langkah ini hanya saat aplikasi pertama di VPS lain siap:
 
-1. Buat proyek GlitchTip dan aturan peringatannya seperti bagian 2, langkah 5 dan 6. Catat nomor proyeknya (angka di akhir DSN).
+1. Buat organisasi, proyek GlitchTip, dan aturan peringatannya seperti bagian 2, langkah 5 dan 6, termasuk aturan undangan dan autentikasi dua faktor di bawahnya. Catat nomor proyeknya (angka di akhir DSN).
 2. Di Cloudflare Zero Trust: **Access → Applications → Add an application → Self-hosted**, nama `GlitchTip kirim error kasir`.
 3. Isi dua tujuan dengan hostname `glitchtip.sigrak.com`, masing-masing dengan jalur `api/<id proyek>/envelope/` dan `api/<id proyek>/store/`. Jangan pakai jalur yang lebih luas, misalnya `api/`.
 4. Buat policy **Action: Bypass**, **Include → Everyone**. Aplikasi Access dengan jalur yang lebih spesifik berlaku lebih dulu daripada "SIGRAK ops", jadi hanya dua jalur ini yang terbuka; halaman GlitchTip lainnya tetap meminta login.
-5. Berikan DSN asli dari GlitchTip kepada pengembang, tanpa mengganti host: `https://<kunci>@glitchtip.sigrak.com/<id proyek>`.
-6. Uji dari VPS aplikasi dengan `php artisan sentry:test`, lalu buka `https://glitchtip.sigrak.com/` dari jendela samaran: halaman login Access harus tetap muncul.
-7. Di Uptime Kuma, buat grup aplikasi dan monitor **HTTP(s)** ke URL publiknya. Kontainer di VPS lain tidak bisa dilihat dari `sigrak-1`.
+5. Batasi permintaan ke dua jalur itu di Cloudflare, pada hari yang sama dengan bypass. Paket Free hanya punya satu aturan batas permintaan, dan aturan itu sudah dipakai `Batas masuk per IP` ([cloudflare-access.md](cloudflare-access.md) bagian 5). Jadi, buka aturan itu di **Security → WAF → Rate limiting rules → Edit expression**, lalu tambahkan bagian ini di akhir ekspresinya. Angka dan tindakannya tidak diubah:
 
-Setiap aplikasi di VPS lain mendapat aplikasi Access bypass sendiri untuk nomor proyeknya. Saat aplikasi berhenti, hapus aplikasi Access itu di hari yang sama.
+   ```
+   or (http.request.method eq "POST" and http.host eq "glitchtip.sigrak.com" and (http.request.uri.path eq "/api/<id proyek>/envelope/" or http.request.uri.path eq "/api/<id proyek>/store/"))
+   ```
+
+   Hitungannya tetap per IP: 120 permintaan per 10 detik. Server aplikasi mengirim dari IP-nya sendiri, jadi hitungannya tidak bercampur dengan murid sekolah yang masuk ke SIGRAK. Bila server aplikasi melewati batas itu, kirimannya ditahan selama 10 detik. Minta pengembang mencatat perubahan yang sama di `deploy/cloudflare/security-rules.yaml`.
+6. Berikan DSN asli dari GlitchTip kepada pengembang, tanpa mengganti host: `https://<kunci>@glitchtip.sigrak.com/<id proyek>`.
+7. Uji dari VPS aplikasi dengan `php artisan sentry:test`, lalu buka `https://glitchtip.sigrak.com/` dari jendela samaran: halaman login Access harus tetap muncul. Keesokan harinya, lihat **Security → Events**: aturan batas permintaan tidak boleh menahan kiriman biasa.
+8. Di Uptime Kuma, buat grup aplikasi dan monitor **HTTP(s)** ke URL publiknya. Kontainer di VPS lain tidak bisa dilihat dari `sigrak-1`.
+
+Setiap aplikasi di VPS lain mendapat aplikasi Access bypass sendiri untuk nomor proyeknya, dan jalurnya ditambahkan ke aturan batas permintaan yang sama. Saat aplikasi berhenti, hapus aplikasi Access itu dan jalurnya di aturan batas permintaan pada hari yang sama.

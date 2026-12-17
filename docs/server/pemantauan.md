@@ -15,13 +15,13 @@ File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/s
 | PgHero | Query paling lambat dan saran indeks | `pghero.sigrak.com` (8193) | — |
 | Backrest | Melihat dan memulihkan backup restic | `backrest.sigrak.com` (8192) | — |
 
-Better Stack (di luar VPS) memeriksa situs dari luar, menjalankan halaman status, dan menerima heartbeat backup; peringatannya ke Slack ([halaman-status.md](halaman-status.md)). Bila Better Stack berbunyi tetapi Uptime Kuma dan Netdata diam, kemungkinan besar VPS atau tunnelnya yang mati ([runbook-insiden.md](runbook-insiden.md)).
+Better Stack (di luar VPS) memeriksa situs dari luar, menjalankan halaman status, dan menerima heartbeat backup; peringatannya ke Slack ([halaman-status.md](halaman-status.md)). Bila Better Stack berbunyi tetapi Uptime Kuma dan Netdata diam, kemungkinan besar VPS atau tunnel-nya yang mati ([runbook-insiden.md](runbook-insiden.md)).
 
 Pemakaian sumber daya: semua alat ini memakai sekitar 1–1,5 GB RAM dalam keadaan biasa (GlitchTip sendiri sekitar 500 MB), dengan batas atas sekitar 3,6 GiB, tanpa cadangan memori ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Netdata menyimpan data paling banyak sekitar 1,4 GB di disk.
 
 ## 1. Menyalakan pertama kali
 
-Jalankan di server sebagai pengguna yang boleh memakai Docker, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
+Jalankan di server sebagai pengguna admin yang boleh memakai `sudo`, di dalam tmux ([terminal-safety.md](terminal-safety.md)). Folder `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah yang membaca berkas di sana memakai `sudo`:
 
 ```bash
 tmux new -s ops-setup
@@ -44,9 +44,9 @@ Isi `stack.env`. Nilai acak dibuat dengan `openssl rand -hex 24`; jangan tampilk
 Tambahkan baris dari `deploy/ops/PORTS.example` ke `/opt/apps/PORTS`, lalu nyalakan:
 
 ```bash
-docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
   --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
-docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
   --env-file /opt/apps/sigrak/ops/stack.env ps
 ```
 
@@ -55,10 +55,10 @@ Semua layanan harus `healthy`, kecuali `glitchtip-migrate` yang selesai dengan `
 Supaya perintah tidak panjang, buat alias sekali di `~/.bashrc`:
 
 ```bash
-alias ops='docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml --env-file /opt/apps/sigrak/ops/stack.env'
+alias ops='sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml --env-file /opt/apps/sigrak/ops/stack.env'
 ```
 
-Lalu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`.
+Lalu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`. Alias ini sudah membawa `sudo`, jadi `sudo` tidak perlu ditulis lagi di depannya.
 
 Bila `/opt/apps/sigrak/ops/compose.apps.yaml` ada (aplikasi lain mengirim error ke GlitchTip), `sigrak-ops` selalu dijalankan dengan kedua berkas: tambahkan `-f /opt/apps/sigrak/ops/compose.apps.yaml` setelah `compose.yaml`, di perintah di atas dan di alias `ops`. Aplikasi lain di server ini, termasuk GlitchTip, Uptime Kuma, dan Netdata untuknya: [aplikasi-lain.md](aplikasi-lain.md).
 
@@ -84,11 +84,11 @@ Langkah pertama kali:
    ops exec glitchtip-web ./manage.py createsuperuser
    ```
 
-2. Buka `https://glitchtip.sigrak.com`, masuk, buat organisasi `SIGRAK`.
+2. Buka `https://glitchtip.sigrak.com` dan masuk. Pasang autentikasi dua faktor (TOTP) untuk akun ini di halaman **Profile**, dan simpan kode cadangannya di password manager. Lalu buat organisasi `SIGRAK`.
 3. Buat dua proyek: `sigrak-server` (platform Node) dan `sigrak-browser` (platform JavaScript).
 4. Di setiap proyek, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti bagian host dengan `glitchtip:8000` dan skema dengan `http`. Contoh bentuknya: `http://<kunci>@glitchtip:8000/1`. Tempel ke `stack.env` produksi sebagai `SENTRY_DSN` (proyek server) dan `SENTRY_BROWSER_DSN` (proyek browser), lalu jalankan ulang aplikasinya. Di `stack.env` staging keduanya dibiarkan kosong: staging tidak bisa menjangkau GlitchTip di `sigrak-1`.
 5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **Webhook** berisi `SLACK_WEBHOOK_URL`. GlitchTip tidak punya integrasi Telegram, jadi peringatannya ke Slack (D-426).
-6. Undang anggota lain bila perlu lewat **Organization → Members**. Mereka tetap harus lolos Access "SIGRAK ops" lebih dulu.
+6. Undang anggota lain bila perlu lewat **Organization → Members**. Mereka tetap harus lolos Access "SIGRAK ops" lebih dulu, dan setiap akun wajib memasang autentikasi dua faktor. Orang dari aplikasi lain tidak pernah diundang ke organisasi `SIGRAK` ([aplikasi-lain.md](aplikasi-lain.md) bagian 2).
 
 Aplikasi memberi tahu lingkungan (`production` atau `staging`) dan versi CalVer (`2027.1.0`) di setiap error; bila nanti staging melapor ke sini lagi, error keduanya bisa dipisah dengan filter *environment*. Error disimpan 30 hari (`GLITCHTIP_RETENTION_DAYS`).
 

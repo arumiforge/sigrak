@@ -147,7 +147,7 @@ Langkah `deploy.sh <env> <tag>`:
 4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:18-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
 5. `migrate`, lalu peran `curriculum`: data rujukan wilayah (`regions:import`: semua provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan di Indonesia beserta kode pos, dari `docs/data/wilayah/` dan `docs/data/kodepos/`; dilewati bila datanya sama dengan impor terakhir), lalu `curriculum:import` dan `curriculum:publish-imported`. Semuanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
 6. **Bergilir**: untuk `web` lalu `exam`, satu salinan baru dinyalakan dan ditunggu sampai sehat, nginx diberi 6 detik untuk menemukannya, baru satu salinan lama dihentikan (permintaan yang sedang berjalan diselesaikan). `/healthz` tetap menjawab.
-7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila filenya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
+7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila file-nya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
 8. Menulis `APP_TAG` di `stack.env`, menyimpan tag lama di `previous-tag`, mencatat di `deploys.log`, lalu menghapus rilis dan image yang lebih tua dari rilis sebelumnya.
 
 Aturan:
@@ -161,7 +161,7 @@ Aturan:
 
 Satu proses Node.js menjalankan JavaScript di satu core. SIGRAK memakai banyak core dengan menjalankan **beberapa proses, satu per kontainer**, yang jumlahnya diatur lewat `deploy.replicas`. Tidak memakai PM2 atau mode cluster di dalam kontainer: Docker sudah mengurus restart, healthcheck, batas, dan log tiap proses; satu salinan yang macet tidak menjatuhkan yang lain; dan salinan bisa diganti satu per satu.
 
-Pembagian di bawah ini tetap dipakai di `sigrak-1` dengan 8 vCPU (D-496); staging punya VPS sendiri (D-497), jadi seluruh core untuk produksi dan pemantauan. Batas CPU per kontainer adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8. Jumlah salinan diperiksa lagi dengan uji beban di VPS sungguhan (R3-10).
+Pembagian di bawah ini tetap dipakai di `sigrak-1` dengan 8 vCPU (D-496); staging punya VPS sendiri (D-497), jadi seluruh core untuk produksi dan pemantauan. Batas CPU per kontainer adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8. Saat semua core sibuk, layanan produksi SIGRAK didahulukan dengan bobot CPU sekitar empat kali aplikasi lain (`cpu_shares: 5793`, D-671); bobot ini bukan batas, jadi core yang menganggur tetap boleh dipakai siapa pun sampai plafonnya sendiri ([aplikasi-lain.md](aplikasi-lain.md#cpu-sigrak-didahulukan)). Jumlah salinan diperiksa lagi dengan uji beban di VPS sungguhan (R3-10).
 
 | Bagian | Salinan | Alasan |
 |---|---|---|
@@ -202,7 +202,7 @@ Batas memori disetel untuk `sigrak-1` (8 core, 24 GB, D-496) di RS-39 (D-508). K
 | nginx | 1 | 256 MB | 64 MB | — | 256 MB |
 | PgBouncer | 1 | 128 MB | 32 MB | — | 128 MB |
 | **Produksi** | | | **5,1 GiB** | | **16,2 GiB** |
-| `sigrak-ops`: GlitchTip (3 layanan) 1,7 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy 64 MB | | | — | | 3,6 GiB |
+| `sigrak-ops`: GlitchTip (3 layanan) 1,7 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy dan `glitchtip-ingest` masing-masing 64 MB | | | — | | 3,6 GiB |
 | CrowdSec | 1 | 512 MB | — | — | 0,5 GiB |
 | **Jumlah di `sigrak-1`** | | | | | **20,3 GiB** |
 | Sistem, Docker, `cloudflared`, cache disk | | | | | sisanya, sekitar 2,7 GiB |
