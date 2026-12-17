@@ -322,3 +322,13 @@ Accepted · 2026-12-13 · RS-45 · developer's choice, from D-521
 - **Accepted levels:** stored data (staff scopes, announcement targets, problem bank, school directory import) accepts all four; early access accepts offered levels only. The app's database role only reads `school_levels` and `curriculum_phases`.
 - **Code:** one `SchoolLevel` type and `SCHOOL_LEVELS` list in a file with no imports, read by server and browser; grade lists, promotion, graduation, intake and phase-to-grade lookups go through a level service that reads `levels.json`; pages get the grades and phases they need as props. Choice lists in forms show only offered levels. Marketing and legal copy that says "SD dan MI" stays (RS-48, RS-52).
 Reason: keeps D-521's single source of level facts in `docs/data/`, lets the database refuse unknown levels without hard-coded lists, and keeps today's data and screens unchanged.
+
+### D-675 — December 2026 majors: Motion 15, TypeScript 7 and pgvector 1 wait
+Accepted · 2026-12-18 · RS-121 · owner's choice (interview)
+Motion stays on 14.x until 15.1 or later is out with its upgrade notes, then a version PR is reviewed. TypeScript stays on 6.0 until AdonisJS and typescript-eslint support TypeScript 7 (it ships without the compiler API they use; PR #21 stays closed). pgvector stays on 0.8.x until 1.1 or later; the move is then a planned task (staging first, `ALTER EXTENSION vector UPDATE` on the server, D-485), never a version PR.
+Reason: D-412 keeps x.0 releases out of production, and each of these needs more than a version bump.
+
+### D-676 — Renovate watches only what SIGRAK runs
+Accepted · 2026-12-18 · RS-121 · owner's choice (interview)
+`renovate.json` ignores `docs/sources/**` (owner material, kept as received, D-360), so the legacy app's `composer.json` (phpunit) is no longer watched. The `mysql` image in `deploy/server/base/templates/app.compose.yaml` is a template for other apps, not used by SIGRAK: it stays on the 8.4 LTS line, with digests and patches still proposed, majors off.
+Reason: dashboard entries for things SIGRAK does not run are noise and invite edits to owner material.

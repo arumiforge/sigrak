@@ -31,7 +31,14 @@ Bring SIGRAK's dependencies up to date from the Renovate Dependency Dashboard (i
 
 ## Interview
 
-Filled in after the interview (`sigrak-interview`).
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | Motion 15 (15.0.3, no upgrade notes yet) | Wait for 15.1 or later | D-675 |
+| 1 | TypeScript 7 (no compiler API for AdonisJS and ESLint) | Stay on 6.0 until supported | D-675 |
+| 1 | pgvector 1.0.0 (database extension) | Wait for 1.1, then a planned task | D-675 |
+| 1 | phpunit (owner material only) and mysql (template only) | No longer watched for majors | D-676 |
+
+Plan: non-major bumps on this branch; `renovate.json` ignores `docs/sources/**` and turns off `mysql` majors; no follow-up task until 15.1 / 1.1 are out (Renovate shows them on the dashboard).
 
 ## Done when
 
