@@ -638,9 +638,9 @@ export function hasFilters(filters: Filters) {
 }
 
 /** The fields by group in the registry's group order; empty groups are dropped. */
-export function groupFields(
+export function groupFields<F extends { group: string }>(
   groups: readonly { key: string; label: string }[],
-  fields: readonly SettingField[]
+  fields: readonly F[]
 ) {
   return groups
     .map((group) => ({ ...group, fields: fields.filter((field) => field.group === group.key) }))

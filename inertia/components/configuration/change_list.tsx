@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import { rolePowerOf, type RolePower } from '~/components/configuration/access_draft'
 import {
@@ -12,6 +12,10 @@ import { SchoolTemplateDiff } from '~/components/configuration/print_parts'
 import { isTermKey } from '~/components/configuration/term_draft'
 import { TemplateBodyDiff, useTemplateItemWords } from '~/components/configuration/template_parts'
 import { useTermLabel } from '~/components/configuration/term_parts'
+import {
+  useFormatSettingValue,
+  type SettingTypeView,
+} from '~/components/configuration/value_editor'
 import { Icon } from '~/components/icon'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
@@ -123,6 +127,8 @@ export type ChangeRequest = {
     readable?: boolean
     /** Console only: the value now, masked like `old`, sent only when `moved` (D-592). */
     current?: SettingValue | null
+    /** A setting item's registry type, to word its values ("Senin, Selasa"); absent on older servers. */
+    type?: SettingTypeView | null
   }[]
 }
 
@@ -434,6 +440,20 @@ export function ChangeWarning({ children }: { children: ReactNode }) {
 }
 
 /**
+ * A request row worded by the setting's own type and choices ("Senin,
+ * Selasa", "07.30", the enum's labels) when the type is known; else the
+ * plain row.
+ */
+function TypedChangeRow({
+  settingType,
+  ...props
+}: ComponentProps<typeof ChangeRow> & { settingType?: SettingTypeView | null }) {
+  const format = useFormatSettingValue(props.settingKey)
+  if (!settingType) return <ChangeRow {...props} />
+  return <ChangeRow {...props} formatValue={(value) => format(value, settingType)} />
+}
+
+/**
  * One usulan perubahan in Persetujuan: status, proposer, time, reason,
  * schools affected, every item old → next, and the decision note. A
  * scheduled change shows when it applies, a restore the version it
@@ -445,10 +465,13 @@ export function RequestCard({
   request,
   select,
   actions,
+  typeOf,
 }: {
   request: ChangeRequest
   select?: ReactNode
   actions?: ReactNode
+  /** A setting's type when the item does not carry one (the page knows its settings). */
+  typeOf?: (key: string) => SettingTypeView | undefined
 }) {
   const t = useT()
   const when = useFormatWhen()
@@ -533,8 +556,13 @@ export function RequestCard({
           {request.items.length > 0 && (
             <ul className="divide-y rounded-lg border bg-background px-3 py-3">
               {request.items.map((item, index) => (
-                <ChangeRow
+                <TypedChangeRow
                   key={`${item.key}-${index}`}
+                  settingType={
+                    (item.subject ?? 'setting') === 'setting'
+                      ? (item.type ?? typeOf?.(item.key))
+                      : undefined
+                  }
                   settingKey={item.key}
                   subject={item.subject}
                   target={item.target}

@@ -333,7 +333,8 @@ export default function ConsoleApprovals({
               className="glass-strong pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl border border-glass-border p-2 shadow-lg sm:flex-wrap sm:gap-2"
               data-testid="approval-bar"
             >
-              <span className="px-1 text-sm font-semibold whitespace-nowrap tabular-nums sm:px-2">
+              {/* On a 360 px phone the buttons carry the count ("Setujui 12"); the words stay for screen readers. */}
+              <span className="sr-only text-sm font-semibold whitespace-nowrap tabular-nums sm:not-sr-only sm:px-2">
                 {t('table.selection.selected', { count: formatNumber(ids.length) })}
               </span>
               <Button

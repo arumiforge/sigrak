@@ -4,6 +4,7 @@ import {
   type SettingValue,
 } from '~/components/configuration/change_list'
 import { isSchoolTemplateKey } from '~/components/configuration/print_draft'
+import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { SchoolTemplateDiff } from '~/components/configuration/print_parts'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
@@ -140,13 +141,14 @@ export default function SchoolSettingLog({ entries }: Props) {
   return (
     <>
       <PageHeader title={t('configuration.log.title')} description={t('configuration.log.intro')} />
+      <SchoolSettingsTabs active="log" />
 
       <DataTable
         rows={rows}
         columns={columns}
         getRowId={(row) => row.rowId}
         caption={t('configuration.log.caption')}
-        empty={<EmptyState icon="activity" description={t('configuration.log.empty')} />}
+        empty={<EmptyState icon="activity" description={t('settings_editor.school.log.empty')} />}
       />
     </>
   )

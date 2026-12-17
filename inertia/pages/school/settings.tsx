@@ -1,11 +1,8 @@
-import { useState } from 'react'
-import { Link, router } from '@inertiajs/react'
-import {
-  RequestCard,
-  useFormatWhen,
-  type ChangeRequest,
-  type SettingValue,
-} from '~/components/configuration/change_list'
+import { useCallback, useMemo, useState } from 'react'
+import { router } from '@inertiajs/react'
+import type { RequestPayload } from '@inertiajs/core'
+import { toast } from 'sonner'
+import { RequestCard, type ChangeRequest } from '~/components/configuration/change_list'
 import {
   SCHOOL_DRAFT_PATH,
   TERM_CHECK_PATH,
@@ -21,10 +18,8 @@ import {
   termSourceOf,
   type TermRow,
 } from '~/components/configuration/term_draft'
-import {
-  SchoolSettingsTabs,
-  useSchoolSettingsTabs,
-} from '~/components/configuration/school_settings_tabs'
+import type { SettingTypeView } from '~/components/configuration/value_editor'
+import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { TermSourceChips, useTermLabel } from '~/components/configuration/term_parts'
 import {
   PreviewNoteLine,
@@ -33,45 +28,56 @@ import {
   useTextPreviewOpener,
 } from '~/components/configuration/text_editor_parts'
 import { PlaceholderChip, TextWithChips } from '~/components/configuration/text_parts'
-import {
-  SettingKeyProvider,
-  ValueEditor,
-  useFormatSettingValue,
-  type SettingTypeView,
-} from '~/components/configuration/value_editor'
 import { Icon } from '~/components/icon'
 import { ConfirmDialog } from '~/components/patterns/confirm_dialog'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
-import { StatusChip } from '~/components/patterns/status_chip'
 import { Section } from '~/components/section'
+import {
+  CARDS_COLUMN,
+  DESKTOP_COLUMNS,
+  EditorFilteredEmpty,
+  EditorToolbar,
+  GroupNav,
+  GroupSections,
+  PhoneGroups,
+  scrollToField,
+  useSearchHighlight,
+} from '~/components/settings_editor/editor_parts'
+import { EditsBar } from '~/components/settings_editor/edits_bar'
+import {
+  MAX_SCHOOL_ITEMS,
+  OTHER_GROUP,
+  proposedValueOf,
+  schoolChangedKeys,
+  schoolDirtyGroups,
+  schoolDraftOf,
+  schoolEditorPropsOf,
+  schoolFilterFields,
+  schoolProblemsOf,
+  type SchoolEdit,
+  type SchoolEdits,
+  type SchoolField,
+} from '~/components/settings_editor/school_draft'
+import { SchoolSettingCard } from '~/components/settings_editor/school_setting_card'
+import {
+  EMPTY_FILTERS,
+  errorsByKey,
+  groupFields,
+  hasFilters,
+  matchesQuery,
+  type Filters,
+  type JsonValue,
+} from '~/components/settings_editor/settings_draft'
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
+import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
-
-/** `Source` of app/configuration/resolve.ts. */
-type Source =
-  | { kind: 'env'; name: string }
-  | { kind: 'default' }
-  | { kind: 'value'; level: string; scopeId: number | null }
-
-/** `SchoolSettingView` of app/configuration/changes.ts with its translated name and help. */
-type Setting = {
-  key: string
-  type: SettingTypeView
-  current: SettingValue
-  source: Source
-  ownValue: boolean
-  lockedAbove: boolean
-  envWins: boolean
-  changeBy: 'operator' | 'principal'
-  needsPrincipal: boolean
-  canChange: boolean
-  open: { requestId: number; status: string; startsAt: string | null; mine: boolean } | null
-  label: string
-  help: string
-}
+import { SIDEBAR_QUERY, useMediaQuery } from '~/lib/media'
+import { undoMs } from '~/lib/preferences'
+import { useUnsavedEdits } from '~/lib/unsaved_edits'
+import { cn } from '~/lib/utils'
 
 /** `SchoolRequestView` of app/configuration/changes.ts. */
 type OpenRequest = ChangeRequest & {
@@ -83,7 +89,12 @@ type Props = {
   /** The shared prop: the role the request runs as. */
   role: string | null
   userId: number
-  settings: Setting[]
+  /** `SchoolSettingView` rows with `group`, `label`, `help` and `defaultText` (read by `schoolFieldOf`). */
+  settings: { [key: string]: JsonValue }[]
+  /** The registry groups in order, only those with a listed setting (RS-77 part e). */
+  groups?: { key: string; label: string }[]
+  /** `?cari=<key>`: the field to scroll to and highlight. */
+  search?: string | null
   open: OpenRequest[]
   /** Istilah (RS-75 part c, D-584): one row per registry term; absent before the backend sends it. */
   terms?: TermRow[]
@@ -93,37 +104,156 @@ type Props = {
   termsNeedPrincipal?: boolean
 }
 
-/** `configuration.source.<env|default|level>`. */
-function sourceKey(source: Source) {
-  return source.kind === 'value' ? source.level : source.kind
-}
+/** The id of the Istilah section (the group list jumps to it). */
+const TERMS_ID = 'istilah'
+
+/** Filters that only fit settings hide Istilah while they are set. */
+const settingsOnlyFilter = (filters: Filters) =>
+  filters.group !== null || filters.source !== 'all' || filters.onlyChanged
 
 /**
- * Sekolah /pengaturan-sekolah (RS-73 part e, configuration-model §7.1,
- * §7.4, §8, §10): every setting the school can hold with its value in
- * force and where it comes from. "Ubah" opens the value editor; nothing
- * is saved before the Ringkasan perubahan. A row the member cannot
- * change says why (locked above, set by the server, principal only).
- * The open requests (waiting for the principal or scheduled) sit on top
- * with "Tarik usulan" or "Batalkan jadwal" for the proposer, and for
- * the principal on a scheduled one.
+ * Sekolah /pengaturan-sekolah, tab Pengaturan (RS-73 part e, RS-77 part
+ * e, admin-panel.md §7 and §16, D-593): every setting the school can
+ * hold, by registry group, with its value in force and where it comes
+ * from, on the console's editor pattern: search, "Grup", "Sumber",
+ * "Hanya yang diubah", groups on the left on a laptop and an accordion
+ * on a phone. Edits collect in the page and nothing saves per field:
+ * the sticky bar sends them as one draft (1 to 50 items) and the
+ * Ringkasan opens, where the operator's important changes go to the
+ * principal. A field the member cannot change says why (locked above,
+ * principal only, an open request). The open requests sit on top with
+ * "Tarik usulan" or "Batalkan jadwal"; Istilah follows the groups.
  */
-export default function SchoolSettings({
-  role,
-  settings,
-  open,
-  terms,
-  can,
-  termsNeedPrincipal = false,
-}: Props) {
+export default function SchoolSettings(pageProps: Props) {
+  const { role, open, terms, can, termsNeedPrincipal = false } = pageProps
   const t = useT()
-  const [editing, setEditing] = useState<Setting | null>(null)
+  const termLabel = useTermLabel()
+  const {
+    groups: rawGroups,
+    fields,
+    search,
+  } = useMemo(
+    () => schoolEditorPropsOf(pageProps as unknown as Record<string, unknown>),
+    [pageProps]
+  )
+  const groups = useMemo(
+    () =>
+      rawGroups.map((group) => ({
+        key: group.key,
+        label:
+          group.key === OTHER_GROUP || !group.label
+            ? t('settings_editor.school.other_group')
+            : group.label,
+      })),
+    [rawGroups, t]
+  )
+  const searchField = search ? fields.find((field) => field.key === search) : undefined
+
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
+  const [edits, setEdits] = useState<SchoolEdits>({})
+  const [serverErrors, setServerErrors] = useState<{
+    byKey: Record<string, string>
+    general: string[]
+  }>({ byKey: {}, general: [] })
+  const [showProblems, setShowProblems] = useState(false)
+  const [sending, setSending] = useState(false)
+  const highlighted = useSearchHighlight(search)
+  const desktop = useMediaQuery(SIDEBAR_QUERY, true)
+  /** Open groups of the phone accordion: the group of `?cari=`, else the first. */
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    const first = searchField?.group ?? groups[0]?.key
+    return first ? [first] : []
+  })
+
   const [editingTerm, setEditingTerm] = useState<TermRow | null>(null)
   const canProposeTerms = Boolean(can?.proposeTerms)
   const [withdrawing, setWithdrawing] = useState<OpenRequest | null>(null)
   const [processing, setProcessing] = useState(false)
-  // With the tabs (Kop dan tanda tangan, RS-76 part b) the header links move into them.
-  const tabs = useSchoolSettingsTabs()
+
+  const changed = useMemo(() => schoolChangedKeys(fields, edits), [fields, edits])
+  const problems = useMemo(() => schoolProblemsOf(fields, edits), [fields, edits])
+  const problemCount = Object.keys(problems).length
+  const dirty = useMemo(() => schoolDirtyGroups(fields, edits), [fields, edits])
+  const visible = useMemo(
+    () => schoolFilterFields(fields, filters, edits),
+    [fields, filters, edits]
+  )
+  const grouped = useMemo(() => groupFields(groups, visible), [groups, visible])
+  useUnsavedEdits(changed.length > 0)
+
+  const visibleTerms = useMemo(() => {
+    if (!terms) return null
+    if (settingsOnlyFilter(filters)) return []
+    return terms.filter((row) =>
+      matchesQuery(
+        { key: row.key, label: termLabel(row.key) ?? row.key, help: null },
+        filters.query
+      )
+    )
+  }, [terms, filters, termLabel])
+
+  /** A new filter opens every matching group on phones, so nothing found stays folded. */
+  const changeFilters = (next: Filters) => {
+    setFilters(next)
+    if (hasFilters(next)) {
+      setOpenGroups(
+        groupFields(groups, schoolFilterFields(fields, next, edits)).map((group) => group.key)
+      )
+    }
+  }
+
+  const onEdit = useCallback((key: string, edit: SchoolEdit | undefined) => {
+    setEdits((current) => {
+      const next = { ...current }
+      if (edit) next[key] = edit
+      else delete next[key]
+      return next
+    })
+    setServerErrors((current) => {
+      if (!(key in current.byKey)) return current
+      const byKey = { ...current.byKey }
+      delete byKey[key]
+      return { ...current, byKey }
+    })
+  }, [])
+
+  const cancel = () => {
+    const saved = edits
+    setEdits({})
+    setShowProblems(false)
+    setServerErrors({ byKey: {}, general: [] })
+    toast.success(t('settings_editor.bar.discarded'), {
+      action: { label: t('settings_editor.bar.undo'), onClick: () => setEdits(saved) },
+      duration: undoMs(),
+    })
+  }
+
+  const review = () => {
+    setShowProblems(true)
+    if (problemCount > 0) {
+      const first = fields.find((field) => field.key in problems)
+      if (first) {
+        // Clear filters that would hide the field to fix, and open its group on phones.
+        if (!visible.some((field) => field.key === first.key)) setFilters(EMPTY_FILTERS)
+        setOpenGroups((current) =>
+          current.includes(first.group) ? current : [...current, first.group]
+        )
+        scrollToField(first.key)
+      }
+      return
+    }
+    const body = schoolDraftOf(fields, edits)
+    if (body.items.length === 0 || body.items.length > MAX_SCHOOL_ITEMS) return
+    const sentKeys = body.items.map((item) => item.key)
+    setServerErrors({ byKey: {}, general: [] })
+    router.post(SCHOOL_DRAFT_PATH, body as unknown as RequestPayload, {
+      preserveScroll: true,
+      preserveState: true,
+      onStart: () => setSending(true),
+      onFinish: () => setSending(false),
+      onError: (errors) => setServerErrors(errorsByKey(errors as Record<string, string>, sentKeys)),
+    })
+  }
 
   function withdraw(request: OpenRequest) {
     router.post(
@@ -141,106 +271,195 @@ export default function SchoolSettings({
   }
 
   const scheduled = withdrawing?.status === 'scheduled'
+  const tooMany = changed.length > MAX_SCHOOL_ITEMS
+  const anyFilter = hasFilters(filters)
+  const typeOf = (key: string) =>
+    fields.find((field) => field.key === key)?.type as SettingTypeView | undefined
+  const requests = open as unknown as {
+    id: number
+    items: { key: string; next: JsonValue | null; clears: boolean }[]
+  }[]
+  /** "Lihat usulan": the principal decides in Persetujuan; others find it on top of this page. */
+  const requestHrefOf = (field: SchoolField) => {
+    if (!field.open) return null
+    if (role === 'principal' && field.open.status === 'pending_principal') return '/persetujuan'
+    return open.some((request) => request.id === field.open?.requestId)
+      ? `#usulan-${field.open.requestId}`
+      : null
+  }
+
+  const cards = (list: SchoolField[]) => (
+    <div className="space-y-3">
+      {list.map((field) => (
+        <SchoolSettingCard
+          key={field.key}
+          field={field}
+          edit={edits[field.key]}
+          role={role}
+          problem={
+            showProblems && problems[field.key]
+              ? t(`settings_editor.errors.${problems[field.key]}`)
+              : null
+          }
+          serverError={serverErrors.byKey[field.key] ?? null}
+          highlighted={highlighted === field.key}
+          proposed={proposedValueOf(requests, field)}
+          requestHref={requestHrefOf(field)}
+          onEdit={onEdit}
+        />
+      ))}
+    </div>
+  )
+
+  const termsSection = visibleTerms && (anyFilter ? visibleTerms.length > 0 : true) && (
+    <TermsSection
+      terms={visibleTerms}
+      canPropose={canProposeTerms}
+      onEdit={(row) => setEditingTerm(row)}
+    />
+  )
+  const nothingFound = anyFilter && grouped.length === 0 && !termsSection
 
   return (
     <>
       <PageHeader
         title={t('configuration.school_settings.title')}
         description={t('configuration.school_settings.intro')}
-        actions={
-          tabs ? undefined : (
-            <div className="flex flex-wrap gap-2">
-              {role === 'principal' && (
-                <Button asChild variant="outline">
-                  <Link href="/persetujuan" data-testid="approvals-link">
-                    <Icon name="done" size={16} />
-                    {t('configuration.school_settings.approvals_link')}
-                  </Link>
-                </Button>
-              )}
-              <Button asChild variant="outline">
-                <Link href="/log-pengaturan" data-testid="log-link">
-                  <Icon name="activity" size={16} />
-                  {t('configuration.school_settings.log_link')}
-                </Link>
-              </Button>
-            </div>
-          )
-        }
       />
 
       <SchoolSettingsTabs active="settings" />
 
-      <div className="max-w-3xl space-y-8">
-        {open.length > 0 && (
-          <section aria-labelledby="open-title" className="space-y-3" data-testid="open-requests">
-            <h2 id="open-title" className="text-lg font-bold">
-              {t('configuration.school_settings.open_title')}
-            </h2>
-            <ul className="space-y-3">
-              {open.map((request) => (
-                <li key={request.id}>
-                  <RequestCard
-                    request={request}
-                    actions={
-                      request.canWithdraw ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive-outline"
-                          onClick={() => setWithdrawing(request)}
-                          data-testid={`withdraw-${request.id}`}
-                        >
-                          <Icon
-                            name={request.status === 'scheduled' ? 'calendar' : 'undo'}
-                            size={16}
-                          />
-                          {request.status === 'scheduled'
-                            ? t('configuration.school_settings.cancel_schedule')
-                            : t('configuration.school_settings.withdraw')}
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <Section title={t('configuration.school_settings.caption')}>
-          {settings.length === 0 ? (
-            <EmptyState
-              compact
-              icon="settings"
-              description={t('configuration.school_settings.empty')}
-            />
-          ) : (
-            <ul className="divide-y">
-              {settings.map((setting) => (
-                <SettingRow
-                  key={setting.key}
-                  setting={setting}
-                  role={role}
-                  onEdit={() => setEditing(setting)}
+      {open.length > 0 && (
+        <section
+          aria-labelledby="open-title"
+          className="mb-8 max-w-3xl space-y-3"
+          data-testid="open-requests"
+        >
+          <h2 id="open-title" className="text-lg font-bold">
+            {t('configuration.school_settings.open_title')}{' '}
+            <span className="font-normal text-muted-foreground tabular-nums">
+              ({formatNumber(open.length)})
+            </span>
+          </h2>
+          <ul className="space-y-3">
+            {open.map((request) => (
+              <li key={request.id} id={`usulan-${request.id}`} className="scroll-mt-28">
+                <RequestCard
+                  request={request}
+                  typeOf={typeOf}
+                  actions={
+                    request.canWithdraw ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive-outline"
+                        onClick={() => setWithdrawing(request)}
+                        data-testid={`withdraw-${request.id}`}
+                      >
+                        <Icon
+                          name={request.status === 'scheduled' ? 'calendar' : 'undo'}
+                          size={16}
+                        />
+                        {request.status === 'scheduled'
+                          ? t('configuration.school_settings.cancel_schedule')
+                          : t('configuration.school_settings.withdraw')}
+                      </Button>
+                    ) : undefined
+                  }
                 />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {serverErrors.general.length > 0 && (
+        <Alert variant="destructive" className="mb-4 max-w-2xl" role="alert">
+          <AlertDescription>
+            <p>{t('settings_editor.send_error')}</p>
+            <ul className="mt-1 list-disc ps-5">
+              {serverErrors.general.map((message) => (
+                <li key={message}>{message}</li>
               ))}
             </ul>
-          )}
-        </Section>
-
-        {terms && (
-          <TermsSection
-            terms={terms}
-            canPropose={canProposeTerms}
-            onEdit={(row) => setEditingTerm(row)}
-          />
-        )}
-      </div>
-
-      {editing && (
-        <EditDialog key={editing.key} setting={editing} onClose={() => setEditing(null)} />
+          </AlertDescription>
+        </Alert>
       )}
+
+      {fields.length === 0 ? (
+        <div className="max-w-3xl space-y-8">
+          <EmptyState icon="settings" description={t('configuration.school_settings.empty')} />
+          {termsSection}
+        </div>
+      ) : (
+        <>
+          <EditorToolbar
+            filters={filters}
+            onChange={changeFilters}
+            groups={groups}
+            count={visible.length}
+            showAllSwitch={false}
+            sourceLabels={{ here: t('configuration.school_settings.own_value') }}
+          />
+          {nothingFound ? (
+            <EditorFilteredEmpty filters={filters} onChange={changeFilters} />
+          ) : desktop ? (
+            <div className={DESKTOP_COLUMNS}>
+              <GroupNav
+                groups={grouped}
+                dirty={dirty}
+                extra={
+                  termsSection && visibleTerms
+                    ? [
+                        {
+                          id: TERMS_ID,
+                          label: t('texts.school_terms.title'),
+                          count: visibleTerms.length,
+                        },
+                      ]
+                    : []
+                }
+              />
+              <div className={cn(CARDS_COLUMN, 'space-y-8')}>
+                <GroupSections groups={grouped} renderCards={cards} />
+                {termsSection}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {grouped.length > 0 && (
+                <PhoneGroups
+                  groups={grouped}
+                  dirty={dirty}
+                  open={openGroups}
+                  onOpenChange={setOpenGroups}
+                  renderCards={cards}
+                />
+              )}
+              {termsSection}
+            </div>
+          )}
+        </>
+      )}
+
+      {tooMany && (
+        <p className="mt-4 text-sm font-medium text-destructive" role="alert">
+          {t('settings_editor.bar.too_many', { max: MAX_SCHOOL_ITEMS })}
+        </p>
+      )}
+
+      <EditsBar
+        count={changed.length}
+        problems={showProblems ? problemCount : 0}
+        sending={sending}
+        disabled={tooMany}
+        onCancel={cancel}
+        onReview={review}
+        // On a laptop the bar centres over the cards, not the window.
+        className={desktop && fields.length > 0 ? DESKTOP_COLUMNS : undefined}
+        columnClassName={desktop && fields.length > 0 ? cn(CARDS_COLUMN, 'col-start-2') : undefined}
+      />
+
       {editingTerm && (
         <TermEditor
           key={editingTerm.key}
@@ -277,92 +496,6 @@ export default function SchoolSettings({
   )
 }
 
-/** One setting: name, help, value in force, source, why it is read-only, and "Ubah". */
-function SettingRow({
-  setting,
-  role,
-  onEdit,
-}: {
-  setting: Setting
-  role: string | null
-  onEdit: () => void
-}) {
-  const t = useT()
-  const format = useFormatSettingValue(setting.key)
-  const when = useFormatWhen()
-  const principalOnly = setting.changeBy === 'principal' && role !== 'principal'
-  const editable = setting.canChange && setting.open === null
-
-  return (
-    <li
-      className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
-      data-testid={`setting-${setting.key}`}
-    >
-      <div className="min-w-0 flex-1 space-y-2">
-        <div>
-          <p className="font-semibold break-words">{setting.label}</p>
-          {setting.help && (
-            <p className="mt-0.5 text-sm break-words text-muted-foreground">{setting.help}</p>
-          )}
-        </div>
-        <p className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="sr-only">{t('configuration.school_settings.current')}: </span>
-          <span
-            className="max-w-full rounded-md border bg-muted px-2 py-1 font-semibold break-words"
-            data-testid={`current-${setting.key}`}
-          >
-            {format(setting.current, setting.type)}
-          </span>
-          <StatusChip tone={setting.ownValue ? 'primary' : 'neutral'}>
-            {setting.ownValue
-              ? t('configuration.school_settings.own_value')
-              : `${t('configuration.school_settings.source')}: ${t(`configuration.source.${sourceKey(setting.source)}`)}`}
-          </StatusChip>
-        </p>
-        <div className="space-y-1 text-sm text-muted-foreground">
-          {setting.lockedAbove && (
-            <Note icon="lock">{t('configuration.school_settings.locked_above')}</Note>
-          )}
-          {setting.envWins && (
-            <Note icon="warning" warning>
-              {t('configuration.school_settings.env_wins')}
-            </Note>
-          )}
-          {principalOnly && !setting.lockedAbove && (
-            <Note icon="user">{t('configuration.school_settings.principal_only')}</Note>
-          )}
-          {setting.canChange && setting.needsPrincipal && (
-            <Note icon="info">{t('configuration.school_settings.needs_principal')}</Note>
-          )}
-          {setting.open && (
-            <Note icon="calendar">
-              {setting.open.status === 'scheduled' && setting.open.startsAt
-                ? t('configuration.school_settings.open_scheduled', {
-                    when: when(setting.open.startsAt),
-                  })
-                : t('configuration.school_settings.open_waiting')}
-            </Note>
-          )}
-        </div>
-      </div>
-      {editable && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start"
-          onClick={onEdit}
-          aria-label={`${t('configuration.school_settings.change')} ${setting.label}`}
-          data-testid={`edit-${setting.key}`}
-        >
-          <Icon name="edit" size={16} />
-          {t('configuration.school_settings.change')}
-        </Button>
-      )}
-    </li>
-  )
-}
-
 function Note({
   icon,
   warning = false,
@@ -385,91 +518,6 @@ function Note({
  * phones). "Lanjut ke ringkasan" keeps the change as a draft; "Ikuti
  * tingkat di atasnya" removes the school's own value. Neither saves.
  */
-function EditDialog({ setting, onClose }: { setting: Setting; onClose: () => void }) {
-  const t = useT()
-  const [value, setValue] = useState<SettingValue>(setting.current)
-  const [processing, setProcessing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  function send(item: { key: string; value?: SettingValue; clear?: boolean }) {
-    router.post(
-      '/pengaturan-sekolah/ubah',
-      { items: [item] },
-      {
-        preserveScroll: true,
-        onStart: () => setProcessing(true),
-        onFinish: () => setProcessing(false),
-        onError: () => setError(t('configuration.refused.invalid_value')),
-      }
-    )
-  }
-
-  return (
-    <ResponsiveDialog
-      open
-      onOpenChange={(next) => !next && onClose()}
-      title={setting.label}
-      description={setting.help || undefined}
-      footer={
-        <>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('common.actions.cancel')}
-          </Button>
-          {setting.ownValue && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={processing}
-              onClick={() => send({ key: setting.key, clear: true })}
-              data-testid="clear-setting"
-            >
-              {t('configuration.school_settings.follow_above')}
-            </Button>
-          )}
-          <Button
-            type="submit"
-            form="setting-form"
-            disabled={processing}
-            data-testid="review-change"
-          >
-            {t('configuration.school_settings.review')}
-          </Button>
-        </>
-      }
-    >
-      <form
-        id="setting-form"
-        className="max-h-[60vh] space-y-4 overflow-y-auto px-4 pb-2 sm:px-0"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setError(null)
-          send({ key: setting.key, value })
-        }}
-      >
-        <SettingKeyProvider settingKey={setting.key}>
-          <ValueEditor
-            type={setting.type}
-            value={value}
-            onChange={setValue}
-            label={t('configuration.school_settings.new_value')}
-          />
-        </SettingKeyProvider>
-        {setting.ownValue && (
-          <p className="text-xs text-muted-foreground">
-            {t('configuration.school_settings.follow_above_hint')}
-          </p>
-        )}
-        {error && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>
-              <p>{error}</p>
-            </AlertDescription>
-          </Alert>
-        )}
-      </form>
-    </ResponsiveDialog>
-  )
-}
 
 /* ----------------------------------------------------------------------
  * Istilah (RS-75 part c, D-584)
@@ -491,7 +539,7 @@ function TermsSection({
 }) {
   const t = useT()
   return (
-    <div id="istilah" className="scroll-mt-24" data-testid="terms">
+    <div id={TERMS_ID} className="scroll-mt-28" data-testid="terms">
       <Section title={t('texts.school_terms.title')} description={t('texts.school_terms.intro')}>
         {terms.length === 0 ? (
           <EmptyState compact icon="book" description={t('texts.school_terms.empty')} />

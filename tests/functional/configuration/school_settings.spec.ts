@@ -64,6 +64,28 @@ const STAFF_ONLY: SettingEntry = {
   changeBy: { staff: 'settings.manage' },
 }
 
+/** A number with a unit in another group: "Bawaan SIGRAK: 30 menit" (D-593). */
+const MINUTES: SettingEntry = {
+  ...BASE,
+  key: 'test_only.school_minutes',
+  type: { kind: 'duration_minutes' },
+  default: 30,
+  group: 'schools_users',
+}
+/** Waits for the principal; its own key, so a second request can wait next to IMPORTANT's. */
+const IMPORTANT_MINUTES: SettingEntry = {
+  ...MINUTES,
+  key: 'test_only.school_minutes_important',
+  schoolApproval: 'principal',
+}
+/** No code default to show: an empty list. */
+const EMPTY_LIST: SettingEntry = {
+  ...BASE,
+  key: 'test_only.school_list',
+  type: { kind: 'list', of: { kind: 'text' } },
+  default: [],
+}
+
 const DAY = 24 * 3600 * 1000
 
 function at(school: School, key: string, value: boolean): ChangeInput[] {
@@ -141,7 +163,15 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
   })
   const unregister: (() => void)[] = []
   group.setup(() => {
-    for (const entry of [PLAIN, IMPORTANT, PRINCIPAL_ONLY, STAFF_ONLY]) {
+    for (const entry of [
+      PLAIN,
+      IMPORTANT,
+      PRINCIPAL_ONLY,
+      STAFF_ONLY,
+      MINUTES,
+      IMPORTANT_MINUTES,
+      EMPTY_LIST,
+    ]) {
       unregister.push(registerTestEntry(entry))
     }
   })
@@ -561,6 +591,100 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
       (page.body().flash as { error?: string } | undefined)?.error,
       'Tidak ada yang berubah.'
     )
+  })
+
+  test('HTTP: the editor gets groups in registry order, each group and the code default', async ({
+    client,
+    assert,
+  }) => {
+    const { operator } = await setup()
+    const session = await signIn(client, 'app', operator.user.email)
+    const page = await inertiaPage(client, session, '/pengaturan-sekolah')
+    assert.equal(page.status(), 200)
+    const props = page.inertiaProps as {
+      groups: { key: string; label: string }[]
+      search: string | null
+      settings: { key: string; group: string; defaultText: string | null }[]
+    }
+    const byKey = Object.fromEntries(props.settings.map((setting) => [setting.key, setting]))
+
+    // Only groups with a listed setting, in registry order.
+    const keys = props.groups.map((item) => item.key)
+    const order = ['schools_users', 'content_curriculum', 'business', 'settings', 'system']
+    assert.deepEqual(
+      keys,
+      order.filter((key) => keys.includes(key))
+    )
+    assert.sameMembers(keys, [...new Set(props.settings.map((setting) => setting.group))])
+    assert.deepInclude(props.groups, { key: 'schools_users', label: 'Sekolah dan pengguna' })
+    assert.deepInclude(props.groups, { key: 'settings', label: 'Pengaturan' })
+
+    assert.equal(byKey[PLAIN.key].group, 'settings')
+    assert.equal(byKey[MINUTES.key].group, 'schools_users')
+    assert.equal(byKey[PLAIN.key].defaultText, 'Nonaktif')
+    assert.equal(byKey[MINUTES.key].defaultText, '30 menit')
+    assert.isNull(byKey[EMPTY_LIST.key].defaultText)
+    assert.isNull(props.search)
+  })
+
+  test('HTTP: ?cari= is echoed only when it names a listed setting', async ({ client, assert }) => {
+    const { operator } = await setup()
+    const session = await signIn(client, 'app', operator.user.email)
+    const searchOf = async (query: string) => {
+      const page = await inertiaPage(client, session, `/pengaturan-sekolah?cari=${query}`)
+      assert.equal(page.status(), 200)
+      return (page.inertiaProps as { search: string | null }).search
+    }
+    assert.equal(await searchOf(encodeURIComponent(MINUTES.key)), MINUTES.key)
+    assert.equal(await searchOf(encodeURIComponent(` ${PLAIN.key} `)), PLAIN.key)
+    // A staff-only entry is not on the page, so it is not echoed; nor is free text.
+    assert.isNull(await searchOf(encodeURIComponent(STAFF_ONLY.key)))
+    assert.isNull(await searchOf('jam%20masuk'))
+    assert.isNull(await searchOf(`${PLAIN.key}&cari=${MINUTES.key}`))
+  })
+
+  test('schoolApprovalCount: the principal counts the waiting requests; others see 0', async ({
+    client,
+    assert,
+  }) => {
+    const { school, operator, principal, otherPrincipal, asOperator, asOperator2, asPrincipal } =
+      await setup()
+    const countOf = async (email: string) => {
+      const session = await signIn(client, 'app', email)
+      const page = await inertiaPage(client, session, '/log-pengaturan')
+      assert.equal(page.status(), 200)
+      return (page.inertiaProps as { schoolApprovalCount: number }).schoolApprovalCount
+    }
+    assert.equal(await countOf(principal.user.email), 0)
+
+    // Rejected (decided), then sent again (waiting).
+    const rejected = await propose(asOperator, at(school, IMPORTANT.key, true))
+    await decideAsPrincipal(
+      { schoolId: school.id, userId: principal.user.id, role: 'principal' },
+      rejected.requestId,
+      { approve: false }
+    )
+    const waiting = await propose(asOperator2, at(school, IMPORTANT.key, true))
+    assert.equal(waiting.status, 'pending_principal')
+    const waitingToo = await propose(asOperator, [
+      { key: IMPORTANT_MINUTES.key, target: { level: 'school', schoolId: school.id }, value: 45 },
+    ])
+    assert.equal(waitingToo.status, 'pending_principal')
+    // A scheduled change and the principal's own change do not count; a withdrawn one leaves.
+    const scheduled = await propose(asOperator2, at(school, PLAIN.key, true), {
+      startsAt: new Date(Date.now() + DAY),
+    })
+    assert.equal(scheduled.status, 'scheduled')
+    const own = await propose(asPrincipal, [
+      { key: MINUTES.key, target: { level: 'school', schoolId: school.id }, value: 45 },
+    ])
+    assert.equal(own.status, 'applied')
+
+    assert.equal(await countOf(principal.user.email), 2)
+    await withdraw(asOperator, waitingToo.requestId)
+    assert.equal(await countOf(principal.user.email), 1)
+    assert.equal(await countOf(operator.user.email), 0)
+    assert.equal(await countOf(otherPrincipal.user.email), 0)
   })
 })
 

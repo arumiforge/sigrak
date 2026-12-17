@@ -4839,6 +4839,31 @@ export async function schoolRequests(schoolId: number, userId: number) {
   )
 }
 
+/**
+ * The count on the school's Persetujuan tab and app menu item (D-593):
+ * for the principal the requests of the school waiting for them, the
+ * same rows as Menunggu on that page; 0 for every other role. One count
+ * in the school's tenant transaction (RLS on `school_id`, D-429).
+ */
+export async function waitingSchoolRequestCount(member: {
+  schoolId: number
+  userId: number
+  role: MembershipRole
+}): Promise<number> {
+  if (member.role !== 'principal') return 0
+  return tenantTransaction(
+    async (client) => {
+      const [row] = await client
+        .from('setting_change_requests')
+        .where('school_id', member.schoolId)
+        .where('status', 'pending_principal')
+        .count('* as total')
+      return Number(row?.total ?? 0)
+    },
+    { schoolId: member.schoolId, userId: member.userId }
+  )
+}
+
 /* ----------------------------------------------------------------------
  * Pengaturan sekolah (part e, §7.1)
  * -------------------------------------------------------------------- */

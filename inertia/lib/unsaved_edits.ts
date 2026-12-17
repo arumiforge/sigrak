@@ -29,3 +29,18 @@ export function useUnsavedEdits(isDirty: boolean) {
     }
   }, [isDirty])
 }
+
+/** The parts of an Inertia visit the guard reads. */
+export type LeavingVisit = { url: URL; method: string; prefetch?: boolean }
+
+/**
+ * Whether leaving by this visit would drop unsaved edits: a page visit
+ * (GET, not a prefetch) to another path. A visit to the same path keeps
+ * the page (filters, `?konteks=` after the context picker's own
+ * question, partial reloads), and a POST is the editor sending its draft.
+ */
+export function visitLeavesPage(visit: LeavingVisit, currentPath: string) {
+  if (visit.prefetch) return false
+  if (visit.method.toLowerCase() !== 'get') return false
+  return visit.url.pathname !== currentPath
+}

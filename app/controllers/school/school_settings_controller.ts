@@ -40,7 +40,15 @@ import {
 import type { TemplateChangeInput } from '#configuration/templates/flow'
 import { templateSideView } from '#configuration/templates/documents'
 import { templateNameKey } from '#configuration/templates/registry'
-import { helpKey, labelKey, type SettingType, type SettingValue } from '#configuration/types'
+import {
+  defaultOf,
+  GROUPS,
+  helpKey,
+  labelKey,
+  type SettingType,
+  type SettingValue,
+} from '#configuration/types'
+import { formatSettingValue, type EditorLang } from '#configuration/settings_editor'
 import { refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
 import type { CopyProblem } from '#services/i18n/copy_checks'
 
@@ -64,6 +72,10 @@ import type { CopyProblem } from '#services/i18n/copy_checks'
  * own terms as `text` items (`subject: 'text'`); the operator's term
  * waits for the principal. The editor checks a draft term and previews
  * it on the member's own app pages for 15 minutes (session only).
+ *
+ * The §7 editor pattern (RS-77 part e, D-593): the list carries each
+ * setting's registry group and code default as text, and the page sends
+ * every edit as one draft (1–50 items) to the same "Simpan" route.
  */
 
 const PATH = '/pengaturan-sekolah'
@@ -165,6 +177,19 @@ function jsonType(type: SettingType) {
 
 function labelOf(ctx: HttpContext, key: string) {
   return ctx.i18n.t(labelKey({ key }))
+}
+
+/**
+ * "Bawaan SIGRAK: …" (D-593): the code default as people read it, the
+ * same text as the console editor's; null when the code sets none (no
+ * value, an empty text, list or map).
+ */
+function defaultTextOfSetting(lang: EditorLang, key: string): string | null {
+  const entry = registry.get(key)
+  const value = defaultOf(entry)
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value === 'object' && Object.keys(value).length === 0) return null
+  return formatSettingValue(lang, key, value, entry.type)
 }
 
 /** A term reads by its standard wording ("Istilah “Guru kelas”"), D-581. */
@@ -270,17 +295,37 @@ export default class SchoolSettingsController {
      * the term (D-584).
      */
     const can = { proposeTerms: true, previewTerms: mayPreviewTerms(member) }
+    const lang: EditorLang = {
+      t: (key, data) => ctx.i18n.t(key, data as Record<string, any>),
+      has: (key) => ctx.i18n.hasMessage(key),
+    }
+    const groupOf = (key: string) => registry.get(key).group
+    const used = new Set(settings.map((setting) => groupOf(setting.key)))
+    // `?cari=<key>` (the palette, a link): echoed when it names a listed setting, else null.
+    const cari = ctx.request.qs().cari
+    const search =
+      typeof cari === 'string' && settings.some((setting) => setting.key === cari.trim())
+        ? cari.trim()
+        : null
     return ctx.inertia.render('school/settings', {
       // `role` reaches the page as the shared prop of the same name.
       userId: member.userId,
       terms,
       can,
       termsNeedPrincipal: member.role === 'operator',
+      // The §7 editor's groups (D-593): registry order, only groups with a listed setting.
+      groups: GROUPS.filter((group) => used.has(group)).map((group) => ({
+        key: group as string,
+        label: ctx.i18n.t(`console.feature_switches.groups.${group}`),
+      })),
+      search,
       settings: settings.map((setting) => ({
         ...setting,
         type: jsonType(setting.type),
         label: labelOf(ctx, setting.key),
         help: ctx.i18n.t(helpKey({ key: setting.key }), {}, ''),
+        group: groupOf(setting.key) as string,
+        defaultText: defaultTextOfSetting(lang, setting.key),
       })),
       open: open.map((request) => ({
         ...request,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Form, Link, router } from '@inertiajs/react'
+import { Form, router } from '@inertiajs/react'
 import { RequestCard, type ChangeRequest } from '~/components/configuration/change_list'
+import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { Icon } from '~/components/icon'
 import { ConfirmDialog } from '~/components/patterns/confirm_dialog'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -69,15 +70,8 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
       <PageHeader
         title={t('configuration.approvals.title')}
         description={t('configuration.approvals.intro_school')}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/log-pengaturan" data-testid="log-link">
-              <Icon name="activity" size={16} />
-              {t('configuration.log.title')}
-            </Link>
-          </Button>
-        }
       />
+      <SchoolSettingsTabs active="approvals" />
 
       <div className="max-w-3xl space-y-8">
         <section aria-labelledby="waiting-title" className="space-y-3">
@@ -88,7 +82,10 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
             </span>
           </h2>
           {waiting.length === 0 ? (
-            <EmptyState icon="done" description={t('configuration.approvals.empty_waiting')} />
+            <EmptyState
+              icon="done"
+              description={t('settings_editor.school.approvals.empty_waiting')}
+            />
           ) : (
             <ul className="space-y-3">
               {waiting.map((request) => (
@@ -227,7 +224,10 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
             if (rejecting !== null) reject(rejecting)
           }}
         >
-          <FormField label={t('configuration.approvals.note')}>
+          <FormField
+            label={t('configuration.approvals.note')}
+            hint={t('settings_editor.school.approvals.note_hint')}
+          >
             {(field) => (
               <Textarea
                 {...field}

@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { Icon } from '~/components/icon'
 import { AccountMenu } from '~/components/shell/account_menu'
+import { LeaveGuard } from '~/components/shell/leave_guard'
 import { PaletteMount } from '~/components/shell/palette_slot'
 import { ShellHeader } from '~/components/shell/shell_header'
 import { SidebarNav, SkipLink, Wordmark } from '~/components/shell/shell_parts'
@@ -195,6 +196,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
       <AllServicesPanel items={items} />
       <PaletteMount />
       <FlashToasts />
+      <LeaveGuard />
     </div>
   )
 }

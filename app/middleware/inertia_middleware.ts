@@ -15,7 +15,7 @@ import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
 import { consoleFavoritesOf } from '#configuration/shared/console_favorites'
 import { consoleContextProp } from '#configuration/shared/console_context'
-import { waitingConsoleRequestCount } from '#configuration/changes'
+import { waitingConsoleRequestCount, waitingSchoolRequestCount } from '#configuration/changes'
 import env from '#start/env'
 import logger from '@adonisjs/core/services/logger'
 import { themeStyle } from '#configuration/shared/theme'
@@ -68,6 +68,26 @@ async function approvalCountFor(staff: StaffUser | null): Promise<number> {
     return await waitingConsoleRequestCount(staff)
   } catch (err) {
     logger.warn({ err }, 'console approval count failed; showing 0')
+    return 0
+  }
+}
+
+/**
+ * The count on the school's Persetujuan tab and app menu item (D-593):
+ * the principal's waiting requests, 0 for other roles, off app. or when
+ * the read fails (a badge never breaks a page).
+ */
+async function schoolApprovalCountFor(ctx: HttpContext, appUser: User | null): Promise<number> {
+  const membership = ctx.membership
+  if (!appUser || !membership || membership.role !== 'principal') return 0
+  try {
+    return await waitingSchoolRequestCount({
+      schoolId: membership.schoolId,
+      userId: membership.userId,
+      role: membership.role,
+    })
+  } catch (err) {
+    logger.warn({ err }, 'school approval count failed; showing 0')
     return 0
   }
 }
@@ -191,6 +211,11 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
        * other staff their own (D-569); 0 elsewhere.
        */
       approvalCount: () => approvalCountFor(consoleStaff),
+      /**
+       * app.: the count on the school's Persetujuan tab and menu item, the
+       * principal's waiting requests (D-593); 0 for other roles and elsewhere.
+       */
+      schoolApprovalCount: () => schoolApprovalCountFor(ctx, appUser),
       /**
        * admin.: the active context of the top bar's picker (D-565, D-588),
        * the same one the page read; null elsewhere.
