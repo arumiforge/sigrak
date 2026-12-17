@@ -663,6 +663,9 @@ const LABEL_PROPER_NAMES = [
   'WhatsApp',
   // The name of the top configuration level (D-582), as in "Istilah Nasional".
   'Nasional',
+  // Staff role names, as in "Menunggu Pemilik" (staff.roles.*).
+  'Pemilik',
+  'Admin',
 ]
 
 /**
