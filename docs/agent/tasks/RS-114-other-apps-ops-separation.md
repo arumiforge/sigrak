@@ -27,7 +27,7 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 
 | Round | Question | Answer | Decision |
 |---|---|---|---|
-| 1 | CPU weight for SIGRAK under contention | SIGRAK 4×: `cpu_shares: 5793` on SIGRAK's production services (`cpu.weight` about 400 vs 100 under cgroup v2; 4096 would give only about 3×); `sigrak-ops` and other apps keep the default 1024 | D-671 |
+| 1 | CPU weight for SIGRAK under contention | SIGRAK 4×: `cpu_shares: 5793` on SIGRAK's production services (`cpu.weight` about 400 vs 100 under cgroup v2; 4096 would give only about 3×); `sigrak-ops` and other apps set no weight (cgroup v2 `cpu.weight` 100) | D-671 |
 | 1 | How another app on `sigrak-1` joins GlitchTip | A list of apps on the server: `deploy/ops/networks.sh` makes `<app>-ops-ingest` (internal) per listed app and a server-side override adds it to GlitchTip; no SIGRAK release per app | D-671 |
 | 1 | PgHero and Backrest for other apps | Not shared; SIGRAK only | D-671 |
 | 1 | Access bypass for a remote app's GlitchTip ingest | Later, when the first app on another server exists; the guide holds the steps | D-671 |

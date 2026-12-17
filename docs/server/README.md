@@ -19,6 +19,7 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 | [backup-dan-pemulihan.md](backup-dan-pemulihan.md) | Backup database (pgBackRest) dan konfigurasi server (restic) ke IDCloudHost, salinan bulanan ke R2, latihan pemulihan bulanan, memulihkan ke waktu tertentu |
 | [pemulihan-darurat.md](pemulihan-darurat.md) | VPS produksi hilang: membangun SIGRAK di VPS cadangan dari backup saja, memindahkan hostname, dan latihannya |
 | [pemantauan.md](pemantauan.md) | Proyek `sigrak-ops`: GlitchTip, Uptime Kuma, Netdata, Portainer, PgHero, Backrest, dan pelaporan error aplikasi |
+| [aplikasi-lain.md](aplikasi-lain.md) | Menjalankan aplikasi lain di `sigrak-1` atau di VPS sendiri: port, rute tunnel, CPU dan memori, GlitchTip, Uptime Kuma, dan Netdata per aplikasi, serta kapan dan cara memindahkannya |
 | [sekolah-satu-ip.md](sekolah-satu-ip.md) | Banyak murid masuk dari satu IP sekolah: IP asli lewat nginx, batas `limit_req`/`limit_conn`, aturan rate limit Cloudflare, dan penyetelan CrowdSec supaya sekolah tidak terblokir |
 | [terminal-safety.md](terminal-safety.md) | Bekerja di terminal server: tmux, riwayat perintah, logout otomatis |
 | [terminal-zsh-neovim.md](terminal-zsh-neovim.md) | Terminal nyaman untuk kerja harian: zsh dan Neovim di akun admin, root tetap bash |

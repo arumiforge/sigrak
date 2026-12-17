@@ -60,6 +60,8 @@ alias ops='docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compo
 
 Lalu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`.
 
+Bila `/opt/apps/sigrak/ops/compose.apps.yaml` ada (aplikasi lain mengirim error ke GlitchTip), `sigrak-ops` selalu dijalankan dengan kedua berkas: tambahkan `-f /opt/apps/sigrak/ops/compose.apps.yaml` setelah `compose.yaml`, di perintah di atas dan di alias `ops`. Aplikasi lain di server ini, termasuk GlitchTip, Uptime Kuma, dan Netdata untuknya: [aplikasi-lain.md](aplikasi-lain.md).
+
 Terakhir, tambahkan hostname panel di tunnel dan pastikan aplikasi Access "SIGRAK ops" sudah ada **sebelumnya** ([cloudflare-access.md](cloudflare-access.md) bagian 2 dan 3).
 
 ### Yang dibutuhkan dari proyek aplikasi
