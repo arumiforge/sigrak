@@ -280,3 +280,10 @@ Accepted · 2026-12-17 · RS-115 · owner's choice (conversation 2026-12-17) · 
 - Built-in agents with their own smaller model (for example `Explore`) are not used for task work; a session that needs a search sub-agent uses a role agent or a fork.
 - A session never passes a lower `model` or `effort` when it calls a sub-agent.
 Reason: sub-agents write and review real changes, so they need the same quality as the session that leads them.
+
+### D-673 — One home per rule; other repositories take a light rule set
+Accepted · 2026-12-17 · RS-115 · owner's choice (conversation 2026-12-17) · refines D-433, D-545
+- **One home per rule in SIGRAK:** each rule stands in one file and the others link to it. `CLAUDE.md` holds the hard rules (attribution, branches, merges, language, token budget); `docs/agent/WORKFLOW.md` holds the procedure; the `sigrak-session` skill, `session-prompt.md`, the task template and the agent files point to these instead of repeating them.
+- **SIGRAK keeps its full procedure** (task files, claim PRs, tiers, reviews) for every change, small ones included.
+- **Other repositories** take a light rule set instead: no task files, progress board, claim PRs or role agents. They keep no AI attribution, the owner as the only author, one `main` branch, owner merges, an independent review for risky changes, sub-agents on the coordinator's model at high effort (D-672), and the token caps (D-556). The owner hands it to the other repository's session as one Markdown file; RS-115 keeps a copy in `docs/drafts/`.
+Reason: the same rule written in several places drifts apart; other apps need the protections without SIGRAK's ceremony.

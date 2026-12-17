@@ -1,39 +1,38 @@
-# RS-115 — SIGRAK's repository rules as a starter for other repositories
+# RS-115 — One home per rule, token caps, agent settings and the light starter
 
 - **Phase:** R (side task)
 - **Status:** todo
 - **Tier:** low (docs only, D-542)
 - **Owner:** —
-- **Agents and skills:** orchestrator (process files and `.claude/agents/`), `technical-writer` for the draft
+- **Agents and skills:** orchestrator (process files, `.claude/agents/`, `.claude/settings.json`), `technical-writer` for `docs/drafts/repo-rules-light.md`
 - **Approver:** owner (D-541)
 - **Approving PR:** —
 - **Depends on:** —
 - **Can run in parallel with:** RS-114 (different files)
-- **Context budget:** small (under 100K)
+- **Context budget:** medium (100–200K); the search for repeated rules goes to a sub-agent that returns a list (file, line, rule, home)
 
 ## Goal
 
-One English Markdown document another repository's session can follow to adopt SIGRAK's repository rules, without SIGRAK's product content and without the role agents and skills.
+Each SIGRAK rule stands in one file and the others link to it (D-673); the token caps (D-556) and the sub-agent settings (D-672) are applied; the light rule set for other repositories is kept in the repository. SIGRAK's own procedure stays as it is.
 
 ## Read first
 
 - `CLAUDE.md`, `docs/agent/WORKFLOW.md`, `docs/templates/TASK.md`
-- `docs/agent/decisions/process.md`: D-148, D-433, D-540…D-545, D-556, D-624, D-672
+- `docs/agent/decisions/process.md`: D-148, D-433, D-540…D-545, D-556, D-624, D-672, D-673
+- `docs/drafts/repo-rules-light.md` (the light rule set the owner was given on 2026-12-17)
 - `.githooks/`, `.github/workflows/commit-policy.yml`, `push-guard.yml`, `pr-footer.yml`, `.github/pull_request_template.md`, `.claude/settings.json`, `.claude/hooks/` (names and purpose only)
 
 ## Output
 
-- `.claude/agents/*.md` (all 13): add `model: inherit` and `effort: high` to the frontmatter (D-672), and a line that the run stays under 150K and stops at about 120K with what is done and left (D-556); check that the Agent tool picks them up (a role agent run reports the coordinator's model).
-- Context budget (D-556), this task owns `.claude/settings.json` for it: `autoCompactWindow` 200000; the 200K coordinator cap, hand-off at about 160K and sub-agent cap of 150K in `CLAUDE.md`, `docs/agent/WORKFLOW.md`, `docs/agent/session-prompt.md`, `docs/templates/TASK.md` and `.claude/skills/sigrak-session/SKILL.md`.
-
-- `docs/drafts/repo-rules-starter.md`: what to copy and how to adapt it: `CLAUDE.md` skeleton (start of session, no AI attribution, one branch, commits, language table, token budget), `docs/agent/` layout (CONTEXT, PROGRESS, BACKLOG, WORKFLOW, decisions split by area, task template), risk tiers and reviews, claim by early PR, git hooks and the `commit-policy`, `push-guard` and `pr-footer` workflows, `.claude/settings.json` and hooks (session start, push guard), with the files to copy listed by path and the SIGRAK-only parts marked to leave out.
-- The sub-agent rule (D-672) and the token caps (D-556) in the starter: role agents with `model: inherit` and `effort: high`, no smaller built-in agents for task work.
-- Left out on purpose: the `sigrak-*` skills and the role agents in `.claude/agents/`; the document names them once as optional and says the other repository adds its own only when it needs them.
+- **One home per rule (D-673):** list every rule written in more than one of `CLAUDE.md`, `docs/agent/WORKFLOW.md`, `.claude/skills/sigrak-session/SKILL.md`, `docs/agent/session-prompt.md`, `docs/templates/TASK.md`, `.claude/agents/orchestrator.md` and `.github/pull_request_template.md` (known: attribution, merges, branch deletion, context budget, tiers and reviews). Keep each in its home (`CLAUDE.md` for hard rules, `WORKFLOW.md` for procedure) and replace the copies with a link or a one-line pointer. No rule changes meaning.
+- **Token caps (D-556):** this task owns `.claude/settings.json` for it (D-543): `autoCompactWindow` 200000. Coordinator under 200K, hand-off at about 160K, sub-agent runs under 150K, written once in their home.
+- **Agents (D-672, D-556):** every file in `.claude/agents/` gets `model: inherit` and `effort: high`, and one line that a run stays under 150K and stops at about 120K with what is done and left. Check that a role agent run reports the coordinator's model.
+- **Light starter (D-673):** already saved as `docs/drafts/repo-rules-light.md` by the PR that created this task; `technical-writer` updates it only if this task changes a rule it carries (token caps, agent settings).
 
 ## Done when
 
-- [ ] The document stands alone (no SIGRAK product terms, no secrets, no emails)
-- [ ] Each copied file is listed with what to change in it
+- [ ] Each rule has one home; the copies link to it
+- [ ] The starter stands alone (no SIGRAK product terms, no secrets, no emails)
 - [ ] Every file in `.claude/agents/` has `model: inherit` and `effort: high`
 - [ ] No file still says 250K, 300K or a hand-off at 200K
 - [ ] CI green
