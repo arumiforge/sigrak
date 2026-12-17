@@ -136,11 +136,6 @@ export type ScannedRoutes = {
     'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
     'admin.settings.show': { paramsTuple?: []; params?: {} }
     'admin.settings.update': { paramsTuple?: []; params?: {} }
-    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
-    'admin.settings.invitations_bypass': { paramsTuple?: []; params?: {} }
     'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
     'admin.setting_changes.confirm': { paramsTuple?: []; params?: {} }
     'admin.setting_changes.cancel': { paramsTuple?: []; params?: {} }
@@ -153,6 +148,7 @@ export type ScannedRoutes = {
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.approve': { paramsTuple?: []; params?: {} }
     'admin.approvals.reject': { paramsTuple?: []; params?: {} }
+    'admin.approvals.show': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
     'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
     'admin.console.texts.index': { paramsTuple?: []; params?: {} }
     'admin.console.texts.store': { paramsTuple?: []; params?: {} }
@@ -183,6 +179,7 @@ export type ScannedRoutes = {
     'admin.staff.enable': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.staff.resend_link': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.activity_log.index': { paramsTuple?: []; params?: {} }
+    'admin.activity_log.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.access_matrix.index': { paramsTuple?: []; params?: {} }
     'admin.access_matrix.update': { paramsTuple?: []; params?: {} }
     'admin.access_matrix.reset': { paramsTuple?: []; params?: {} }
@@ -430,6 +427,7 @@ export type ScannedRoutes = {
     'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
     'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.approvals.show': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
     'admin.console.texts.index': { paramsTuple?: []; params?: {} }
     'admin.console.templates.index': { paramsTuple?: []; params?: {} }
     'admin.console.templates.show': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
@@ -441,6 +439,7 @@ export type ScannedRoutes = {
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
     'admin.staff.show': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.activity_log.index': { paramsTuple?: []; params?: {} }
+    'admin.activity_log.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.access_matrix.index': { paramsTuple?: []; params?: {} }
     'admin.staff_password.edit': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.two_factor.challenge': { paramsTuple?: []; params?: {} }
@@ -585,6 +584,7 @@ export type ScannedRoutes = {
     'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
     'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.approvals.show': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
     'admin.console.texts.index': { paramsTuple?: []; params?: {} }
     'admin.console.templates.index': { paramsTuple?: []; params?: {} }
     'admin.console.templates.show': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
@@ -596,6 +596,7 @@ export type ScannedRoutes = {
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
     'admin.staff.show': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.activity_log.index': { paramsTuple?: []; params?: {} }
+    'admin.activity_log.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.access_matrix.index': { paramsTuple?: []; params?: {} }
     'admin.staff_password.edit': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.two_factor.challenge': { paramsTuple?: []; params?: {} }
@@ -776,11 +777,6 @@ export type ScannedRoutes = {
     'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
     'admin.settings.update': { paramsTuple?: []; params?: {} }
-    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
-    'admin.settings.invitations_bypass': { paramsTuple?: []; params?: {} }
     'admin.setting_changes.confirm': { paramsTuple?: []; params?: {} }
     'admin.setting_changes.cancel': { paramsTuple?: []; params?: {} }
     'admin.setting_changes.restore_version': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }

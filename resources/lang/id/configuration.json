@@ -135,17 +135,11 @@
     "contexts": {
       "global": "Nasional"
     },
-    "results": {
-      "changed": "Nilainya sudah berubah sejak diusulkan. Buka usulan ini untuk melihat perbandingan, lalu setujui dengan nilai sekarang.",
-      "stale": "Usulan ini ditutup karena tidak cocok lagi dengan aturan sekarang. Usulkan lagi jika masih perlu.",
-      "failed": "Usulan ini tidak bisa diterapkan, jadi ditutup. Catatannya ada di tab Selesai.",
-      "skipped": "Usulan ini sudah diputuskan atau ditarik."
-    },
     "role_unknown": "Anggota Tim SIGRAK",
     "urgent_mail": {
       "subject": "Usulan darurat menunggu persetujuan",
       "heading": "Usulan darurat menunggu persetujuan",
-      "body": "{role} mengirim usulan darurat untuk {kind}. Usulan ini menunggu keputusan Anda.",
+      "body": "{role} mengirim usulan darurat. Jenis usulan: {kind}. Usulan ini menunggu keputusan Anda.",
       "how": "Buka usulan untuk melihat isi perubahan, lalu setujui atau tolak dengan kode autentikator.",
       "action": "Buka usulan",
       "footnote": "Email ini dikirim ke setiap akun Pemilik. Isi perubahan tidak ditulis di email demi keamanan."

@@ -123,12 +123,12 @@ export function useRequestSummary() {
 export function ResultReason({ result }: { result: ApprovalResult }) {
   const t = useT()
   const reduced = useReducedMotionPreference()
-  const text = result.message ?? t(`console_approvals.results.${result.status}`)
+  const text = t(`console_approvals.results.${result.status}`)
   return (
     <motion.p
       initial={reduced ? false : { opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mt-1.5 flex items-start gap-1.5 rounded-md border border-destructive/30 bg-destructive-soft px-2 py-1 text-sm text-destructive"
+      className="mt-1.5 flex items-start gap-1.5 rounded-md border border-destructive/30 bg-destructive-soft px-2 py-1 text-sm font-normal text-destructive"
       data-testid={`result-${result.id}`}
     >
       <Icon name="error" size={16} className="mt-0.5 shrink-0" />

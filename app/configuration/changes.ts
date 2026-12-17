@@ -3735,16 +3735,12 @@ async function rebaseMoved(
     const now = item.is_open === false ? null : await itemNow(client, item, true)
     if (!now) continue
     seen.push([Number(item.id), now.version])
-    if (!now.moved || !now.readable) continue
-    // A scope whose guard now fails (own account, a Pemilik's, a high role) is not rebased:
-    // the apply closes it as failed, as before (D-580, D-592).
-    if (item.subject_kind === 'staff_scope' && (await scopeGuardFails(client, request, item))) {
-      continue
-    }
+    if (!now.moved || !(await rebasable(client, request, item, now))) continue
     moved.push({ item, now })
   }
   if (moved.length === 0) return false
   if (fingerprint !== fingerprintOf(Number(request.id), seen)) return true
+  const rebased: { item: ItemRow; now: ItemNow }[] = []
   for (const { item, now } of moved) {
     const update: Record<string, unknown> = {
       base_version: now.version,
@@ -3761,19 +3757,8 @@ async function rebaseMoved(
       const current = resolveSetting(entry, rows).value
       let next: SettingValue | null = null
       if (!item.clears) {
-        try {
-          next = item.new_value_encrypted
-            ? secretValues.openProposed(
-                Number(request.id),
-                item.subject_key,
-                item,
-                item.new_value_encrypted
-              )
-            : null
-        } catch {
-          next = null
-        }
-        // Not readable: left as it is; the apply fails it as before.
+        next = await proposedSecretOf(client, request, item)
+        // Not readable (`rebasable` let it through only when it was): left as it is.
         if (next === null) continue
       }
       update.new_value = JSON.stringify(
@@ -3781,14 +3766,17 @@ async function rebaseMoved(
       )
     }
     await client.from('setting_change_items').where('id', item.id).update(update)
+    rebased.push({ item, now })
   }
+  // Only what was rebased: a secret left as it is is not logged, and nothing logs no entry.
+  if (rebased.length === 0) return false
   await logStaffActivity(
     staff,
     'setting_change.rebased',
     'setting_change',
     Number(request.id),
     {
-      items: moved.map(({ item, now }) => ({
+      items: rebased.map(({ item, now }) => ({
         key: item.subject_key,
         from: Number(item.base_version),
         to: now.version,
@@ -3797,6 +3785,62 @@ async function rebaseMoved(
     client
   )
   return false
+}
+
+/**
+ * Whether a moved item can be rebased now, so approving with the value
+ * now applies it (D-592): its target still reads (a known key, a role
+ * still held), a scope's guard still passes (own account, a Pemilik's,
+ * a high role fail it, D-580) and a new secret still opens. Otherwise
+ * the apply closes the request as failed, as before; the page shows the
+ * item as not `readable` and offers no approve-with-the-value-now.
+ */
+async function rebasable(
+  client: QueryClientContract,
+  request: RequestRow,
+  item: ItemRow,
+  now: ItemNow
+): Promise<boolean> {
+  if (!now.readable) return false
+  if (item.subject_kind === 'staff_scope' && (await scopeGuardFails(client, request, item))) {
+    return false
+  }
+  const entry =
+    item.subject_kind === 'setting' && registry.has(item.subject_key)
+      ? registry.get(item.subject_key)
+      : null
+  if (entry && hasSecret(entry.type) && !item.clears) {
+    return (await proposedSecretOf(client, request, item)) !== null
+  }
+  return true
+}
+
+/**
+ * The new secret a staff request's item proposes, opened; null when it
+ * cannot be opened (or for a school request, whose role never reads the
+ * sealed column). Read here when the row was selected without it.
+ */
+async function proposedSecretOf(
+  client: QueryClientContract,
+  request: RequestRow,
+  item: ItemRow
+): Promise<SettingValue | null> {
+  if (request.origin === 'school') return null
+  let sealed = item.new_value_encrypted
+  if (sealed === undefined) {
+    const row = (await client
+      .from('setting_change_items')
+      .where('id', item.id)
+      .select('new_value_encrypted')
+      .first()) as { new_value_encrypted: string | null } | null
+    sealed = row?.new_value_encrypted ?? null
+  }
+  if (!sealed) return null
+  try {
+    return secretValues.openProposed(Number(request.id), item.subject_key, item, sealed)
+  } catch {
+    return null
+  }
 }
 
 /** The principal's decision on an operator's important change (§7.1). */
@@ -4105,6 +4149,14 @@ export interface RequestView {
     moved: boolean
     /** The value now, in the form of `old` (a secret only as its marker); only when `moved`. */
     current: SettingValue | null
+    /**
+     * False when the item's target can no longer be read or rebased (a
+     * key gone from the registry, a role no longer held, a scope guard
+     * that now fails, a secret that no longer opens): approving closes
+     * the request as failed instead of applying it (D-592). Checked in
+     * full for a moved open item; otherwise by its key alone.
+     */
+    readable: boolean
   }[]
   /** The kind of usulan the inbox shows (D-592). */
   kind: RequestKind
@@ -4258,6 +4310,16 @@ async function itemNow(
   }
 }
 
+/** An item's key still known to this release (a setting or a switch); other subjects pass. */
+function knownKey(item: ItemRow) {
+  if (item.subject_kind === 'setting') return registry.has(item.subject_key)
+  if (item.subject_kind === 'feature') {
+    const parsed = targetOfRow(item)
+    return parsed !== null && featureRegistry.has(parsed.key)
+  }
+  return true
+}
+
 async function viewsOf(client: QueryClientContract, requests: any[], names: boolean) {
   if (requests.length === 0) return []
   const items = (await client
@@ -4353,11 +4415,16 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     // An item is skipped below only when its key no longer parses, which `itemNow` skips
     // too, so `rebaseMoved` hashes the same set.
     const seen: [number, number][] = []
-    const nowOf = async (item: ItemRow, version: number | null, moved: boolean) => {
+    const nowOf = async (
+      item: ItemRow,
+      version: number | null,
+      moved: boolean
+    ): Promise<{ current: SettingValue | null; readable: boolean }> => {
       if (version !== null) seen.push([Number(item.id), version])
-      if (!moved) return null
+      if (!moved) return { current: null, readable: knownKey(item) }
       const now = await itemNow(client, item, false)
-      return now?.readable ? now.value : null
+      if (!now?.readable) return { current: null, readable: false }
+      return { current: now.value, readable: await rebasable(client, request, item, now) }
     }
     for (const item of own) {
       if (item.subject_kind === 'template') {
@@ -4365,7 +4432,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         if (!target) continue
         const now = item.is_open ? await templateVersionAt(client, item.subject_key, target) : null
         const moved = now !== null && now.version !== item.base_version
-        const current = await nowOf(item, now?.version ?? null, moved)
+        const { current, readable } = await nowOf(item, now?.version ?? null, moved)
         list.push({
           key: item.subject_key,
           target,
@@ -4382,6 +4449,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           moved,
           current:
             current === null ? null : (templateSideView(item.subject_key, current) as SettingValue),
+          readable,
         })
         continue
       }
@@ -4405,7 +4473,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           clears: item.clears,
           locked: false,
           moved,
-          current: await nowOf(item, now?.version ?? null, moved),
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
@@ -4433,7 +4501,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           clears: false,
           locked: false,
           moved,
-          current: await nowOf(item, now?.version ?? null, moved),
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
@@ -4453,7 +4521,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           clears: false,
           locked: false,
           moved,
-          current: await nowOf(item, now?.version ?? null, moved),
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
@@ -4478,13 +4546,13 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           clears: item.clears,
           locked: item.locked,
           moved,
-          current: await nowOf(item, now?.version ?? null, moved),
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
       const version = item.is_open ? await currentVersion(client, item.subject_key, item) : null
       const moved = version !== null && version !== item.base_version
-      const current = await nowOf(item, version, moved)
+      const { current, readable } = await nowOf(item, version, moved)
       list.push({
         key: item.subject_key,
         target: targetOf(item),
@@ -4496,6 +4564,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         locked: item.locked,
         moved,
         current,
+        readable,
       })
     }
     views.push({

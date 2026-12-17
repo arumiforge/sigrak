@@ -1,3 +1,4 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
 import mail from '@adonisjs/mail/services/main'
 import { areaUrl } from '#config/hosts'
@@ -15,11 +16,57 @@ import type { RequestKind } from './changes.js'
  * that cannot be queued never undoes the usulan: it is logged without
  * addresses and the usulan still waits, pinned on Persetujuan.
  *
- * A flood brake: when the same proposer sent another urgent usulan in
- * the last `URGENT_MAIL_QUIET_MINUTES` (withdrawn and sent again, say),
- * this one is created and pinned as usual but sends no mail.
+ * A flood brake: when the same proposer sent an earlier urgent usulan
+ * (a lower id, withdrawn or not) on the same subject in the last
+ * `URGENT_MAIL_QUIET_MINUTES` (withdrawn and sent again, say), this one
+ * is created and pinned as usual but sends no mail. The same subject is
+ * the same set of item keys, a feature switch counted by its name
+ * whatever its target. Only earlier ones count, so of two sent back to
+ * back the first still mails.
  */
 export const URGENT_MAIL_QUIET_MINUTES = 15
+
+/** The subject of an item for the brake: a switch by its name, anything else by kind and key. */
+function subjectOf(row: { subject_kind: string; subject_key: string }) {
+  const key = row.subject_kind === 'feature' ? row.subject_key.split(':')[0] : row.subject_key
+  return `${row.subject_kind}\u0000${key}`
+}
+
+function subjectsOf(rows: { subject_kind: string; subject_key: string }[]) {
+  return [...new Set(rows.map(subjectOf))].sort().join('\u0001')
+}
+
+async function heldBack(
+  client: TransactionClientContract,
+  requestId: number,
+  proposerStaffId: number
+) {
+  const since = new Date(Date.now() - URGENT_MAIL_QUIET_MINUTES * 60_000)
+  const earlier = (await client
+    .from('setting_change_requests')
+    .where('proposed_by_staff_id', proposerStaffId)
+    .where('urgent', true)
+    .where('id', '<', requestId)
+    .where('created_at', '>=', since)
+    .select('id')) as { id: number | string }[]
+  if (earlier.length === 0) return false
+  const items = (await client
+    .from('setting_change_items')
+    .whereIn('change_request_id', [requestId, ...earlier.map((row) => row.id)])
+    .select('change_request_id', 'subject_kind', 'subject_key')) as {
+    change_request_id: number | string
+    subject_kind: string
+    subject_key: string
+  }[]
+  const byRequest = new Map<number, typeof items>()
+  for (const item of items) {
+    const id = Number(item.change_request_id)
+    byRequest.set(id, [...(byRequest.get(id) ?? []), item])
+  }
+  const own = subjectsOf(byRequest.get(requestId) ?? [])
+  if (own === '') return false
+  return earlier.some((row) => subjectsOf(byRequest.get(Number(row.id)) ?? []) === own)
+}
 
 export async function mailUrgentApproval(
   requestId: number,
@@ -28,16 +75,7 @@ export async function mailUrgentApproval(
 ) {
   try {
     const found = await staffTransaction(async (client) => {
-      const since = new Date(Date.now() - URGENT_MAIL_QUIET_MINUTES * 60_000)
-      const recent = await client
-        .from('setting_change_requests')
-        .where('proposed_by_staff_id', proposerStaffId)
-        .where('urgent', true)
-        .whereNot('id', requestId)
-        .where('created_at', '>=', since)
-        .select('id')
-        .first()
-      if (recent) return null
+      if (await heldBack(client, requestId, proposerStaffId)) return null
       const rows = (await client
         .from('staff_role_assignments as a')
         .join('staff_users as u', 'u.id', 'a.staff_user_id')
@@ -52,7 +90,10 @@ export async function mailUrgentApproval(
       const roles = new Set(held.map((row) => row.role))
       return { owners: rows, role: STAFF_ROLES.find((one) => roles.has(one)) ?? null }
     })
-    if (!found) return 0
+    if (!found) {
+      logger.info({ requestId }, 'urgent approval mail held back')
+      return 0
+    }
     const { owners, role } = found
     if (owners.length === 0) return 0
     const writer = await messageTemplates.writerFor(null)

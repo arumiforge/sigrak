@@ -41,6 +41,7 @@ import {
   isChanged,
   isCodeComplete,
   isFailedResult,
+  isUnreadable,
   isWaiting,
   NOTE_MAX,
   noteProblem,
@@ -95,6 +96,7 @@ export function ApprovalDetail({
 
   const waiting = isWaiting(request)
   const changed = isChanged(request)
+  const unreadable = isUnreadable(request)
   const mayDecide = can.decide && waiting
   const mayApprove = mayDecide && twoFactorEnabled
   const failed = result && isFailedResult(result) ? result : null
@@ -218,12 +220,14 @@ export function ApprovalDetail({
       {changed && (
         <StaleBanner
           request={request}
+          unreadable={unreadable ? (can.decide ? 'owner' : 'proposer') : null}
           action={
-            mayApprove ? (
+            mayApprove && !unreadable ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-auto min-h-9 max-w-full shrink py-2 text-left whitespace-normal"
                 onClick={() => open({ action: 'approve', changed: true })}
                 data-testid="approve-changed"
               >
@@ -479,16 +483,35 @@ const isScalar = (value: SettingValue | null | undefined) =>
  * "Sekarang" and "Usulan". Values that are not plain (templates,
  * scopes) show "Sekarang → Usulan" as a change row instead.
  */
-function StaleBanner({ request, action }: { request: ConsoleRequest; action?: ReactNode }) {
+function StaleBanner({
+  request,
+  action,
+  unreadable,
+}: {
+  request: ConsoleRequest
+  action?: ReactNode
+  /** A moved value can no longer be read: no approve, only reject or withdraw (who reads it decides the copy). */
+  unreadable: 'owner' | 'proposer' | null
+}) {
   const t = useT()
   const label = useItemLabel()
   const text = useValueText()
   const moved = request.items.filter((item) => item.moved)
   return (
-    <Alert variant="warning" data-testid="stale-banner">
+    <Alert
+      variant="warning"
+      // minmax(0, 1fr): long titles and the action wrap instead of widening the page.
+      className="has-[>svg]:grid-cols-[1.25rem_minmax(0,1fr)]"
+      data-testid="stale-banner"
+    >
       <AlertTitle>{t('console_approvals.stale.title')}</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>{t('console_approvals.stale.body')}</p>
+        {unreadable && (
+          <p className="font-semibold" data-testid="stale-unreadable">
+            {t(`console_approvals.stale.unreadable_${unreadable}`)}
+          </p>
+        )}
         {moved.map((item, index) => {
           const current = item.current ?? null
           const name = label(

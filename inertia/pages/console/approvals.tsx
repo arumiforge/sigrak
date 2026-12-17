@@ -262,10 +262,20 @@ export default function ConsoleApprovals({
 
         <Tabs value={tab} onValueChange={(next) => openTab(next as ApprovalTab)} className="gap-5">
           {tabs.length > 1 && (
-            <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-              <TabsList aria-label={t('console_approvals.tabs.label')} data-testid="approval-tabs">
+            // Phones: a 2 × 2 grid, so all four tabs show at 360 px without a hidden scroll.
+            <div className="sm:overflow-x-auto">
+              <TabsList
+                aria-label={t('console_approvals.tabs.label')}
+                className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit"
+                data-testid="approval-tabs"
+              >
                 {tabs.map((key) => (
-                  <TabsTrigger key={key} value={key} data-testid={`tab-${key}`}>
+                  <TabsTrigger
+                    key={key}
+                    value={key}
+                    className="min-w-0 sm:min-w-fit"
+                    data-testid={`tab-${key}`}
+                  >
                     <Icon name={TAB_ICONS[key]} />
                     {t(`console_approvals.tabs.${TAB_KEYS[key]}`)}
                     <span className="text-muted-foreground tabular-nums">
@@ -315,20 +325,21 @@ export default function ConsoleApprovals({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={spring.smooth}
-            className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-4 bottom-[calc(var(--table-bar-offset,1.5rem)+env(safe-area-inset-bottom))]"
+            className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 sm:px-4 bottom-[calc(var(--table-bar-offset,1.5rem)+env(safe-area-inset-bottom))]"
           >
             <div
               role="toolbar"
               aria-label={t('console_approvals.bar.label')}
-              className="glass-strong pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-glass-border p-2 shadow-lg sm:gap-2"
+              className="glass-strong pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl border border-glass-border p-2 shadow-lg sm:flex-wrap sm:gap-2"
               data-testid="approval-bar"
             >
-              <span className="px-2 text-sm font-semibold tabular-nums">
+              <span className="px-1 text-sm font-semibold whitespace-nowrap tabular-nums sm:px-2">
                 {t('table.selection.selected', { count: formatNumber(ids.length) })}
               </span>
               <Button
                 type="button"
                 size="sm"
+                className="px-2.5 sm:px-3"
                 disabled={!twoFactorEnabled}
                 onClick={() => openDialog('approve')}
                 data-testid="approve-selected"
@@ -340,6 +351,7 @@ export default function ConsoleApprovals({
                 type="button"
                 size="sm"
                 variant="destructive-soft"
+                className="px-2.5 sm:px-3"
                 onClick={() => openDialog('reject')}
                 data-testid="reject-selected"
               >
@@ -350,6 +362,7 @@ export default function ConsoleApprovals({
                 type="button"
                 size="sm"
                 variant="ghost"
+                className="w-9 px-0 sm:w-auto sm:px-3"
                 onClick={() => setSelection([])}
                 aria-label={t('table.selection.clear')}
               >
@@ -484,7 +497,7 @@ function RequestTable({
       header: t('console_approvals.columns.summary'),
       primary: true,
       sortable: false,
-      size: 340,
+      size: 220,
       value: (request) => summary(request),
       cell: (request) => {
         const result = failed.get(request.id)
@@ -524,7 +537,7 @@ function RequestTable({
       id: 'kind',
       header: t('console_approvals.columns.kind'),
       sortable: false,
-      size: 200,
+      size: 150,
       value: (request) => t(`console_approvals.kinds.${request.kind ?? 'setting'}`),
       cell: (request) => (
         <span className="flex flex-wrap items-center gap-1.5">
@@ -537,7 +550,7 @@ function RequestTable({
       id: 'context',
       header: t('console_approvals.columns.context'),
       sortable: false,
-      size: 200,
+      size: 130,
       value: (request) => request.context?.name ?? '',
       cell: (request) => <ContextLabel request={request} />,
     },
@@ -545,7 +558,7 @@ function RequestTable({
       id: 'author',
       header: t('console_approvals.columns.author'),
       sortable: false,
-      size: 180,
+      size: 140,
       value: (request) => request.proposedByName ?? '',
       cell: (request) =>
         request.proposedByName ?? (
@@ -557,7 +570,7 @@ function RequestTable({
       id: 'sent',
       header: t('console_approvals.columns.sent'),
       sortable: false,
-      size: 200,
+      size: 230,
       cell: (request) => <span className="whitespace-nowrap">{when(request.createdAt)}</span>,
     },
   ]
@@ -567,6 +580,8 @@ function RequestTable({
       header: t('console_approvals.columns.starts'),
       sortable: false,
       size: 200,
+      // Off by default on laptops so no tab scrolls sideways at 1280 px (Kolom shows it); cards keep it.
+      hidden: desktop,
       hideOnCard: tab !== 'terjadwal',
       cell: (request) =>
         request.startsAt ? (
@@ -582,6 +597,7 @@ function RequestTable({
       header: t('console_approvals.columns.earlier'),
       sortable: false,
       size: 220,
+      hidden: desktop,
       hideOnCard: true,
       cell: (request) =>
         request.layer?.areaApproverName
@@ -595,6 +611,7 @@ function RequestTable({
       header: t('console_approvals.columns.status'),
       sortable: false,
       size: 180,
+      hidden: desktop,
       cell: (request) => <RequestStatusChip status={request.status} />,
     })
   }

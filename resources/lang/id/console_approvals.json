@@ -130,7 +130,9 @@
     "proposed_from": "Saat diusulkan",
     "now": "Sekarang",
     "proposed": "Usulan",
-    "approve": "Setujui dengan nilai sekarang berubah"
+    "approve": "Setujui dengan nilai sekarang berubah",
+    "unreadable_owner": "Usulan ini tidak bisa diterapkan lagi. Anda bisa menolaknya, atau pengusul bisa menariknya.",
+    "unreadable_proposer": "Usulan ini tidak bisa diterapkan lagi. Tarik usulan ini, lalu kirim usulan baru jika masih perlu."
   },
   "cancel_schedule": {
     "title": "Batalkan jadwal usulan nomor {id}?",

@@ -51,7 +51,8 @@ export const CONTEXT_ICON = {
 export type ApprovalResultStatus =
   'applied' | 'scheduled' | 'rejected' | 'changed' | 'stale' | 'failed' | 'skipped'
 
-export type ApprovalResult = { id: number; status: ApprovalResultStatus; message: string | null }
+/** One row of a bulk answer; its text comes from `console_approvals.results.<status>`. */
+export type ApprovalResult = { id: number; status: ApprovalResultStatus }
 
 const RESULT_STATUSES: readonly ApprovalResultStatus[] = [
   'applied',
@@ -76,7 +77,7 @@ export type RequestLike = {
   proposedByStaffId: number | null
   urgent?: boolean
   fingerprint?: string
-  items: { moved: boolean }[]
+  items: { moved: boolean; readable?: boolean }[]
 }
 
 const WAITING_STATUSES = new Set(['pending_owner', 'pending_principal'])
@@ -162,14 +163,10 @@ export function resultsOf(raw: unknown): ApprovalResult[] | null {
   const out: ApprovalResult[] = []
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue
-    const { id, status, message } = entry as Record<string, unknown>
+    const { id, status } = entry as Record<string, unknown>
     if (typeof id !== 'number' || !Number.isSafeInteger(id)) continue
     if (!RESULT_STATUSES.includes(status as ApprovalResultStatus)) continue
-    out.push({
-      id,
-      status: status as ApprovalResultStatus,
-      message: typeof message === 'string' && message.trim() !== '' ? message : null,
-    })
+    out.push({ id, status: status as ApprovalResultStatus })
   }
   return out
 }
@@ -210,12 +207,27 @@ export function isChanged(request: RequestLike) {
 }
 
 /**
+ * A moved item whose value the server can no longer read (`readable:
+ * false`): the usulan cannot be applied, so "Setujui dengan nilai
+ * sekarang berubah" is not offered; Pemilik rejects or the proposer
+ * withdraws it.
+ */
+export function isUnreadable(request: RequestLike) {
+  return request.items.some((item) => item.moved && item.readable === false)
+}
+
+/** The bulk answer's row for one request, if any. */
+export function resultFor(results: readonly ApprovalResult[] | null | undefined, id: number) {
+  return results?.find((result) => result.id === id) ?? null
+}
+
+/**
  * The `acceptChanged` entry of "Setujui dengan nilai sekarang berubah":
  * the request with the fingerprint of the comparison Pemilik saw; the
  * server keeps it waiting when the value moved again (D-592).
  */
 export function acceptChangedOf(request: RequestLike) {
-  if (!isChanged(request) || !request.fingerprint) return []
+  if (!isChanged(request) || isUnreadable(request) || !request.fingerprint) return []
   return [{ id: request.id, fingerprint: request.fingerprint }]
 }
 

@@ -1016,7 +1016,7 @@ function HeaderCell<Row>({
             onResize(current + (event.key === 'ArrowRight' ? 16 : -16))
           }
         }}
-        className="absolute inset-y-1 -right-1 z-[3] w-2 cursor-col-resize touch-none rounded-full opacity-0 transition-opacity group-hover/th:opacity-100 hover:bg-primary/40 focus-visible:opacity-100 focus-visible:bg-primary/60"
+        className="absolute inset-y-1 -right-1 z-[3] w-2 cursor-col-resize group-last/th:right-0 touch-none rounded-full opacity-0 transition-opacity group-hover/th:opacity-100 hover:bg-primary/40 focus-visible:opacity-100 focus-visible:bg-primary/60"
       />
     </th>
   )

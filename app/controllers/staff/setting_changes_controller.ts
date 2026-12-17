@@ -239,20 +239,24 @@ const rejectValidator = vine.compile(
   })
 )
 
-const selectedValidator = vine.compile(
-  vine.object({ usulan: vine.number().withoutDecimals().min(1).optional() })
-)
+/** `?usulan=<id>`, read leniently: anything but a plain id in range is no selection. */
+function selectedOf(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^\d{1,15}$/.test(value)) return null
+  const id = Number(value)
+  return id >= 1 && Number.isSafeInteger(id) ? id : null
+}
 
-/** One row's outcome of a bulk decision, flashed for the inbox (D-592). */
+/**
+ * One row's outcome of a bulk decision, flashed for the inbox and the
+ * detail page (D-592). The page words each status itself
+ * (`console_approvals.json` `results.*`).
+ */
 export interface ApprovalResult {
   id: number
   status: Decided['status']
-  message: string | null
 }
 
 const RESULTS_FLASH = 'approvalResults'
-/** Outcomes that keep a row selected with its reason. */
-const RESULT_MESSAGES = new Set<Decided['status']>(['changed', 'stale', 'failed', 'skipped'])
 
 /** The page text of a refusal (`configuration.refused.*`). */
 export function refusalMessage(ctx: HttpContext, error: ChangeRefusedException) {
@@ -584,9 +588,7 @@ export default class SettingChangesController {
   async approvals(ctx: HttpContext) {
     // A switch usulan lands here too; staff other than Pemilik see only their own.
     const staff = await draftStaff(ctx, 'look')
-    const { usulan } = await ctx.request.validateUsing(selectedValidator, {
-      data: ctx.request.qs(),
-    })
+    const usulan = selectedOf(ctx.request.qs().usulan)
     const requests = await consoleRequests(staff)
     const lists = {
       waiting: requests.waiting.map((request) => this.#shownRequest(ctx, request)),
@@ -596,15 +598,14 @@ export default class SettingChangesController {
     }
     const listed = (id: number) =>
       Object.values(lists).some((list) => list.some((request) => request.id === id))
-    const results = ctx.session.flashMessages.get(RESULTS_FLASH) as ApprovalResult[] | undefined
     return ctx.inertia.render('console/approvals', {
       ...lists,
       can: this.#can(staff),
       staffId: staff.id,
       twoFactorEnabled: twoFactorEnabled(staff),
       // `?usulan=<id>` opens that usulan's sheet when the page lists it.
-      selected: usulan !== undefined && listed(usulan) ? usulan : null,
-      results: Array.isArray(results) ? results : null,
+      selected: usulan !== null && listed(usulan) ? usulan : null,
+      results: this.#results(ctx),
     })
   }
 
@@ -621,7 +622,14 @@ export default class SettingChangesController {
       can: this.#can(staff),
       staffId: staff.id,
       twoFactorEnabled: twoFactorEnabled(staff),
+      results: this.#results(ctx),
     })
+  }
+
+  /** The flashed per-row outcomes of the last decision, read once. */
+  #results(ctx: HttpContext) {
+    const results = ctx.session.flashMessages.get(RESULTS_FLASH) as ApprovalResult[] | undefined
+    return Array.isArray(results) ? results : null
   }
 
   #can(staff: StaffUser) {
@@ -719,14 +727,11 @@ export default class SettingChangesController {
     return /^\/persetujuan\/\d{1,12}$/.test(path) ? path : APPROVALS_PATH
   }
 
-  /** Each row's outcome with the reason a row that stays selected shows (D-592). */
+  /** Each row's outcome; the page words it by status (D-592). */
   #flashResults(ctx: HttpContext, results: Decided[]) {
     const rows: ApprovalResult[] = results.map((result) => ({
       id: result.requestId,
       status: result.status,
-      message: RESULT_MESSAGES.has(result.status)
-        ? ctx.i18n.t(`configuration.approvals.results.${result.status}`)
-        : null,
     }))
     ctx.session.flash(RESULTS_FLASH, rows as never)
   }

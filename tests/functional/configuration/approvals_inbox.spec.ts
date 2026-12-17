@@ -16,6 +16,7 @@ import {
 } from '#configuration/changes'
 import type { FeatureChangeInput } from '#configuration/features/targets'
 import { features } from '#configuration/features/service'
+import { mailUrgentApproval } from '#configuration/urgent_approval'
 import { registerTestEntry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import type { SettingEntry } from '#configuration/types'
@@ -230,11 +231,13 @@ test.group('Configuration | Persetujuan inbox, lists', (group) => {
     const fresh = await consoleRequest(owner, sent.requestId)
     assert.isFalse(fresh!.items[0].moved)
     assert.isNull(fresh!.items[0].current)
+    assert.isTrue(fresh!.items[0].readable)
 
     await setGlobalSetting(KEY, 21)
     const moved = await consoleRequest(owner, sent.requestId)
     assert.isTrue(moved!.items[0].moved)
     assert.equal(moved!.items[0].current, 21)
+    assert.isTrue(moved!.items[0].readable)
     assert.notEqual(moved!.fingerprint, fresh!.fingerprint)
 
     await setGlobalSecret(SECRET_KEY, 'kunci-uji-lama')
@@ -246,7 +249,25 @@ test.group('Configuration | Persetujuan inbox, lists', (group) => {
     const item = view!.items[0]
     assert.isTrue(item.moved)
     assert.deepEqual(item.current, { secret: 'set' })
+    assert.isTrue(item.readable)
     assert.notInclude(JSON.stringify(view), 'kunci-uji')
+  })
+
+  test('an item the server can no longer apply is not readable', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const unregisterGone = registerTestEntry({ ...PLACE_ENTRY, key: 'test_only.inbox_gone' })
+    let sent: { requestId: number }
+    try {
+      sent = await propose(staffOf(admin), [
+        { key: 'test_only.inbox_gone', target: global, value: true },
+      ])
+    } finally {
+      unregisterGone()
+    }
+    // The key is gone from this release: not readable, moved or not.
+    const view = await consoleRequest(owner, sent.requestId)
+    assert.isFalse(view!.items[0].readable)
   })
 })
 
@@ -340,6 +361,38 @@ test.group('Configuration | Persetujuan inbox, approving a changed usulan', (gro
     assert.equal(secretValues.open(SECRET_KEY, row, row.value_encrypted), 'kunci-uji-baru')
   })
 
+  test('a changed secret that no longer opens is not readable, not rebased and closes', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    await setGlobalSecret(SECRET_KEY, 'kunci-uji-lama')
+    const sent = await propose(staffOf(admin), [
+      { key: SECRET_KEY, target: global, value: 'kunci-uji-baru' },
+    ])
+    await setGlobalSecret(SECRET_KEY, 'kunci-uji-lain')
+    await db
+      .connection('owner')
+      .from('setting_change_items')
+      .where('change_request_id', sent.requestId)
+      .update({ new_value_encrypted: 'rusak' })
+    const view = await consoleRequest(owner, sent.requestId)
+    assert.isTrue(view!.items[0].moved)
+    assert.isFalse(view!.items[0].readable)
+    const [result] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: sent.requestId, fingerprint: view!.fingerprint }],
+    })
+    assert.equal(result.status, 'failed')
+    const rebased = await db.connection('owner').from('staff_activity_logs').where({
+      subject_type: 'setting_change',
+      subject_id: sent.requestId,
+      action: 'setting_change.rebased',
+    })
+    assert.lengthOf(rebased, 0)
+  })
+
   test('bulk approve returns each row: applied, changed and skipped', async ({ assert }) => {
     const owner = await createStaff(['owner'])
     const admin = await createStaff(['admin'])
@@ -414,16 +467,11 @@ test.group('Configuration | Persetujuan inbox, pages', (group) => {
     })
     assert.equal(approved.response.header('location'), '/persetujuan')
     const page = await inertiaPage(client, approved.session, '/persetujuan')
-    const results = page.inertiaProps.results as { id: number; status: string; message: string }[]
-    assert.deepEqual(
-      results.map((result) => [result.id, result.status]),
-      [
-        [moved.requestId, 'changed'],
-        [plain.requestId, 'applied'],
-      ]
-    )
-    assert.isString(results[0].message)
-    assert.isNull(results[1].message)
+    // The status only: the page words each row from its own lang file.
+    assert.deepEqual(page.inertiaProps.results, [
+      { id: moved.requestId, status: 'changed' },
+      { id: plain.requestId, status: 'applied' },
+    ])
     // The flash is read once.
     const again = await inertiaPage(client, approved.session, '/persetujuan')
     assert.isNull(again.inertiaProps.results)
@@ -440,9 +488,7 @@ test.group('Configuration | Persetujuan inbox, pages', (group) => {
       note: 'Nilainya sudah diubah',
     })
     const after = await inertiaPage(client, rejected.session, '/persetujuan')
-    assert.deepEqual(after.inertiaProps.results, [
-      { id: moved.requestId, status: 'rejected', message: null },
-    ])
+    assert.deepEqual(after.inertiaProps.results, [{ id: moved.requestId, status: 'rejected' }])
     assert.equal(await statusOf(moved.requestId), 'rejected')
   })
 
@@ -482,6 +528,8 @@ test.group('Configuration | Persetujuan inbox, pages', (group) => {
       path
     )
     assert.equal(changed.response.header('location'), path)
+    const detail = await inertiaPage(client, changed.session, path)
+    assert.deepEqual(detail.inertiaProps.results, [{ id: sent.requestId, status: 'changed' }])
 
     // A decision that lands goes to the inbox; a foreign Referer never steers it.
     const done = await postJson(
@@ -523,6 +571,22 @@ test.group('Configuration | Persetujuan inbox, pages', (group) => {
       [sent.requestId]
     )
     assert.deepEqual(own.inertiaProps.decided, [])
+  })
+
+  test('a malformed ?usulan= opens no sheet and never redirects', async ({ client, assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    await propose(staffOf(admin), extendTo(30))
+    const session = await signIn(client, 'admin', owner.email)
+    for (const value of ['abc', '0', '-3', '1.5', '99999999999999999999', '']) {
+      const page = await inertiaPage(
+        client,
+        session,
+        `/persetujuan?usulan=${encodeURIComponent(value)}`
+      )
+      assert.equal(page.status(), 200, value)
+      assert.isNull(page.inertiaProps.selected, value)
+    }
   })
 
   test('the detail page: Pemilik any usulan, others their own, else 404', async ({
@@ -601,8 +665,7 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
         assert.equal(content.subject, 'Usulan darurat menunggu persetujuan')
         assert.isTrue(content.action!.url.endsWith(`/persetujuan/${sent.requestId}`))
         const text = JSON.stringify(content)
-        assert.include(text, 'Sakelar fitur')
-        assert.include(text, 'Admin')
+        assert.include(text, 'Admin mengirim usulan darurat. Jenis usulan: Sakelar fitur.')
         // No value, no reason, no name.
         assert.notInclude(text, 'Fitur bermasalah')
         assert.notInclude(text, admin.name)
@@ -649,6 +712,48 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
         .where('proposed_by_staff_id', admin.id)
         .update({ created_at: new Date(Date.now() - 16 * 60_000) })
       await propose(staffOf(admin), [switchOff()], urgent)
+      assert.equal(mailsTo(fake), 3)
+    } finally {
+      restore()
+    }
+  })
+
+  test('only an earlier urgent usulan on the same subject holds a mail back', async ({
+    assert,
+  }) => {
+    await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const urgent = { urgent: true, reason: 'Fitur bermasalah' }
+    const mailsTo = (fake: ReturnType<typeof fakeMail>['fake']) =>
+      fake.mails.queued((mail) => mail instanceof UrgentApprovalMail).length
+    const { fake, restore } = fakeMail()
+    try {
+      // Two back to back on the same switch (another target): the first mails, the second not.
+      const first = await propose(staffOf(admin), [switchOff()], urgent)
+      const second = await propose(
+        staffOf(admin),
+        [{ subject: 'feature', key: HELP, target: { kind: 'plan', ref: 'guru' }, state: false }],
+        urgent
+      )
+      assert.equal(second.status, 'pending_owner')
+      assert.equal(mailsTo(fake), 1)
+      // Committed at once, the first's mail can run after the second exists: it still goes.
+      assert.equal(await mailUrgentApproval(first.requestId, 'feature', admin.id), 1)
+      assert.equal(mailsTo(fake), 2)
+
+      // Another switch within the quiet time is heard.
+      await propose(
+        staffOf(admin),
+        [
+          {
+            subject: 'feature',
+            key: 'features.map_trial',
+            target: { kind: 'global' },
+            state: false,
+          },
+        ],
+        urgent
+      )
       assert.equal(mailsTo(fake), 3)
     } finally {
       restore()

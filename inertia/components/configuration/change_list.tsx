@@ -119,6 +119,8 @@ export type ChangeRequest = {
     clears: boolean
     locked: boolean
     moved: boolean
+    /** Console only: false when the stored value can no longer be read, so the usulan cannot be applied. */
+    readable?: boolean
     /** Console only: the value now, masked like `old`, sent only when `moved` (D-592). */
     current?: SettingValue | null
   }[]

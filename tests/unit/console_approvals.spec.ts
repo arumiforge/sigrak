@@ -9,7 +9,7 @@ import { test } from '@japa/runner'
  * (separate TypeScript project).
  */
 type Tab = 'menunggu' | 'terjadwal' | 'selesai' | 'usulan-saya'
-type Result = { id: number; status: string; message: string | null }
+type Result = { id: number; status: string }
 type Request = {
   id: number
   status: string
@@ -17,7 +17,7 @@ type Request = {
   proposedByStaffId: number | null
   urgent?: boolean
   fingerprint?: string
-  items: { moved: boolean }[]
+  items: { moved: boolean; readable?: boolean }[]
 }
 
 const lib = (await import(`../../inertia/${'lib/console_approvals.ts'}`)) as {
@@ -38,6 +38,8 @@ const lib = (await import(`../../inertia/${'lib/console_approvals.ts'}`)) as {
   resultCounts: (results: readonly Result[] | null) => { done: number; failed: number }
   isChanged: (request: Request) => boolean
   acceptChangedOf: (request: Request) => { id: number; fingerprint: string }[]
+  isUnreadable: (request: Request) => boolean
+  resultFor: (results: readonly Result[] | null | undefined, id: number) => Result | null
   canWithdraw: (request: Request, staffId: number) => boolean
   canCancelSchedule: (request: Request, staffId: number, canDecide: boolean) => boolean
   noteProblem: (note: string) => 'required' | 'too_long' | null
@@ -136,31 +138,42 @@ test.group('Console approvals: rows and results', () => {
     )
   })
 
-  test('results drop malformed rows and blank messages', ({ assert }) => {
+  test('results keep id and status only and drop malformed rows', ({ assert }) => {
     assert.isNull(lib.resultsOf(null))
     assert.deepEqual(
       lib.resultsOf([
-        { id: 1, status: 'applied', message: null },
-        { id: 2, status: 'changed', message: 'Nilai sudah berubah.' },
+        { id: 1, status: 'applied' },
+        { id: 2, status: 'changed', message: 'Teks lama dari server.' },
         { id: 'x', status: 'applied' },
         { id: 3, status: 'weird' },
-        { id: 4, status: 'failed', message: '  ' },
+        { id: 4, status: 'failed' },
       ]),
       [
-        { id: 1, status: 'applied', message: null },
-        { id: 2, status: 'changed', message: 'Nilai sudah berubah.' },
-        { id: 4, status: 'failed', message: null },
+        { id: 1, status: 'applied' },
+        { id: 2, status: 'changed' },
+        { id: 4, status: 'failed' },
       ]
     )
   })
 
+  test('the row of one request is found in the results', ({ assert }) => {
+    const results = [
+      { id: 1, status: 'applied' },
+      { id: 2, status: 'changed' },
+    ]
+    assert.deepEqual(lib.resultFor(results, 2), { id: 2, status: 'changed' })
+    assert.isNull(lib.resultFor(results, 3))
+    assert.isNull(lib.resultFor(null, 2))
+    assert.isNull(lib.resultFor(undefined, 2))
+  })
+
   test('failed rows stay selected; done rows leave; no result keeps everything', ({ assert }) => {
     const results = [
-      { id: 1, status: 'applied', message: null },
-      { id: 2, status: 'changed', message: 'Nilai sudah berubah.' },
-      { id: 3, status: 'scheduled', message: null },
-      { id: 4, status: 'skipped', message: null },
-      { id: 5, status: 'rejected', message: null },
+      { id: 1, status: 'applied' },
+      { id: 2, status: 'changed' },
+      { id: 3, status: 'scheduled' },
+      { id: 4, status: 'skipped' },
+      { id: 5, status: 'rejected' },
     ]
     assert.deepEqual(lib.keepSelected([1, 2, 3, 4, 5], results), [2, 4])
     // A row the server did not answer stays too.
@@ -188,6 +201,31 @@ test.group('Console approvals: changed values and actions', () => {
     // Decided usulan are never "changed"; no fingerprint, no payload.
     assert.isFalse(lib.isChanged(request({ status: 'applied', items: [{ moved: true }] })))
     assert.deepEqual(lib.acceptChangedOf(request({ items: [{ moved: true }] })), [])
+  })
+
+  test('a moved value that cannot be read blocks approving over it', ({ assert }) => {
+    const unreadable = request({
+      id: 9,
+      fingerprint: 'def',
+      items: [
+        { moved: true, readable: true },
+        { moved: true, readable: false },
+      ],
+    })
+    assert.isTrue(lib.isChanged(unreadable))
+    assert.isTrue(lib.isUnreadable(unreadable))
+    assert.deepEqual(lib.acceptChangedOf(unreadable), [])
+    // Readable, or not stated (older payloads), still offers the approve.
+    const readable = request({
+      id: 10,
+      fingerprint: 'ghi',
+      items: [{ moved: true, readable: true }],
+    })
+    assert.isFalse(lib.isUnreadable(readable))
+    assert.deepEqual(lib.acceptChangedOf(readable), [{ id: 10, fingerprint: 'ghi' }])
+    assert.isFalse(lib.isUnreadable(request({ items: [{ moved: true }] })))
+    // Only moved items count.
+    assert.isFalse(lib.isUnreadable(request({ items: [{ moved: false, readable: false }] })))
   })
 
   test('only the proposer withdraws a waiting console usulan', ({ assert }) => {
