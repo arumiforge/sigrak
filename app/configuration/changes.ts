@@ -62,6 +62,7 @@ import {
   textCopyProblems,
   textInForce,
   texts,
+  textStatusOf,
   textStructuralRefusal,
   textVersionOf,
   writeTextOverride,
@@ -131,7 +132,7 @@ import {
 } from './features/targets.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
-import { lockUrgentMail, mailUrgentApproval } from './urgent_approval.js'
+import { isLockTimeout, lockUrgentMail, mailUrgentApproval } from './urgent_approval.js'
 import type { CopyProblem } from '#services/i18n/copy_checks'
 import { settings } from './settings.js'
 import {
@@ -354,6 +355,8 @@ export const REFUSALS = [
   'note_missing',
   /** Approving over a changed value is done for one usulan at a time, never in bulk (D-592). */
   'changed_in_bulk',
+  /** The Darurat mail lock stayed busy past its timeout; nothing was stored, try again (D-594). */
+  'urgent_busy',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -1848,6 +1851,8 @@ export interface ProposeOptions {
 export interface Proposed {
   requestId: number
   status: 'pending_owner' | 'pending_principal' | 'scheduled' | 'applied' | 'stale' | 'failed'
+  /** The stored Darurat flag (D-594): the mail goes only when it is true. */
+  urgent: boolean
 }
 
 async function requireCode(staff: StaffUser, code: string | null | undefined) {
@@ -1923,9 +1928,15 @@ export async function propose(
     // keeps `urgent` false, so it never counts toward the mail brake (D-592).
     const urgent =
       Boolean(options.urgent) && proposer.kind === 'staff' && status === 'pending_owner'
-    // One proposer's urgent usulan get ids in commit order, for the mail brake.
+    // One proposer's urgent usulan get ids in commit order, for the mail brake. The lock waits
+    // at most `URGENT_MAIL_LOCK_TIMEOUT`; then nothing is stored and the page says try again (D-594).
     if (urgent && proposer.kind === 'staff') {
-      await lockUrgentMail(client, proposer.staff.id)
+      try {
+        await lockUrgentMail(client, proposer.staff.id)
+      } catch (error) {
+        if (isLockTimeout(error)) throw new ChangeRefusedException('urgent_busy')
+        throw error
+      }
     }
     const now = new Date()
     const [request] = (await client
@@ -1949,8 +1960,11 @@ export async function propose(
         school_id: proposer.kind === 'school' ? proposer.schoolId : null,
         reason: options.reason?.trim() || null,
         urgent,
+        // `direct`: applied without waiting for anyone (Pemilik's own, or the approval switch
+        // off); Usulan saya leaves it out (D-594).
         summary: JSON.stringify({
           schools: Math.max(...summary.items.map((item) => item.schools)),
+          ...(status === 'applied' ? { direct: true } : {}),
         }),
         owner_decided_by:
           summary.route === 'owner_confirm' && proposer.kind === 'staff' ? proposer.staff.id : null,
@@ -1963,7 +1977,8 @@ export async function propose(
         created_at: now,
         updated_at: now,
       })
-      .returning('id')) as { id: number }[]
+      .returning(['id', 'urgent'])) as { id: number; urgent: boolean }[]
+    const stored = { requestId: request.id, urgent: Boolean(request.urgent) }
 
     if (viaPackage && proposer.kind === 'staff') {
       // One usulan per imported package, from the staff member who imported it.
@@ -2086,13 +2101,14 @@ export async function propose(
         },
         CHECKED_BEFORE
       )
-      return { requestId: request.id, status: final } as Proposed
+      return { ...stored, status: final } as Proposed
     }
-    return { requestId: request.id, status } as Proposed
+    return { ...stored, status } as Proposed
   })
   if (result.status === 'applied') clearCaches()
-  // Darurat (D-569, D-592): every active Pemilik hears of it once the usulan is committed.
-  if (options.urgent && proposer.kind === 'staff' && result.status === 'pending_owner') {
+  // Darurat (D-569, D-592): every active Pemilik hears of it once the usulan is committed,
+  // decided by the flag the row stored, not by the request (D-594).
+  if (result.urgent && proposer.kind === 'staff') {
     await mailUrgentApproval(
       result.requestId,
       requestKindOf(viaPackage ? 'package' : 'console', inputs.map(subjectOfInput)),
@@ -3476,7 +3492,7 @@ async function applyDirect(
         origin: 'console',
         proposed_by_staff_id: actor.id,
         reason,
-        summary: JSON.stringify({}),
+        summary: JSON.stringify({ direct: true }),
         owner_decided_by: actor.id,
         owner_decided_at: now,
         created_at: now,
@@ -3970,21 +3986,27 @@ export async function withdraw(
       .from('setting_change_requests')
       .where('id', requestId)
       .forUpdate()
-      .first()) as RequestRow | undefined
+      .first()) as (RequestRow & { starts_at: Date | string | null }) | undefined
     const own =
       request &&
       (proposer.kind === 'staff'
         ? request.proposed_by_staff_id === proposer.staff.id
         : request.proposed_by_user_id === proposer.userId &&
           Number(request.school_id) === proposer.schoolId)
-    const ownerOnScheduled =
-      request?.status === 'scheduled' && proposer.kind === 'staff' && isOwner(proposer.staff)
+    // Pemilik, or the school's principal on a school request, cancels a scheduled change of
+    // others (D-573). One with a start time that is no longer scheduled (the job applied it,
+    // or it was cancelled meanwhile) answers `not_pending`, as for the proposer (D-594).
+    const timed =
+      request?.status === 'scheduled' ||
+      (Boolean(request?.starts_at) &&
+        !['pending_owner', 'pending_principal'].includes(request!.status))
+    const ownerOnScheduled = timed && proposer.kind === 'staff' && isOwner(proposer.staff)
     const principalOnScheduled =
-      request?.status === 'scheduled' &&
-      request.origin === 'school' &&
+      timed &&
+      request!.origin === 'school' &&
       proposer.kind === 'school' &&
       proposer.role === 'principal' &&
-      Number(request.school_id) === proposer.schoolId
+      Number(request!.school_id) === proposer.schoolId
     if (
       !request ||
       request.origin === 'layer' ||
@@ -4109,7 +4131,10 @@ export async function closeLayerRequest(
 export interface RequestView {
   id: number
   status: string
+  /** As stored: `console`, `restore`, `package`, `layer` or `school` (a school's change, D-594). */
   origin: string
+  /** A school's change on Pemilik's Terjadwal (D-594): its school; null on any other row. */
+  school: { id: number; name: string } | null
   reason: string | null
   decisionNote: string | null
   proposedByStaffId: number | null
@@ -4346,11 +4371,426 @@ function knownKey(item: ItemRow) {
   return true
 }
 
+/** A number column as Postgres hands it back (bigint as a string), or null. */
+function idOrNull(value: number | string | null | undefined) {
+  return value === null || value === undefined ? null : Number(value)
+}
+
+/** `whereTarget` in memory, for rows already read without personal columns. */
+function atColumns(
+  row: { level: string; region_id: number | string | null; school_id: number | string | null },
+  columns: ScopeColumns
+) {
+  return (
+    row.level === columns.level &&
+    idOrNull(row.region_id) === idOrNull(columns.region_id) &&
+    idOrNull(row.school_id) === idOrNull(columns.school_id)
+  )
+}
+
+/** A target's key in the batches below: `global`, `school:<id>` or `region:<id>`. */
+function chainKeyOf(target: Target) {
+  if (target.level === 'global') return 'global'
+  return target.level === 'school' ? `school:${target.schoolId}` : `region:${target.regionId}`
+}
+
+/**
+ * `chainRows`' scopes for many targets at once: one query for the
+ * schools' regions, one (recursive) for the regions' ancestors.
+ */
+async function chainScopesOf(
+  client: QueryClientContract,
+  targets: Target[]
+): Promise<Map<string, ScopeColumns[]>> {
+  const out = new Map<string, ScopeColumns[]>()
+  const schoolIds = [
+    ...new Set(targets.flatMap((target) => (target.level === 'school' ? [target.schoolId] : []))),
+  ]
+  const regionIds = [
+    ...new Set(
+      targets.flatMap((target) =>
+        target.level === 'global' || target.level === 'school' ? [] : [target.regionId]
+      )
+    ),
+  ]
+  const above = new Map<string, ScopeColumns[]>()
+  if (schoolIds.length > 0) {
+    const schools = (await client
+      .from('schools as s')
+      .leftJoin('regions as r', 'r.id', 's.region_id')
+      .whereIn('s.id', schoolIds)
+      .select('s.id', 's.region_id', 's.district_id', 'r.parent_id as province_id')) as {
+      id: number | string
+      region_id: number | string | null
+      district_id: number | string | null
+      province_id: number | string | null
+    }[]
+    for (const school of schools) {
+      // `regionScopesOfSchool`: province, regency and district, top down.
+      const scopes: ScopeColumns[] = []
+      if (school.province_id) {
+        scopes.push(columnsOf({ level: 'province', regionId: Number(school.province_id) }))
+      }
+      if (school.region_id) {
+        scopes.push(columnsOf({ level: 'regency', regionId: Number(school.region_id) }))
+      }
+      if (school.district_id) {
+        scopes.push(columnsOf({ level: 'district', regionId: Number(school.district_id) }))
+      }
+      above.set(`school:${Number(school.id)}`, scopes)
+    }
+  }
+  if (regionIds.length > 0) {
+    // `ancestorsOf` for every region at once.
+    const result = await client.rawQuery(
+      `WITH RECURSIVE up AS (
+         SELECT id AS start_id, id, parent_id, level, 0 AS depth FROM regions
+           WHERE id IN (${regionIds.map(() => '?').join(', ')})
+         UNION ALL
+         SELECT up.start_id, r.id, r.parent_id, r.level, up.depth + 1
+           FROM regions r JOIN up ON r.id = up.parent_id
+           WHERE up.depth < 5
+       )
+       SELECT start_id, id, level FROM up WHERE depth > 0`,
+      regionIds
+    )
+    for (const row of result.rows as { start_id: number | string; id: number; level: string }[]) {
+      if (!['province', 'regency', 'district'].includes(row.level)) continue
+      const key = `region:${Number(row.start_id)}`
+      above.set(key, [
+        ...(above.get(key) ?? []),
+        columnsOf({ level: row.level as 'province', regionId: Number(row.id) }),
+      ])
+    }
+  }
+  for (const target of targets) {
+    const key = chainKeyOf(target)
+    if (out.has(key)) continue
+    const scopes: ScopeColumns[] = [columnsOf({ level: 'global' })]
+    scopes.push(...(above.get(key) ?? []))
+    if (target.level !== 'global') scopes.push(columnsOf(target))
+    out.set(key, scopes)
+  }
+  return out
+}
+
+/** A `setting_values` row as `itemsNow` reads it. */
+interface ListedSettingRow {
+  key: string
+  level: RowLevel
+  region_id: number | string | null
+  school_id: number | string | null
+  version: number | string
+  locked: boolean
+  value: SettingValue | null
+  value_encrypted?: string | null
+  has_value: boolean
+}
+
+/** A `text_overrides` row as `itemsNow` reads it. */
+interface ListedTextRow {
+  lang_key: string
+  school_id: number | string | null
+  value: string
+  default_hash: string
+  version: number | string
+}
+
+/**
+ * The last history version per target among `rows`' subjects, one
+ * query: `config_versions` grouped by key and place, read only at the
+ * levels, regions and schools asked for. Personal rows are left out.
+ */
+async function historyMaximaOf(
+  client: QueryClientContract,
+  subjectKind: 'setting' | 'text',
+  keys: string[],
+  places: { regionIds: number[]; schoolIds: number[] }
+) {
+  if (keys.length === 0) return []
+  return (await client
+    .from('config_versions')
+    .where('subject_kind', subjectKind)
+    .whereIn('subject_key', [...new Set(keys)])
+    .whereNull('user_id')
+    .whereNull('staff_user_id')
+    .where((query) => {
+      query.where('level', 'global')
+      if (places.regionIds.length > 0) query.orWhereIn('region_id', places.regionIds)
+      if (places.schoolIds.length > 0) query.orWhereIn('school_id', places.schoolIds)
+    })
+    .groupBy('subject_key', 'level', 'region_id', 'school_id')
+    .select('subject_key', 'level', 'region_id', 'school_id')
+    .max('version as version')) as {
+    subject_key: string
+    level: RowLevel
+    region_id: number | string | null
+    school_id: number | string | null
+    version: number | string | null
+  }[]
+}
+
+/**
+ * `itemNow` for the open items of a list (D-594), without locks: one
+ * version read per item, and the values in batches, one query per table
+ * (settings: the schools' and regions' scopes, `setting_values` and the
+ * history maxima; texts: `text_overrides` and the history maxima; role
+ * powers and staff scopes: the rows `rolePowerVersionsOf` and
+ * `staffScopeVersionsOf` read; a switch: the row its version read
+ * gives). A template's body is still read per item (`templateNow`), only
+ * for an item whose value is wanted. `wanted(item, moved)` says whose
+ * value is needed (the fingerprint, a moved item); other items get
+ * `value: null`. An item whose key no longer parses has no entry, as
+ * `itemNow` returns null for it. Each entry equals what `itemNow`
+ * returns for the item, so a fingerprint from a list matches the one
+ * `rebaseMoved` hashes on approve.
+ */
+async function itemsNow<Item extends ItemRow>(
+  client: QueryClientContract,
+  items: Item[],
+  wanted: (item: Item, moved: boolean) => boolean
+): Promise<Map<number, ItemNow>> {
+  const out = new Map<number, ItemNow>()
+  const open = items.filter((item) => item.is_open)
+  const baseOf = (item: ItemRow) => Number(item.base_version)
+
+  // Role powers and staff scopes: rows and history maxima read once; the value comes with them.
+  const cells = await rolePowerVersionsOf(
+    client,
+    open.flatMap((item) => {
+      const parsed = item.subject_kind === 'role_power' ? parseRolePowerKey(item.subject_key) : null
+      return parsed ? [parsed] : []
+    })
+  )
+  const scopes = await staffScopeVersionsOf(
+    client,
+    open.flatMap((item) => {
+      const parsed =
+        item.subject_kind === 'staff_scope' ? parseStaffScopeKey(item.subject_key) : null
+      return parsed ? [parsed] : []
+    })
+  )
+
+  const settingItems: Item[] = []
+  const textItems: Item[] = []
+  for (const item of open) {
+    const id = Number(item.id)
+    if (item.subject_kind === 'role_power') {
+      const parsed = parseRolePowerKey(item.subject_key)
+      const cell = parsed ? cells.get(item.subject_key) : undefined
+      if (!parsed || !cell) continue
+      out.set(id, {
+        version: cell.version,
+        value: rolePowerValueOf(parsed.role, parsed.ability, cell.row),
+        moved: cell.version !== baseOf(item),
+        readable: true,
+      })
+    } else if (item.subject_kind === 'staff_scope') {
+      const state = parseStaffScopeKey(item.subject_key) ? scopes.get(item.subject_key) : undefined
+      if (!state) continue
+      const { version, scope } = state
+      out.set(id, {
+        version,
+        value: (scope ?? null) as unknown as SettingValue | null,
+        moved:
+          scope === null || version !== baseOf(item) || !sameScope(scope, item.old_value as never),
+        readable: scope !== null,
+      })
+    } else if (item.subject_kind === 'feature') {
+      const parsed = targetOfRow(item)
+      if (!parsed) continue
+      const { version, row } = await featureVersionOf(client, parsed.key, parsed.target, item)
+      const entry = featureRegistry.has(parsed.key) ? featureRegistry.get(parsed.key) : null
+      out.set(id, {
+        version,
+        value: entry ? (featureValueOf(entry, parsed.target, row) as SettingValue | null) : null,
+        moved: version !== baseOf(item),
+        readable: entry !== null,
+      })
+    } else if (item.subject_kind === 'template') {
+      const target = storedTemplateTargetOf(item)
+      if (!target) continue
+      const { version } = await templateVersionAt(client, item.subject_key, target)
+      const moved = version !== baseOf(item)
+      const now = wanted(item, moved) ? await templateNow(client, item.subject_key, target) : null
+      const value = (now?.body ?? null) as SettingValue | null
+      out.set(id, { version, value, moved, readable: true })
+    } else if (item.subject_kind === 'text') {
+      textItems.push(item)
+    } else {
+      settingItems.push(item)
+    }
+  }
+
+  if (textItems.length > 0) {
+    const schoolIds = [
+      ...new Set(
+        textItems.flatMap((item) => (item.school_id === null ? [] : [Number(item.school_id)]))
+      ),
+    ]
+    const rows = (await client
+      .from('text_overrides')
+      .whereIn('lang_key', [...new Set(textItems.map((item) => item.subject_key))])
+      .where((query) => {
+        query.whereNull('school_id')
+        if (schoolIds.length > 0) query.orWhereIn('school_id', schoolIds)
+      })
+      .select('lang_key', 'school_id', 'value', 'default_hash', 'version')) as ListedTextRow[]
+    const rowAt = (key: string, schoolId: number | null) =>
+      rows.find((row) => row.lang_key === key && idOrNull(row.school_id) === schoolId) ?? null
+    const missing = textItems.filter((item) => !rowAt(item.subject_key, idOrNull(item.school_id)))
+    const maxima = await historyMaximaOf(
+      client,
+      'text',
+      missing.map((item) => item.subject_key),
+      { regionIds: [], schoolIds }
+    )
+    for (const item of textItems) {
+      const schoolId = idOrNull(item.school_id)
+      // `textVersionOf`: the target's row, else its last history version, else 0.
+      const own = rowAt(item.subject_key, schoolId)
+      const history = maxima.find(
+        (row) =>
+          row.subject_key === item.subject_key &&
+          row.level === (schoolId === null ? 'global' : 'school') &&
+          idOrNull(row.school_id) === schoolId
+      )
+      const version = own ? Number(own.version) : Number(history?.version ?? 0)
+      const moved = version !== baseOf(item)
+      let value: SettingValue | null = null
+      if (wanted(item, moved)) {
+        // `textInForce`: the target's own active text, else (a school) the active Global one,
+        // else the lang file.
+        const global = rowAt(item.subject_key, null)
+        const active = (row: ListedTextRow | null) =>
+          row !== null && textStatusOf({ ...row, school_id: idOrNull(row.school_id) }) === 'active'
+        const globalText = active(global) ? global!.value : null
+        if (active(own)) value = own!.value
+        else if (schoolId !== null && globalText !== null) value = globalText
+        else value = defaultTextOf(item.subject_key)
+      }
+      out.set(Number(item.id), { version, value, moved, readable: true })
+    }
+  }
+
+  if (settingItems.length > 0) {
+    const targets = settingItems.map((item) => targetOf(item))
+    const chains = await chainScopesOf(client, targets)
+    const allScopes = [...chains.values()].flat()
+    const regionIds = [
+      ...new Set(allScopes.flatMap((scope) => (scope.region_id === null ? [] : [scope.region_id]))),
+    ]
+    const schoolIds = [
+      ...new Set(allScopes.flatMap((scope) => (scope.school_id === null ? [] : [scope.school_id]))),
+    ]
+    // Encrypted values only for secrets, which only staff requests hold (`checkItem`).
+    const secrets = settingItems.some(
+      (item) => registry.has(item.subject_key) && hasSecret(registry.get(item.subject_key).type)
+    )
+    const rows = (await client
+      .from('setting_values')
+      .whereIn('key', [...new Set(settingItems.map((item) => item.subject_key))])
+      .whereNull('user_id')
+      .whereNull('staff_user_id')
+      .where((query) => {
+        query.where('level', 'global')
+        if (regionIds.length > 0) query.orWhereIn('region_id', regionIds)
+        if (schoolIds.length > 0) query.orWhereIn('school_id', schoolIds)
+      })
+      .select(
+        'key',
+        'level',
+        'region_id',
+        'school_id',
+        'version',
+        'locked',
+        'value',
+        ...(secrets ? ['value_encrypted'] : []),
+        // `chainRows`' NOT NULL filter as SQL sees it (a JSON null is a value there).
+        client.raw('(value IS NOT NULL) AS has_value')
+      )) as ListedSettingRow[]
+    const ownRowOf = (item: ItemRow) =>
+      rows.find((row) => row.key === item.subject_key && atColumns(row, item)) ?? null
+    const missing = settingItems.filter((item) => !ownRowOf(item))
+    const maxima = await historyMaximaOf(
+      client,
+      'setting',
+      missing.map((item) => item.subject_key),
+      {
+        regionIds: [
+          ...new Set(
+            missing.flatMap((item) => (item.region_id === null ? [] : [Number(item.region_id)]))
+          ),
+        ],
+        schoolIds: [
+          ...new Set(
+            missing.flatMap((item) => (item.school_id === null ? [] : [Number(item.school_id)]))
+          ),
+        ],
+      }
+    )
+    for (const item of settingItems) {
+      // `currentVersion`: the value row's version, else the last history version, else 0.
+      const own = ownRowOf(item)
+      const history = own
+        ? undefined
+        : maxima.find((row) => row.subject_key === item.subject_key && atColumns(row, item))
+      const version = own ? Number(own.version) : Number(history?.version ?? 0)
+      const moved = version !== baseOf(item)
+      const entry = registry.has(item.subject_key) ? registry.get(item.subject_key) : null
+      if (!entry) {
+        out.set(Number(item.id), { version, value: null, moved, readable: false })
+        continue
+      }
+      let value: SettingValue | null = null
+      if (wanted(item, moved)) {
+        // `chainRows`, then `resolveSetting`, as `itemNow` reads them.
+        const secret = hasSecret(entry.type)
+        const scopesOfItem = chains.get(chainKeyOf(targetOf(item))) ?? []
+        const chain: ValueRow[] = []
+        for (const row of rows) {
+          if (row.key !== entry.key) continue
+          if (secret ? !row.value_encrypted : !row.has_value) continue
+          if (!scopesOfItem.some((scope) => atColumns(row, scope))) continue
+          let stored = row.value as SettingValue
+          if (secret) {
+            try {
+              stored = secretValues.open(
+                entry.key,
+                {
+                  level: row.level,
+                  region_id: idOrNull(row.region_id),
+                  school_id: idOrNull(row.school_id),
+                },
+                row.value_encrypted!
+              )
+            } catch {
+              continue
+            }
+          }
+          chain.push({
+            level: row.level,
+            value: stored,
+            locked: row.locked,
+            scopeId: idOrNull(row.region_id) ?? idOrNull(row.school_id) ?? null,
+          })
+        }
+        const current = resolveSetting(entry, chain).value
+        value = secret ? storedMarker(current) : current
+      }
+      out.set(Number(item.id), { version, value, moved, readable: true })
+    }
+  }
+  return out
+}
+
 /**
  * The views of a list of requests. `fingerprints`: the viewer may decide
  * as Pemilik, so a request waiting for him (`pending_owner`) carries its
  * fingerprint (D-592); every other request, and every other viewer, gets
- * `''` and no current-value reads beyond the moved items'.
+ * `''` and no current-value reads beyond the moved items'. Every open
+ * item's version and value now come from one `itemsNow` for the list
+ * (D-594).
  */
 async function viewsOf(
   client: QueryClientContract,
@@ -4403,18 +4843,7 @@ async function viewsOf(
       return parsed ? [parsed.target] : []
     })
   )
-  // Open role-power cells: rows and history maxima read once for the list.
-  const cellNow = await rolePowerVersionsOf(
-    client,
-    items.flatMap((item) => {
-      const parsed =
-        item.subject_kind === 'role_power' && item.is_open
-          ? parseRolePowerKey(item.subject_key)
-          : null
-      return parsed ? [parsed] : []
-    })
-  )
-  // Staff scope items: names, and the open ones' versions, read once for the list.
+  // Staff scope items' names, read once for the list.
   const scopeItems = items.filter((item) => item.subject_kind === 'staff_scope')
   const nameScope = await staffScopeNamer(
     client,
@@ -4423,13 +4852,6 @@ async function viewsOf(
       scope: item.new_value,
       previous: item.old_value,
     }))
-  )
-  const scopeNow = await staffScopeVersionsOf(
-    client,
-    scopeItems.flatMap((item) => {
-      const parsed = item.is_open ? parseStaffScopeKey(item.subject_key) : null
-      return parsed ? [parsed] : []
-    })
   )
   const places = await placeNamesOf(
     client,
@@ -4443,35 +4865,51 @@ async function viewsOf(
       return item.level === 'user' ? [] : [targetOf(item)]
     })
   )
+  // The open items' versions and values now, as `rebaseMoved` reads them: every open item of a
+  // request that carries a fingerprint, and the moved items of the others.
+  const printedIds = new Set(
+    requests
+      .filter((request) => fingerprints && request.status === 'pending_owner')
+      .map((request) => Number(request.id))
+  )
+  const nows = await itemsNow(
+    client,
+    items,
+    (item, moved) => moved || printedIds.has(Number(item.change_request_id))
+  )
   const views: RequestView[] = []
   for (const request of requests) {
     const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
-    // The open items' current versions and values (the fingerprint) and the moved items' values now.
-    // An item is skipped below only when its key no longer parses, which `itemNow` skips
-    // too, so `rebaseMoved` hashes the same set.
-    const printed = fingerprints && request.status === 'pending_owner'
+    const printed = printedIds.has(Number(request.id))
+    // The fingerprint hashes the same set as `rebaseMoved`: every open item `itemNow` reads
+    // (one whose key no longer parses has no entry), shown or not.
     const seen: Seen[] = []
-    const nowOf = async (
-      item: ItemRow,
-      version: number | null,
-      moved: boolean
-    ): Promise<{ current: SettingValue | null; readable: boolean }> => {
-      // The value now, read the way `rebaseMoved` reads it, for the fingerprint or a moved item.
-      const now = version !== null && (printed || moved) ? await itemNow(client, item, false) : null
-      if (printed && now) seen.push(seenOf(item, now))
-      if (!moved) return { current: null, readable: knownKey(item) }
-      if (!now?.readable) return { current: null, readable: false }
-      return { current: now.value, readable: await rebasable(client, request, item, now) }
+    if (printed) {
+      for (const item of own) {
+        const now = item.is_open ? nows.get(Number(item.id)) : undefined
+        if (now) seen.push(seenOf(item, now))
+      }
+    }
+    /** Whether the item moved, its value now when it did, and whether approving can apply it. */
+    const stateOf = async (
+      item: ItemRow
+    ): Promise<{ moved: boolean; current: SettingValue | null; readable: boolean }> => {
+      const now = item.is_open ? (nows.get(Number(item.id)) ?? null) : null
+      if (!now?.moved) return { moved: false, current: null, readable: knownKey(item) }
+      if (!now.readable) return { moved: true, current: null, readable: false }
+      return {
+        moved: true,
+        current: now.value,
+        readable: await rebasable(client, request, item, now),
+      }
     }
     for (const item of own) {
       if (item.subject_kind === 'template') {
         const target = storedTemplateTargetOf(item)
         if (!target) continue
-        const now = item.is_open ? await templateVersionAt(client, item.subject_key, target) : null
-        const moved = now !== null && now.version !== item.base_version
-        const { current, readable } = await nowOf(item, now?.version ?? null, moved)
+        const { moved, current, readable } = await stateOf(item)
         list.push({
           key: item.subject_key,
           target,
@@ -4493,26 +4931,16 @@ async function viewsOf(
         continue
       }
       if (item.subject_kind === 'text') {
-        const target = textTargetOf(item)
-        const now = item.is_open
-          ? await textVersionOf(
-              client,
-              item.subject_key,
-              target.level === 'school' ? target.schoolId : null
-            )
-          : null
-        const moved = now !== null && now.version !== item.base_version
         list.push({
           key: item.subject_key,
-          target,
+          target: textTargetOf(item),
           subject: 'text',
           featureTarget: null,
           old: item.old_value,
           next: item.clears ? null : item.new_value,
           clears: item.clears,
           locked: false,
-          moved,
-          ...(await nowOf(item, now?.version ?? null, moved)),
+          ...(await stateOf(item)),
         })
         continue
       }
@@ -4523,12 +4951,6 @@ async function viewsOf(
           previous: item.old_value,
         })
         if (!view) continue
-        const now = item.is_open ? (scopeNow.get(item.subject_key) ?? null) : null
-        const moved =
-          now !== null &&
-          (now.scope === null ||
-            now.version !== item.base_version ||
-            !sameScope(now.scope, item.old_value as never))
         list.push({
           key: item.subject_key,
           target: { level: 'global' },
@@ -4539,16 +4961,13 @@ async function viewsOf(
           next: item.new_value,
           clears: false,
           locked: false,
-          moved,
-          ...(await nowOf(item, now?.version ?? null, moved)),
+          ...(await stateOf(item)),
         })
         continue
       }
       if (item.subject_kind === 'role_power') {
         const parsed = parseRolePowerKey(item.subject_key)
         if (!parsed) continue
-        const now = item.is_open ? (cellNow.get(item.subject_key) ?? null) : null
-        const moved = now !== null && now.version !== item.base_version
         list.push({
           key: item.subject_key,
           target: { level: 'global' },
@@ -4559,18 +4978,13 @@ async function viewsOf(
           next: item.new_value,
           clears: false,
           locked: false,
-          moved,
-          ...(await nowOf(item, now?.version ?? null, moved)),
+          ...(await stateOf(item)),
         })
         continue
       }
       if (item.subject_kind === 'feature') {
         const parsed = targetOfRow(item)
         if (!parsed) continue
-        const now = item.is_open
-          ? await featureVersionOf(client, parsed.key, parsed.target, item)
-          : null
-        const moved = now !== null && now.version !== item.base_version
         list.push({
           key: parsed.key,
           target: targetOf(item),
@@ -4584,14 +4998,10 @@ async function viewsOf(
           next: item.clears ? null : item.new_value,
           clears: item.clears,
           locked: item.locked,
-          moved,
-          ...(await nowOf(item, now?.version ?? null, moved)),
+          ...(await stateOf(item)),
         })
         continue
       }
-      const version = item.is_open ? await currentVersion(client, item.subject_key, item) : null
-      const moved = version !== null && version !== item.base_version
-      const { current, readable } = await nowOf(item, version, moved)
       list.push({
         key: item.subject_key,
         target: targetOf(item),
@@ -4601,15 +5011,17 @@ async function viewsOf(
         next: item.clears ? null : item.new_value,
         clears: item.clears,
         locked: item.locked,
-        moved,
-        current,
-        readable,
+        ...(await stateOf(item)),
       })
     }
     views.push({
       id: Number(request.id),
       status: request.status,
       origin: request.origin,
+      school:
+        request.school_id && typeof request.school_name === 'string'
+          ? { id: Number(request.school_id), name: request.school_name }
+          : null,
       reason: request.reason,
       decisionNote: request.decision_note,
       proposedByStaffId: request.proposed_by_staff_id,
@@ -4716,13 +5128,46 @@ async function currentVersion(client: QueryClientContract, key: string, columns:
 /** How many rows Selesai and Usulan saya keep (D-592). */
 export const INBOX_LIST_LIMIT = 50
 
+/** How many of the schools' scheduled changes Pemilik's Terjadwal shows (D-594). */
+export const SCHOOL_SCHEDULED_LIMIT = 100
+
+/**
+ * Leaves out of Usulan saya a change that took effect directly (D-594):
+ * stored with `summary.direct`, or, written before that flag, a request
+ * Pemilik decided as it was made (Pemilik's own, `owner_confirm`).
+ */
+function whereWaitedForDecision(query: any) {
+  return query
+    .whereRaw("NOT coalesce((r.summary ->> 'direct')::boolean, false)")
+    .where((inner: any) =>
+      inner.whereNull('r.owner_decided_at').orWhereRaw('r.owner_decided_at <> r.created_at')
+    )
+}
+
+/**
+ * The schools' scheduled changes for Pemilik's Terjadwal (D-573, D-594),
+ * with the school's name; never a school proposer's name.
+ */
+function schoolScheduledQuery(client: QueryClientContract) {
+  return client
+    .from('setting_change_requests as r')
+    .join('schools as sc', 'sc.id', 'r.school_id')
+    .where('r.origin', 'school')
+    .where('r.status', 'scheduled')
+    .select('r.*', 'sc.name as school_name')
+}
+
 /**
  * The console's Persetujuan (D-592): Pemilik sees every staff request
  * that waits (Darurat first, then oldest first), the scheduled ones and
  * the last 50 decided; other staff see their own waiting and scheduled
- * ones. Everyone gets `mine`: their own console requests in every
- * status, newest first, at most 50. Fingerprints only for Pemilik, and
- * not at all with `fingerprints: false` (the palette search).
+ * ones. Pemilik's Terjadwal also lists the schools' scheduled changes
+ * (`origin: 'school'`, with `school`), by start time, at most 100
+ * (D-594); no other staff member gets them. Everyone gets `mine`: their
+ * own console requests that waited or wait for a decision, newest
+ * first, at most 50 (D-594). Fingerprints only for Pemilik on Menunggu
+ * (`mine` takes them from there), and not at all with
+ * `fingerprints: false` (the palette search).
  */
 export async function consoleRequests(
   staff: StaffUser,
@@ -4748,7 +5193,21 @@ export async function consoleRequests(
       .orderBy('r.urgent', 'desc')
       .orderBy('r.created_at', 'asc')
       .orderBy('r.id', 'asc')
-    const scheduled = await base().where('r.status', 'scheduled').orderBy('r.starts_at', 'asc')
+    const consoleScheduled = await base()
+      .where('r.status', 'scheduled')
+      .orderBy('r.starts_at', 'asc')
+      .orderBy('r.id', 'asc')
+    const schoolScheduled = owner
+      ? await schoolScheduledQuery(client)
+          .orderBy('r.starts_at', 'asc')
+          .orderBy('r.id', 'asc')
+          .limit(SCHOOL_SCHEDULED_LIMIT)
+      : []
+    const scheduled = [...consoleScheduled, ...schoolScheduled].sort(
+      (a, b) =>
+        new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime() ||
+        Number(a.id) - Number(b.id)
+    )
     const decided = owner
       ? await all()
           .whereNotIn('r.status', ['pending_owner', 'scheduled'])
@@ -4756,23 +5215,29 @@ export async function consoleRequests(
           .orderBy('r.id', 'desc')
           .limit(INBOX_LIST_LIMIT)
       : []
-    const mine = await all()
-      .where('r.proposed_by_staff_id', staff.id)
+    const mine = await whereWaitedForDecision(all().where('r.proposed_by_staff_id', staff.id))
       .orderBy('r.created_at', 'desc')
       .orderBy('r.id', 'desc')
       .limit(INBOX_LIST_LIMIT)
+    const waitingViews = await viewsOf(client, waiting, true, printed)
+    // Only a request waiting for Pemilik carries a fingerprint, and Pemilik's Menunggu lists them all.
+    const printOf = new Map(waitingViews.map((view) => [view.id, view.fingerprint]))
+    const mineViews = await viewsOf(client, mine, true)
     return {
-      waiting: await viewsOf(client, waiting, true, printed),
-      scheduled: await viewsOf(client, scheduled, true, printed),
-      decided: await viewsOf(client, decided, true, printed),
-      mine: await viewsOf(client, mine, true, printed),
+      waiting: waitingViews,
+      scheduled: await viewsOf(client, scheduled, true),
+      decided: await viewsOf(client, decided, true),
+      mine: mineViews.map((view) =>
+        printOf.has(view.id) ? { ...view, fingerprint: printOf.get(view.id)! } : view
+      ),
     }
   })
 }
 
 /**
- * One console request for its detail page (D-592): Pemilik any console
- * request, other staff only their own; null otherwise.
+ * One request for its detail page (D-592): Pemilik any console request
+ * and a school's scheduled change (D-594), other staff only their own
+ * console requests; null otherwise.
  */
 export async function consoleRequest(staff: StaffUser, requestId: number) {
   await loadStaffAccess(staff)
@@ -4785,7 +5250,9 @@ export async function consoleRequest(staff: StaffUser, requestId: number) {
       .where('r.id', requestId)
       .select('r.*', 's.name as proposer_name')
     if (!owner) query.where('r.proposed_by_staff_id', staff.id)
-    const row = await query.first()
+    const row =
+      (await query.first()) ??
+      (owner ? await schoolScheduledQuery(client).where('r.id', requestId).first() : null)
     if (!row) return null
     const [view] = await viewsOf(client, [row], true, owner)
     return view ?? null

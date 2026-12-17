@@ -586,7 +586,8 @@ export default class SettingChangesController {
   }
 
   async approvals(ctx: HttpContext) {
-    // A switch usulan lands here too; staff other than Pemilik see only their own.
+    // A switch usulan lands here too; staff other than Pemilik see only their own. Pemilik's
+    // Terjadwal also lists the schools' scheduled changes (`origin: 'school'`, D-594).
     const staff = await draftStaff(ctx, 'look')
     const usulan = selectedOf(ctx.request.qs().usulan)
     const requests = await consoleRequests(staff)
@@ -611,7 +612,8 @@ export default class SettingChangesController {
 
   /**
    * The phone detail page of one usulan (D-592): Pemilik any console
-   * request, other staff their own; anything else is 404.
+   * request and a school's scheduled change (D-594), other staff their
+   * own console requests; anything else is 404.
    */
   async approval(ctx: HttpContext) {
     const staff = await draftStaff(ctx, 'look')
