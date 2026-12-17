@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
 import i18nManager from '@adonisjs/i18n/services/main'
@@ -130,6 +131,7 @@ import {
 } from './features/targets.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
+import { lockUrgentMail, mailUrgentApproval } from './urgent_approval.js'
 import type { CopyProblem } from '#services/i18n/copy_checks'
 import { settings } from './settings.js'
 import {
@@ -348,6 +350,10 @@ export const REFUSALS = [
   'compile_busy',
   /** The letterhead's stored file is gone: upload it again (D-586). */
   'letterhead_missing',
+  /** A rejection without its reason (D-568, D-592). */
+  'note_missing',
+  /** Approving over a changed value is done for one usulan at a time, never in bulk (D-592). */
+  'changed_in_bulk',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -1913,6 +1919,14 @@ export async function propose(
         : summary.route === 'pending_principal'
           ? 'pending_principal'
           : 'applied'
+    // Darurat only on a staff usulan that waits for Pemilik: a change that applies at once
+    // keeps `urgent` false, so it never counts toward the mail brake (D-592).
+    const urgent =
+      Boolean(options.urgent) && proposer.kind === 'staff' && status === 'pending_owner'
+    // One proposer's urgent usulan get ids in commit order, for the mail brake.
+    if (urgent && proposer.kind === 'staff') {
+      await lockUrgentMail(client, proposer.staff.id)
+    }
     const now = new Date()
     const [request] = (await client
       .table('setting_change_requests')
@@ -1934,7 +1948,7 @@ export async function propose(
         proposed_by_user_id: proposer.kind === 'school' ? proposer.userId : null,
         school_id: proposer.kind === 'school' ? proposer.schoolId : null,
         reason: options.reason?.trim() || null,
-        urgent: Boolean(options.urgent),
+        urgent,
         summary: JSON.stringify({
           schools: Math.max(...summary.items.map((item) => item.schools)),
         }),
@@ -2077,7 +2091,25 @@ export async function propose(
     return { requestId: request.id, status } as Proposed
   })
   if (result.status === 'applied') clearCaches()
+  // Darurat (D-569, D-592): every active Pemilik hears of it once the usulan is committed.
+  if (options.urgent && proposer.kind === 'staff' && result.status === 'pending_owner') {
+    await mailUrgentApproval(
+      result.requestId,
+      requestKindOf(viaPackage ? 'package' : 'console', inputs.map(subjectOfInput)),
+      proposer.staff.id
+    )
+  }
   return result
+}
+
+/** The subject an input becomes as an item (`setting_change_items.subject_kind`). */
+function subjectOfInput(input: AnyChangeInput): Subject {
+  if (isTemplateInput(input)) return 'template'
+  if (isTextInput(input)) return 'text'
+  if (isStaffScopeInput(input)) return 'staff_scope'
+  if (isRolePowerInput(input)) return 'role_power'
+  if (isFeatureInput(input)) return 'feature'
+  return 'setting'
 }
 
 /** Settings and switches read again after an apply. */
@@ -2388,6 +2420,8 @@ interface ItemRow extends ScopeColumns {
   new_value_encrypted?: string | null
   clears: boolean
   locked: boolean
+  /** Open while its request waits; closed with the request (`ITEM_COLUMNS` reads it). */
+  is_open?: boolean
   /** A text item's default when proposed (sha256 hex, D-583); null otherwise. */
   default_hash?: string | null
 }
@@ -3527,7 +3561,17 @@ export function applySchoolTrialDays(
 
 export interface Decided {
   requestId: number
-  status: 'applied' | 'scheduled' | 'rejected' | 'stale' | 'failed' | 'skipped'
+  /**
+   * `changed` (D-592): an item's value moved since the request was made;
+   * nothing was written and the request still waits for Pemilik.
+   */
+  status: 'applied' | 'scheduled' | 'rejected' | 'changed' | 'stale' | 'failed' | 'skipped'
+}
+
+/** "Setujui dengan nilai sekarang berubah" (D-592): a request and the fingerprint Pemilik saw. */
+export interface AcceptChanged {
+  id: number
+  fingerprint: string
 }
 
 /**
@@ -3539,13 +3583,28 @@ export interface Decided {
 export async function decideAsOwner(
   staff: StaffUser,
   requestIds: number[],
-  decision: { approve: boolean; code?: string | null; note?: string | null }
+  decision: {
+    approve: boolean
+    code?: string | null
+    note?: string | null
+    /** "Setujui dengan nilai sekarang berubah" (D-592): approve these over the values now. */
+    acceptChanged?: AcceptChanged[]
+  }
 ): Promise<Decided[]> {
   await loadStaffAccess(staff)
   if (!isOwner(staff)) throw new ChangeRefusedException('not_owner')
   if (requestIds.length === 0) throw new ChangeRefusedException('empty')
-  if (decision.approve) await requireCode(staff, decision.code)
+  // A rejection always says why, in the console too (D-568, D-592).
+  if (!decision.approve && !decision.note?.trim()) throw new ChangeRefusedException('note_missing')
   const ids = [...new Set(requestIds)]
+  // A changed value is accepted on one usulan's own sheet, after Pemilik saw it (D-592).
+  if (decision.approve && (decision.acceptChanged?.length ?? 0) > 0 && ids.length > 1) {
+    throw new ChangeRefusedException('changed_in_bulk')
+  }
+  if (decision.approve) await requireCode(staff, decision.code)
+  const accepted = new Map(
+    (decision.acceptChanged ?? []).map((entry) => [Number(entry.id), entry.fingerprint])
+  )
   const verdicts = decision.approve
     ? await compileVerdicts(
         (work) => staffTransaction(work),
@@ -3578,6 +3637,11 @@ export async function decideAsOwner(
             note: decision.note?.trim() || null,
           })
           return { requestId, status } as Decided
+        }
+        if (decision.approve) {
+          // A moved value never closes the request (D-592): it waits until Pemilik accepts it.
+          const kept = await rebaseMoved(client, staff, request, accepted.get(requestId))
+          if (kept) return { requestId, status: 'changed' } as Decided
         }
         await client
           .from('setting_change_requests')
@@ -3635,6 +3699,156 @@ export async function decideAsOwner(
   }
   clearCaches()
   return results
+}
+
+/** Whether a staff scope item's guard fails now, with the proposer it was sent by. */
+async function scopeGuardFails(client: QueryClientContract, request: RequestRow, item: ItemRow) {
+  const parsed = parseStaffScopeKey(item.subject_key)
+  if (!parsed || !request.proposed_by_staff_id) return true
+  const proposer = await StaffUser.find(request.proposed_by_staff_id, { client })
+  if (!proposer) return true
+  await loadStaffAccess(proposer)
+  const held = await rolesHeldBy(client, [parsed.staffId])
+  return (
+    staffScopeGuard(proposer, parsed.staffId, held.get(parsed.staffId) ?? [], parsed.role) !== null
+  )
+}
+
+/**
+ * Approving over a changed value (D-592), under the request's lock:
+ * reads every item's target now (locked for the write) and, when any
+ * moved, keeps the request waiting (`true`) unless `fingerprint` is the
+ * one Pemilik saw. Then each moved item is rebased to the version and
+ * value now, so the apply below writes the proposal over them. An item
+ * whose target can no longer be read (unknown key, role no longer held),
+ * or a scope whose guard now fails, is left to the apply, which fails it
+ * as before.
+ */
+async function rebaseMoved(
+  client: QueryClientContract,
+  staff: StaffUser,
+  request: RequestRow,
+  fingerprint: string | undefined
+): Promise<boolean> {
+  const staffRequest = request.origin !== 'school'
+  const items = (await client
+    .from('setting_change_items')
+    .where('change_request_id', request.id)
+    .orderBy('id')
+    .select(staffRequest ? [...ITEM_COLUMNS, 'new_value_encrypted'] : ITEM_COLUMNS)) as ItemRow[]
+  const seen: Seen[] = []
+  const moved: { item: ItemRow; now: ItemNow }[] = []
+  for (const item of items) {
+    // The same items `viewsOf` puts into the fingerprint: open ones whose key still parses.
+    const now = item.is_open === false ? null : await itemNow(client, item, true)
+    if (!now) continue
+    seen.push(seenOf(item, now))
+    if (!now.moved || !(await rebasable(client, request, item, now))) continue
+    moved.push({ item, now })
+  }
+  if (moved.length === 0) return false
+  if (fingerprint !== fingerprintOf(Number(request.id), seen)) return true
+  const rebased: { item: ItemRow; now: ItemNow }[] = []
+  for (const { item, now } of moved) {
+    const update: Record<string, unknown> = {
+      base_version: now.version,
+      old_value:
+        item.subject_kind === 'setting' || now.value !== null ? JSON.stringify(now.value) : null,
+    }
+    const entry =
+      item.subject_kind === 'setting' && registry.has(item.subject_key)
+        ? registry.get(item.subject_key)
+        : null
+    if (entry && hasSecret(entry.type)) {
+      // The marker names what changes against the value now (a key list's keys added and removed).
+      const rows = await chainRows(client, entry, targetOf(item))
+      const current = resolveSetting(entry, rows).value
+      let next: SettingValue | null = null
+      if (!item.clears) {
+        next = await proposedSecretOf(client, request, item)
+        // Not readable (`rebasable` let it through only when it was): left as it is.
+        if (next === null) continue
+      }
+      update.new_value = JSON.stringify(
+        secretChangeMarker(entry.type, current, next, Boolean(item.clears))
+      )
+    }
+    await client.from('setting_change_items').where('id', item.id).update(update)
+    rebased.push({ item, now })
+  }
+  // Only what was rebased: a secret left as it is is not logged, and nothing logs no entry.
+  if (rebased.length === 0) return false
+  await logStaffActivity(
+    staff,
+    'setting_change.rebased',
+    'setting_change',
+    Number(request.id),
+    {
+      items: rebased.map(({ item, now }) => ({
+        key: item.subject_key,
+        from: Number(item.base_version),
+        to: now.version,
+      })),
+    },
+    client
+  )
+  return false
+}
+
+/**
+ * Whether a moved item can be rebased now, so approving with the value
+ * now applies it (D-592): its target still reads (a known key, a role
+ * still held), a scope's guard still passes (own account, a Pemilik's,
+ * a high role fail it, D-580) and a new secret still opens. Otherwise
+ * the apply closes the request as failed, as before; the page shows the
+ * item as not `readable` and offers no approve-with-the-value-now.
+ */
+async function rebasable(
+  client: QueryClientContract,
+  request: RequestRow,
+  item: ItemRow,
+  now: ItemNow
+): Promise<boolean> {
+  if (!now.readable) return false
+  if (item.subject_kind === 'staff_scope' && (await scopeGuardFails(client, request, item))) {
+    return false
+  }
+  const entry =
+    item.subject_kind === 'setting' && registry.has(item.subject_key)
+      ? registry.get(item.subject_key)
+      : null
+  if (entry && hasSecret(entry.type) && !item.clears) {
+    return (await proposedSecretOf(client, request, item)) !== null
+  }
+  return true
+}
+
+/**
+ * The new secret a staff request's item proposes, opened; null when it
+ * cannot be opened (or for a school request, whose role never reads the
+ * sealed column). Read here when the row was selected without it.
+ */
+async function proposedSecretOf(
+  client: QueryClientContract,
+  request: RequestRow,
+  item: ItemRow
+): Promise<SettingValue | null> {
+  if (request.origin === 'school') return null
+  let sealed = item.new_value_encrypted
+  if (sealed === undefined) {
+    const row = (await client
+      .from('setting_change_items')
+      .where('id', item.id)
+      .select('new_value_encrypted')
+      .first()) as { new_value_encrypted: string | null } | null
+    sealed = row?.new_value_encrypted ?? null
+  }
+  if (!sealed) return null
+  try {
+    return secretValues.openProposed(Number(request.id), item.subject_key, item, sealed)
+  } catch {
+    return null
+  }
 }
 
 /** The principal's decision on an operator's important change (§7.1). */
@@ -3936,12 +4150,214 @@ export interface RequestView {
     next: SettingValue | null
     clears: boolean
     locked: boolean
-    /** The target changed since the request was made: approving it turns it `stale`. */
+    /**
+     * The target changed since the request was made: approving keeps it
+     * waiting as `changed` until Pemilik accepts the new value (D-592).
+     */
     moved: boolean
+    /** The value now, in the form of `old` (a secret only as its marker); only when `moved`. */
+    current: SettingValue | null
+    /**
+     * False when the item's target can no longer be read or rebased (a
+     * key gone from the registry, a role no longer held, a scope guard
+     * that now fails, a secret that no longer opens): approving closes
+     * the request as failed instead of applying it (D-592). Checked in
+     * full for a moved open item; otherwise by its key alone.
+     */
+    readable: boolean
   }[]
+  /** The kind of usulan the inbox shows (D-592). */
+  kind: RequestKind
+  /** Darurat: pinned on top of Menunggu (D-569, D-592). */
+  urgent: boolean
+  /**
+   * Where the items apply: one level with the region or school name
+   * (`null` for Nasional; the console fills in its word), or `mixed`.
+   */
+  context: { level: 'global' | 'region' | 'school' | 'mixed'; name: string | null }
+  /**
+   * Opaque; changes when any open item's current version or value changes
+   * (D-592). Only for Pemilik on a request waiting for him; `''` otherwise.
+   */
+  fingerprint: string
 }
 
-async function viewsOf(client: QueryClientContract, requests: any[], names: boolean) {
+export type RequestKind =
+  'setting' | 'feature' | 'text' | 'template' | 'role' | 'package' | 'layer' | 'mixed'
+
+const KIND_OF_SUBJECT: Record<Subject, RequestKind> = {
+  setting: 'setting',
+  feature: 'feature',
+  text: 'text',
+  template: 'template',
+  role_power: 'role',
+  staff_scope: 'role',
+}
+
+/** A request's kind: layer and package by origin, else its items' subject; several: `mixed`. */
+export function requestKindOf(origin: string, subjects: Subject[]): RequestKind {
+  if (origin === 'layer') return 'layer'
+  if (origin === 'package') return 'package'
+  const kinds = new Set(subjects.map((subject) => KIND_OF_SUBJECT[subject]))
+  if (kinds.size > 1) return 'mixed'
+  return kinds.values().next().value ?? 'setting'
+}
+
+/** An open item's part of the fingerprint: `[itemId, version, sha256(JSON(value now))]`. */
+type Seen = [number, number, string]
+
+/**
+ * The value is hashed in `itemNow`'s form (a secret as its stored marker,
+ * never plaintext), so a target changed without a version bump (a staff
+ * scope, say) still changes the fingerprint.
+ */
+function seenOf(item: ItemRow, now: ItemNow): Seen {
+  const hash = createHash('sha256')
+    .update(JSON.stringify(now.value ?? null))
+    .digest('hex')
+  return [Number(item.id), now.version, hash]
+}
+
+/** The fingerprint of a request from its open items' current versions and values. */
+function fingerprintOf(requestId: number, versions: Seen[]) {
+  const text = [...versions]
+    .sort((a, b) => a[0] - b[0])
+    .map(([id, version, hash]) => `${id}:${version}:${hash}`)
+    .join(',')
+  return createHash('sha256').update(`${requestId}|${text}`).digest('hex').slice(0, 32)
+}
+
+/**
+ * What an open item's target holds now (D-592): its current version, the
+ * value in the item's `old_value` form (a secret as its marker, a
+ * template its body), whether it moved since the request was made, and
+ * whether the value could be read (an unknown key or a role no longer
+ * held cannot be rebased; apply then fails it as before). Null for an
+ * item whose key no longer parses.
+ */
+interface ItemNow {
+  version: number
+  value: SettingValue | null
+  moved: boolean
+  readable: boolean
+}
+
+async function itemNow(
+  client: QueryClientContract,
+  item: ItemRow,
+  forUpdate: boolean
+): Promise<ItemNow | null> {
+  const base = Number(item.base_version)
+  if (item.subject_kind === 'template') {
+    const target = storedTemplateTargetOf(item)
+    if (!target) return null
+    const { version } = await templateVersionAt(client, item.subject_key, target, forUpdate)
+    const now = await templateNow(client, item.subject_key, target)
+    return {
+      version,
+      value: (now.body ?? null) as SettingValue | null,
+      moved: version !== base,
+      readable: true,
+    }
+  }
+  if (item.subject_kind === 'text') {
+    const target = textTargetOf(item)
+    const schoolId = target.level === 'school' ? target.schoolId : null
+    const { version } = await textVersionOf(client, item.subject_key, schoolId, forUpdate)
+    const now = await textInForce(client, item.subject_key, target)
+    return { version, value: now.text, moved: version !== base, readable: true }
+  }
+  if (item.subject_kind === 'staff_scope') {
+    const parsed = parseStaffScopeKey(item.subject_key)
+    if (!parsed) return null
+    const { version, scope } = await staffScopeVersionOf(
+      client,
+      parsed.staffId,
+      parsed.role,
+      forUpdate
+    )
+    return {
+      version,
+      value: (scope ?? null) as unknown as SettingValue | null,
+      moved: scope === null || version !== base || !sameScope(scope, item.old_value as never),
+      readable: scope !== null,
+    }
+  }
+  if (item.subject_kind === 'role_power') {
+    const parsed = parseRolePowerKey(item.subject_key)
+    if (!parsed) return null
+    const { version, row } = await rolePowerVersionOf(
+      client,
+      parsed.role,
+      parsed.ability,
+      forUpdate
+    )
+    return {
+      version,
+      value: rolePowerValueOf(parsed.role, parsed.ability, row),
+      moved: version !== base,
+      readable: true,
+    }
+  }
+  if (item.subject_kind === 'feature') {
+    const parsed = targetOfRow(item)
+    if (!parsed) return null
+    const { version, row } = await featureVersionOf(
+      client,
+      parsed.key,
+      parsed.target,
+      item,
+      forUpdate
+    )
+    const entry = featureRegistry.has(parsed.key) ? featureRegistry.get(parsed.key) : null
+    return {
+      version,
+      value: entry ? (featureValueOf(entry, parsed.target, row) as SettingValue | null) : null,
+      moved: version !== base,
+      readable: entry !== null,
+    }
+  }
+  let version: number
+  if (forUpdate) {
+    const locked = await versionOf(client, item.subject_key, item)
+    version = Number(locked.version)
+  } else {
+    version = Number(await currentVersion(client, item.subject_key, item))
+  }
+  const entry = registry.has(item.subject_key) ? registry.get(item.subject_key) : null
+  if (!entry) return { version, value: null, moved: version !== base, readable: false }
+  const rows = await chainRows(client, entry, targetOf(item))
+  const current = resolveSetting(entry, rows).value
+  return {
+    version,
+    value: hasSecret(entry.type) ? storedMarker(current) : current,
+    moved: version !== base,
+    readable: true,
+  }
+}
+
+/** An item's key still known to this release (a setting or a switch); other subjects pass. */
+function knownKey(item: ItemRow) {
+  if (item.subject_kind === 'setting') return registry.has(item.subject_key)
+  if (item.subject_kind === 'feature') {
+    const parsed = targetOfRow(item)
+    return parsed !== null && featureRegistry.has(parsed.key)
+  }
+  return true
+}
+
+/**
+ * The views of a list of requests. `fingerprints`: the viewer may decide
+ * as Pemilik, so a request waiting for him (`pending_owner`) carries its
+ * fingerprint (D-592); every other request, and every other viewer, gets
+ * `''` and no current-value reads beyond the moved items'.
+ */
+async function viewsOf(
+  client: QueryClientContract,
+  requests: any[],
+  names: boolean,
+  fingerprints = false
+) {
   if (requests.length === 0) return []
   const items = (await client
     .from('setting_change_items')
@@ -4015,16 +4431,47 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       return parsed ? [parsed] : []
     })
   )
+  const places = await placeNamesOf(
+    client,
+    items.flatMap((item) => {
+      if (item.subject_kind === 'template') {
+        const target = storedTemplateTargetOf(item)
+        return target ? [target as Target] : []
+      }
+      if (item.subject_kind === 'text') return [textTargetOf(item) as Target]
+      if (item.subject_kind === 'staff_scope' || item.subject_kind === 'role_power') return []
+      return item.level === 'user' ? [] : [targetOf(item)]
+    })
+  )
   const views: RequestView[] = []
   for (const request of requests) {
     const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
+    // The open items' current versions and values (the fingerprint) and the moved items' values now.
+    // An item is skipped below only when its key no longer parses, which `itemNow` skips
+    // too, so `rebaseMoved` hashes the same set.
+    const printed = fingerprints && request.status === 'pending_owner'
+    const seen: Seen[] = []
+    const nowOf = async (
+      item: ItemRow,
+      version: number | null,
+      moved: boolean
+    ): Promise<{ current: SettingValue | null; readable: boolean }> => {
+      // The value now, read the way `rebaseMoved` reads it, for the fingerprint or a moved item.
+      const now = version !== null && (printed || moved) ? await itemNow(client, item, false) : null
+      if (printed && now) seen.push(seenOf(item, now))
+      if (!moved) return { current: null, readable: knownKey(item) }
+      if (!now?.readable) return { current: null, readable: false }
+      return { current: now.value, readable: await rebasable(client, request, item, now) }
+    }
     for (const item of own) {
       if (item.subject_kind === 'template') {
         const target = storedTemplateTargetOf(item)
         if (!target) continue
         const now = item.is_open ? await templateVersionAt(client, item.subject_key, target) : null
+        const moved = now !== null && now.version !== item.base_version
+        const { current, readable } = await nowOf(item, now?.version ?? null, moved)
         list.push({
           key: item.subject_key,
           target,
@@ -4038,7 +4485,10 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
             : (templateSideView(item.subject_key, item.new_value) as SettingValue),
           clears: item.clears,
           locked: false,
-          moved: now !== null && now.version !== item.base_version,
+          moved,
+          current:
+            current === null ? null : (templateSideView(item.subject_key, current) as SettingValue),
+          readable,
         })
         continue
       }
@@ -4051,6 +4501,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
               target.level === 'school' ? target.schoolId : null
             )
           : null
+        const moved = now !== null && now.version !== item.base_version
         list.push({
           key: item.subject_key,
           target,
@@ -4060,7 +4511,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           next: item.clears ? null : item.new_value,
           clears: item.clears,
           locked: false,
-          moved: now !== null && now.version !== item.base_version,
+          moved,
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
@@ -4072,6 +4524,11 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         })
         if (!view) continue
         const now = item.is_open ? (scopeNow.get(item.subject_key) ?? null) : null
+        const moved =
+          now !== null &&
+          (now.scope === null ||
+            now.version !== item.base_version ||
+            !sameScope(now.scope, item.old_value as never))
         list.push({
           key: item.subject_key,
           target: { level: 'global' },
@@ -4082,11 +4539,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           next: item.new_value,
           clears: false,
           locked: false,
-          moved:
-            now !== null &&
-            (now.scope === null ||
-              now.version !== item.base_version ||
-              !sameScope(now.scope, item.old_value as never)),
+          moved,
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
@@ -4094,6 +4548,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         const parsed = parseRolePowerKey(item.subject_key)
         if (!parsed) continue
         const now = item.is_open ? (cellNow.get(item.subject_key) ?? null) : null
+        const moved = now !== null && now.version !== item.base_version
         list.push({
           key: item.subject_key,
           target: { level: 'global' },
@@ -4104,7 +4559,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           next: item.new_value,
           clears: false,
           locked: false,
-          moved: now !== null && now.version !== item.base_version,
+          moved,
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
@@ -4129,12 +4585,13 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           clears: item.clears,
           locked: item.locked,
           moved,
+          ...(await nowOf(item, now?.version ?? null, moved)),
         })
         continue
       }
-      const moved = item.is_open
-        ? (await currentVersion(client, item.subject_key, item)) !== item.base_version
-        : false
+      const version = item.is_open ? await currentVersion(client, item.subject_key, item) : null
+      const moved = version !== null && version !== item.base_version
+      const { current, readable } = await nowOf(item, version, moved)
       list.push({
         key: item.subject_key,
         target: targetOf(item),
@@ -4145,6 +4602,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         clears: item.clears,
         locked: item.locked,
         moved,
+        current,
+        readable,
       })
     }
     views.push({
@@ -4174,9 +4633,69 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           }
         : null,
       items: list,
+      kind: requestKindOf(
+        request.origin,
+        list.map((item) => item.subject)
+      ),
+      urgent: Boolean(request.urgent),
+      context: layer
+        ? layer.region_name
+          ? { level: 'region', name: layer.region_name }
+          : { level: 'global', name: null }
+        : contextOf(list, places),
+      fingerprint: printed ? fingerprintOf(Number(request.id), seen) : '',
     })
   }
   return views
+}
+
+/** The places the items name, read once for a list: `region:<id>` and `school:<id>` → name. */
+async function placeNamesOf(client: QueryClientContract, targets: Target[]) {
+  const regionIds = new Set<number>()
+  const schoolIds = new Set<number>()
+  for (const target of targets) {
+    if (target.level === 'school') schoolIds.add(target.schoolId)
+    else if (target.level !== 'global') regionIds.add(target.regionId)
+  }
+  const names = new Map<string, string>()
+  if (regionIds.size > 0) {
+    const rows = (await client
+      .from('regions')
+      .whereIn('id', [...regionIds])
+      .select('id', 'name')) as { id: number; name: string }[]
+    for (const row of rows) names.set(`region:${row.id}`, row.name)
+  }
+  if (schoolIds.size > 0) {
+    const rows = (await client
+      .from('schools')
+      .whereIn('id', [...schoolIds])
+      .select('id', 'name')) as { id: number; name: string }[]
+    for (const row of rows) names.set(`school:${row.id}`, row.name)
+  }
+  return names
+}
+
+/** One level and place for every item, else `mixed`; no items: Nasional. */
+function contextOf(
+  items: { target: Target }[],
+  places: Map<string, string>
+): RequestView['context'] {
+  const keys = new Set(
+    items.map(({ target }) =>
+      target.level === 'global'
+        ? 'global'
+        : target.level === 'school'
+          ? `school:${target.schoolId}`
+          : `region:${target.regionId}`
+    )
+  )
+  if (keys.size > 1) return { level: 'mixed', name: null }
+  const [key] = [...keys]
+  if (!key || key === 'global') return { level: 'global', name: null }
+  return {
+    level: key.startsWith('school:') ? 'school' : 'region',
+    name: places.get(key) ?? null,
+  }
 }
 
 /** `versionOf` without the row lock, for lists. */
@@ -4194,34 +4713,82 @@ async function currentVersion(client: QueryClientContract, key: string, columns:
   return history?.version ?? 0
 }
 
+/** How many rows Selesai and Usulan saya keep (D-592). */
+export const INBOX_LIST_LIMIT = 50
+
 /**
- * The console's Persetujuan: Pemilik sees every staff request that
- * waits; other staff see their own. Both see the last decided ones.
+ * The console's Persetujuan (D-592): Pemilik sees every staff request
+ * that waits (Darurat first, then oldest first), the scheduled ones and
+ * the last 50 decided; other staff see their own waiting and scheduled
+ * ones. Everyone gets `mine`: their own console requests in every
+ * status, newest first, at most 50. Fingerprints only for Pemilik, and
+ * not at all with `fingerprints: false` (the palette search).
  */
-export async function consoleRequests(staff: StaffUser) {
+export async function consoleRequests(
+  staff: StaffUser,
+  { fingerprints = true }: { fingerprints?: boolean } = {}
+) {
   await loadStaffAccess(staff)
   const owner = isOwner(staff)
+  const printed = owner && fingerprints
   return staffTransaction(async (client) => {
-    const base = () => {
-      const query = client
+    const all = () =>
+      client
         .from('setting_change_requests as r')
         .leftJoin('staff_users as s', 's.id', 'r.proposed_by_staff_id')
         .whereNull('r.school_id')
         .select('r.*', 's.name as proposer_name')
+    const base = () => {
+      const query = all()
       if (!owner) query.where('r.proposed_by_staff_id', staff.id)
       return query
     }
-    const waiting = await base().where('r.status', 'pending_owner').orderBy('r.created_at', 'asc')
+    const waiting = await base()
+      .where('r.status', 'pending_owner')
+      .orderBy('r.urgent', 'desc')
+      .orderBy('r.created_at', 'asc')
+      .orderBy('r.id', 'asc')
     const scheduled = await base().where('r.status', 'scheduled').orderBy('r.starts_at', 'asc')
-    const decided = await base()
-      .whereNotIn('r.status', ['pending_owner', 'scheduled'])
-      .orderBy('r.updated_at', 'desc')
-      .limit(20)
+    const decided = owner
+      ? await all()
+          .whereNotIn('r.status', ['pending_owner', 'scheduled'])
+          .orderBy('r.updated_at', 'desc')
+          .orderBy('r.id', 'desc')
+          .limit(INBOX_LIST_LIMIT)
+      : []
+    const mine = await all()
+      .where('r.proposed_by_staff_id', staff.id)
+      .orderBy('r.created_at', 'desc')
+      .orderBy('r.id', 'desc')
+      .limit(INBOX_LIST_LIMIT)
     return {
-      waiting: await viewsOf(client, waiting, true),
-      scheduled: await viewsOf(client, scheduled, true),
-      decided: await viewsOf(client, decided, true),
+      waiting: await viewsOf(client, waiting, true, printed),
+      scheduled: await viewsOf(client, scheduled, true, printed),
+      decided: await viewsOf(client, decided, true, printed),
+      mine: await viewsOf(client, mine, true, printed),
     }
+  })
+}
+
+/**
+ * One console request for its detail page (D-592): Pemilik any console
+ * request, other staff only their own; null otherwise.
+ */
+export async function consoleRequest(staff: StaffUser, requestId: number) {
+  await loadStaffAccess(staff)
+  const owner = isOwner(staff)
+  return staffTransaction(async (client) => {
+    const query = client
+      .from('setting_change_requests as r')
+      .leftJoin('staff_users as s', 's.id', 'r.proposed_by_staff_id')
+      .whereNull('r.school_id')
+      .where('r.id', requestId)
+      .select('r.*', 's.name as proposer_name')
+    if (!owner) query.where('r.proposed_by_staff_id', staff.id)
+    const row = await query.first()
+    if (!row) return null
+    const [view] = await viewsOf(client, [row], true, owner)
+    return view ?? null
   })
 }
 

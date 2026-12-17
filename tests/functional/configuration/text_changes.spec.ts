@@ -7,6 +7,7 @@ import db from '@adonisjs/lucid/services/db'
 import {
   ChangeRefusedException,
   applyScheduledChanges,
+  consoleRequest,
   decideAsOwner,
   decideAsPrincipal,
   propose,
@@ -571,11 +572,23 @@ test.group('Configuration | texts, versions, schedule and failures', (group) => 
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(decided.status, 'stale')
-    assert.equal(await requestStatus(sent.requestId), 'stale')
-    assert.lengthOf(await openItems(sent.requestId), 0)
+    // A moved text keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(decided.status, 'changed')
+    assert.equal(await requestStatus(sent.requestId), 'pending_owner')
+    assert.lengthOf(await openItems(sent.requestId), 1)
     assert.equal(await storedField('value', TEXT), 'Masuk lagi')
     assert.equal(await storedField('version', TEXT), 2)
+
+    // Accepted with the fingerprint Pemilik saw, it is rebased on version 2 and applies.
+    const seen = await consoleRequest(owner, sent.requestId)
+    const [accepted] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: sent.requestId, fingerprint: seen!.fingerprint }],
+    })
+    assert.equal(accepted.status, 'applied')
+    assert.equal(await storedField('value', TEXT), 'Masuk akun')
+    assert.equal(await storedField('version', TEXT), 3)
   })
 
   test('Pemilik’s own change supersedes a text request waiting for Pemilik', async ({ assert }) => {

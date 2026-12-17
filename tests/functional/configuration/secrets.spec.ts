@@ -164,7 +164,7 @@ test.group('Configuration | secret settings', (group) => {
       client,
       ownerSession,
       '/persetujuan/tolak',
-      { 'ids[]': request.id },
+      { 'ids[]': request.id, 'note': 'Belum perlu' },
       '/persetujuan'
     )
     const [decided] = await requests()

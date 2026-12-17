@@ -89,7 +89,7 @@
     "empty_waiting": "Tidak ada perubahan yang menunggu.",
     "empty_decided": "Belum ada perubahan yang diputuskan.",
     "proposed_by": "Diusulkan oleh {name}",
-    "moved": "Nilai ini sudah berubah sejak diusulkan. Jika disetujui, usulan akan ditandai usang.",
+    "moved": "Nilai sekarang sudah berubah sejak usulan dikirim.",
     "select": "Pilih",
     "select_all": "Pilih semua",
     "approve": "Setujui",
@@ -121,7 +121,29 @@
     "restore_of": "Pemulihan versi nomor {id}",
     "layer_title": "Usulan wilayah: {label}",
     "layer_region": "Wilayah: {name}",
-    "layer_area_approver": "Disetujui wilayah oleh {name}"
+    "layer_area_approver": "Disetujui wilayah oleh {name}",
+    "kinds": {
+      "setting": "Pengaturan",
+      "feature": "Sakelar fitur",
+      "text": "Teks",
+      "template": "Templat",
+      "role": "Peran",
+      "package": "Paket",
+      "layer": "Usulan wilayah",
+      "mixed": "Beberapa jenis"
+    },
+    "contexts": {
+      "global": "Nasional"
+    },
+    "role_unknown": "Anggota Tim SIGRAK",
+    "urgent_mail": {
+      "subject": "Usulan darurat menunggu persetujuan",
+      "heading": "Usulan darurat menunggu persetujuan",
+      "body": "{role} mengirim usulan darurat. Jenis usulan: {kind}. Usulan ini menunggu keputusan Anda.",
+      "how": "Buka usulan untuk melihat isi perubahan, lalu setujui atau tolak dengan kode autentikator.",
+      "action": "Buka usulan",
+      "footnote": "Email ini dikirim ke setiap akun Pemilik. Isi perubahan tidak ditulis di email demi keamanan."
+    }
   },
   "status": {
     "pending_principal": "Menunggu kepala sekolah",
@@ -149,7 +171,9 @@
     "scheduled_approved": "{count} perubahan disetujui dan akan berlaku sesuai jadwal.",
     "schedule_cancelled": "Jadwal perubahan dibatalkan. Nilai pengaturan tidak berubah.",
     "emergency_applied": "Fitur dimatikan untuk semua sekolah dan dikunci.",
-    "emergency_sent": "Permintaan mematikan fitur dikirim ke pemilik sebagai usulan mendesak."
+    "emergency_sent": "Permintaan mematikan fitur dikirim ke pemilik sebagai usulan mendesak.",
+    "changed": "{count} usulan belum disetujui karena nilainya sudah berubah. Buka usulannya untuk melihat perbandingan.",
+    "closed": "{count} usulan ditutup karena tidak bisa diterapkan lagi. Usulkan lagi jika masih perlu."
   },
   "refused": {
     "changed_meanwhile": "Pengaturan ini baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.",
@@ -193,7 +217,9 @@
     "unknown_template": "Templat ini tidak dikenal.",
     "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
     "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi.",
-    "letterhead_missing": "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan."
+    "letterhead_missing": "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan.",
+    "note_missing": "Isi alasan penolakan.",
+    "changed_in_bulk": "Usulan yang nilainya sudah berubah disetujui satu per satu dari halaman usulannya."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -467,6 +493,10 @@
         "help_reply": {
           "name": "Balasan permintaan bantuan",
           "description": "Dikirim saat Tim SIGRAK membalas permintaan bantuan dan memilih mengirimnya juga lewat email."
+        },
+        "urgent_approval": {
+          "name": "Usulan darurat",
+          "description": "Dikirim ke setiap akun Pemilik saat anggota tim mengirim usulan darurat, misalnya mematikan fitur."
         }
       },
       "whatsapp": {
@@ -509,7 +539,9 @@
       "tanggal": "Akhir masa gratis",
       "langkah_sekolah": "Langkah untuk sekolah",
       "alasan": "Catatan penolakan",
-      "sumber": "Sumber pengaturan email"
+      "sumber": "Sumber pengaturan email",
+      "jenis_usulan": "Jenis usulan",
+      "peran_pengusul": "Peran pengusul"
     },
     "problems": {
       "empty": "Teks ini tidak boleh kosong.",

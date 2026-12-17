@@ -7,6 +7,7 @@ import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import {
   ChangeRefusedException,
+  consoleRequest,
   decideAsOwner,
   propose,
   summarize,
@@ -279,7 +280,7 @@ test.group('Configuration | role powers, change flow', (group) => {
     )
   })
 
-  test('a cell changed meanwhile goes stale; a proposer who gained the role fails', async ({
+  test('a cell changed meanwhile stays waiting; a proposer who gained the role fails', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
@@ -291,8 +292,18 @@ test.group('Configuration | role powers, change flow', (group) => {
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(stale.status, 'stale')
+    // A moved value keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(stale.status, 'changed')
     assert.isTrue((await storedCell('finance', 'reports.view'))!.granted)
+    // Accepted with the fingerprint Pemilik saw, it is rebased on version 3 and applies.
+    const seen = await consoleRequest(owner, first.requestId)
+    const [accepted] = await decideAsOwner(owner, [first.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: first.requestId, fingerprint: seen!.fingerprint }],
+    })
+    assert.equal(accepted.status, 'applied')
+    assert.isFalse((await storedCell('finance', 'reports.view'))!.granted)
 
     const second = await propose(staffOf(admin), [cell('marketing', 'reports.view', false)])
     await setStaffRoles(admin, ['admin', 'marketing'])

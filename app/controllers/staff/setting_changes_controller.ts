@@ -1,8 +1,10 @@
+import { Exception } from '@adonisjs/core/exceptions'
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import type StaffUser from '#models/staff_user'
 import {
   ChangeRefusedException,
+  consoleRequest,
   consoleRequests,
   decideAsOwner,
   labelOf,
@@ -10,6 +12,7 @@ import {
   summarize,
   withdraw,
   type AnyChangeInput,
+  type Decided,
   type Proposed,
   type RequestView,
   type Summary,
@@ -215,15 +218,45 @@ const approveValidator = vine.compile(
   vine.object({
     ids: vine.array(vine.number().withoutDecimals().min(1)).minLength(1).maxLength(100),
     code: vine.string().trim().maxLength(12),
+    /** "Setujui dengan nilai sekarang berubah" (D-592): the fingerprint the page showed. */
+    acceptChanged: vine
+      .array(
+        vine.object({
+          id: vine.number().withoutDecimals().min(1),
+          fingerprint: vine.string().trim().maxLength(64),
+        })
+      )
+      .maxLength(100)
+      .optional(),
   })
 )
 
+/** A rejection always says why, in the console too (D-568, D-592). */
 const rejectValidator = vine.compile(
   vine.object({
     ids: vine.array(vine.number().withoutDecimals().min(1)).minLength(1).maxLength(100),
-    note: vine.string().trim().maxLength(500).optional(),
+    note: vine.string().trim().minLength(1).maxLength(500),
   })
 )
+
+/** `?usulan=<id>`, read leniently: anything but a plain id in range is no selection. */
+function selectedOf(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^\d{1,15}$/.test(value)) return null
+  const id = Number(value)
+  return id >= 1 && Number.isSafeInteger(id) ? id : null
+}
+
+/**
+ * One row's outcome of a bulk decision, flashed for the inbox and the
+ * detail page (D-592). The page words each status itself
+ * (`console_approvals.json` `results.*`).
+ */
+export interface ApprovalResult {
+  id: number
+  status: Decided['status']
+}
+
+const RESULTS_FLASH = 'approvalResults'
 
 /** The page text of a refusal (`configuration.refused.*`). */
 export function refusalMessage(ctx: HttpContext, error: ChangeRefusedException) {
@@ -555,29 +588,68 @@ export default class SettingChangesController {
   async approvals(ctx: HttpContext) {
     // A switch usulan lands here too; staff other than Pemilik see only their own.
     const staff = await draftStaff(ctx, 'look')
+    const usulan = selectedOf(ctx.request.qs().usulan)
     const requests = await consoleRequests(staff)
-    const owner = hasRole(staff, 'owner')
-    return ctx.inertia.render('console/approvals', {
+    const lists = {
       waiting: requests.waiting.map((request) => this.#shownRequest(ctx, request)),
       scheduled: requests.scheduled.map((request) => this.#shownRequest(ctx, request)),
       decided: requests.decided.map((request) => this.#shownRequest(ctx, request)),
-      can: {
-        decide: owner,
-        propose: owner || staffCan(staff, 'settings.manage'),
-      },
+      mine: requests.mine.map((request) => this.#shownRequest(ctx, request)),
+    }
+    const listed = (id: number) =>
+      Object.values(lists).some((list) => list.some((request) => request.id === id))
+    return ctx.inertia.render('console/approvals', {
+      ...lists,
+      can: this.#can(staff),
       staffId: staff.id,
       twoFactorEnabled: twoFactorEnabled(staff),
+      // `?usulan=<id>` opens that usulan's sheet when the page lists it.
+      selected: usulan !== null && listed(usulan) ? usulan : null,
+      results: this.#results(ctx),
     })
+  }
+
+  /**
+   * The phone detail page of one usulan (D-592): Pemilik any console
+   * request, other staff their own; anything else is 404.
+   */
+  async approval(ctx: HttpContext) {
+    const staff = await draftStaff(ctx, 'look')
+    const request = await consoleRequest(staff, Number(ctx.params.request))
+    if (!request) throw new Exception('Not found', { status: 404, code: 'E_ROW_NOT_FOUND' })
+    return ctx.inertia.render('console/approval', {
+      request: this.#shownRequest(ctx, request),
+      can: this.#can(staff),
+      staffId: staff.id,
+      twoFactorEnabled: twoFactorEnabled(staff),
+      results: this.#results(ctx),
+    })
+  }
+
+  /** The flashed per-row outcomes of the last decision, read once. */
+  #results(ctx: HttpContext) {
+    const results = ctx.session.flashMessages.get(RESULTS_FLASH) as ApprovalResult[] | undefined
+    return Array.isArray(results) ? results : null
+  }
+
+  #can(staff: StaffUser) {
+    const owner = hasRole(staff, 'owner')
+    return { decide: owner, propose: owner || staffCan(staff, 'settings.manage') }
   }
 
   async approve(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.view')
-    const { ids, code } = await ctx.request.validateUsing(approveValidator)
+    const { ids, code, acceptChanged } = await ctx.request.validateUsing(approveValidator)
+    let decided = false
     try {
-      const results = await decideAsOwner(staff, ids, { approve: true, code })
-      const applied = results.filter((result) => result.status === 'applied').length
-      const scheduled = results.filter((result) => result.status === 'scheduled').length
-      const stale = results.filter((result) => ['stale', 'failed'].includes(result.status)).length
+      const results = await decideAsOwner(staff, ids, { approve: true, code, acceptChanged })
+      const count = (...statuses: Decided['status'][]) =>
+        results.filter((result) => statuses.includes(result.status)).length
+      const applied = count('applied')
+      const scheduled = count('scheduled')
+      const changed = count('changed')
+      const closed = count('stale', 'failed')
+      decided = applied > 0 || scheduled > 0
       if (applied > 0) {
         ctx.session.flash('success', ctx.i18n.t('configuration.flash.approved', { count: applied }))
       } else if (scheduled > 0) {
@@ -586,30 +658,82 @@ export default class SettingChangesController {
           ctx.i18n.t('configuration.flash.scheduled_approved', { count: scheduled })
         )
       }
-      if (stale > 0) {
-        ctx.session.flash('error', ctx.i18n.t('configuration.flash.stale', { count: stale }))
-      } else if (applied === 0 && scheduled === 0) {
+      if (changed > 0) {
+        ctx.session.flash('error', ctx.i18n.t('configuration.flash.changed', { count: changed }))
+      } else if (closed > 0) {
+        ctx.session.flash('error', ctx.i18n.t('configuration.flash.closed', { count: closed }))
+      } else if (!decided) {
         ctx.session.flash('error', ctx.i18n.t('configuration.flash.not_pending'))
       }
+      this.#flashResults(ctx, results)
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
-      ctx.session.flash('error', refusalMessage(ctx, error))
+      this.#flashRefusal(ctx, error)
     }
-    return ctx.response.redirect().toPath(APPROVALS_PATH)
+    return ctx.response.redirect().toPath(this.#returnPath(ctx, decided))
   }
 
   async reject(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.view')
     const { ids, note } = await ctx.request.validateUsing(rejectValidator)
+    let decided = false
     try {
       const results = await decideAsOwner(staff, ids, { approve: false, note })
       const rejected = results.filter((result) => result.status === 'rejected').length
-      ctx.session.flash('success', ctx.i18n.t('configuration.flash.rejected', { count: rejected }))
+      decided = rejected > 0
+      if (decided) {
+        ctx.session.flash(
+          'success',
+          ctx.i18n.t('configuration.flash.rejected', { count: rejected })
+        )
+      } else {
+        ctx.session.flash('error', ctx.i18n.t('configuration.flash.not_pending'))
+      }
+      this.#flashResults(ctx, results)
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
-      ctx.session.flash('error', refusalMessage(ctx, error))
+      this.#flashRefusal(ctx, error)
     }
-    return ctx.response.redirect().toPath(APPROVALS_PATH)
+    return ctx.response.redirect().toPath(this.#returnPath(ctx, decided))
+  }
+
+  /** A code problem goes back to the code field, a missing reason to the note (`errors.*`). */
+  #flashRefusal(ctx: HttpContext, error: ChangeRefusedException) {
+    const message = refusalMessage(ctx, error)
+    if (error.reason.startsWith('code_')) {
+      ctx.session.flash('inputErrorsBag', { code: [message] })
+    } else if (error.reason === 'note_missing') {
+      ctx.session.flash('inputErrorsBag', { note: [message] })
+    } else {
+      ctx.session.flash('error', message)
+    }
+  }
+
+  /**
+   * Where a decision lands: the inbox, unless it was made on one usulan's
+   * page (`/persetujuan/<id>`, read from the Referer) and nothing was
+   * decided; then that page again, so the form shows why (D-592).
+   */
+  #returnPath(ctx: HttpContext, decided: boolean) {
+    if (decided) return APPROVALS_PATH
+    const referer = ctx.request.header('referer')
+    if (!referer) return APPROVALS_PATH
+    let path: string
+    try {
+      path = new URL(referer).pathname
+    } catch {
+      return APPROVALS_PATH
+    }
+    return /^\/persetujuan\/\d{1,12}$/.test(path) ? path : APPROVALS_PATH
+  }
+
+  /** Each row's outcome; the page words it by status (D-592). */
+  #flashResults(ctx: HttpContext, results: Decided[]) {
+    const rows: ApprovalResult[] = results.map((result) => ({
+      id: result.requestId,
+      status: result.status,
+    }))
+    ctx.session.flash(RESULTS_FLASH, rows as never)
   }
 
   /**
@@ -799,22 +923,42 @@ export default class SettingChangesController {
   }
 
   #shownRequest(ctx: HttpContext, request: RequestView): RequestView {
+    const { level, name } = request.context
     return {
       ...request,
+      context: {
+        level,
+        // Nasional's and a mixed request's word come from lang (D-582, D-592).
+        name:
+          level === 'global'
+            ? ctx.i18n.t('configuration.approvals.contexts.global')
+            : level === 'mixed'
+              ? null
+              : name,
+      },
       items: request.items.map((item) => ({
         ...item,
         old: shown(ctx, item.old) as SettingValue,
         next: shown(ctx, item.next),
+        current: item.current === null ? null : shown(ctx, item.current),
       })),
     }
   }
 
   async withdraw(ctx: HttpContext) {
-    // `withdraw` takes back only the staff member's own usulan.
+    // `withdraw` takes back the proposer's own usulan, or cancels a scheduled one, which
+    // Pemilik may always do and the principal may do on the school side (D-573).
     const staff = await draftStaff(ctx, 'look')
     try {
-      await withdraw({ kind: 'staff', staff }, Number(ctx.params.request))
-      ctx.session.flash('success', ctx.i18n.t('configuration.flash.withdrawn'))
+      const { was } = await withdraw({ kind: 'staff', staff }, Number(ctx.params.request))
+      ctx.session.flash(
+        'success',
+        ctx.i18n.t(
+          was === 'scheduled'
+            ? 'configuration.flash.schedule_cancelled'
+            : 'configuration.flash.withdrawn'
+        )
+      )
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))

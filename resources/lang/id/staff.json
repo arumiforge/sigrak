@@ -504,7 +504,8 @@
         "withdrawn": "Usulan perubahan ditarik",
         "stale": "Usulan perubahan usang",
         "superseded": "Usulan perubahan diganti perubahan yang lebih baru",
-        "failed": "Perubahan pengaturan belum berhasil"
+        "failed": "Perubahan pengaturan belum berhasil",
+        "rebased": "Usulan perubahan disesuaikan dengan nilai sekarang"
       },
       "text": {
         "preview_link": "Tautan pratinjau teks dibuat"

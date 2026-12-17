@@ -5,6 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import {
   ChangeRefusedException,
   applyScheduledChanges,
+  consoleRequest,
   decideAsOwner,
   propose,
   summarize,
@@ -357,7 +358,7 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     )
   })
 
-  test('on apply: a scope changed meanwhile goes stale; a guard that now fails fails it', async ({
+  test('on apply: a scope changed meanwhile waits, then applies when accepted; a failing guard fails it', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
@@ -375,17 +376,30 @@ test.group('Configuration | staff scopes, change flow', (group) => {
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(stale.status, 'stale')
+    // A moved scope keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(stale.status, 'changed')
     assert.deepEqual((await assignment(member, 'validator'))!.levels, ['mi'])
+    // Accepted with the fingerprint Pemilik saw, it is rebased on the scope now and applies.
+    const seen = await consoleRequest(owner, first.requestId)
+    const [accepted] = await decideAsOwner(owner, [first.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: first.requestId, fingerprint: seen!.fingerprint }],
+    })
+    assert.equal(accepted.status, 'applied')
+    assert.deepEqual((await assignment(member, 'validator'))!.levels, ['sd'])
 
     // The account became a Pemilik's meanwhile.
     const second = await propose(staffOf(admin), [
-      scopeChange(member, 'validator', { levels: ['sd'] }),
+      scopeChange(member, 'validator', { levels: ['mi'] }),
     ])
     await setStaffRoles(member, ['validator', 'owner'])
+    // Even accepted over the changed scope, a guard that now fails is not rebased: it fails.
+    const shown = await consoleRequest(owner, second.requestId)
     const [failed] = await decideAsOwner(owner, [second.requestId], {
       approve: true,
       code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: second.requestId, fingerprint: shown!.fingerprint }],
     })
     assert.equal(failed.status, 'failed')
     assert.deepEqual((await assignment(member, 'validator'))!.levels, [])
@@ -516,6 +530,38 @@ test.group('Configuration | staff scopes, change flow', (group) => {
       await db.connection('owner').from('setting_change_items').where('is_open', true),
       0
     )
+  })
+  test('a scope changed without a version bump changes the fingerprint (D-592)', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['validator'])
+    const sent = await propose(staffOf(admin), [
+      scopeChange(member, 'validator', { levels: ['mi'] }),
+    ])
+    const rewrite = (levels: string[], bump: number) =>
+      db.connection('owner').rawQuery(
+        `UPDATE staff_role_assignments
+            SET levels = ?::text[], scope_version = scope_version + ?
+          WHERE staff_user_id = ? AND role = 'validator'`,
+        [levels, bump, member.id]
+      )
+    // Moved with a version bump: Pemilik reads the usulan and its fingerprint.
+    await rewrite(['sd'], 1)
+    const seen = (await consoleRequest(owner, sent.requestId))!
+    assert.isTrue(seen.items[0].moved)
+    // Moved again, the version left as it was: the fingerprint Pemilik saw is stale.
+    await rewrite(['smp'], 0)
+    const now = (await consoleRequest(owner, sent.requestId))!
+    assert.notEqual(now.fingerprint, seen.fingerprint)
+    const [kept] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: sent.requestId, fingerprint: seen.fingerprint }],
+    })
+    assert.equal(kept.status, 'changed')
+    assert.deepEqual((await assignment(member, 'validator'))!.levels, ['smp'])
   })
 })
 

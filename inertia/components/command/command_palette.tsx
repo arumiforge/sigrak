@@ -39,6 +39,7 @@ import { Kbd, keyLabel, Shortcut } from '~/components/ui/kbd'
 import { Skeleton } from '~/components/ui/skeleton'
 import { openAllServices } from '~/lib/all_services_ui'
 import { closeCommandLayer, takeOpener, useCommandLayer } from '~/lib/command_ui'
+import { paletteHref } from '~/lib/console_approvals'
 import { canPickContext, consoleContextOf } from '~/lib/console_context'
 import { openContextPicker } from '~/lib/context_picker_ui'
 import { useFeatureFlags } from '~/lib/features'
@@ -397,7 +398,8 @@ function PaletteBody({
     }
     if (entry.href) {
       closeCommandLayer()
-      router.visit(entry.href)
+      // An usulan row opens its page on phones and its side sheet on laptops (D-592).
+      router.visit(paletteHref(entry.href, desktop))
       return
     }
     if (entry.run) {
