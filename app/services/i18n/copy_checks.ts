@@ -669,6 +669,21 @@ const LABEL_PROPER_NAMES = [
 ]
 
 /**
+ * Each name as a whole word only (no letter or digit right before or
+ * after), so "Admin" never hides the capital of "Administrasi".
+ */
+const PROPER_NAME_PATTERNS = LABEL_PROPER_NAMES.map(
+  (name) =>
+    [
+      name,
+      new RegExp(
+        `(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+        'gu'
+      ),
+    ] as const
+)
+
+/**
  * D-472: a label with a capitalised word after the first, outside the
  * names above. A word right before a placeholder names a place or a
  * person ("Kesepakatan Kabupaten {name}") and keeps its capital; ALL
@@ -678,7 +693,8 @@ const LABEL_PROPER_NAMES = [
 export function labelCapitals(value: string, key: string) {
   if (!isLabelKey(key) || /[.?!]\s/.test(value)) return []
   let text = value
-  for (const name of LABEL_PROPER_NAMES) text = text.replaceAll(name, name.toLowerCase())
+  for (const [name, pattern] of PROPER_NAME_PATTERNS)
+    text = text.replace(pattern, name.toLowerCase())
   const words = text.split(/\s+/)
   const found = words
     .slice(1)

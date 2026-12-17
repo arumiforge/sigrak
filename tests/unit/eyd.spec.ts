@@ -218,4 +218,13 @@ test.group('EYD: lang/id values', () => {
     assert.isNotEmpty(labelCapitals('Ganti Peran', 'common.actions.switch'))
     assert.isEmpty(labelCapitals('Ganti Peran', 'common.toasts.switched'))
   })
+
+  test('label capitals: proper names count only as whole words', ({ assert }) => {
+    // "Admin" is a role name; "Administrasi" is not, so its capital is still flagged.
+    assert.isNotEmpty(labelCapitals('Kelola Administrasi', 'common.actions.manage'))
+    assert.isEmpty(labelCapitals('Menunggu Pemilik', 'configuration.status.pending_owner'))
+    assert.isEmpty(labelCapitals('Hanya Pemilik dan Admin', 'common.actions.owner_admin'))
+    assert.isNotEmpty(labelCapitals('Menunggu Pemiliknya', 'configuration.status.pending_owner'))
+    assert.isEmpty(labelCapitals('Hubungi Tim SIGRAK', 'common.actions.contact'))
+  })
 })
