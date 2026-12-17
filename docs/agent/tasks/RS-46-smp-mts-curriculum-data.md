@@ -80,6 +80,24 @@ Rules every file follows:
 - Topic: `code` `<version>-<seg>-K<grade>-<nn>` (`seg` = subject code; SB and PKY use the CP element prefix: `SB-MUS`, `SB-RUPA`, `SB-TARI`, `SB-TEATER`, `PKY-BUDIDAYA`, `PKY-KERAJINAN`, `PKY-REKAYASA`, `PKY-PENGOLAHAN`), `grade`, `phase`, `semester`, `order_in_semester`, `element` (names joined by `; `), `sub_element`, `element_codes` (SMP general subjects and PAI; null otherwise), `cp_outcome_codes` (SMP general subjects only), `title`, `cp_text` (the CP outcome text copied exactly; several outcomes joined by a blank line), `atp_code` `ATP-<seg>-K<grade>-BAB-<nn>`, `jp_total`, `jp_per_week`, `week_start`, `week_end` (per semester, from 1), `weekly_distribution`, `learning_objectives` (2–5, `Murid mampu …`), `focus_items` (one per week, `estimated_jp` = weekly JP, `allocation_status: sesuai`, `objective_codes`), `references` (`cp_source`, `book` as the official Buku Siswa for the grade, `book_pages: null`, D-622); SB and PKY add `extras.art_branch`.
 - Checks: topics of a semester fill its effective weeks exactly; every TP is linked by a fokus; every content CP outcome of phase D is covered by at least one topic across grades 7–9 (process elements IPA-E2, IPS-E2, MTs Keterampilan Proses/Bahasa are worked into TP and fokus, as in MI); Indonesian text in EYD V; no book page numbers, no invented codes.
 
+## Part c plan
+
+Two business-analyst agents in parallel (different files), then backend for the tests that count or resolve subjects.
+
+**c1 — `docs/data/curriculum/subjects.json`** (D-618, D-620, D-670):
+- `levels` gains `smp` and `mts` where the subject is in the SMP structure (Permendikdasmen 13/2025 Tabel 6–7) or the MTs allocation (KMA 1503/2025 Tabel 6–8): PP, BIN, MTK, PJOK, BIG, SB, KKA (both); the six religions (SMP only); QH, AA, FIK, SKI, BAR (MTs). IPAS, BJW, KTB, SSD stay SD/MI.
+- New codes, levels `smp` and `mts`: `IPA` "Ilmu Pengetahuan Alam", `IPS` "Ilmu Pengetahuan Sosial", `INF` "Informatika" (compulsory), `PKY` "Prakarya" (compulsory; branches Budi Daya, Kerajinan, Rekayasa, Pengolahan, D-458); default teacher `subject_teacher`.
+- `SB` gets a per-level name (`level_names`: smp and mts "Seni, Budaya, dan Prakarya", D-670); the importer ignores the field until the code task below.
+- Aliases from the structure and allocation keys (`ipa`, `ips`, `informatika`, `koding_kecerdasan_artifisial`, `sejarah_kebudayaan_islam`, …); no alias may match two subjects, so `seni_budaya_prakarya` stays out of the aliases.
+- KKA: `grades` add 7–9 and its `delivery.source` cites Tabel 6–7 note c and the MTs tables; BIG's SD/MI transition is untouched.
+- Conventions and note updated: levels list, SMP/MTs subjects taught by subject teachers (the profiles' homeroom rules apply), `level_names`.
+
+**c2 — `docs/data/tka/kerangka-tka-smp.json`**: the shape of `kerangka-tka-sd.json` (`dataset: tka_framework_smp`, `version_code: TKA-SMP-PERKA-047-H-AN-2025`, `level: SMP/MTs/sederajat`, `grade: 9`, `status: draft`), every value from Perka BSKAP 047/H/AN/2025 (SMP chapters) and Kepmendikdasmen 56/2026 with section and printed page; official sample questions not copied; `docs/data/tka/README.md` row if the folder has one.
+
+**c3 — tests (backend):** subject counts and SMP/MTs subjects in `tests/functional/curriculum/import.spec.ts` and `policy_profile.spec.ts`, run against `sigrak_test`.
+
+Follow-up (code task, medium): store and show `level_names` (importer, `subjects` table, subject name per level).
+
 ## Done when (part b)
 
 - [x] The nine files of the table exist, `status: draft`, subjects `curation.status: in_review` (D-656).
