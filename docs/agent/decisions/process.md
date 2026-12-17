@@ -271,3 +271,10 @@ Reason: rules in prose get skipped (D-543), and Bash permission rules alone are 
 Accepted · 2026-12-14 · RS-101 · owner's choice (interview 2026-12-14) · exception to the Fondasi templates (D-548)
 SIGRAK keeps the staff console on the `admin.` hostname (D-010, D-388) instead of the `/admin` path, and its agent files in `docs/agent/` (`PROGRESS.md`, `decisions/`, `tasks/`) instead of `docs/progress.md` and `docs/decisions.md`. SIGRAK's Fondasi copies keep their **SIGRAK:** marks for this.
 Reason: both are in place and working; the separate host keeps console cookies apart from the app.
+
+### D-672 — Sub-agents run on the coordinator's model, at high effort or more
+Accepted · 2026-12-17 · RS-115 · owner's choice (conversation 2026-12-17) · refines D-540
+- Every role agent in `.claude/agents/` states `model: inherit` and `effort: high` in its frontmatter, so it runs on the coordinator's model (Opus 5.5 or newer) and never below high effort.
+- Built-in agents with their own smaller model (for example `Explore`) are not used for task work; a session that needs a search sub-agent uses a role agent or a fork.
+- A session never passes a lower `model` or `effort` when it calls a sub-agent.
+Reason: sub-agents write and review real changes, so they need the same quality as the session that leads them.

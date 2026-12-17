@@ -4,7 +4,7 @@
 - **Status:** todo
 - **Tier:** low (docs only, D-542)
 - **Owner:** —
-- **Agents and skills:** orchestrator (process files), `technical-writer` for the draft
+- **Agents and skills:** orchestrator (process files and `.claude/agents/`), `technical-writer` for the draft
 - **Approver:** owner (D-541)
 - **Approving PR:** —
 - **Depends on:** —
@@ -18,18 +18,22 @@ One English Markdown document another repository's session can follow to adopt S
 ## Read first
 
 - `CLAUDE.md`, `docs/agent/WORKFLOW.md`, `docs/templates/TASK.md`
-- `docs/agent/decisions/process.md`: D-148, D-433, D-540…D-545, D-556, D-624
+- `docs/agent/decisions/process.md`: D-148, D-433, D-540…D-545, D-556, D-624, D-672
 - `.githooks/`, `.github/workflows/commit-policy.yml`, `push-guard.yml`, `pr-footer.yml`, `.github/pull_request_template.md`, `.claude/settings.json`, `.claude/hooks/` (names and purpose only)
 
 ## Output
 
+- `.claude/agents/*.md` (all 13): add `model: inherit` and `effort: high` to the frontmatter (D-672); check that the Agent tool picks them up (a role agent run reports the coordinator's model).
+
 - `docs/drafts/repo-rules-starter.md`: what to copy and how to adapt it: `CLAUDE.md` skeleton (start of session, no AI attribution, one branch, commits, language table, token budget), `docs/agent/` layout (CONTEXT, PROGRESS, BACKLOG, WORKFLOW, decisions split by area, task template), risk tiers and reviews, claim by early PR, git hooks and the `commit-policy`, `push-guard` and `pr-footer` workflows, `.claude/settings.json` and hooks (session start, push guard), with the files to copy listed by path and the SIGRAK-only parts marked to leave out.
+- The sub-agent rule (D-672) in the starter: role agents with `model: inherit` and `effort: high`, no smaller built-in agents for task work.
 - Left out on purpose: the `sigrak-*` skills and the role agents in `.claude/agents/`; the document names them once as optional and says the other repository adds its own only when it needs them.
 
 ## Done when
 
 - [ ] The document stands alone (no SIGRAK product terms, no secrets, no emails)
 - [ ] Each copied file is listed with what to change in it
+- [ ] Every file in `.claude/agents/` has `model: inherit` and `effort: high`
 - [ ] CI green
 
 ## Result
