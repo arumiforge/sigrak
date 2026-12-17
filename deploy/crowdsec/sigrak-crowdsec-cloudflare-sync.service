@@ -11,3 +11,6 @@ Requires=docker.service
 Type=oneshot
 ExecStart=/usr/local/sbin/sigrak-crowdsec-cloudflare-sync
 Nice=10
+# D-674: the weight of SIGRAK's user-facing services (cpu.weight 400; units and containers
+# without a setting have 100), so bans still reach Cloudflare when every core is busy. No cap.
+CPUWeight=400

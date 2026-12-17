@@ -18,10 +18,14 @@
 #     SIGRAK names refused; the list read from the ops stack.env (export prefix, quotes,
 #     inline comments); unlisted networks reported, never removed; foreign members of
 #     SIGRAK's networks (plain run: reported, exit 0; --apps: exit 1) and of app networks
-#     reported, by name and compose project label;
+#     reported, by name and compose project label; on sigrak-ops_upstream only
+#     glitchtip-web and glitchtip-ingest of sigrak-ops; OPS_SIGRAK_PROJECTS (rehearsals)
+#     replaces SIGRAK's project names;
 #   - deploy/server/deploy.sh and restore-from-backup.sh, their networks.sh step cut out
 #     and run against a stand-in: [!!] and NEXT lines shown as a warning, the script
 #     goes on; a failing networks.sh still stops it;
+#   - CrowdSec (D-674): cpu_shares 5793 and its CPU limit of 1 kept; the Cloudflare ban
+#     sync unit has CPUWeight=400 and sigrak-setup.sh never restarts it;
 #   - deploy/server/base/setup.sh, its cloudflared step cut out and run against a stand-in
 #     systemctl: drop-in CPUWeight=400, idempotent, applied to a running cloudflared with
 #     set-property --runtime, never a restart;
@@ -29,7 +33,8 @@
 #   - glitchtip-ingest from deploy/ops/compose.yaml, started against a stand-in GlitchTip:
 #     only POST /api/<id>/envelope/ and /store/ pass, with Host glitchtip, X-Forwarded-For
 #     set to the client's address and the client's forwarding, cookie and auth headers
-#     dropped; everything else 404.
+#     dropped; everything else 404; a burst over the rate limit (per sender and project)
+#     gets 429, while a second sender on the same project and another project still pass.
 #
 #   bash deploy/server/test/other-apps.test.sh
 #
@@ -70,6 +75,7 @@ example_env() { grep -E '^[A-Z0-9_]+=' "$1" | sed -E -e 's/=$/=x/' -e 's/^APP_TA
 example_env "${repo}/deploy/stack.env.example" >"${tmp}/production.env"
 sed 's/^APP_ENV=.*/APP_ENV=staging/' "${tmp}/production.env" >"${tmp}/staging.env"
 example_env "${repo}/deploy/ops/stack.env.example" >"${tmp}/ops.env"
+example_env "${repo}/deploy/crowdsec/stack.env.example" >"${tmp}/crowdsec.env"
 
 echo "== compose files"
 docker compose -p rs114t-production -f "${repo}/deploy/compose.yaml" --env-file "${tmp}/production.env" \
@@ -79,6 +85,8 @@ docker compose -p rs114t-staging -f "${repo}/deploy/compose.yaml" -f "${repo}/de
 ops=(-p rs114t-ops -f "${repo}/deploy/ops/compose.yaml" --env-file "${tmp}/ops.env" --profile '*')
 docker compose "${ops[@]}" config --format json >"${tmp}/ops.json"
 docker compose "${ops[@]}" -f "$override" config --format json >"${tmp}/ops-apps.json"
+SIGRAK_APPS_DIR="${tmp}/apps" docker compose -p rs114t-crowdsec -f "${repo}/deploy/crowdsec/compose.yaml" \
+    --env-file "${tmp}/crowdsec.env" config --format json >"${tmp}/crowdsec.json"
 
 # D-674: background services cpu_shares 2450 (cpu.weight about 200) with a CPU limit; every
 # other service 5793 (about 400) and no CPU limit; memory limits on all but the one-off migrate.
@@ -109,6 +117,20 @@ out="$(jq -r '.services | to_entries[] | select(.key != "migrate" and .value.dep
     bad "staging: without a CPU limit: ${out//$'\n'/ }"
 out="$(jq -r '.services | to_entries[] | select(.value.cpu_shares != null) | .key' "${tmp}/ops.json")"
 [[ -z "$out" ]] && ok "sigrak-ops keeps Docker's default CPU weight" || bad "sigrak-ops sets cpu_shares on: ${out//$'\n'/ }"
+jq -e '.services.crowdsec | .cpu_shares == 5793 and .deploy.resources.limits.cpus == 1' "${tmp}/crowdsec.json" >/dev/null &&
+    ok "CrowdSec: cpu_shares 5793 (cpu.weight about 400) and its CPU limit of 1 kept (D-674)" ||
+    bad "CrowdSec: $(jq -c '.services.crowdsec | {cpu_shares, cpus: .deploy.resources.limits.cpus}' "${tmp}/crowdsec.json")"
+
+# The Cloudflare ban sync (host systemd oneshot, every minute): CPUWeight=400 in its unit.
+bs_unit="${repo}/deploy/crowdsec/sigrak-crowdsec-cloudflare-sync.service"
+[[ $(sed -n '/^\[Service\]/,/^\[/p' "$bs_unit" | grep -c '^CPUWeight=400$') == 1 ]] &&
+    ok "ban sync: unit has CPUWeight=400 in [Service]" || bad "ban sync: unit lacks CPUWeight=400 in [Service]"
+# shellcheck disable=SC2016 # the script's own text, "$" on purpose
+grep -q 'install_unit "${SRC}/deploy/crowdsec/sigrak-crowdsec-cloudflare-sync.service"' \
+    "${repo}/deploy/server/sigrak-setup.sh" && ok "ban sync: sigrak-setup.sh installs the unit" ||
+    bad "ban sync: sigrak-setup.sh does not install the unit"
+! grep -Eq 'systemctl[^#]*(restart|stop|try-restart)[^#]*sigrak-crowdsec-cloudflare-sync' "${repo}/deploy/server/sigrak-setup.sh" &&
+    ok "ban sync: sigrak-setup.sh never restarts or stops it" || bad "ban sync: restarted or stopped by sigrak-setup.sh"
 
 # glitchtip-ingest in the base file: production nginx image, internal upstream network only,
 # no published port, limits; GlitchTip web at the address the proxy is given.
@@ -427,7 +449,8 @@ else
     [[ $code == 0 ]] && ok "plain run: a foreign member keeps exit 0 (deploy.sh goes on)" || bad "plain run: exit ${code}"
     has "$out" "[!!] container rs114t-a-web-1 (compose project rs114t-a) is on rs114t-sigrak-ops-ingest, where only SIGRAK's containers (compose projects sigrak-production, sigrak-staging, sigrak-ops) belong" \
         "plain run: another app's container on sigrak-ops-ingest reported"
-    has "$out" "[!!] container rs114t-a-web-1 (compose project rs114t-a) is on rs114t-sigrak-ops-upstream" "plain run: another app's container on the upstream network reported"
+    has "$out" "[!!] container rs114t-a-web-1 (compose project rs114t-a, service web) is on rs114t-sigrak-ops-upstream, where only glitchtip-web and glitchtip-ingest (compose project sigrak-ops) belong" \
+        "plain run: another app's container on the upstream network reported"
     OPS_APPS="rs114t-a" run --apps
     [[ $code == 1 ]] && ok "--apps: a foreign member of SIGRAK's networks makes exit 1" || bad "--apps with a foreign member: exit ${code}"
     docker rm -f rs114t-a-web-1 >/dev/null
@@ -441,8 +464,43 @@ else
     has "$out" "[!!] container rs114t-a-db-1 (compose project sigrak-production) is on rs114t-sigrak-ops-probe" \
         "SIGRAK's networks: SIGRAK's compose project under another app's name reported"
     hasnt "$out" "sigrak-staging-rs114t-1 (" "SIGRAK's networks: SIGRAK's own member still accepted"
-    docker rm -f sigrak-production-fake-1 rs114t-a-db-1 sigrak-ops-glitchtip-ingest-rs114t sigrak-staging-rs114t-1 \
-        sigrak-ops-rs114t-1 >/dev/null
+    docker rm -f sigrak-production-fake-1 rs114t-a-db-1 >/dev/null
+
+    # The upstream network on its own: SIGRAK's other containers do not belong there either.
+    start sigrak-ops-glitchtip-ingest-rs114t-up rs114t-sigrak-ops-upstream sigrak-ops glitchtip-ingest
+    start sigrak-production-rs114t-web-1 rs114t-sigrak-ops-upstream sigrak-production web
+    start sigrak-ops-rs114t-pghero-1 rs114t-sigrak-ops-upstream sigrak-ops pghero
+    start sigrak-ops-rs114t-fake-1 rs114t-sigrak-ops-upstream rs114t-a glitchtip-web
+    run
+    [[ $code == 0 ]] && ok "upstream: plain run keeps exit 0" || bad "upstream: plain run exit ${code}"
+    hasnt "$out" "sigrak-ops-rs114t-1 (" "upstream: glitchtip-web of sigrak-ops accepted"
+    hasnt "$out" "sigrak-ops-glitchtip-ingest-rs114t-up (" "upstream: glitchtip-ingest of sigrak-ops accepted"
+    has "$out" "[!!] container sigrak-production-rs114t-web-1 (compose project sigrak-production, service web) is on rs114t-sigrak-ops-upstream" \
+        "upstream: a SIGRAK production container reported"
+    has "$out" "[!!] container sigrak-ops-rs114t-pghero-1 (compose project sigrak-ops, service pghero) is on rs114t-sigrak-ops-upstream" \
+        "upstream: another sigrak-ops service reported"
+    has "$out" "[!!] container sigrak-ops-rs114t-fake-1 (compose project rs114t-a, service glitchtip-web) is on rs114t-sigrak-ops-upstream" \
+        "upstream: glitchtip-web's service label from another project reported"
+    OPS_APPS="rs114t-a" run --apps
+    [[ $code == 1 ]] && ok "upstream: a foreign member makes --apps exit 1" || bad "upstream: --apps exit ${code}"
+    docker rm -f sigrak-production-rs114t-web-1 sigrak-ops-rs114t-pghero-1 sigrak-ops-rs114t-fake-1 \
+        sigrak-ops-glitchtip-ingest-rs114t-up >/dev/null
+
+    # OPS_SIGRAK_PROJECTS (rehearsals): their projects instead of SIGRAK's, the ops project last.
+    start rs114t-production-web-1 rs114t-sigrak-ops-probe rs114t-production web
+    start rs114t-ops-glitchtip-web-1 rs114t-sigrak-ops-upstream rs114t-ops glitchtip-web
+    OPS_SIGRAK_PROJECTS="rs114t-production rs114t-ops" run
+    hasnt "$out" "rs114t-production-web-1 (" "OPS_SIGRAK_PROJECTS: a listed project's container accepted on probe"
+    hasnt "$out" "rs114t-ops-glitchtip-web-1 (" "OPS_SIGRAK_PROJECTS: the last project is the ops project on upstream"
+    has "$out" "[!!] container sigrak-staging-rs114t-1 (compose project sigrak-staging) is on rs114t-sigrak-ops-probe, where only SIGRAK's containers (compose projects rs114t-production, rs114t-ops) belong" \
+        "OPS_SIGRAK_PROJECTS: SIGRAK's default names no longer accepted"
+    has "$out" "[!!] container sigrak-ops-rs114t-1 (compose project sigrak-ops, service glitchtip-web) is on rs114t-sigrak-ops-upstream, where only glitchtip-web and glitchtip-ingest (compose project rs114t-ops) belong" \
+        "OPS_SIGRAK_PROJECTS: upstream follows the ops project"
+    run
+    has "$out" "[!!] container rs114t-production-web-1 (compose project rs114t-production) is on rs114t-sigrak-ops-probe" \
+        "default projects: a rehearsal project reported without OPS_SIGRAK_PROJECTS"
+    docker rm -f rs114t-production-web-1 rs114t-ops-glitchtip-web-1 sigrak-ops-glitchtip-ingest-rs114t \
+        sigrak-staging-rs114t-1 sigrak-ops-rs114t-1 >/dev/null
 fi
 
 echo "== glitchtip-ingest"
@@ -475,6 +533,7 @@ if docker compose "${ops[@]}" -f "${tmp}/apps.yaml" up -d --no-deps --wait --wai
     docker run -d --name rs114t-echo --network rs114t-ops_upstream --ip 10.251.240.2 \
         -v "${tmp}/echo.conf:/etc/nginx/conf.d/default.conf:ro" "$prod_nginx" >/dev/null
     start rs114t-px-app-1 rs114t-px-ops-ingest
+    start rs114t-px-app-2 rs114t-px-ops-ingest
     for _ in $(seq 20); do docker exec rs114t-echo wget -q -O /dev/null http://127.0.0.1:8000/ 2>/dev/null && break; sleep 0.5; done
     req() { # req <path> [wget args...]: sets out (body or error) from the app container
         local path="$1"
@@ -501,6 +560,26 @@ if docker compose "${ops[@]}" -f "${tmp}/apps.yaml" up -d --no-deps --wait --wai
     done
     req /api/7/envelope/
     has "$out" "404" "GET /api/<id>/envelope/ answers 404"
+    # Rate limit per sender and project: 10 r/s, burst 50, nodelay. 80 POSTs at once from
+    # one container to project 8: about 50 pass, the rest get 429; a second container on
+    # project 8 and the first on project 9 still pass.
+    out="$(docker exec rs114t-px-app-1 sh -c 'for i in $(seq 80); do
+        wget -q -O /dev/null -T 5 --post-data "{}" http://glitchtip:8000/api/8/envelope/ 2>&1 | grep -q " 429" && echo limited || echo passed
+        done' | sort | uniq -c | tr -s ' \n' ' ')"
+    passed="$(grep -Eo '[0-9]+ passed' <<<"$out" | cut -d' ' -f1)"
+    limited="$(grep -Eo '[0-9]+ limited' <<<"$out" | cut -d' ' -f1)"
+    [[ ${passed:-0} -ge 50 && ${passed:-0} -le 70 && ${limited:-0} -ge 10 ]] &&
+        ok "burst of 80 on one project: ${passed} passed, ${limited} got 429 (burst 50, 10 r/s)" ||
+        bad "burst of 80 on one project: ${out}"
+    # Right after, 40 at once from a second container to project 8: all pass (refill alone
+    # would allow only a few), so the limit is the first sender's, not the project's.
+    out="$(docker exec rs114t-px-app-2 sh -c 'for i in $(seq 40); do
+        wget -q -O /dev/null -T 5 --post-data "{}" http://glitchtip:8000/api/8/envelope/ 2>&1 | grep -q " 429" && echo limited || echo passed
+        done' | sort | uniq -c | tr -s ' \n' ' ')"
+    [[ "$out" == " 40 passed " ]] && ok "a second sender on project 8: 40 of 40 pass while the first is limited" ||
+        bad "a second sender on project 8: ${out}"
+    req /api/9/envelope/ --post-data '{}'
+    has "$out" "got POST /api/9/envelope/ " "another project still passes while project 8 is limited"
     grep -q 'sentry_key' < <(docker logs rs114t-ops-glitchtip-ingest-1 2>&1) &&
         bad "glitchtip-ingest log shows the query string (project key)" || ok "glitchtip-ingest log never shows the query string"
 else
@@ -508,7 +587,7 @@ else
     sed 's/^/        /' "${tmp}/up.log"
     docker compose "${ops[@]}" -f "${tmp}/apps.yaml" logs glitchtip-ingest 2>&1 | tail -20 | sed 's/^/        /'
 fi
-docker rm -f rs114t-echo rs114t-px-app-1 >/dev/null 2>&1 || true
+docker rm -f rs114t-echo rs114t-px-app-1 rs114t-px-app-2 >/dev/null 2>&1 || true
 docker compose "${ops[@]}" -f "${tmp}/apps.yaml" down >/dev/null 2>&1 || true
 
 echo

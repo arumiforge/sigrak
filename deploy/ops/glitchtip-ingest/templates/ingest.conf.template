@@ -28,6 +28,9 @@ server {
         if ($request_method != POST) {
             return 404;
         }
+        # Rate limit per sender and project (zone in nginx.conf); 429 makes the Sentry SDKs back off.
+        limit_req zone=ingest burst=50 nodelay;
+        limit_req_status 429;
         proxy_pass http://glitchtip_web/api/$ingest_project/$ingest_endpoint/$is_args$args;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

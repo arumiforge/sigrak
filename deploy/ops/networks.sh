@@ -45,11 +45,13 @@
 #
 # Members are checked on every run and only reported, never disconnected. A member
 # passes only when its com.docker.compose.project label and its name agree:
-#   sigrak-ops-ingest, sigrak-ops-probe, sigrak-ops_upstream: only containers of the
-#     compose projects sigrak-production, sigrak-staging or sigrak-ops, named
-#     <project>-* (the plain run prints "[!!] ..." lines but keeps its exit code, so a
-#     deploy or restore is never stopped by them, which show them as warnings; with
-#     --apps they make the exit code 1);
+#   sigrak-ops-ingest, sigrak-ops-probe: only containers of the compose projects
+#     sigrak-production, sigrak-staging or sigrak-ops, named <project>-*;
+#   sigrak-ops_upstream: only glitchtip-web and glitchtip-ingest (compose project
+#     sigrak-ops, those two services, named sigrak-ops-*);
+#   (the plain run prints "[!!] ..." lines for both but keeps its exit code, so a deploy
+#     or restore is never stopped by them, which show them as warnings; with --apps they
+#     make the exit code 1);
 #   each <app>-ops-ingest (with --apps): only glitchtip-ingest (project sigrak-ops,
 #     service glitchtip-ingest, named sigrak-ops-glitchtip-ingest-*) and the app's own
 #     containers (project <app>, named <app>-*; so <app>-two's containers are not
@@ -61,6 +63,8 @@
 #   OPS_INGEST_SUBNET  172.31.252.0/24 (default)
 #   OPS_PROBE_SUBNET   172.31.253.0/24 (default)
 #   OPS_INGEST_NETWORK, OPS_PROBE_NETWORK, OPS_UPSTREAM_NETWORK  other names (local tests only)
+#   OPS_SIGRAK_PROJECTS  SIGRAK's compose projects, space separated, the ops project last
+#                      (local tests only; default: sigrak-production sigrak-staging sigrak-ops)
 #   OPS_APPS           the app list (wins over the stack.env line)
 #   OPS_STACK_ENV      /opt/apps/sigrak/ops/stack.env (default)
 #   OPS_APPS_OVERRIDE  /opt/apps/sigrak/ops/compose.apps.yaml (default)
@@ -134,22 +138,42 @@ check_members() {
   return "$found"
 }
 
+# check_upstream <network> <ops project>: like check_members, for the network between
+# glitchtip-ingest and GlitchTip web: only those two services of the ops project.
+check_upstream() {
+  local net="$1" ops="$2" member project service found=0
+  while read -r member project service; do
+    [[ -n "$member" ]] || continue
+    [[ "$project" == "$ops" && "$member" == "$ops"-* &&
+      ("$service" == glitchtip-web || "$service" == glitchtip-ingest) ]] && continue
+    echo "[!!] container ${member} (compose project ${project}, service ${service}) is on ${net}, where only glitchtip-web and glitchtip-ingest (compose project ${ops}) belong"
+    echo "NEXT: docker network disconnect ${net} ${member}, and find what connected it (its compose file)"
+    found=1
+  done < <(members "$net")
+  return "$found"
+}
+
 status=0
 ingest_name="${OPS_INGEST_NETWORK:-sigrak-ops-ingest}"
 probe_name="${OPS_PROBE_NETWORK:-sigrak-ops-probe}"
 upstream_name="${OPS_UPSTREAM_NETWORK:-sigrak-ops_upstream}"
+read -r -a sigrak_projects <<<"${OPS_SIGRAK_PROJECTS:-sigrak-production sigrak-staging sigrak-ops}"
+ops_project="${sigrak_projects[${#sigrak_projects[@]} - 1]}"
 ensure_network "$ingest_name" "$ingest_subnet"
 ensure_network "$probe_name" "$probe_subnet"
 
 # Another app never joins SIGRAK's networks (D-671). Reported in the plain run too, without
 # changing its exit code (deploy.sh and restore-from-backup.sh go on); --apps fails on it.
 sigrak_members=0
-for net in "$ingest_name" "$probe_name" "$upstream_name"; do
-  # sigrak-ops_upstream belongs to sigrak-ops (compose.yaml); absent where sigrak-ops never ran.
-  docker network inspect "$net" >/dev/null 2>&1 || continue
-  check_members "$net" "SIGRAK's containers (compose projects sigrak-production, sigrak-staging, sigrak-ops)" \
-    sigrak-production sigrak-staging sigrak-ops || sigrak_members=1
+project_list="${sigrak_projects[*]}"
+for net in "$ingest_name" "$probe_name"; do
+  check_members "$net" "SIGRAK's containers (compose projects ${project_list// /, })" "${sigrak_projects[@]}" ||
+    sigrak_members=1
 done
+# sigrak-ops_upstream belongs to sigrak-ops (compose.yaml); absent where sigrak-ops never ran.
+if docker network inspect "$upstream_name" >/dev/null 2>&1; then
+  check_upstream "$upstream_name" "$ops_project" || sigrak_members=1
+fi
 ((with_apps)) || exit "$status"
 ((sigrak_members == 0)) || status=1
 
@@ -199,15 +223,16 @@ ensure_app_network() {
 }
 
 # check_app_members <app>: members of <app>-ops-ingest other than glitchtip-ingest (compose
-# project sigrak-ops, service glitchtip-ingest) and the app's own containers (compose project
-# <app>, named <app>-*). The project label tells <app> from a longer name such as <app>-two.
+# project sigrak-ops, the last of OPS_SIGRAK_PROJECTS; service glitchtip-ingest) and the
+# app's own containers (compose project <app>, named <app>-*). The project label tells
+# <app> from a longer name such as <app>-two.
 check_app_members() {
   local app="$1" net="$1-ops-ingest" member project service found=0
   while read -r member project service; do
     [[ -n "$member" ]] || continue
-    [[ "$project" == sigrak-ops && "$service" == glitchtip-ingest && "$member" == sigrak-ops-glitchtip-ingest-* ]] && continue
+    [[ "$project" == "$ops_project" && "$service" == glitchtip-ingest && "$member" == "$ops_project"-glitchtip-ingest-* ]] && continue
     [[ "$project" == "$app" && "$member" == "$app"-* ]] && continue
-    echo "[!!] container ${member} (compose project ${project}) is on ${net}, where only ${app}-* (compose project ${app}) and sigrak-ops-glitchtip-ingest-* (compose project sigrak-ops) belong"
+    echo "[!!] container ${member} (compose project ${project}) is on ${net}, where only ${app}-* (compose project ${app}) and ${ops_project}-glitchtip-ingest-* (compose project ${ops_project}) belong"
     echo "NEXT: docker network disconnect ${net} ${member}, and find what connected it (its compose file)"
     found=1
   done < <(members "$net")

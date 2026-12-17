@@ -166,6 +166,8 @@ services:
             ingest:
                 aliases: [glitchtip]
             # glitchtip-ingest reaches GlitchTip web here, at this fixed address (D-671).
+            # OPS_GLITCHTIP_UPSTREAM_ADDRESS, OPS_UPSTREAM_SUBNET, OPS_UPSTREAM_IP_RANGE:
+            # local tests only; change all three together.
             upstream:
                 ipv4_address: ${OPS_GLITCHTIP_UPSTREAM_ADDRESS:-172.31.249.2}
 
@@ -190,6 +192,7 @@ services:
             NGINX_ENTRYPOINT_QUIET_LOGS: '1'
             # Only these names are replaced in templates; nginx's $vars stay.
             NGINX_ENVSUBST_FILTER: '^GLITCHTIP_'
+            # Local tests only; change together with OPS_UPSTREAM_SUBNET and OPS_UPSTREAM_IP_RANGE.
             GLITCHTIP_UPSTREAM_ADDRESS: ${OPS_GLITCHTIP_UPSTREAM_ADDRESS:-172.31.249.2}
         volumes:
             - ./glitchtip-ingest/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -403,6 +406,8 @@ networks:
     upstream:
         internal: true
         ipam:
+            # OPS_UPSTREAM_SUBNET, OPS_UPSTREAM_IP_RANGE, OPS_GLITCHTIP_UPSTREAM_ADDRESS:
+            # local tests only; change all three together.
             config:
                 - subnet: ${OPS_UPSTREAM_SUBNET:-172.31.249.0/29}
                   ip_range: ${OPS_UPSTREAM_IP_RANGE:-172.31.249.4/30}
