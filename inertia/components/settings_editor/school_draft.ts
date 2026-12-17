@@ -274,8 +274,10 @@ export type SchoolTermItem = { subject: 'text'; key: string; value?: string; cle
 /**
  * The draft a term sends from its dialog: the setting edits collected
  * on the page first, the term last, so the draft route (which replaces
- * the open draft) gets them together and none is dropped. `tooMany`
- * when the draft would pass MAX_SCHOOL_ITEMS; nothing is sent then.
+ * the open draft) gets them together and none is dropped. Nothing is
+ * sent when `problems` holds a half-done setting edit (the same check
+ * as "Tinjau perubahan", `schoolProblemsOf`) or when the draft would
+ * pass MAX_SCHOOL_ITEMS (`tooMany`).
  */
 export function schoolDraftWithTerm(
   fields: readonly SchoolField[],
@@ -283,7 +285,11 @@ export function schoolDraftWithTerm(
   term: SchoolTermItem
 ) {
   const items: (SchoolDraftItem | SchoolTermItem)[] = [...schoolDraftOf(fields, edits).items, term]
-  return { items, tooMany: items.length > MAX_SCHOOL_ITEMS }
+  return {
+    items,
+    tooMany: items.length > MAX_SCHOOL_ITEMS,
+    problems: schoolProblemsOf(fields, edits),
+  }
 }
 
 /** Groups that hold unsaved edits (the dot in the group list and the accordion). */

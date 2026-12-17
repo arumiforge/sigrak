@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { router } from '@inertiajs/react'
 import type { RequestPayload } from '@inertiajs/core'
 import { toast } from 'sonner'
@@ -230,18 +230,23 @@ export default function SchoolSettings(pageProps: Props) {
     })
   }
 
+  /** Shows every half-done setting at its card and goes to the first one. */
+  const showProblemsAtFields = () => {
+    setShowProblems(true)
+    const first = fields.find((field) => field.key in problems)
+    if (!first) return
+    // Clear filters that would hide the field to fix, and open its group on phones.
+    if (!visible.some((field) => field.key === first.key)) setFilters(EMPTY_FILTERS)
+    setOpenGroups((current) =>
+      current.includes(first.group) ? current : [...current, first.group]
+    )
+    scrollToField(first.key)
+  }
+
   const review = () => {
     setShowProblems(true)
     if (problemCount > 0) {
-      const first = fields.find((field) => field.key in problems)
-      if (first) {
-        // Clear filters that would hide the field to fix, and open its group on phones.
-        if (!visible.some((field) => field.key === first.key)) setFilters(EMPTY_FILTERS)
-        setOpenGroups((current) =>
-          current.includes(first.group) ? current : [...current, first.group]
-        )
-        scrollToField(first.key)
-      }
+      showProblemsAtFields()
       return
     }
     const body = schoolDraftOf(fields, edits)
@@ -468,8 +473,13 @@ export default function SchoolSettings(pageProps: Props) {
           row={editingTerm}
           needsPrincipal={termsNeedPrincipal}
           canPreview={Boolean(can?.previewTerms)}
+          settingCount={changed.length}
           draftWith={(term) => schoolDraftWithTerm(fields, edits, term)}
           onRefused={(errors, sentKeys) => setServerErrors(errorsByKey(errors, sentKeys))}
+          onFixSettings={() => {
+            setEditingTerm(null)
+            showProblemsAtFields()
+          }}
           onClose={() => setEditingTerm(null)}
         />
       )}
@@ -630,18 +640,24 @@ function TermEditor({
   row,
   needsPrincipal,
   canPreview,
+  settingCount,
   draftWith,
   onRefused,
+  onFixSettings,
   onClose,
 }: {
   row: TermRow
   needsPrincipal: boolean
   /** "Lihat di layar asli" only for a member whose pages show the term. */
   canPreview: boolean
+  /** Unsaved setting edits on the page; they go to the Ringkasan with the term. */
+  settingCount: number
   /** The page's draft with this term last (`schoolDraftWithTerm`): setting edits travel along. */
   draftWith: (term: SchoolTermItem) => ReturnType<typeof schoolDraftWithTerm>
   /** A refused draft: the page puts each setting's message on its card. */
   onRefused: (errors: Record<string, string>, sentKeys: string[]) => void
+  /** Closes the dialog and shows the half-done settings at their cards (as "Tinjau perubahan"). */
+  onFixSettings: () => void
   onClose: () => void
 }) {
   const t = useT()
@@ -658,6 +674,9 @@ function TermEditor({
   })
   const preview = useTextPreviewOpener(TERM_PREVIEW_PATH)
   const [sending, setSending] = useState<'save' | 'reset' | null>(null)
+  /** Half-done setting edits that stopped the last send (0: none). */
+  const [blockedBy, setBlockedBy] = useState(0)
+  const blockedRef = useRef<HTMLDivElement>(null)
   const changes = termDraftChanges(row, state.draft)
   const source = termSourceOf(row)
 
@@ -665,6 +684,14 @@ function TermEditor({
   // collected on the page go in the same draft as the term.
   const propose = (value: string | null) => {
     const body = draftWith(termItemOf(row.key, value).items[0])
+    // The page's own check before "Tinjau perubahan": a half-done setting
+    // edit is not sent. The dialog keeps the term and says what to fix.
+    const problemCount = Object.keys(body.problems).length
+    setBlockedBy(problemCount)
+    if (problemCount > 0) {
+      requestAnimationFrame(() => blockedRef.current?.scrollIntoView({ block: 'nearest' }))
+      return
+    }
     if (body.tooMany) {
       state.setServerError(t('settings_editor.bar.too_many', { max: MAX_SCHOOL_ITEMS }))
       return
@@ -822,6 +849,36 @@ function TermEditor({
           </div>
         )}
 
+        {blockedBy > 0 && (
+          <div ref={blockedRef}>
+            <Alert variant="destructive" role="alert" data-testid="term-settings-problems">
+              <AlertDescription className="space-y-3">
+                <p>
+                  {t('settings_editor.school.term_settings_problems', {
+                    count: formatNumber(blockedBy),
+                  })}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={onFixSettings}
+                  data-testid="fix-settings"
+                >
+                  {t('settings_editor.school.term_fix_settings')}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
+
+        {settingCount > 0 && (
+          <Note icon="info">
+            {t('settings_editor.school.term_with_settings', {
+              count: formatNumber(settingCount),
+            })}
+          </Note>
+        )}
         {needsPrincipal && (
           <Note icon="info">{t('texts.school_terms.editor.needs_principal')}</Note>
         )}

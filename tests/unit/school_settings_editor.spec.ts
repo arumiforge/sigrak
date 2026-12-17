@@ -57,7 +57,7 @@ const school = (await import(`../../inertia/${'components/settings_editor/school
     fields: Field[],
     edits: Record<string, Edit>,
     term: { subject: 'text'; key: string; value?: string; clear?: true }
-  ) => { items: Record<string, unknown>[]; tooMany: boolean }
+  ) => { items: Record<string, unknown>[]; tooMany: boolean; problems: Record<string, string> }
   schoolDirtyGroups: (fields: Field[], edits: Record<string, Edit>) => Set<string>
   schoolSourceGroupOf: (field: Field) => string
   schoolFilterFields: (fields: Field[], filters: Filters, edits: Record<string, Edit>) => Field[]
@@ -224,9 +224,19 @@ test.group('School settings editor: edits and draft', () => {
     assert.deepEqual(school.schoolDraftWithTerm(fields, edits, term), {
       items: [{ key: 'b.two', value: '06:45' }, term],
       tooMany: false,
+      problems: {},
     })
     // No setting edits: the term alone.
     assert.deepEqual(school.schoolDraftWithTerm(fields, {}, term).items, [term])
+    // A half-done setting edit stops the term too, with the same check as "Tinjau perubahan".
+    const halfDone: Record<string, Edit> = { ...edits, 'a.one': { mode: 'set', value: '7.1' } }
+    assert.deepEqual(school.schoolDraftWithTerm(fields, halfDone, term).problems, {
+      'a.one': 'time',
+    })
+    assert.deepEqual(
+      school.schoolDraftWithTerm(fields, halfDone, term).problems,
+      school.schoolProblemsOf(fields, halfDone)
+    )
 
     const many = Array.from({ length: school.MAX_SCHOOL_ITEMS }, (_, index) =>
       field({ key: `many.k${index}`, group: 'many' })

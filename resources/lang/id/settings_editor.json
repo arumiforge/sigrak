@@ -124,6 +124,9 @@
     "proposed_follow": "ikuti tingkat di atasnya",
     "see_request": "Lihat usulan",
     "other_group": "Lainnya",
+    "term_with_settings": "{count} perubahan pengaturan lain ikut masuk ke ringkasan bersama istilah ini.",
+    "term_settings_problems": "Istilah ini belum dikirim karena {count} isian pengaturan lain perlu diperbaiki. Perbaiki isian itu dulu, lalu ubah istilah ini lagi.",
+    "term_fix_settings": "Perbaiki pengaturan",
     "reasons": {
       "locked_above": "Dikunci oleh Tim SIGRAK atau wilayah. Sekolah tidak bisa mengubahnya.",
       "principal_only": "Hanya kepala sekolah yang bisa mengubah pengaturan ini.",
