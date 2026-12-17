@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { ToggleGroup } from 'radix-ui'
 import type { ChangeRequest } from '~/components/configuration/change_list'
 import { useItemLabel } from '~/components/configuration/change_list'
 import { Icon } from '~/components/icon'
@@ -10,7 +11,11 @@ import {
   CONTEXT_ICON,
   KIND_ICON,
   NOTE_MAX,
+  SOURCES,
+  isSchoolRequest,
+  proposerOf,
   type ApprovalResult,
+  type ApprovalSource,
   type RequestKind,
 } from '~/lib/console_approvals'
 import { formatNumber } from '~/lib/format'
@@ -76,6 +81,106 @@ export function ContextLabel({ request }: { request: ConsoleRequest }) {
       />
       {name}
     </span>
+  )
+}
+
+/**
+ * "Sekolah: SDN Jati 1" on a change a school sent (RS-88, D-594): the
+ * word says where it came from, the school icon reinforces it. `short`
+ * (the list) shows "Sekolah" alone, since the Konteks column of the
+ * same row names the school; the name stays in the tooltip.
+ */
+export function SchoolChip({
+  request,
+  short = false,
+}: {
+  request: ConsoleRequest
+  short?: boolean
+}) {
+  const t = useT()
+  if (!isSchoolRequest(request)) return null
+  const named = request.school?.name
+    ? t('console_approvals.source.chip', { name: request.school.name })
+    : t('console_approvals.source.chip_unnamed')
+  return (
+    <StatusChip icon="school" className="max-w-full">
+      <span data-testid={`school-chip-${request.id}`} title={short ? named : undefined}>
+        {short ? t('console_approvals.source.chip_unnamed') : named}
+      </span>
+    </StatusChip>
+  )
+}
+
+/**
+ * Pengusul: the person's name, the school for a school row (no school
+ * user names in the console, D-594), else "Pengusul tidak tercatat".
+ */
+export function ProposerLabel({ request }: { request: ConsoleRequest }) {
+  const t = useT()
+  const proposer = proposerOf(request)
+  if (proposer.kind === 'person') return <>{proposer.name}</>
+  if (proposer.kind === 'school') {
+    return (
+      <span
+        className="inline-flex items-start gap-1.5"
+        data-testid={`proposer-school-${request.id}`}
+      >
+        <Icon name="school" size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+        <span>{proposer.name ?? t('console_approvals.source.chip_unnamed')}</span>
+      </span>
+    )
+  }
+  return <span className="text-muted-foreground">{t('console_approvals.proposer_unknown')}</span>
+}
+
+/**
+ * The Sumber filter of Terjadwal (D-594): Semua, Konsol, Sekolah, each
+ * with its count. One choice at a time; arrow keys move between them.
+ */
+export function SourceFilter({
+  value,
+  counts,
+  onChange,
+}: {
+  value: ApprovalSource
+  counts: Record<ApprovalSource, number>
+  onChange: (source: ApprovalSource) => void
+}) {
+  const t = useT()
+  const labelId = 'approval-source-label'
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="source-filter">
+      <span id={labelId} className="text-sm font-semibold">
+        {t('console_approvals.source.label')}
+      </span>
+      <ToggleGroup.Root
+        type="single"
+        value={value}
+        // A second press on the chosen one keeps it: there is always one choice.
+        onValueChange={(next) => next && onChange(next as ApprovalSource)}
+        aria-labelledby={labelId}
+        className="flex flex-wrap gap-1.5 sm:gap-2"
+      >
+        {SOURCES.map((source) => (
+          <ToggleGroup.Item
+            key={source}
+            value={source}
+            data-testid={`source-${source}`}
+            className={cn(
+              'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm sm:px-3.5 font-semibold outline-none transition-colors duration-(--duration-fast) ease-standard focus-visible:ring-2 focus-visible:ring-ring md:min-h-9',
+              'data-[state=on]:border-primary/40 data-[state=on]:bg-accent data-[state=on]:text-primary',
+              'data-[state=off]:border-input/60 data-[state=off]:bg-card data-[state=off]:text-foreground data-[state=off]:hover:bg-accent'
+            )}
+          >
+            {value === source && <Icon name="check" size={16} />}
+            {t(`console_approvals.source.${source}`)}
+            <span className="text-muted-foreground tabular-nums">
+              {formatNumber(counts[source])}
+            </span>
+          </ToggleGroup.Item>
+        ))}
+      </ToggleGroup.Root>
+    </div>
   )
 }
 

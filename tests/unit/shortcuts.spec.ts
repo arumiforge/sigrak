@@ -67,7 +67,12 @@ const navigationModule = (await import(navigationPath)) as {
     role: 'principal' | 'operator' | 'teacher' | null,
     menus?: Record<string, string[]>
   ) => NavItem[]
-  consoleNav: (abilities?: readonly string[], sections?: Record<string, string[]>) => NavItem[]
+  consoleNav: (
+    abilities?: readonly string[],
+    sections?: Record<string, string[]>,
+    features?: Record<string, boolean>,
+    mayOpenApprovals?: boolean
+  ) => NavItem[]
 }
 
 /** The default letters and menus of the settings registry (`nav.*`, RS-73). */
@@ -86,7 +91,9 @@ const nav = {
 const navigation = {
   appNavFor: (role: 'principal' | 'operator' | 'teacher' | null) =>
     navigationModule.appNavFor(role, MENUS),
-  consoleNav: (abilities?: readonly string[]) => navigationModule.consoleNav(abilities, SECTIONS),
+  // Persetujuan shows only with mayOpenApprovals (D-594); these checks want every item.
+  consoleNav: (abilities?: readonly string[]) =>
+    navigationModule.consoleNav(abilities, SECTIONS, undefined, true),
 }
 
 const press = (key: string, extra: Partial<KeyEvent> = {}): KeyEvent => ({

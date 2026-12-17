@@ -56,7 +56,9 @@ const navigation = (await import(navigationPath)) as {
   appNavFor: (role: string | null, menus?: Record<string, string[]>) => NavItem[]
   consoleNav: (
     abilities?: { includes: (ability: string) => boolean },
-    sections?: Record<string, string[]>
+    sections?: Record<string, string[]>,
+    features?: Record<string, boolean>,
+    mayOpenApprovals?: boolean
   ) => NavItem[]
 }
 const { isActive } = navigation
@@ -66,7 +68,9 @@ const appNavFor = (role: string | null) =>
 const consoleNav = (abilities?: { includes: (ability: string) => boolean }) =>
   navigation.consoleNav(
     abilities,
-    defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
+    defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>,
+    undefined,
+    true
   )
 const titles = (await import(titlePath)) as {
   pageTitle: (title: string, environment?: string) => string

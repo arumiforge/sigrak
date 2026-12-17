@@ -17,6 +17,8 @@ import {
   KindLabel,
   ReasonField,
   ResultReason,
+  ProposerLabel,
+  SchoolChip,
   UrgentChip,
   type ConsoleRequest,
 } from '~/components/approvals/approval_parts'
@@ -41,6 +43,7 @@ import {
   isChanged,
   isCodeComplete,
   isFailedResult,
+  isSchoolRequest,
   isUnreadable,
   isWaiting,
   NOTE_MAX,
@@ -64,7 +67,9 @@ export type DetailCan = { decide: boolean; propose: boolean }
  * for the authenticator code, rejecting for a required reason: in the
  * side sheet itself on laptops (`inline`), in a bottom sheet on the
  * phone page (`drawer`). "Tarik usulan" for one's own waiting usulan,
- * "Batalkan jadwal" (tier 4 dialog) on a scheduled one.
+ * "Batalkan jadwal" (tier 4 dialog) on a scheduled one, also on a
+ * school's scheduled change for Pemilik (RS-88, D-594), whose dialog
+ * names the school.
  */
 export function ApprovalDetail({
   request,
@@ -152,6 +157,20 @@ export function ApprovalDetail({
         return setError(t('console_approvals.reason.too_long', { max: formatNumber(NOTE_MAX) }))
       postDecision('/persetujuan/tolak', { ids: [request.id], note: note.trim() }, handlers)
     }
+  }
+
+  const cancelDescription = () => {
+    const school = isSchoolRequest(request) ? request.school?.name : null
+    if (school)
+      return request.startsAt
+        ? t('console_approvals.cancel_schedule.description_school', {
+            school,
+            when: when(request.startsAt),
+          })
+        : t('console_approvals.cancel_schedule.description_school_plain', { school })
+    return request.startsAt
+      ? t('console_approvals.cancel_schedule.description', { when: when(request.startsAt) })
+      : t('console_approvals.cancel_schedule.description_plain')
   }
 
   const withdraw = () =>
@@ -408,11 +427,7 @@ export function ApprovalDetail({
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
         title={t('console_approvals.cancel_schedule.title', { id: request.id })}
-        description={
-          request.startsAt
-            ? t('console_approvals.cancel_schedule.description', { when: when(request.startsAt) })
-            : t('console_approvals.cancel_schedule.description_plain')
-        }
+        description={cancelDescription()}
         confirmLabel={t('console_approvals.detail.cancel_schedule')}
         processing={processing}
         onConfirm={withdraw}
@@ -440,11 +455,12 @@ function Facts({ request }: { request: ConsoleRequest }) {
       value: <RequestStatusChip status={request.status} />,
     },
     { label: t('console_approvals.detail.context'), value: <ContextLabel request={request} /> },
+    ...(isSchoolRequest(request)
+      ? [{ label: t('console_approvals.source.label'), value: <SchoolChip request={request} /> }]
+      : []),
     {
       label: t('console_approvals.detail.author'),
-      value: request.proposedByName ?? (
-        <span className="text-muted-foreground">{t('console_approvals.proposer_unknown')}</span>
-      ),
+      value: <ProposerLabel request={request} />,
     },
     { label: t('console_approvals.detail.sent'), value: when(request.createdAt) },
   ]

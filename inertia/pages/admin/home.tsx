@@ -6,6 +6,7 @@ import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { useFeatureFlags } from '~/lib/features'
 import { consoleNav, groupBySection } from '~/lib/navigation'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { cn } from '~/lib/utils'
 
 type AttentionKey =
@@ -86,8 +87,9 @@ export default function AdminHome({ attention }: Props) {
   const t = useT()
   const { viewer, staffAbilities, navigation } = usePage().props
   const features = useFeatureFlags()
+  const mayOpenApprovals = useMayOpenApprovals()
   const groups = groupBySection(
-    consoleNav(staffAbilities, navigation?.consoleSections, features).filter(
+    consoleNav(staffAbilities, navigation?.consoleSections, features, mayOpenApprovals).filter(
       (item) => item.href !== '/'
     )
   )

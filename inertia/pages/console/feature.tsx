@@ -45,6 +45,7 @@ import { Slider } from '~/components/ui/slider'
 import { consoleContextOf, type SourceView } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { spring } from '~/lib/motion'
 import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
@@ -97,6 +98,7 @@ export default function FeatureSwitch({
   contextSource = null,
 }: Props) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
   const label = t(feature.labelKey)
   const help = t(feature.helpKey)
   const planRoleText = usePlanRoleText()
@@ -237,11 +239,13 @@ export default function FeatureSwitch({
             <AlertDescription>
               {t('console.feature_switches.detail.pending_banner')}
             </AlertDescription>
-            <AlertActions>
-              <Button asChild variant="outline" size="sm">
-                <Link href={APPROVALS}>{t('console.feature_switches.detail.pending_link')}</Link>
-              </Button>
-            </AlertActions>
+            {mayOpenApprovals && (
+              <AlertActions>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={APPROVALS}>{t('console.feature_switches.detail.pending_link')}</Link>
+                </Button>
+              </AlertActions>
+            )}
           </Alert>
         )}
         {!can.manage && (

@@ -17,6 +17,7 @@ import {
 } from '~/lib/console_resource'
 import { formatDateTime } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 
 /** Proposals waiting for approval (RS-73). */
 const APPROVALS_PATH = '/persetujuan'
@@ -128,6 +129,7 @@ function VersionRow({
   onRestore: () => void
 }) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
   const number = version.number
   const title =
     number === null
@@ -182,7 +184,16 @@ function VersionRow({
         </div>
       </div>
       <div className="flex flex-wrap gap-2 sm:justify-end">
-        {version.requestId !== null && version.state !== 'applied' && (
+        {version.requestId !== null && version.state === 'waiting' && !mayOpenApprovals && (
+          // No right to open Persetujuan (D-594): no link, the plain fact instead.
+          <span
+            className="inline-flex min-h-11 items-center text-sm text-muted-foreground md:min-h-9"
+            data-testid={`version-waiting-owner-${number}`}
+          >
+            {t('nav.approvals_waiting_owner')}
+          </span>
+        )}
+        {version.requestId !== null && version.state !== 'applied' && mayOpenApprovals && (
           <Link
             href={APPROVALS_PATH}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
