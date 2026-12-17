@@ -322,3 +322,11 @@ Accepted · 2026-12-15 · RS-106 · owner's choice (interview) · fills a gap in
 - **Travel in packages:** the Turnstile on/off switch, and the chatbot base URL and model, so what was tried on staging reaches production in one import.
 - Secrets (the SMTP password, bucket keys, the Turnstile secret key, chatbot keys) never travel, as D-575 already says.
 Reason: the Turnstile site key is bound to a domain and staging uses another domain than production; the chatbot provider and model are the same choice on both servers, while their keys stay per server.
+
+### D-671 — Other apps on SIGRAK's servers and in `sigrak-ops`
+Accepted · 2026-12-17 · RS-114 · owner's choice (conversation 2026-12-17) · next to D-508
+- **Where:** another Arumi Studios app (for now a Laravel app: Octane with FrankenPHP, PostgreSQL, Redis) may run on `sigrak-1` beside SIGRAK, or on its own VPS. It follows the app contract (`docs/fondasi/app-contract.md`): its own folder, port, compose project, database, Redis and backups, image built in CI and pulled from GHCR. On `sigrak-1` it sits outside the D-508 memory budget; the owner accepts that it competes with SIGRAK for CPU and RAM and moves it to its own VPS when Netdata shows the need.
+- **SIGRAK first:** under CPU contention SIGRAK's services get a higher CPU weight than any other app on the same server, set in SIGRAK's own compose files, so it does not depend on the other app's settings. Other apps keep memory limits.
+- **Shared ops panels:** `sigrak-ops` (GlitchTip, Uptime Kuma, Netdata) serves other apps too, kept apart per app: own GlitchTip projects and alert rules, own Uptime Kuma group. Another app never joins `sigrak-ops-ingest` or `sigrak-ops-probe`; on the same server it reaches GlitchTip through an internal network of its own that only it and GlitchTip join; from another server it sends to GlitchTip's public hostname through an Access bypass on that project's ingest paths only.
+- Details and values: RS-114.
+Reason: one server and one set of panels is cheaper for small apps, but SIGRAK must stay first and stay unreachable from the other app.
