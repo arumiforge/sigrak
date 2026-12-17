@@ -47,7 +47,7 @@ test.group('Curriculum import', (group) => {
     }
     assert.deepEqual(counts, {
       curriculum_versions: 7,
-      subjects: 22,
+      subjects: 26,
       subject_allocations: 372,
       learning_outcome_elements: 53,
       learning_outcomes: 334,
@@ -56,6 +56,19 @@ test.group('Curriculum import', (group) => {
       focus_items: 4069,
       focus_item_objectives: 2048,
     })
+
+    // SMP and MTs subjects (RS-46): new codes and the levels and grades they belong to.
+    const stored = await db
+      .from('subjects')
+      .whereIn('code', ['IPA', 'IPS', 'INF', 'PKY', 'SB', 'KKA', 'SKI'])
+      .select('code', 'levels', 'offered_grades')
+    const byCode = new Map(stored.map((row) => [row.code, row]))
+    for (const code of ['IPA', 'IPS', 'INF', 'PKY']) {
+      assert.sameMembers(byCode.get(code)!.levels, ['smp', 'mts'], code)
+    }
+    assert.sameMembers(byCode.get('SB')!.levels, ['sd', 'mi', 'smp', 'mts'])
+    assert.sameMembers(byCode.get('SKI')!.levels, ['mi', 'mts'])
+    assert.sameMembers(byCode.get('KKA')!.offered_grades, [5, 6, 7, 8, 9])
 
     const second = await importCurriculum()
     assert.isNull(second.failed)

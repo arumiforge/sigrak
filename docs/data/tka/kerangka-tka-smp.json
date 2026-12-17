@@ -1,0 +1,910 @@
+{
+  "dataset": "tka_framework_smp",
+  "version_code": "TKA-SMP-PERKA-047-H-AN-2025",
+  "level": "SMP/MTs/sederajat",
+  "grade": 9,
+  "grade_source": {
+    "ref": "kepmendikdasmen_56_2026",
+    "section": "BAB IV A.1",
+    "pages": "28",
+    "text": "Mata uji TKA untuk kelas 6 SD/MI/sederajat dan kelas 9 SMP/MTs/sederajat terdiri atas:"
+  },
+  "status": "draft",
+  "note": "Seed data for the Paket Soal TKA template and the TKA practice exam at SMP/MTs (content-engine.md); same shape as kerangka-tka-sd.json. Built only from the two regulations in docs/sources/ (Perka BSKAP 047/H/AN/2025, SMP/MTs chapters III.B and IV.B, and Kepmendikdasmen 56/2026 for the rules shared by SD and SMP). Indonesian text is quoted as printed (UI copy must still go through lang/id); printed typos are kept and listed in source_quirks. As in the SD file, the list separators that end table bullets (';', '; dan', '.') are dropped from scope items and reading aspects; a line-break slash or hyphen is joined ('Estimasi/perkiraan'). Official sample questions are NOT copied; only their metadata is kept. Left out on purpose, because the SD file takes them from web pages, media reports or the 2025 decree and not from these two regulations: test.item_count, the 70/30 split of item_origin, scoring.method_note, the category limits (scoring.categories values carry no min/max), the 2025 'previous' values, an_literacy_competencies_observed, an_numeracy_items_observed and web_sample_set. Their SMP counterparts are open until an official source is read for SMP.",
+  "accessed_on": "2026-12-17",
+  "sources": [
+    {
+      "id": "perka_047_2025",
+      "type": "regulation",
+      "title": "Peraturan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Nomor 047/H/AN/2025 tentang Kerangka Asesmen Tes Kemampuan Akademik Jenjang SD/MI/Sederajat dan SMP/MTs/Sederajat",
+      "issued_on": "2025-07-24",
+      "url": "https://pusmendik.kemendikdasmen.go.id/tka/page/download_file/929445_71",
+      "alt_urls": [
+        "https://pusmendik.kemendikdasmen.go.id/tka/page/download_file/341716_47"
+      ],
+      "file": "docs/sources/Perka_BSKAP_No_047_H_AN_2025_Kerangka_Asesmen_TKA_SD_MI_dan_SMP_MTs.pdf",
+      "sha256": "25f2dd0e292108893298a9684004dcaf3c003fe8ee6b2e1ecff243ceccd8d04b",
+      "accessed_on": "2026-12-17",
+      "pages_note": "page refs below are the printed page numbers (\"- n -\") of the decree; in this file the printed number equals the PDF page number. SHA-256 matches the source block of kerangka-tka-sd.json; URLs as recorded there."
+    },
+    {
+      "id": "kepmendikdasmen_56_2026",
+      "type": "regulation",
+      "title": "Keputusan Menteri Pendidikan Dasar dan Menengah Nomor 56 Tahun 2026 tentang Pedoman Penyelenggaraan Tes Kemampuan Akademik dan Asesmen Nasional",
+      "issued_on": "2026-03-06",
+      "url": "https://pusmendik.kemendikdasmen.go.id/tka/page/download_file/373736_68",
+      "file": "docs/sources/Kepmendikdasmen_No_56_Tahun_2026_Pedoman_Penyelenggaraan_TKA_dan_AN.pdf",
+      "sha256": "1d1f8d037ac849e29a320d7f247981f816387f7d92e1c4b67140ee75b9b0585a",
+      "accessed_on": "2026-12-17",
+      "pages_note": "printed page numbers (PDF page minus 3). SHA-256 matches the source block of kerangka-tka-sd.json."
+    }
+  ],
+  "source_quirks": [
+    {
+      "where": "subjects[matematika].content.elements[aljabar].sub_elements[persamaan_pertidaksamaan_linier].name",
+      "printed": "Persamaan dan Pertidaksamaan Linier",
+      "quirk": "The sub-element name spells 'Linier', while its scope items and sample no. 3 spell 'linear'. Kept as printed in both places.",
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "III.B Matematika (tabel); IV.B Matematika no. 3",
+        "pages": "21, 42"
+      }
+    },
+    {
+      "where": "subjects[matematika].content.elements[data_peluang].sub_elements[data].scope[perumusan_penyajian_interpretasi_data]",
+      "printed": "Perumusan pertanyaan untuk mendapatkan data, serta penyajian, dan peginterpretasian data",
+      "quirk": "'peginterpretasian' is a typo for 'penginterpretasian'; the comma before 'dan' is also as printed. Kept as printed.",
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "III.B Matematika (tabel)",
+        "pages": "24"
+      }
+    },
+    {
+      "where": "subjects[matematika].content.elements[geometri_pengukuran].sub_elements[objek_geometri].scope[teorema_pythagoras]",
+      "printed": "Teorema Pythagoras.",
+      "quirk": "This bullet ends with a full stop in the middle of a list whose other bullets end with ';'. Dropped like every other list separator.",
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "III.B Matematika (tabel)",
+        "pages": "23"
+      }
+    },
+    {
+      "where": "subjects[matematika].cognitive_levels.levels[3].processes[Melakukan generalisasi].description",
+      "printed": "... prosedur dalam cakupan sub-elemen",
+      "quirk": "The description has no closing full stop, unlike the other process descriptions. Kept as printed.",
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "III.B Kompetensi (tabel level kognitif)",
+        "pages": "20"
+      }
+    },
+    {
+      "where": "subjects[bahasa_indonesia].official_samples_metadata.perka_samples.items[no=3]",
+      "printed": "Bentuk Soal: PGK MCMA",
+      "quirk": "Labelled 'PGK MCMA' but built as a category item: three statements, each answered Benar or Salah (the answer key is not copied). Recorded with form pgk_kategori and form_as_labelled.",
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "IV.B Bahasa Indonesia no. 3",
+        "pages": "38"
+      }
+    },
+    {
+      "where": "subjects[bahasa_indonesia].official_samples_metadata.perka_samples.items[no=6]",
+      "printed": "Tentukan Setuju atau Tidak Setuju untuk setiap pernyataan berikut berdasarkan teks!",
+      "quirk": "Uses the label pair Setuju/Tidak Setuju, which section II does not name among its examples (benar/salah, sesuai/tidak sesuai).",
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "II; IV.B Bahasa Indonesia no. 6",
+        "pages": "8, 41"
+      }
+    },
+    {
+      "where": "test.duration_minutes",
+      "printed": "Bahasa Indonesia dan Literasi (75 menit)",
+      "quirk": "The SMP/MTs day II row of the schedule omits 'Membaca'; the SD/MI row and BAB VIII A.3.b say 'Bahasa Indonesia termasuk Literasi Membaca'. Read as the same test.",
+      "source": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB VIII A.5 (tabel)",
+        "pages": "45"
+      }
+    }
+  ],
+  "test": {
+    "subjects": [
+      "bahasa_indonesia",
+      "matematika"
+    ],
+    "both_required": true,
+    "subjects_source": {
+      "ref": "perka_047_2025",
+      "section": "II",
+      "pages": "7",
+      "text": "Mata uji untuk TKA jenjang SD/MI/sederajat dan SMP/MTs/sederajat mencakup Bahasa Indonesia dan Matematika. Peserta TKA mengerjakan kedua mata uji tersebut."
+    },
+    "item_types": {
+      "values": [
+        {
+          "key": "single",
+          "name": "Soal tunggal",
+          "definition": "Soal tunggal merupakan soal yang berdiri sendiri, tidak terkait dengan soal-soal lain."
+        },
+        {
+          "key": "group",
+          "name": "Soal grup",
+          "definition": "Soal grup adalah sekumpulan soal yang mengacu pada sebuah stimulus yang sama."
+        }
+      ],
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "II",
+        "pages": "7"
+      }
+    },
+    "item_forms": {
+      "values": [
+        {
+          "key": "pg",
+          "name": "pilihan ganda sederhana",
+          "short": "PG",
+          "definition": "Pada soal pilihan ganda sederhana, hanya terdapat satu pilihan jawaban yang benar. Peserta diminta memilih satu jawaban dari pilihan yang tersedia.",
+          "key_type": "single_option"
+        },
+        {
+          "key": "pgk_mcma",
+          "name": "pilihan ganda kompleks (PGK) model multiple choice multiple answers (MCMA)",
+          "short": "PGK MCMA",
+          "definition": "Pada soal pilihan ganda kompleks MCMA, terdapat kemungkinan lebih dari satu pilihan jawaban benar. Peserta diminta memilih lebih dari satu pilihan yang dianggap benar.",
+          "key_type": "option_set"
+        },
+        {
+          "key": "pgk_kategori",
+          "name": "pilihan ganda kompleks (PGK) model kategori",
+          "short": "PGK Kategori",
+          "definition": "Pada soal pilihan ganda kompleks kategori, terdapat beberapa pernyataan yang semuanya perlu direspon, misalnya dengan pilihan “benar” atau “salah” dan “sesuai” atau “tidak sesuai”. Peserta diminta untuk memberi respon untuk masing-masing pernyataan tersebut.",
+          "key_type": "label_per_statement",
+          "response_label_pairs": [
+            [
+              "Benar",
+              "Salah"
+            ],
+            [
+              "Sesuai",
+              "Tidak Sesuai"
+            ],
+            [
+              "Setuju",
+              "Tidak Setuju"
+            ]
+          ],
+          "response_label_pairs_note": "Benar/Salah and Sesuai/Tidak Sesuai are named in section II as examples ('misalnya'). Setuju/Tidak Setuju is used by the decree's own SMP sample, Bahasa Indonesia no. 6 (page 41). The SMP samples use Benar/Salah and Setuju/Tidak Setuju; none uses Sesuai/Tidak Sesuai."
+        }
+      ],
+      "source": {
+        "ref": "perka_047_2025",
+        "section": "II",
+        "pages": "7-8"
+      },
+      "names_note": "Names quoted from the list in section II (page 7). The sample tables print the labels 'Pilihan Ganda', 'PGK MCMA' and 'PGK Kategori'.",
+      "confirmed_by": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB IV C.a.6",
+        "pages": "29",
+        "text": "Bentuk soal TKA dan AN terdiri dari Pilihan Ganda dan Pilihan Ganda Kompleks (Pilihan Ganda Lebih Satu Jawaban Benar dan Kategori)."
+      }
+    },
+    "duration_minutes": {
+      "value": 75,
+      "per": "subject",
+      "year": 2026,
+      "note": "2026 combined TKA + AN schedule for SMP/MTs/sederajat: day I 'Latihan (10 menit)', 'Matematika dan Numerasi (75 menit)', 'Survei Karakter (20 menit)'; day II 'Latihan (10 menit)', 'Bahasa Indonesia dan Literasi (75 menit)', 'Survei Lingkungan Belajar (20 menit)'. Same times as SD/MI.",
+      "source": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB VIII A.3, A.5 (tabel)",
+        "pages": "44-45"
+      }
+    },
+    "item_origin": {
+      "text": "Instrumen TKA yang diujikan kepada peserta kelas 9 (sembilan) SMP/MTs/sederajat dan kelas 6 (enam) SD/MI/sederajat merupakan penggabungan dari instrumen yang disiapkan oleh Kementerian dan instrumen yang disiapkan oleh pemerintah daerah kabupaten/kota.",
+      "note": "Literasi membaca items are merged into Bahasa Indonesia and AN numerasi items into Matematika (BAB IV D); regional items (soal daerah) are prepared by the pemerintah daerah kabupaten/kota together with the pemerintah daerah provinsi (BAB IV C.b.1); the dinas pendidikan kabupaten/kota writes them together with the dinas pendidikan provinsi, using the Ministry's item-writing application (BAB V no. 1). No split between central and regional items is stated in these two regulations.",
+      "source": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB IV C.b.1; BAB IV D; BAB V",
+        "pages": "29-31"
+      }
+    },
+    "language": {
+      "value": "Bahasa Indonesia",
+      "text": "Seluruh instrumen TKA dan AN disiapkan menggunakan Bahasa Indonesia untuk jenjang SD/MI/sederajat, SMP/MTs/sederajat, SMA/MA/sederajat, dan SMK/MAK.",
+      "source": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB IV D",
+        "pages": "29-30"
+      }
+    }
+  },
+  "scoring": {
+    "range": {
+      "min": 0,
+      "max": 100,
+      "decimals": 2,
+      "text": "Hasil TKA untuk jenjang SD/MI/sederajat dan SMP/MTs/sederajat dilaporkan dalam rentang nilai 0 (nol) sampai dengan 100 (seratus) dengan pembulatan 2 (dua) angka di belakang koma.",
+      "source": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB X B.4",
+        "pages": "49"
+      }
+    },
+    "categories": {
+      "regulation_text": "Kategori capaian hasil TKA sebagai berikut: a. Baik; b. Memadai; dan c. Kurang. Predikat istimewa diperuntukkan peserta jenjang SD/MI/sederajat dan SMP/MTs/sederajat yang mendapatkan nilai 95,00 atau lebih di masing-masing mata uji.",
+      "regulation_source": {
+        "ref": "kepmendikdasmen_56_2026",
+        "section": "BAB X C.3-4",
+        "pages": "50"
+      },
+      "values": [
+        {
+          "key": "baik",
+          "name": "Baik"
+        },
+        {
+          "key": "memadai",
+          "name": "Memadai"
+        },
+        {
+          "key": "kurang",
+          "name": "Kurang"
+        }
+      ],
+      "limits_note": "Kepmendikdasmen 56/2026 names the categories but not their limits. The SD file takes limits from media reports of the 2026 results briefing; they are left out here until an official source states them for SMP/MTs.",
+      "predicates": [
+        {
+          "key": "istimewa",
+          "name": "Istimewa",
+          "min": 95,
+          "source": {
+            "ref": "kepmendikdasmen_56_2026",
+            "section": "BAB X C.4",
+            "pages": "50"
+          }
+        }
+      ]
+    }
+  },
+  "subjects": [
+    {
+      "key": "bahasa_indonesia",
+      "name": "Bahasa Indonesia",
+      "definition": {
+        "text": "Sebagaimana TKA Bahasa Indonesia SD/MI/sederajat, TKA Bahasa Indonesia SMP/MTs/sederajat juga difokuskan pada keterampilan membaca.",
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B",
+          "pages": "15"
+        }
+      },
+      "skill": "membaca",
+      "content": {
+        "intro": "Keterampilan membaca diujikan pada dua jenis teks, yaitu teks informasi dan teks fiksi.",
+        "text_types": [
+          {
+            "key": "informasi",
+            "name": "Teks informasi",
+            "description": "Teks informasi merupakan teks yang berisi fakta, konsep, atau prosedur dari berbagai bidang atau topik yang berskala lokal, nasional, atau global. Teks informasi dapat berupa teks tunggal maupun teks jamak."
+          },
+          {
+            "key": "fiksi",
+            "name": "Teks fiksi",
+            "description": "Teks fiksi merupakan cerita rekaan yang dapat bersifat faktual (sejarah/biografi) atau realisme dengan latar cerita konkret atau abstrak, tokoh berkarakter bulat, konflik tunggal atau jamak dengan penyelesaian tertutup, alur campuran, dan sudut pandang orang ketiga."
+          }
+        ],
+        "text_characteristics": {
+          "vocabulary": "kata umum, kata berimbuhan/konfiks, kata abstrak, makna denotatif, istilah teknis, makna konotatif konteks tertentu.",
+          "sentence": "jumlah kata per kalimat 5–9 kata, kalimat tunggal berbagai pola, kalimat majemuk setara.",
+          "discourse": "kohesi penyulihan/substitusi, konjungsi antarparagraf perbandingan dan penekanan/intensifikasi, penggunaan tanda baca untuk mendukung deskripsi; panjang teks 200–250 kata (kecuali teks puisi)."
+        },
+        "text_characteristics_note": "Quoted after the printed labels 'Karakteristik kosakata:', 'Karakteristik kalimat:' and 'Karakteristik wacana:', lower case as printed.",
+        "rules": {
+          "words_per_sentence": {
+            "min": 5,
+            "max": 9
+          },
+          "text_length_words": {
+            "min": 200,
+            "max": 250,
+            "except": [
+              "puisi"
+            ]
+          }
+        },
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B Muatan",
+          "pages": "16"
+        }
+      },
+      "reading_aspects": {
+        "items": [
+          "mengidentifikasi informasi tersurat dalam teks",
+          "menyusun ulang, mengelompokkan, membuat ikhtisar, dan menyajikan kembali informasi tersurat dalam teks",
+          "mengidentifikasi dan menyimpulkan informasi tersirat dalam teks",
+          "menilai gagasan, fakta, atau opini dalam teks",
+          "menanggapi isi teks, merefleksi diri dengan tokoh atau kejadian, dan menanggapi bahasa penulis dalam teks"
+        ],
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B Kompetensi",
+          "pages": "16"
+        }
+      },
+      "competencies": [
+        {
+          "key": "pemahaman_tekstual",
+          "name": "Pemahaman Tekstual",
+          "description": "Kemampuan untuk memahami informasi yang dikemukakan secara eksplisit, mengelompokkan, menyusun ulang, dan menyajikan kembali informasi secara eksplisit dari teks.",
+          "sub_competencies": [
+            {
+              "key": "pt_istilah_bidang",
+              "text": "Mengidentifikasi penggunaan istilah dalam berbagai bidang."
+            },
+            {
+              "key": "pt_objek_latar_kosakata",
+              "text": "Mengidentifikasi objek dan/atau latar berdasarkan kosakata yang digunakan dalam teks fiksi atau nonfiksi."
+            },
+            {
+              "key": "pt_informasi_penting_tersurat",
+              "text": "Mengidentifikasi informasi penting yang tersurat dalam teks."
+            },
+            {
+              "key": "pt_kerangka_bagan",
+              "text": "Menyusun kerangka atau bagan berdasarkan bagian-bagian penting dalam teks."
+            }
+          ]
+        },
+        {
+          "key": "pemahaman_inferensial",
+          "name": "Pemahaman Inferensial",
+          "description": "Kemampuan untuk menarik kesimpulan berdasarkan informasi yang tersirat dalam teks.",
+          "sub_competencies": [
+            {
+              "key": "pi_ide_pokok",
+              "text": "Menyimpulkan ide pokok, gagasan pendukung, tokoh, peristiwa, latar, dan/atau nilai-nilai dalam dan/atau antarteks."
+            },
+            {
+              "key": "pi_kelogisan_hubungan",
+              "text": "Menjelaskan kelogisan hubungan antarperistiwa, antargagasan, dan/atau antarinformasi dalam dan/atau antarteks."
+            },
+            {
+              "key": "pi_prediksi_peristiwa",
+              "text": "Memprediksi peristiwa dalam teks."
+            },
+            {
+              "key": "pi_bahasa_kias_citraan",
+              "text": "Menjelaskan bahasa kias dan citraan yang digunakan dalam teks fiksi."
+            }
+          ]
+        },
+        {
+          "key": "evaluasi_apresiasi",
+          "name": "Evaluasi dan Apresiasi",
+          "description": "Kemampuan untuk membuat penilaian terhadap ide, menanggapi teks secara emosional dan estetis dengan mempertimbangkan dampaknya terhadap perasaan, imajinasi, serta penggunaan bahasa oleh penulis.",
+          "sub_competencies": [
+            {
+              "key": "ea_relevansi",
+              "text": "Menilai relevansi peristiwa dalam teks dengan kehidupan sehari-hari."
+            },
+            {
+              "key": "ea_kesesuaian_keakuratan",
+              "text": "Menilai kesesuaian dan/atau keakuratan unsur, kebahasaan, atau isi berdasarkan perbandingan informasi dalam dan/atau antarteks."
+            },
+            {
+              "key": "ea_respons_emosional",
+              "text": "Menyimpulkan respons emosional terhadap unsur teks fiksi."
+            }
+          ]
+        }
+      ],
+      "competencies_note": "Descriptions are the printed bullets after 'yaitu', with the first word capitalised and the list separator dropped, as in the SD file.",
+      "competencies_source": {
+        "ref": "perka_047_2025",
+        "section": "III.B Kompetensi (tabel)",
+        "pages": "17"
+      },
+      "official_samples_metadata": {
+        "perka_samples": {
+          "source": {
+            "ref": "perka_047_2025",
+            "section": "IV.B",
+            "pages": "36-41"
+          },
+          "stimulus_note": "Items 1-3 share two review texts ('Teks Ulasan 1', 'Teks Ulasan 2', page 36), an example of teks jamak; items 4-6 share one poem (pages 39-40). Stimuli and questions are not copied.",
+          "items": [
+            {
+              "no": 1,
+              "competency": "pemahaman_tekstual",
+              "sub_competency": "pt_objek_latar_kosakata",
+              "form": "pg",
+              "item_type": "group",
+              "options": 4,
+              "pages": "37"
+            },
+            {
+              "no": 2,
+              "competency": "pemahaman_inferensial",
+              "sub_competency": "pi_kelogisan_hubungan",
+              "form": "pgk_mcma",
+              "item_type": "group",
+              "options": 4,
+              "correct_options": 2,
+              "pages": "37"
+            },
+            {
+              "no": 3,
+              "competency": "evaluasi_apresiasi",
+              "sub_competency": "ea_kesesuaian_keakuratan",
+              "form": "pgk_kategori",
+              "form_as_labelled": "PGK MCMA",
+              "item_type": "group",
+              "statements": 3,
+              "response_labels": [
+                "Benar",
+                "Salah"
+              ],
+              "note": "Labelled 'PGK MCMA' in the decree but built as a category item (three statements, Benar/Salah). See source_quirks.",
+              "pages": "38"
+            },
+            {
+              "no": 4,
+              "competency": "pemahaman_tekstual",
+              "sub_competency": "pt_objek_latar_kosakata",
+              "form": "pgk_mcma",
+              "item_type": "group",
+              "options": 4,
+              "correct_options": 2,
+              "pages": "39-40"
+            },
+            {
+              "no": 5,
+              "competency": "pemahaman_inferensial",
+              "sub_competency": "pi_bahasa_kias_citraan",
+              "form": "pg",
+              "item_type": "group",
+              "options": 4,
+              "pages": "40"
+            },
+            {
+              "no": 6,
+              "competency": "evaluasi_apresiasi",
+              "sub_competency": "ea_respons_emosional",
+              "form": "pgk_kategori",
+              "item_type": "group",
+              "statements": 3,
+              "response_labels": [
+                "Setuju",
+                "Tidak Setuju"
+              ],
+              "pages": "40-41"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "matematika",
+      "name": "Matematika",
+      "definition": {
+        "text": "Sebagaimana TKA Matematika SD/MI/sederajat, TKA Matematika SMP/MTs/sederajat juga mengukur kemampuan murid dalam memahami fakta, konsep, prinsip, dan prosedur matematika, serta kemampuan mereka dalam menerapkan pengetahuan matematika untuk menyelesaikan masalah (problem solving).",
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B",
+          "pages": "18"
+        }
+      },
+      "content": {
+        "basis": "Muatan TKA Matematika SMP/MTs/sederajat merujuk pada elemen kurikulum atau materi matematika yang dipelajari murid yang ada pada Kurikulum 2013 dan Kurikulum Merdeka.",
+        "logic": "Penggunaan logika matematika diintegrasikan langsung dengan elemen matematika yang tertera dalam kurikulum.",
+        "contexts": "Pengetahuan matematika diukur melalui permasalahan dalam konteks matematika dan permasalahan dalam konteks keseharian yang dapat meliputi kejadian atau situasi di lingkup personal, keluarga, atau lingkungan sekitar yang bersifat lokal.",
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B Muatan",
+          "pages": "18"
+        },
+        "elements": [
+          {
+            "key": "bilangan",
+            "name": "Bilangan",
+            "sub_elements": [
+              {
+                "key": "bilangan_real",
+                "name": "Bilangan Real",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "perbandingan_sifat_bilangan",
+                    "text": "Perbandingan dan sifat-sifat bilangan"
+                  },
+                  {
+                    "key": "operasi_aritmetika_bilangan",
+                    "text": "Operasi aritmetika pada bilangan"
+                  },
+                  {
+                    "key": "estimasi_hasil_perhitungan",
+                    "text": "Estimasi/perkiraan hasil perhitungan"
+                  },
+                  {
+                    "key": "faktorisasi_prima",
+                    "text": "Faktorisasi prima bilangan asli"
+                  },
+                  {
+                    "key": "rasio",
+                    "text": "Rasio (skala, proporsi, dan laju perubahan)"
+                  },
+                  {
+                    "key": "perbandingan_senilai_berbalik_nilai",
+                    "text": "Perbandingan senilai dan berbalik nilai"
+                  }
+                ],
+                "limits": [
+                  "Bilangan mencakup bilangan bulat, bilangan rasional dan irasional, bilangan berpangkat bulat, bilangan akar, dan bilangan dalam notasi ilmiah"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "aljabar",
+            "name": "Aljabar",
+            "sub_elements": [
+              {
+                "key": "persamaan_pertidaksamaan_linier",
+                "name": "Persamaan dan Pertidaksamaan Linier",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "plsv",
+                    "text": "Persamaan linear satu variabel"
+                  },
+                  {
+                    "key": "ptlsv",
+                    "text": "Pertidaksamaan linear satu variabel"
+                  },
+                  {
+                    "key": "spldv",
+                    "text": "Sistem persamaan linear dua variabel"
+                  }
+                ],
+                "limits": []
+              },
+              {
+                "key": "bentuk_aljabar",
+                "name": "Bentuk Aljabar",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "bentuk_aljabar_sifat_operasi",
+                    "text": "Bentuk aljabar dan sifat-sifat operasinya (komutatif, asosiatif, dan distributif)"
+                  }
+                ],
+                "limits": []
+              },
+              {
+                "key": "fungsi",
+                "name": "Fungsi",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "relasi_fungsi",
+                    "text": "Relasi dan fungsi (domain, kodomain, range), serta penyajiannya"
+                  }
+                ],
+                "limits": []
+              },
+              {
+                "key": "barisan_deret",
+                "name": "Barisan dan Deret",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "barisan_berhingga",
+                    "text": "Barisan berhingga bilangan"
+                  },
+                  {
+                    "key": "deret_berhingga",
+                    "text": "Deret berhingga bilangan"
+                  }
+                ],
+                "limits": []
+              }
+            ]
+          },
+          {
+            "key": "geometri_pengukuran",
+            "name": "Geometri dan Pengukuran",
+            "sub_elements": [
+              {
+                "key": "objek_geometri",
+                "name": "Objek Geometri",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "hubungan_antar_sudut",
+                    "text": "Hubungan antar-sudut yang terbentuk oleh dua garis yang berpotongan, dan oleh dua garis sejajar yang dipotong suatu garis transversal (termasuk penentuan besar sudut dalam segitiga)"
+                  },
+                  {
+                    "key": "teorema_pythagoras",
+                    "text": "Teorema Pythagoras"
+                  },
+                  {
+                    "key": "kekongruenan_kesebangunan",
+                    "text": "Kekongruenan dan kesebangunan bangun datar"
+                  },
+                  {
+                    "key": "jaring_jaring_bangun_ruang",
+                    "text": "Jaring-jaring bangun ruang (prisma, tabung, limas dan kerucut)"
+                  }
+                ],
+                "limits": []
+              },
+              {
+                "key": "transformasi_geometri",
+                "name": "Transformasi Geometri",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "transformasi_tunggal",
+                    "text": "Transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) terhadap titik, garis, dan bangun datar pada bidang"
+                  }
+                ],
+                "limits": []
+              },
+              {
+                "key": "pengukuran",
+                "name": "Pengukuran",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "keliling_luas_bangun_datar",
+                    "text": "Keliling dan luas bangun datar (daerah segi banyak dan daerah lingkaran, serta daerah gabungannya)"
+                  },
+                  {
+                    "key": "volume_bangun_ruang",
+                    "text": "Volume bangun ruang (prisma, limas, dan bola)"
+                  }
+                ],
+                "limits": []
+              }
+            ]
+          },
+          {
+            "key": "data_peluang",
+            "name": "Data dan Peluang",
+            "sub_elements": [
+              {
+                "key": "data",
+                "name": "Data",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "perumusan_penyajian_interpretasi_data",
+                    "text": "Perumusan pertanyaan untuk mendapatkan data, serta penyajian, dan peginterpretasian data"
+                  },
+                  {
+                    "key": "ukuran_pemusatan_jangkauan",
+                    "text": "Penentuan dan penaksiran rerata (mean), median, modus, dan jangkauan (range) dari data"
+                  },
+                  {
+                    "key": "perbandingan_kelompok_data",
+                    "text": "Perbandingan ukuran pemusatan dan ukuran penyebaran beberapa kelompok data"
+                  }
+                ],
+                "limits": [
+                  "Penyajian data meliputi: diagram batang, diagram garis, diagram lingkaran, dan tabel"
+                ]
+              },
+              {
+                "key": "peluang",
+                "name": "Peluang",
+                "competency": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen berikut",
+                "scope": [
+                  {
+                    "key": "peluang_frekuensi_relatif",
+                    "text": "Peluang dan frekuensi relatif dari kejadian tunggal"
+                  }
+                ],
+                "limits": []
+              }
+            ]
+          }
+        ],
+        "elements_source": {
+          "ref": "perka_047_2025",
+          "section": "III.B Matematika (tabel)",
+          "pages": "21-25"
+        }
+      },
+      "mathematical_abilities": {
+        "items": [
+          "pengetahuan matematika",
+          "representasi matematis",
+          "penalaran dan penggunaan logika matematis",
+          "pemecahan masalah matematis",
+          "koneksi matematis"
+        ],
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B Kompetensi",
+          "pages": "18"
+        }
+      },
+      "competency_statement": {
+        "text": "Memahami, mengaplikasikan, dan bernalar yang lebih tinggi untuk menyelesaikan permasalahan terkait cakupan sub-elemen.",
+        "note": "Same statement for every sub-element (the table prints it ending 'sub-elemen berikut:'). Items are tagged with a sub-element scope point and one of the three cognitive levels below.",
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B (tabel)",
+          "pages": "21-25"
+        }
+      },
+      "cognitive_levels": {
+        "note": "Kemampuan matematis dalam setiap cakupan sub-elemen memungkinkan diukur dalam satu atau beberapa level kognitif.",
+        "levels": [
+          {
+            "level": 1,
+            "name": "Pengetahuan dan Pemahaman",
+            "name_en": "Knowing and Understanding",
+            "processes": [
+              {
+                "name": "Menghitung",
+                "description": "Melakukan perhitungan berdasarkan prosedur yang mencakup operasi hitung aritmatika (+, -, ×, ÷, atau kombinasinya), operasi aljabar, atau operasi matematika lainnya."
+              },
+              {
+                "name": "Memahami informasi",
+                "description": "Memahami informasi dari grafik fungsi, tabel, diagram, infografis, atau bentuk visual lainnya."
+              },
+              {
+                "name": "Mengelompokkan",
+                "description": "Mengelompokkan objek berdasarkan fakta, konsep, dan prinsip matematika dalam cakupan sub-elemen."
+              },
+              {
+                "name": "Mengidentifikasi",
+                "description": "Melakukan identifikasi terhadap objek menggunakan konsep, fakta, dan prinsip matematika dalam cakupan sub-elemen."
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "name": "Aplikasi",
+            "name_en": "Applying",
+            "processes": [
+              {
+                "name": "Memodelkan",
+                "description": "Memodelkan permasalahan kontekstual terkait cakupan sub-elemen ke dalam kalimat matematika."
+              },
+              {
+                "name": "Mengaplikasikan",
+                "description": "Mengaplikasikan strategi dan operasi matematika (berupa operasi hitung, operasi aljabar, atau bentuk operasi lainnya) untuk menyelesaikan permasalahan yang melibatkan konsep dan prosedur matematis yang familiar dan rutin."
+              },
+              {
+                "name": "Menginterpretasikan",
+                "description": "Memahami dan menjelaskan makna dari berbagai situasi, kejadian, pernyataan, representasi, atau masalah matematika."
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "name": "Penalaran",
+            "name_en": "Reasoning",
+            "processes": [
+              {
+                "name": "Menganalisis",
+                "description": "Menentukan, menjelaskan, dan menggunakan hubungan beberapa konsep, fakta, prinsip, atau prosedur matematika dalam cakupan sub-elemen."
+              },
+              {
+                "name": "Memecahkan masalah",
+                "description": "Mengaitkan beberapa konsep, fakta, prinsip, prosedur, dan representasi matematika dalam cakupan sub-elemen, untuk menyelesaikan permasalahan dalam situasi baru atau konteks yang tidak rutin."
+              },
+              {
+                "name": "Mengevaluasi",
+                "description": "Mengevaluasi alternatif strategi dan solusi dari suatu pemecahan masalah."
+              },
+              {
+                "name": "Menyimpulkan",
+                "description": "Menarik kesimpulan yang valid dari informasi, data, atau bukti yang diberikan menggunakan konsep, fakta, prinsip, dan prosedur matematika dalam cakupan sub-elemen."
+              },
+              {
+                "name": "Melakukan generalisasi",
+                "description": "Menyusun pernyataan matematis yang menggambarkan hubungan yang lebih umum terkait konsep, fakta, prinsip, dan prosedur dalam cakupan sub-elemen"
+              }
+            ]
+          }
+        ],
+        "source": {
+          "ref": "perka_047_2025",
+          "section": "III.B Kompetensi (tabel level kognitif)",
+          "pages": "18-20"
+        }
+      },
+      "official_samples_metadata": {
+        "perka_samples": {
+          "source": {
+            "ref": "perka_047_2025",
+            "section": "IV.B",
+            "pages": "41-46"
+          },
+          "note": "The Matematika sample tables print no 'Jenis Soal' row, so item_type is not recorded (as in the SD file).",
+          "items": [
+            {
+              "no": 1,
+              "element": "bilangan",
+              "sub_element": "bilangan_real",
+              "scope": "faktorisasi_prima",
+              "cognitive_level": 3,
+              "form": "pgk_mcma",
+              "options": 4,
+              "correct_options": 2,
+              "pages": "41-42"
+            },
+            {
+              "no": 2,
+              "element": "bilangan",
+              "sub_element": "bilangan_real",
+              "scope": "perbandingan_senilai_berbalik_nilai",
+              "cognitive_level": 2,
+              "form": "pg",
+              "options": 4,
+              "pages": "42"
+            },
+            {
+              "no": 3,
+              "element": "aljabar",
+              "sub_element": "persamaan_pertidaksamaan_linier",
+              "scope": "spldv",
+              "cognitive_level": 2,
+              "form": "pgk_kategori",
+              "statements": 3,
+              "response_labels": [
+                "Benar",
+                "Salah"
+              ],
+              "pages": "42-43"
+            },
+            {
+              "no": 4,
+              "element": "geometri_pengukuran",
+              "sub_element": "objek_geometri",
+              "scope": "hubungan_antar_sudut",
+              "cognitive_level": 2,
+              "form": "pgk_kategori",
+              "statements": 3,
+              "response_labels": [
+                "Benar",
+                "Salah"
+              ],
+              "pages": "43-44"
+            },
+            {
+              "no": 5,
+              "element": "geometri_pengukuran",
+              "sub_element": "pengukuran",
+              "scope": "keliling_luas_bangun_datar",
+              "cognitive_level": 3,
+              "form": "pg",
+              "options": 4,
+              "pages": "44-45"
+            },
+            {
+              "no": 6,
+              "element": "data_peluang",
+              "sub_element": "data",
+              "scope": "ukuran_pemusatan_jangkauan",
+              "cognitive_level": 2,
+              "form": "pg",
+              "options": 4,
+              "pages": "45-46"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
