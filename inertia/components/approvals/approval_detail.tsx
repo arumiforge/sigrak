@@ -236,7 +236,7 @@ export function ApprovalDetail({
           request={request}
           unreadable={unreadable ? (can.decide ? 'owner' : 'proposer') : null}
           action={
-            mayApprove && !unreadable ? (
+            mayApprove && acceptChangedOf(request).length > 0 ? (
               <Button
                 type="button"
                 variant="outline"

@@ -1,4 +1,4 @@
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
 import mail from '@adonisjs/mail/services/main'
 import { areaUrl } from '#config/hosts'
@@ -25,9 +25,23 @@ import type { RequestKind } from './changes.js'
  * back the first still mails. Whatever the subject, a proposer who
  * already sent `URGENT_MAIL_PROPOSER_CAP` or more earlier urgent usulan
  * in that window (withdrawn ones included) sends no more mail either.
+ *
+ * Two urgent usulan from one proposer at the same moment: `lockUrgentMail`
+ * is taken per proposer both where the urgent request is inserted (so
+ * the lower id always commits first) and around the brake and the
+ * queueing decision here (so the second check sees the first), and the
+ * cap cannot be passed twice.
  */
 export const URGENT_MAIL_QUIET_MINUTES = 15
+
 export const URGENT_MAIL_PROPOSER_CAP = 3
+
+/** A transaction-scoped advisory lock per proposer for the Darurat brake. */
+export async function lockUrgentMail(client: QueryClientContract, proposerStaffId: number) {
+  await client.rawQuery("SELECT pg_advisory_xact_lock(hashtext('urgent_mail'), ?)", [
+    proposerStaffId,
+  ])
+}
 
 /** The subject of an item for the brake: a switch by its name, anything else by kind and key. */
 function subjectOf(row: { subject_kind: string; subject_key: string }) {
@@ -80,6 +94,7 @@ export async function mailUrgentApproval(
 ) {
   try {
     const found = await staffTransaction(async (client) => {
+      await lockUrgentMail(client, proposerStaffId)
       if (await heldBack(client, requestId, proposerStaffId)) return null
       const rows = (await client
         .from('staff_role_assignments as a')

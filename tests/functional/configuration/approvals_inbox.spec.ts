@@ -157,6 +157,20 @@ test.group('Configuration | Persetujuan inbox, lists', (group) => {
     }
   })
 
+  test('a proposer viewing their own waiting usulan gets no fingerprint', async ({ assert }) => {
+    await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const sent = await propose(staffOf(admin), extendTo(30))
+    assert.equal(sent.status, 'pending_owner')
+
+    const { waiting, mine } = await consoleRequests(admin)
+    const own = [...waiting, ...mine].filter((request) => request.id === sent.requestId)
+    assert.lengthOf(own, 2)
+    for (const request of own) assert.equal(request.fingerprint, '')
+    const detail = await consoleRequest(admin, sent.requestId)
+    assert.equal(detail?.fingerprint, '')
+  })
+
   test('kinds by origin and subject; several subjects are mixed', ({ assert }) => {
     assert.equal(requestKindOf('layer', []), 'layer')
     assert.equal(requestKindOf('package', ['setting', 'feature']), 'package')

@@ -125,7 +125,9 @@ export async function settingChangeResults(
   if (!hasRole(staff, 'owner') && !APPROVAL_POWERS.some((power) => staffCan(staff, power))) {
     return []
   }
-  const { waiting, scheduled, decided, mine } = await consoleRequests(staff)
+  const { waiting, scheduled, decided, mine } = await consoleRequests(staff, {
+    fingerprints: false,
+  })
   const out: { rank: number; result: SearchResult }[] = []
   const listed = new Set<number>()
   for (const request of [...waiting, ...scheduled, ...decided, ...mine]) {

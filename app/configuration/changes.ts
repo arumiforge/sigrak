@@ -131,7 +131,7 @@ import {
 } from './features/targets.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
-import { mailUrgentApproval } from './urgent_approval.js'
+import { lockUrgentMail, mailUrgentApproval } from './urgent_approval.js'
 import type { CopyProblem } from '#services/i18n/copy_checks'
 import { settings } from './settings.js'
 import {
@@ -1919,6 +1919,10 @@ export async function propose(
         : summary.route === 'pending_principal'
           ? 'pending_principal'
           : 'applied'
+    // Darurat: one proposer's urgent usulan get ids in commit order, for the mail brake.
+    if (options.urgent && proposer.kind === 'staff' && status === 'pending_owner') {
+      await lockUrgentMail(client, proposer.staff.id)
+    }
     const now = new Date()
     const [request] = (await client
       .table('setting_change_requests')
@@ -4167,7 +4171,10 @@ export interface RequestView {
    * (`null` for Nasional; the console fills in its word), or `mixed`.
    */
   context: { level: 'global' | 'region' | 'school' | 'mixed'; name: string | null }
-  /** Opaque; changes when any open item's current version or value changes (D-592). */
+  /**
+   * Opaque; changes when any open item's current version or value changes
+   * (D-592). Only for Pemilik on a request waiting for him; `''` otherwise.
+   */
   fingerprint: string
 }
 
@@ -4335,7 +4342,18 @@ function knownKey(item: ItemRow) {
   return true
 }
 
-async function viewsOf(client: QueryClientContract, requests: any[], names: boolean) {
+/**
+ * The views of a list of requests. `fingerprints`: the viewer may decide
+ * as Pemilik, so a request waiting for him (`pending_owner`) carries its
+ * fingerprint (D-592); every other request, and every other viewer, gets
+ * `''` and no current-value reads beyond the moved items'.
+ */
+async function viewsOf(
+  client: QueryClientContract,
+  requests: any[],
+  names: boolean,
+  fingerprints = false
+) {
   if (requests.length === 0) return []
   const items = (await client
     .from('setting_change_items')
@@ -4429,15 +4447,16 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     // The open items' current versions and values (the fingerprint) and the moved items' values now.
     // An item is skipped below only when its key no longer parses, which `itemNow` skips
     // too, so `rebaseMoved` hashes the same set.
+    const printed = fingerprints && request.status === 'pending_owner'
     const seen: Seen[] = []
     const nowOf = async (
       item: ItemRow,
       version: number | null,
       moved: boolean
     ): Promise<{ current: SettingValue | null; readable: boolean }> => {
-      // The value now, read the way `rebaseMoved` reads it, for the fingerprint.
-      const now = version !== null ? await itemNow(client, item, false) : null
-      if (now) seen.push(seenOf(item, now))
+      // The value now, read the way `rebaseMoved` reads it, for the fingerprint or a moved item.
+      const now = version !== null && (printed || moved) ? await itemNow(client, item, false) : null
+      if (printed && now) seen.push(seenOf(item, now))
       if (!moved) return { current: null, readable: knownKey(item) }
       if (!now?.readable) return { current: null, readable: false }
       return { current: now.value, readable: await rebasable(client, request, item, now) }
@@ -4620,7 +4639,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           ? { level: 'region', name: layer.region_name }
           : { level: 'global', name: null }
         : contextOf(list, places),
-      fingerprint: fingerprintOf(Number(request.id), seen),
+      fingerprint: printed ? fingerprintOf(Number(request.id), seen) : '',
     })
   }
   return views
@@ -4698,11 +4717,16 @@ export const INBOX_LIST_LIMIT = 50
  * that waits (Darurat first, then oldest first), the scheduled ones and
  * the last 50 decided; other staff see their own waiting and scheduled
  * ones. Everyone gets `mine`: their own console requests in every
- * status, newest first, at most 50.
+ * status, newest first, at most 50. Fingerprints only for Pemilik, and
+ * not at all with `fingerprints: false` (the palette search).
  */
-export async function consoleRequests(staff: StaffUser) {
+export async function consoleRequests(
+  staff: StaffUser,
+  { fingerprints = true }: { fingerprints?: boolean } = {}
+) {
   await loadStaffAccess(staff)
   const owner = isOwner(staff)
+  const printed = owner && fingerprints
   return staffTransaction(async (client) => {
     const all = () =>
       client
@@ -4734,10 +4758,10 @@ export async function consoleRequests(staff: StaffUser) {
       .orderBy('r.id', 'desc')
       .limit(INBOX_LIST_LIMIT)
     return {
-      waiting: await viewsOf(client, waiting, true),
-      scheduled: await viewsOf(client, scheduled, true),
-      decided: await viewsOf(client, decided, true),
-      mine: await viewsOf(client, mine, true),
+      waiting: await viewsOf(client, waiting, true, printed),
+      scheduled: await viewsOf(client, scheduled, true, printed),
+      decided: await viewsOf(client, decided, true, printed),
+      mine: await viewsOf(client, mine, true, printed),
     }
   })
 }
@@ -4759,7 +4783,7 @@ export async function consoleRequest(staff: StaffUser, requestId: number) {
     if (!owner) query.where('r.proposed_by_staff_id', staff.id)
     const row = await query.first()
     if (!row) return null
-    const [view] = await viewsOf(client, [row], true)
+    const [view] = await viewsOf(client, [row], true, owner)
     return view ?? null
   })
 }

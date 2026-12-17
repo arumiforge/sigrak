@@ -230,6 +230,21 @@ test.group('Console approvals: changed values and actions', () => {
     assert.isTrue(lib.isUnreadable(gone))
     assert.deepEqual(lib.acceptChangedOf(gone), [])
     assert.isFalse(lib.isUnreadable(request({ items: [{ moved: false, readable: true }] })))
+    // Decided usulan never count as unreadable, so they show no banner.
+    assert.isFalse(
+      lib.isUnreadable(request({ status: 'applied', items: [{ moved: true, readable: false }] }))
+    )
+    assert.isFalse(
+      lib.isUnreadable(request({ status: 'rejected', items: [{ moved: false, readable: false }] }))
+    )
+  })
+
+  test('without a fingerprint the changed approve is not offered', ({ assert }) => {
+    // The server sends a fingerprint only to Pemilik for waiting usulan; elsewhere it is ''.
+    const empty = request({ id: 12, fingerprint: '', items: [{ moved: true }] })
+    assert.isTrue(lib.isChanged(empty))
+    assert.deepEqual(lib.acceptChangedOf(empty), [])
+    assert.deepEqual(lib.acceptChangedOf(request({ id: 13, items: [{ moved: true }] })), [])
   })
 
   test('only the proposer withdraws a waiting console usulan', ({ assert }) => {
