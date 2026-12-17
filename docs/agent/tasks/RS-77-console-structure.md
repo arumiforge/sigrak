@@ -2,8 +2,8 @@
 
 - **Phase:** R (side task, before R5, D-566)
 - **Status:** in-progress
-- **Tier:** medium (D-542): screens, navigation and read paths on the RS-73 core; no new table with row-level security and no change to who may change what. A part that adds a new write path or changes a permission check is raised to high in its row. Part c is high (owner, 2026-12-17: restore and secrets).
-- **Owner:** rs/rs-77-console-structure (part c)
+- **Tier:** medium (D-542): screens, navigation and read paths on the RS-73 core; no new table with row-level security and no change to who may change what. A part that adds a new write path or changes a permission check is raised to high in its row. Part c is high (owner, 2026-12-17: restore and secrets). Part d is high: it changes the approval write (approve over a changed value, per-row results) and sends the Darurat email (D-592).
+- **Owner:** rs/rs-77-d-approvals (part d)
 - **Agents and skills:** orchestrator (main session); `frontend` (shell, panels, pages, component tests), `backend` (shared props, user settings, palette sources, controllers, Japa tests), `technical-writer` (doc sync, last part), `qa` for the review (`security` too for a part raised to high); skills `sigrak-session`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (UI/UX, D-541); developer for the code; owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (table below)
@@ -31,7 +31,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 | a | **Shell and navigation (§2, §3):** console groups of D-569 in this order after Ringkasan and Persetujuan: Favorit, Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (hidden while empty), Pengaturan, Tim dan akses, Sistem; `SettingsTabs` goes and the Pengaturan pages become sidebar items; Persetujuan item at the top with a count (Pemilik: every waiting usulan; others: their own); "Semua layanan" panel (desktop) and sheet (phone) with search over labels, descriptions and palette keywords, star to pin; favourites per person in `user_settings` with "Naikkan" / "Turunkan"; breadcrumbs group › service › record › tab, phone shows only the parent link; staging bar with `--env-staging` and "[Staging]" in the tab title; the palette's "Pergi ke" gains "Semua layanan" | done | #183 |
 | b | **Context picker and palette (§4, §5):** shared context resolver (`?konteks=global`, `wilayah-<id>`, `sekolah-<id>`; scope-checked; last context per person in `user_settings`; staff with a region scope start in their region); picker in the top bar with colour, icon and level word, popover or sheet with search, Nasional, the last five and grouped results; the settings, switches, texts and templates pages read it; "Sama untuk semua konteks" chip on pages without levels; unsaved-edits dialog; palette groups "Pengaturan" (registry entries by power, opens the editor with `?cari=`) and "Tindakan" (opens the same Ringkasan, never applies); data search adds Wilayah and Usulan perubahan | done | #192 |
 | c | **Resource pages and logs (§6, §10):** shared detail header and fixed tabs (`?tab=ringkasan|pengaturan|aktivitas|riwayat-versi`); `school.tsx`, `staff_member.tsx`, `help_request.tsx` move to it; one activity-log component used by the central log and the Aktivitas tabs; central log on the data table with filters who, what, when, school, type and context and saved views; a row opens a side sheet with the diff, approver and usulan link; "Pulihkan" one value through the Ringkasan (secrets show "Diganti (rahasia tidak ditampilkan)" and no restore); Riwayat versi tab with "Bandingkan" and "Pulihkan versi ini" | done | #193 |
-| d | **Persetujuan inbox (§8, §9):** tabs Menunggu, Terjadwal, Selesai, Usulan saya; item type and name for every subject kind (setting, switch, text, template, role, package, layer proposal); "Darurat" pinned with an email to Pemilik (D-569); stale banner with three values and "Setujui dengan nilai sekarang berubah"; bulk approve and reject with one reason and one code, partial failures kept selected; "Batalkan jadwal"; phone detail page with the code in a bottom sheet. May touch the approval writes: raise to high if it does | todo | — |
+| d | **Persetujuan inbox (§8, §9):** tabs Menunggu, Terjadwal, Selesai, Usulan saya; item type and name for every subject kind (setting, switch, text, template, role, package, layer proposal); "Darurat" pinned with an email to Pemilik (D-569); stale banner with three values and "Setujui dengan nilai sekarang berubah"; bulk approve and reject with one reason and one code, partial failures kept selected; "Batalkan jadwal"; phone detail page with the code in a bottom sheet. High tier: changes the approval write (D-592) | in-progress | #PR |
 | e | **Pengaturan sekolah and closing (§16–§18):** tab row Pengaturan, Kop dan tanda tangan, Persetujuan (principal), Log pengaturan with the principal's count; the §7 editor pattern there (groups, search, accordion on phone, sticky bar); log rows show staff as "Tim SIGRAK" with role; screen states of §17 checked on every page of RS-77; doc sync (`admin-panel.md`, `developer-handbook.md`, `feature-inventory.md`, handbook §4.10 and §5.9, their PDFs); task done | todo | — |
 
 ## Part a plan
@@ -131,6 +131,34 @@ Tier high (owner, 2026-12-17: restore and secrets): screens and read paths, revi
 - Row detail: `GET /log-aktivitas/:id` (route `admin.activity_log.show`, `audit.view`) → `{ entry: ActivityEntry, approver: string | null, requestId: number | null, requestHref: string | null, items: { label, target: string, old: string | null, new: string | null, secret: boolean, versionId: number | null, restorable: boolean, restoreHref: string | null }[], details: string | null }`; `restoreHref` is the existing `POST` restore route, `null` when not allowed or a secret.
 - `VersionHistory = { versions: { number: number | null, at, staff: string | null, approver: string | null, changeCount: number, state: 'applied' | 'waiting' | 'scheduled', requestId: number | null, versionId: number | null, restoreHref: string | null }[], compare: { a: number, b: number, rows: { label, a: string | null, b: string | null, secret: boolean }[] } | null }`; compare via `?tab=riwayat-versi&banding=<a>,<b>`.
 
+## Part d plan
+
+Tier high (D-592): the approve write changes (an usulan whose value changed is kept waiting, or approved over the new value only with the comparison Pemilik saw), bulk results come back per row, and a Darurat usulan emails Pemilik. Reviewed by `qa` and `security`. Defaults in D-592 (owner to confirm).
+
+`backend` and `frontend` in parallel on the contract below; files do not overlap.
+
+1. `backend` —
+   - `app/configuration/changes.ts` (`RequestView`, `viewsOf`, `consoleRequests`, `decideAsOwner`): request `kind`, `urgent`, `context`, per item `current` and the request's `fingerprint`; `consoleRequests` orders Menunggu with urgent first, adds the person's own requests as `mine` (every status, newest first, at most 50) and keeps `decided` (Pemilik only, at most 50).
+   - Approve: a request with an item whose version moved (`moved`) is neither applied nor closed: result `changed`, it stays `pending_owner`; with its id in `acceptChanged` and the same `fingerprint`, the moved items are rebased to the current version and value inside the same locked transaction, then applied as today. Other stale causes (default hash, scope, registry) keep today's behaviour.
+   - `SettingChangesController`: `approve` and `reject` flash `approvalResults` (contract) besides the toast; `GET /persetujuan/:request` (route `admin.approvals.show`) renders `console/approval` (phone detail page; Pemilik any console request, others their own, else 404).
+   - Darurat email: after an urgent usulan commits, one mail per active Pemilik account (`app/mails/urgent_approval_mail.ts`, Indonesian, subject "Usulan darurat menunggu persetujuan"), naming the type and the proposer's role and linking to `/persetujuan/<id>`; no values, no secrets, no personal data beyond the role.
+   - Lang `resources/lang/id/configuration.json` (or the existing family): type, context and result labels, EYD V, "Nasional" per D-582.
+   - Japa tests: kinds, contexts, urgent first, `mine`, `current` with secrets masked, changed kept pending, accept with the right and with a stale fingerprint, bulk mixed results, rejection note required, detail page access, the mail sent once per Pemilik only for urgent and holding no value.
+2. `frontend` —
+   - `inertia/pages/console/approvals.tsx`: tabs Menunggu, Terjadwal, Selesai, Usulan saya (`?tab=menunggu|terjadwal|selesai|usulan-saya`; staff other than Pemilik see Usulan saya only); data table on desktop (type icon and label, summary, context, author, sent, start date, earlier approval), cards on phone; Darurat rows pinned with chip and icon; select rows → glass bulk bar "Setujui n" / "Tolak n", one reason, one code; failed rows stay selected with the reason at the row; one result toast.
+   - Detail: side sheet on desktop (560 px), `console/approval.tsx` page on phone: Ringkasan perubahan rows, note, author, earlier approval; stale banner (tier 5) with "Saat diusulkan", "Sekarang", "Usulan" and the button "Setujui dengan nilai sekarang berubah"; "Tolak" asks a required reason; TOTP field in the sheet, in a bottom sheet on phone (`inputmode="numeric"`, `autocomplete="one-time-code"`); "Tarik usulan" for one's own waiting usulan; "Batalkan jadwal" on Terjadwal with a tier 4 dialog.
+   - Palette usulan rows open `/persetujuan/<id>` on phone and select the row on desktop (`?usulan=<id>` opens the sheet).
+   - UI strings `resources/lang/id/console_approvals.json`; component tests; screenshots at 360 and 1280 px against a scratch database, never `.env`'s.
+3. Review: `qa` and `security` on the diff with this file and D-560, D-561, D-568, D-569, D-582, D-592.
+
+## Part d contract (backend ↔ frontend)
+
+- `RequestView` adds `kind: 'setting' | 'feature' | 'text' | 'template' | 'role' | 'package' | 'layer' | 'mixed'` (layer and package by origin; else the items' subject, `role_power` and `staff_scope` → `role`; several → `mixed`), `urgent: boolean`, `context: { level: 'global' | 'region' | 'school' | 'mixed'; name: string | null }` (`name` the region or school name, "Nasional" from lang for global, null for mixed), `fingerprint: string` (opaque; changes when any item's current version changes), and per item `current: SettingValue | null` (the value now, masked like `old`, only when `moved`).
+- `console/approvals` props: `waiting`, `scheduled`, `decided`, `mine: RequestView[]`, `can: { decide, propose }`, `staffId`, `twoFactorEnabled`, `selected: number | null` (`?usulan=`), `results: ApprovalResult[] | null` (flash). `ApprovalResult = { id: number; status: 'applied' | 'scheduled' | 'rejected' | 'changed' | 'stale' | 'failed' | 'skipped'; message: string | null }`.
+- `POST /persetujuan/setujui` JSON or form `{ ids: number[], code: string, acceptChanged?: { id: number, fingerprint: string }[] }`; `POST /persetujuan/tolak` `{ ids: number[], note: string }` (note required, 1–500); both redirect back to `/persetujuan` with the toast and `results`.
+- `GET /persetujuan/:request` → `console/approval` with `{ request: RequestView, can, twoFactorEnabled }`.
+- "Tarik usulan" and "Batalkan jadwal": the existing `POST /persetujuan/:request/tarik`.
+
 ## Interview answers (2026-12-16)
 
 | Round | Question | Answer | Decision |
@@ -150,7 +178,7 @@ Follow-ups: RS-83 (high tier, next), RS-84 (medium tier: drag and drop for favou
 
 - [x] Part a merged
 - [x] Part b merged
-- [ ] Part c merged
+- [x] Part c merged
 - [ ] Part d merged
 - [ ] Part e merged, docs synced, task done
 
