@@ -5145,8 +5145,30 @@ function whereWaitedForDecision(query: any) {
 }
 
 /**
+ * The request columns a school's row on Persetujuan needs (`viewsOf`):
+ * never `proposed_by_user_id` or another school proposer's field, so
+ * nothing about the school's user reaches the console (D-594).
+ */
+const SCHOOL_ROW_COLUMNS = [
+  'r.id',
+  'r.status',
+  'r.origin',
+  'r.school_id',
+  'r.layer_proposal_id',
+  'r.reason',
+  'r.decision_note',
+  'r.proposed_by_staff_id',
+  'r.created_at',
+  'r.applied_at',
+  'r.starts_at',
+  'r.restore_of_version_id',
+  'r.summary',
+  'r.urgent',
+]
+
+/**
  * The schools' scheduled changes for Pemilik's Terjadwal (D-573, D-594),
- * with the school's name; never a school proposer's name.
+ * with the school's name; never a school proposer's id or name.
  */
 function schoolScheduledQuery(client: QueryClientContract) {
   return client
@@ -5154,7 +5176,7 @@ function schoolScheduledQuery(client: QueryClientContract) {
     .join('schools as sc', 'sc.id', 'r.school_id')
     .where('r.origin', 'school')
     .where('r.status', 'scheduled')
-    .select('r.*', 'sc.name as school_name')
+    .select(...SCHOOL_ROW_COLUMNS, 'sc.name as school_name')
 }
 
 /**

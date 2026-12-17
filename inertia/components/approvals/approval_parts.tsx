@@ -88,7 +88,9 @@ export function ContextLabel({ request }: { request: ConsoleRequest }) {
  * "Sekolah: SDN Jati 1" on a change a school sent (RS-88, D-594): the
  * word says where it came from, the school icon reinforces it. `short`
  * (the list) shows "Sekolah" alone, since the Konteks column of the
- * same row names the school; the name stays in the tooltip.
+ * same row names the school; the full "Sekolah: {name}" stays in the
+ * tooltip and in screen-reader text, since touch and screen readers do
+ * not reliably get a `title`.
  */
 export function SchoolChip({
   request,
@@ -105,7 +107,14 @@ export function SchoolChip({
   return (
     <StatusChip icon="school" className="max-w-full">
       <span data-testid={`school-chip-${request.id}`} title={short ? named : undefined}>
-        {short ? t('console_approvals.source.chip_unnamed') : named}
+        {short ? (
+          <>
+            <span aria-hidden="true">{t('console_approvals.source.chip_unnamed')}</span>
+            <span className="sr-only">{named}</span>
+          </>
+        ) : (
+          named
+        )}
       </span>
     </StatusChip>
   )

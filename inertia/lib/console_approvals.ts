@@ -181,11 +181,6 @@ export function sourceCounts(rows: readonly Pick<RequestLike, 'origin'>[]) {
 }
 
 /**
- * The ids the bulk bar may act on: waiting console usulan only. A school
- * row is never pending for Pemilik and never joins a bulk selection
- * (D-594), even if a list sent one by mistake.
- */
-/**
  * Who sent a request, as the console shows it. A school row has no
  * person's name (the console never shows school user names, D-594), so
  * the school stands in; anything else without a name is unknown.
@@ -200,6 +195,11 @@ export function proposerOf(request: {
   return { kind: 'unknown' }
 }
 
+/**
+ * The ids the bulk bar may act on: waiting console usulan only. A school
+ * row is never pending for Pemilik and never joins a bulk selection
+ * (D-594), even if a list sent one by mistake.
+ */
 export function bulkIds(
   ids: readonly number[],
   waiting: readonly Pick<RequestLike, 'id' | 'origin'>[]

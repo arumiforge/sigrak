@@ -16,6 +16,7 @@
     "region_subtitle_top": "Buka daftar sekolah",
     "change_title_more": "{label} dan {count} perubahan lain",
     "change_subtitle": "Diusulkan oleh {name}",
+    "change_subtitle_school": "Diusulkan oleh {school}",
     "change_subtitle_unknown": "Usulan perubahan"
   },
   "errors": {

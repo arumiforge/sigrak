@@ -103,8 +103,10 @@ function itemLabel(t: Translate, item: RequestView['items'][number]) {
 
 /**
  * Usulan on Persetujuan (the same rows the page lists: Pemilik every
- * console request, other staff their own) whose item names or proposer
- * match; the row opens that usulan on Persetujuan.
+ * console request plus the schools' scheduled changes, other staff their
+ * own) whose item names or proposer match; the row opens that usulan on
+ * Persetujuan. A school's row names its school, as Persetujuan does,
+ * never the school proposer (D-594).
  */
 export async function settingChangeResults(
   staff: StaffUser,
@@ -141,9 +143,7 @@ export async function settingChangeResults(
                 count: labels.length - 1,
               })
             : first,
-        subtitle: request.proposedByName
-          ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
-          : t('console_context.palette.change_subtitle_unknown'),
+        subtitle: changeSubtitle(t, request),
         // The usulan's own page; the palette opens it as the inbox sheet on a desktop (D-592).
         href: `/persetujuan/${request.id}`,
         icon: 'git-pull-request',
@@ -154,6 +154,16 @@ export async function settingChangeResults(
     .sort((a, b) => a.rank - b.rank)
     .slice(0, PER_GROUP)
     .map((one) => one.result)
+}
+
+/** Who proposed an usulan: its school for a school's row, else the staff member. */
+function changeSubtitle(t: Translate, request: RequestView) {
+  if (request.origin === 'school' && request.school) {
+    return t('console_context.palette.change_subtitle_school', { school: request.school.name })
+  }
+  return request.proposedByName
+    ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
+    : t('console_context.palette.change_subtitle_unknown')
 }
 
 /**

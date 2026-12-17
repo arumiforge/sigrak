@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import type { Group } from '@japa/runner/core'
 import { createHash } from 'node:crypto'
 import testUtils from '@adonisjs/core/services/test_utils'
+import i18nManager from '@adonisjs/i18n/services/main'
 import db from '@adonisjs/lucid/services/db'
 import {
   applyScheduledChanges,
@@ -34,6 +35,7 @@ import {
   URGENT_MAIL_LOCK_TIMEOUT,
 } from '#configuration/urgent_approval'
 import UrgentApprovalMail from '#mails/urgent_approval_mail'
+import { settingChangeResults } from '#palette/console_context_search'
 import type School from '#models/school'
 import type StaffUser from '#models/staff_user'
 import { powerMatrix } from '#staff/power_matrix'
@@ -663,6 +665,38 @@ test.group('RS-88 | schools’ scheduled changes on Pemilik’s Terjadwal', (gro
     const detail = await consoleRequest(owner, sooner.requestId)
     check.equal(detail!.id, sooner.requestId)
     check.deepEqual(detail!.school, { id: sooner.school.id, name: 'SD Uji Segera' })
+  })
+
+  test('the palette names the school on a school row, never its proposer', async ({
+    assert: check,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const one = await scheduledAtSchool('SD Uji Palet', 1)
+    const consoleOne = await propose(staffOf(admin), [
+      { key: SCHOOL_ENTRY.key, target: global, value: true },
+    ])
+    const label = 'Uji jadwal sekolah'
+    const id = i18nManager.locale('id')
+    const t = (key: string, data?: Record<string, unknown>) =>
+      key === `settings.${SCHOOL_ENTRY.key}.label` ? label : id.t(key, data)
+
+    const results = await settingChangeResults(owner, 'jadwal sekolah', t)
+    const school = results.find((row) => row.id === `usulan:${one.requestId}`)
+    check.equal(school?.title, label)
+    check.equal(school?.subtitle, 'Diusulkan oleh SD Uji Palet')
+    check.equal(school?.href, `/persetujuan/${one.requestId}`)
+    check.notInclude(JSON.stringify(results), one.operator.user.name)
+    // A console row still names its staff proposer.
+    const staffRow = results.find((row) => row.id === `usulan:${consoleOne.requestId}`)
+    check.equal(staffRow?.subtitle, `Diusulkan oleh ${admin.name}`)
+
+    // Other staff never find a school row.
+    const own = await settingChangeResults(admin, 'jadwal sekolah', t)
+    check.deepEqual(
+      own.map((row) => row.id),
+      [`usulan:${consoleOne.requestId}`]
+    )
   })
 
   test('other staff never get school rows and cannot open one', async ({ assert: check }) => {

@@ -220,7 +220,7 @@
     "letterhead_missing": "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan.",
     "note_missing": "Isi alasan penolakan.",
     "changed_in_bulk": "Usulan yang nilainya sudah berubah disetujui satu per satu dari halaman usulannya.",
-    "urgent_busy": "Usulan mendesak Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi."
+    "urgent_busy": "Usulan darurat Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
