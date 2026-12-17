@@ -1,7 +1,7 @@
 # RS-114 — Other apps beside SIGRAK: CPU priority and separation in sigrak-ops
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium for the repository changes (D-542), with a `security` review of the network separation; applying them on `sigrak-1` is production work the owner runs (D-485)
 - **Owner:** claude/rs-114-other-apps-ops-179752373517892
 - **Agents and skills:** `devops` (compose files, scripts, tests), `technical-writer` (Indonesian server guide); skills `sigrak-server`, `sigrak-interview` for the open points; reviewers `qa` and `security` via `sigrak-review`
@@ -103,13 +103,20 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 
 ## Done when
 
-- [ ] Interview answers recorded in D-671 and below, committed before the rest
-- [ ] SIGRAK services carry the chosen CPU weight; `docker compose config` passes for production and staging
-- [ ] A new app's ingest network can be added without editing SIGRAK's compose files, and is internal
-- [ ] Tests and `shellcheck -x` pass; CI green
-- [ ] Indonesian guide written and linked
-- [ ] `qa` and `security` reports in the PR body; owner applies it on `sigrak-1`
+- [x] Interview answers recorded in D-671 and below, committed before the rest
+- [x] SIGRAK services carry the chosen CPU weight; `docker compose config` passes for production and staging
+- [x] A new app's ingest network can be added without editing SIGRAK's compose files, and is internal
+- [x] Tests and `shellcheck -x` pass; CI green
+- [x] Indonesian guide written and linked
+- [x] `qa` and `security` reports in the PR body; applying it on `sigrak-1` is the owner's step after the merge (D-485)
 
 ## Result
 
-—
+Done in PR #203 (approving PR; the owner's merge approves it, D-541).
+
+- SIGRAK first (D-671, D-674): web, exam, nginx, PostgreSQL, PgBouncer and both Redis have no CPU limit and `cpu_shares: 5793`; the four background services keep their limits at `cpu_shares: 2450`; CrowdSec gets 5793, `cloudflared` and the ban-sync unit `CPUWeight=400`. Memory limits stay (D-508, `sigrak-1` 20.3 GiB).
+- Other apps in `sigrak-ops`: `OPS_APPS` on the server, one internal `<app>-ops-ingest` network per app, reaching GlitchTip only through `glitchtip-ingest` (POST envelope and store paths, headers cleaned, 10 r/s burst 50 per sender and project); GlitchTip web on the internal `sigrak-ops_upstream`; `networks.sh` reports wrong members by compose project label, and deploy and restore show its warnings.
+- Guide `docs/server/aplikasi-lain.md` (never-list, CPU, personal-data cleaning, GlitchTip per app with its own organization, rollout on `sigrak-1`); `compose-and-processes.md` and `pemantauan.md` updated. Light repo rules for other repositories: `docs/drafts/repo-rules-light.md` (D-673).
+- Tests: `other-apps.test.sh` 147/0, `sigrak-setup.test.sh` 84/0, `rehearsal.sh budget` 10/0.
+- Owner, after the merge (D-485): run `deploy/server/base/setup.sh` and `sigrak-setup.sh` again on `sigrak-1`, deploy outside school hours (PostgreSQL and Redis restart briefly), then start `sigrak-ops` with `up -d --wait`.
+- Follow-ups: RS-116 (address pools), RS-117 (Backrest override), RS-118 (D-674 queues, limits after R3-10, host service weights), RS-119 (`node:26-slim`).
