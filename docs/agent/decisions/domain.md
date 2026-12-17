@@ -567,3 +567,9 @@ Accepted · 2026-12-15 · RS-46 part b · owner's choice (interview)
 - The `method` label in the `authoring` or source block of SIGRAK curriculum data files states that the set is a draft by the SIGRAK team and how it was built from the source text, without naming AI or any tool ("Draft by the SIGRAK team from …"). It stays `status: draft` until Tim Validasi SIGRAK reviews it (D-547).
 - `cp_source` citations may keep their per-file style ("butir …", "hlm. …"); one pattern is not required as long as each points to the right item.
 Reason: the repository carries no AI attribution (`CLAUDE.md`); the draft status, not the tool, tells reviewers the data still needs checking.
+
+### D-670 — Seni and Prakarya at SMP/MTs: two subjects, name per level
+Accepted · 2026-12-17 · RS-46 part c · owner's choice (interview)
+- The structure row "Seni, Budaya, dan Prakarya" of SMP (Permendikdasmen 13/2025 Tabel 6–7) and MTs (KMA 1503/2025 Tabel 6–8) stays two subjects in `subjects.json` sharing that row's allocation: `SB` (Seni Musik, Seni Rupa, Seni Tari, Seni Teater) and `PKY` "Prakarya" (Budi Daya, Kerajinan, Rekayasa, Pengolahan). A pupil takes one of the eight branches (D-458); no shared code.
+- `SB` is named per level: "Seni dan Budaya" in SD and MI, "Seni, Budaya, dan Prakarya" in SMP and MTs (the same name for both).
+Reason: the part b TP/ATP files already use `SB` and `PKY`, so no data is recoded; the SMP/MTs name follows the regulation's row.

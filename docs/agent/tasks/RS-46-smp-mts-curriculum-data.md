@@ -1,9 +1,9 @@
 # RS-46 — SMP/MTs curriculum data (draft)
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part a done in #147, part b done in #186; part c next)
+- **Status:** in-progress (part a done in #147, part b done in #186; part c in progress)
 - **Tier:** high (curriculum data, D-542)
-- **Owner:** — (free for part c)
+- **Owner:** rs/rs-46c-mts-subjects-tka-smp (part c)
 - **Agents and skills:** orchestrator, business-analyst (extraction and D-447 pre-check), qa and security (review); skills `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review` (D-540)
 - **Approver:** owner for the profiles; Tim Validasi SIGRAK for curriculum data (D-541, D-547)
 - **Approving PR:** one PR per part; part a: #147; part b: #186
@@ -27,6 +27,8 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 | 2 (part b) | "AI-assisted draft" method label | Neutral wording, "Draft by the SIGRAK team" | D-667 |
 | 2 (part b) | One citation style for `cp_source` | Keep the per-file styles | D-667 |
 | 2 (part b) | Foreign words in Informatika titles | Capitalise before the merge (EYD V) | D-471 |
+| 3 (part c) | Seni, Budaya, dan Prakarya in `subjects.json` | Two subjects, `SB` and `PKY`, no shared code | D-670 |
+| 3 (part c) | Name of `SB` at SMP/MTs | Per level: "Seni, Budaya, dan Prakarya" in SMP and MTs (the same), "Seni dan Budaya" in SD/MI | D-670 |
 
 ## Parts
 
@@ -34,7 +36,7 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 |---|---|---|
 | a | `docs/data/profiles/smp.json`, `mts.json`; CP phase D (general, religion SMP, PAI/Arabic MTs); SMP structure and JP; MTs allocation from KMA 1503 | done (#147) |
 | b | TP/ATP `SIGRAK-SMP-2026-R1`, `SIGRAK-MTS-2026-R1` | done (#186) |
-| c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | todo |
+| c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | in-progress |
 | d | D-447 pre-check of parts a–c (business-analyst), flags in `docs/drafts/data-precheck/` | todo |
 
 ## Read first
