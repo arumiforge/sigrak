@@ -5,6 +5,7 @@ import { featureRegistry } from '#configuration/features/registry'
 import { registry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import {
+  contextUsable,
   regionFullName,
   searchRegionsInScope,
   settingContextOf,
@@ -22,11 +23,10 @@ import {
   ownPageOf,
 } from '#configuration/setting_pages'
 import { hasSecret, helpKey, labelKey, type SettingEntry } from '#configuration/types'
-import type { StaffAbility } from '#staff/abilities'
+import { mayOpenApprovals } from '#configuration/shared/approvals_gate'
 import {
   applySchoolScope,
   contextScopeOf,
-  hasRole,
   loadStaffAccess,
   schoolScopeOf,
   staffCan,
@@ -40,16 +40,6 @@ import type { SearchResult } from './types.js'
  * admin-panel.md §4): Wilayah, the setting registry, and usulan on
  * Persetujuan. Each answers only what its page would show the person.
  */
-
-/** The powers that open Persetujuan (`draftStaff(ctx, 'look')`); Pemilik always. */
-export const APPROVAL_POWERS: readonly StaffAbility[] = [
-  'settings.view',
-  'features.view',
-  'access.manage',
-  'texts.manage',
-  'message_templates.manage',
-  'document_templates.manage',
-]
 
 /**
  * Wilayah by name or Kemendagri code inside the person's context scope,
@@ -113,8 +103,10 @@ function itemLabel(t: Translate, item: RequestView['items'][number]) {
 
 /**
  * Usulan on Persetujuan (the same rows the page lists: Pemilik every
- * console request, other staff their own) whose item names or proposer
- * match; the row opens that usulan on Persetujuan.
+ * console request plus the schools' scheduled changes, other staff their
+ * own) whose item names or proposer match; the row opens that usulan on
+ * Persetujuan. A school's row names its school, as Persetujuan does,
+ * never the school proposer (D-594).
  */
 export async function settingChangeResults(
   staff: StaffUser,
@@ -122,9 +114,8 @@ export async function settingChangeResults(
   t: Translate
 ): Promise<SearchResult[]> {
   await loadStaffAccess(staff)
-  if (!hasRole(staff, 'owner') && !APPROVAL_POWERS.some((power) => staffCan(staff, power))) {
-    return []
-  }
+  // The same gate as Persetujuan itself and its menu item (D-594).
+  if (!mayOpenApprovals(staff)) return []
   const { waiting, scheduled, decided, mine } = await consoleRequests(staff, {
     fingerprints: false,
   })
@@ -152,9 +143,7 @@ export async function settingChangeResults(
                 count: labels.length - 1,
               })
             : first,
-        subtitle: request.proposedByName
-          ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
-          : t('console_context.palette.change_subtitle_unknown'),
+        subtitle: changeSubtitle(t, request),
         // The usulan's own page; the palette opens it as the inbox sheet on a desktop (D-592).
         href: `/persetujuan/${request.id}`,
         icon: 'git-pull-request',
@@ -165,6 +154,16 @@ export async function settingChangeResults(
     .sort((a, b) => a.rank - b.rank)
     .slice(0, PER_GROUP)
     .map((one) => one.result)
+}
+
+/** Who proposed an usulan: its school for a school's row, else the staff member. */
+function changeSubtitle(t: Translate, request: RequestView) {
+  if (request.origin === 'school' && request.school) {
+    return t('console_context.palette.change_subtitle_school', { school: request.school.name })
+  }
+  return request.proposedByName
+    ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
+    : t('console_context.palette.change_subtitle_unknown')
 }
 
 /**
@@ -184,6 +183,9 @@ function settingPathFor(staff: StaffUser, entry: SettingEntry): string | null {
  * the key, the help and the group's name (a person's own entries are
  * left out). The row opens the entry's page in the current context;
  * its subtitle names the group and where the value comes from there.
+ * Without a usable context (a gone or empty scope, D-594) the row names
+ * the group only and opens the page without a context: no value or
+ * source of the Nasional placeholder shows.
  */
 export async function settingResults(
   staff: StaffUser,
@@ -212,6 +214,16 @@ export async function settingResults(
     .sort((a, b) => a.rank - b.rank || a.entry.key.localeCompare(b.entry.key))
     .slice(0, PER_GROUP)
   if (shown.length === 0) return []
+  if (!contextUsable(context)) {
+    return shown.map(({ entry, path }) => ({
+      group: 'settings',
+      id: `setting:${entry.key}`,
+      title: t(labelKey(entry)),
+      subtitle: groupLabel(t, entry),
+      href: path,
+      icon: 'settings',
+    }))
+  }
   const resolved = await staffReadTransaction((client) =>
     settings.resolveMany(
       shown.filter(({ entry }) => !hasSecret(entry.type)).map(({ entry }) => entry.key),

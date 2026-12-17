@@ -10,6 +10,8 @@
 export const APPROVALS_PATH = '/persetujuan'
 export const TAB_PARAM = 'tab'
 export const SELECTED_PARAM = 'usulan'
+/** The Sumber filter of Terjadwal (RS-88, D-594). */
+export const SOURCE_PARAM = 'sumber'
 /** Rejection reason length (D-568, D-592). */
 export const NOTE_MAX = 500
 
@@ -23,6 +25,14 @@ export const OWNER_TABS: readonly ApprovalTab[] = [
 ]
 /** Staff other than Pemilik see their own usulan only (§9). */
 export const STAFF_TABS: readonly ApprovalTab[] = ['usulan-saya']
+
+/**
+ * Where a scheduled change came from (RS-88, D-594): the console or a
+ * school (Pengaturan sekolah). `semua` is the default and needs no
+ * parameter.
+ */
+export type ApprovalSource = 'semua' | 'konsol' | 'sekolah'
+export const SOURCES: readonly ApprovalSource[] = ['semua', 'konsol', 'sekolah']
 
 /** `RequestView.kind` (D-592). */
 export type RequestKind =
@@ -128,10 +138,75 @@ export function withParam(url: string, key: string, value: string | null) {
   return query ? `${pathOf(url)}?${query}` : pathOf(url)
 }
 
-/** Another tab; the first tab needs no parameter, and an open detail closes. */
+/** Another tab; the first tab needs no parameter, an open detail closes and the Sumber filter resets. */
 export function approvalTabHref(url: string, tab: ApprovalTab, tabs: readonly ApprovalTab[]) {
-  const closed = withParam(url, SELECTED_PARAM, null)
+  const closed = withParam(withParam(url, SELECTED_PARAM, null), SOURCE_PARAM, null)
   return withParam(closed, TAB_PARAM, tab === tabs[0] ? null : tab)
+}
+
+/** A change a school sent (Pengaturan sekolah), listed for Pemilik on Terjadwal (D-594). */
+export const isSchoolRequest = (request: Pick<RequestLike, 'origin'>) => request.origin === 'school'
+
+/** Whether a list holds school rows: only then the Sumber filter shows. */
+export function hasSchoolRows(rows: readonly Pick<RequestLike, 'origin'>[]) {
+  return rows.some(isSchoolRequest)
+}
+
+/** `?sumber=` as a known source, else `semua`. */
+export function sourceOf(url: string): ApprovalSource {
+  const raw = searchOf(url).get(SOURCE_PARAM)
+  return SOURCES.find((source) => source === raw) ?? 'semua'
+}
+
+/** The same URL with another source; `semua` drops the parameter, an open detail closes. */
+export function sourceHref(url: string, source: ApprovalSource) {
+  const closed = withParam(url, SELECTED_PARAM, null)
+  return withParam(closed, SOURCE_PARAM, source === 'semua' ? null : source)
+}
+
+/** The rows of one source: Konsol is every row a school did not send. */
+export function bySource<T extends Pick<RequestLike, 'origin'>>(
+  rows: readonly T[],
+  source: ApprovalSource
+): T[] {
+  if (source === 'sekolah') return rows.filter(isSchoolRequest)
+  if (source === 'konsol') return rows.filter((row) => !isSchoolRequest(row))
+  return [...rows]
+}
+
+/** Rows per source, for the counts on the filter. */
+export function sourceCounts(rows: readonly Pick<RequestLike, 'origin'>[]) {
+  const school = rows.filter(isSchoolRequest).length
+  return { semua: rows.length, konsol: rows.length - school, sekolah: school }
+}
+
+/**
+ * Who sent a request, as the console shows it. A school row has no
+ * person's name (the console never shows school user names, D-594), so
+ * the school stands in; anything else without a name is unknown.
+ */
+export function proposerOf(request: {
+  origin: string
+  proposedByName?: string | null
+  school?: { name: string } | null
+}): { kind: 'person' | 'school'; name: string | null } | { kind: 'unknown' } {
+  if (request.proposedByName) return { kind: 'person', name: request.proposedByName }
+  if (isSchoolRequest(request)) return { kind: 'school', name: request.school?.name || null }
+  return { kind: 'unknown' }
+}
+
+/**
+ * The ids the bulk bar may act on: waiting console usulan only. A school
+ * row is never pending for Pemilik and never joins a bulk selection
+ * (D-594), even if a list sent one by mistake.
+ */
+export function bulkIds(
+  ids: readonly number[],
+  waiting: readonly Pick<RequestLike, 'id' | 'origin'>[]
+): number[] {
+  return ids.filter((id) =>
+    waiting.some((request) => request.id === id && !isSchoolRequest(request))
+  )
 }
 
 export function selectHref(url: string, id: number | null) {

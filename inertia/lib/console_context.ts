@@ -26,7 +26,16 @@ export type ContextOption = {
   group: ContextGroup
 }
 
-/** The shared `consoleContext` prop on admin. pages (task RS-77, part b contract). */
+/**
+ * Whether the person's role scopes still name a place (RS-88, D-594):
+ * `ok`; `empty` when no region or school was ever set and the scope does
+ * not reach every school; `gone` when every region or school it named no
+ * longer exists. Not `ok`: `kind = 'global'` is only a placeholder and
+ * the context pages get no values.
+ */
+export type ContextScope = 'ok' | 'empty' | 'gone'
+
+/** The shared `consoleContext` prop on admin. pages (task RS-77, part b contract; RS-88 `scope`). */
 export type ConsoleContext = {
   param: string
   kind: ContextKind
@@ -36,6 +45,7 @@ export type ConsoleContext = {
   npsn: string | null
   globalAllowed: boolean
   recent: ContextOption[]
+  scope: ContextScope
 }
 
 /** Result groups of the picker, in the order it shows them. */
@@ -77,6 +87,7 @@ const NO_CHIP_PAGES: readonly string[] = [
 ]
 
 const KINDS: readonly ContextKind[] = ['global', 'region', 'school']
+const SCOPES: readonly ContextScope[] = ['ok', 'empty', 'gone']
 const GROUPS: readonly ContextGroup[] = ['global', 'province', 'regency', 'district', 'school']
 const LEVELS: readonly RegionLevel[] = ['province', 'regency', 'district']
 
@@ -127,6 +138,13 @@ export function consoleContextOf(props: Record<string, unknown>): ConsoleContext
   const recent = contextOptionsOf(raw.recent)
     .filter((option) => option.param !== param)
     .slice(0, MAX_RECENT)
+  const globalAllowed = raw.globalAllowed === true
+  // A server without `scope` (before RS-88): Nasional without the right to it means no place in scope.
+  const scope = SCOPES.includes(raw.scope as ContextScope)
+    ? (raw.scope as ContextScope)
+    : kind === 'global' && !globalAllowed
+      ? 'empty'
+      : 'ok'
   return {
     param,
     kind,
@@ -134,8 +152,9 @@ export function consoleContextOf(props: Record<string, unknown>): ConsoleContext
     name: typeof raw.name === 'string' ? raw.name : '',
     regionLevel,
     npsn: stringOrNull(raw.npsn),
-    globalAllowed: raw.globalAllowed === true,
+    globalAllowed,
     recent,
+    scope,
   }
 }
 
@@ -307,10 +326,25 @@ export function sourceOf(sources: unknown, key: string): SourceView | null {
 
 /**
  * Whether the context picker shows: not for staff whose scope is empty
- * (Nasional without the right to Nasional), who have no context to pick.
+ * or gone (D-594), nor for Nasional without the right to Nasional; they
+ * have no context to pick.
  */
 export function canPickContext(context: ConsoleContext | null): context is ConsoleContext {
-  return context !== null && !(context.kind === 'global' && !context.globalAllowed)
+  return (
+    context !== null &&
+    context.scope === 'ok' &&
+    !(context.kind === 'global' && !context.globalAllowed)
+  )
+}
+
+/**
+ * Why the person has no context (D-594): `gone` or `empty`, shown as a
+ * notice where the picker would be and as the empty state of the
+ * context pages; null when the scope is fine or outside the console.
+ */
+export function scopeProblemOf(context: ConsoleContext | null): Exclude<ContextScope, 'ok'> | null {
+  if (!context || context.scope === 'ok') return null
+  return context.scope
 }
 
 /** The valid `?konteks=` of a query string, or null. */

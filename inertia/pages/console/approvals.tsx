@@ -9,6 +9,9 @@ import {
   KindLabel,
   ReasonField,
   ResultReason,
+  ProposerLabel,
+  SchoolChip,
+  SourceFilter,
   UrgentChip,
   useRequestSummary,
   type ConsoleRequest,
@@ -34,10 +37,14 @@ import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import {
   approvalHref,
   approvalTabHref,
+  bulkIds,
+  bySource,
   codeOf,
   failedById,
   findRequest,
+  hasSchoolRows,
   isCodeComplete,
+  isSchoolRequest,
   keepSelected,
   NOTE_MAX,
   noteProblem,
@@ -45,10 +52,14 @@ import {
   resultsOf,
   selectedOf,
   selectHref,
+  sourceCounts,
+  sourceHref,
+  sourceOf,
   tabOf,
   tabOfRequest,
   tabsFor,
   type ApprovalResult,
+  type ApprovalSource,
   type ApprovalTab,
 } from '~/lib/console_approvals'
 import { formatNumber } from '~/lib/format'
@@ -58,7 +69,10 @@ import { spring } from '~/lib/motion'
 
 type Props = {
   waiting: ConsoleRequest[]
-  /** Approved changes that wait for their start time. */
+  /**
+   * Approved changes that wait for their start time. For Pemilik also
+   * the schools' own (`origin: 'school'`, with `school`), RS-88, D-594.
+   */
   scheduled: ConsoleRequest[]
   /** The last 50 decided (Pemilik). */
   decided: ConsoleRequest[]
@@ -99,6 +113,12 @@ const TAB_ICONS = {
  * with one code or rejects them with one reason; the rows that did not
  * go through stay selected with the reason at the row, and the server's
  * one toast says the rest.
+ *
+ * RS-88 (D-594): Terjadwal also lists the schools' scheduled changes for
+ * Pemilik, with a "Sekolah" chip and a Sumber filter (`?sumber=`) shown
+ * only when there are school rows; "Batalkan jadwal" in the detail
+ * cancels one through the withdraw route. A school row never joins the
+ * bulk selection.
  */
 export default function ConsoleApprovals({
   waiting,
@@ -129,8 +149,8 @@ export default function ConsoleApprovals({
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState(false)
-  // Usulan decided elsewhere drop out of the selection on reload.
-  const ids = selection.filter((id) => lists.waiting.some((request) => request.id === id))
+  // Usulan decided elsewhere drop out of the selection on reload; a school row never joins it.
+  const ids = bulkIds(selection, lists.waiting)
   const selectable = can.decide && tab === 'menunggu'
   const keptCount = ids.filter((id) => failed.has(id)).length
 
@@ -220,6 +240,20 @@ export default function ConsoleApprovals({
     if (!desktop && openId !== null) router.visit(approvalHref(openId), { replace: true })
   }, [desktop, openId])
 
+  // The Sumber filter of Terjadwal shows only when schools have scheduled changes (D-594).
+  const schoolRows = hasSchoolRows(lists.scheduled)
+  const source: ApprovalSource = schoolRows ? sourceOf(url) : 'semua'
+  const shownRows = tab === 'terjadwal' ? bySource(lists.scheduled, source) : lists[TAB_KEYS[tab]]
+  const pickSource = (next: ApprovalSource) => {
+    if (next === source) return
+    router.replace({
+      url: sourceHref(url, next),
+      preserveScroll: true,
+      preserveState: true,
+      preserveFlash: true,
+    })
+  }
+
   const counts: Record<ApprovalTab, number> = {
     'menunggu': lists.waiting.length,
     'terjadwal': lists.scheduled.length,
@@ -291,15 +325,29 @@ export default function ConsoleApprovals({
             className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             data-testid="approval-panel"
           >
+            {tab === 'terjadwal' && schoolRows && (
+              <div className="mb-4">
+                <SourceFilter
+                  value={source}
+                  counts={sourceCounts(lists.scheduled)}
+                  onChange={pickSource}
+                />
+              </div>
+            )}
             {keptCount > 0 && selectable && (
               <p className="mb-3 text-sm font-semibold text-destructive" role="status">
                 {t('console_approvals.results.kept', { count: formatNumber(keptCount) })}
               </p>
             )}
             <RequestTable
-              key={tab}
+              key={tab === 'terjadwal' ? `${tab}-${source}` : tab}
               tab={tab}
-              rows={lists[TAB_KEYS[tab]]}
+              rows={shownRows}
+              filtered={
+                tab === 'terjadwal' && source !== 'semua' && lists.scheduled.length > 0
+                  ? { source, onClear: () => pickSource('semua') }
+                  : undefined
+              }
               summary={summary}
               failed={failed}
               desktop={desktop}
@@ -458,7 +506,15 @@ export default function ConsoleApprovals({
           request={findRequest(openId, lists)}
           summary={summary}
           onClose={closeRequest}
-          onOutcome={() => keepView(url)}
+          onOutcome={(outcome) => {
+            const open = findRequest(openId, lists)
+            // A cancelled school row leaves every list: close the sheet instead of "not found".
+            keepView(
+              outcome.kind === 'answered' && open && isSchoolRequest(open)
+                ? selectHref(url, null)
+                : url
+            )
+          }}
           can={can}
           staffId={staffId}
           twoFactorEnabled={twoFactorEnabled}
@@ -478,9 +534,12 @@ function RequestTable({
   desktop,
   onOpen,
   selection,
+  filtered,
 }: {
   tab: ApprovalTab
   rows: ConsoleRequest[]
+  /** Terjadwal narrowed by Sumber: an empty result says so and offers Semua. */
+  filtered?: { source: Exclude<ApprovalSource, 'semua'>; onClear: () => void }
   summary: (request: ConsoleRequest) => string
   failed: Map<number, ApprovalResult>
   desktop: boolean
@@ -544,6 +603,7 @@ function RequestTable({
         <span className="flex flex-wrap items-center gap-1.5">
           <KindLabel request={request} compact />
           {desktop && request.urgent && <UrgentChip />}
+          <SchoolChip request={request} short />
         </span>
       ),
     },
@@ -560,11 +620,8 @@ function RequestTable({
       header: t('console_approvals.columns.author'),
       sortable: false,
       size: 140,
-      value: (request) => request.proposedByName ?? '',
-      cell: (request) =>
-        request.proposedByName ?? (
-          <span className="text-muted-foreground">{t('console_approvals.proposer_unknown')}</span>
-        ),
+      value: (request) => request.proposedByName ?? request.school?.name ?? '',
+      cell: (request) => <ProposerLabel request={request} />,
       hideOnCard: tab === 'usulan-saya',
     },
     {
@@ -627,10 +684,27 @@ function RequestTable({
       selection={selection}
       onOpenRow={onOpen}
       empty={
-        <EmptyState
-          icon={tab === 'menunggu' ? 'done' : TAB_ICONS[tab]}
-          description={t(`console_approvals.empty.${key}`)}
-        />
+        filtered ? (
+          <EmptyState
+            icon="filter"
+            description={t(`console_approvals.empty.scheduled_${filtered.source}`)}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={filtered.onClear}
+                data-testid="source-clear"
+              >
+                {t('console_approvals.source.show_all')}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={tab === 'menunggu' ? 'done' : TAB_ICONS[tab]}
+            description={t(`console_approvals.empty.${key}`)}
+          />
+        )
       }
     />
   )
@@ -656,7 +730,7 @@ function DetailSheet({
   request: ConsoleRequest | null
   summary: (request: ConsoleRequest) => string
   onClose: () => void
-  onOutcome: () => void
+  onOutcome: (outcome: DecisionOutcome) => void
   can: { decide: boolean; propose: boolean }
   staffId: number
   twoFactorEnabled: boolean

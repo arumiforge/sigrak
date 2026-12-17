@@ -35,6 +35,7 @@ import {
 import {
   consoleContextOf,
   contextParam,
+  contextUsable,
   exactConsoleContext,
   parseContext,
   type ResolvedContext,
@@ -225,7 +226,8 @@ export default class TextsController {
    * source, whether it may be changed there and why not, the school's
    * own override, what applies after a reset and the open request.
    * Nasional edits at the page level (`contextEditable`); a Sekolah per
-   * row (its terms); a Wilayah never (texts have no region level).
+   * row (its terms); a Wilayah never (texts have no region level). A
+   * gone or empty scope (D-594) gets the same props with no rows.
    */
   async index(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
@@ -239,7 +241,8 @@ export default class TextsController {
       terms: given.terms ?? false,
     }
     const context = await consoleContextOf(ctx)
-    const listed = await allTextRows()
+    const usable = contextUsable(context)
+    const listed = usable ? await allTextRows() : []
     // At a Sekolah, its own overrides that no longer apply there are listed too, to be reset (D-583).
     const levelTerms =
       context.parsed.kind === 'school' && context.schoolId !== null
@@ -286,7 +289,7 @@ export default class TextsController {
       areas: [...TEXT_AREAS],
       namespaces,
       context: { level: context.parsed.kind, param: context.prop.param },
-      contextEditable: context.parsed.kind === 'global',
+      contextEditable: usable && context.parsed.kind === 'global',
       can: { manage, owner: hasRole(staff, 'owner') },
     })
   }

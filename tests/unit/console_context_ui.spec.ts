@@ -4,7 +4,8 @@ import { test } from '@japa/runner'
  * The console context on the frontend (RS-77 part b, admin-panel.md §5,
  * D-588): the links that keep `?konteks=`, the shared prop read with
  * fallbacks, the source badge states, who sees the picker and the
- * palette's Tindakan and Pengaturan groups. The inertia/ modules are
+ * palette's Tindakan and Pengaturan groups, and the scope notice for a
+ * scope that is empty or gone (RS-88). The inertia/ modules are
  * loaded at run time (separate TypeScript project).
  */
 type ContextKind = 'global' | 'region' | 'school'
@@ -23,6 +24,7 @@ type ConsoleContext = {
   regionLevel: 'province' | 'regency' | 'district' | null
   npsn: string | null
   globalAllowed: boolean
+  scope: 'ok' | 'empty' | 'gone'
   recent: ContextOption[]
 }
 type SourceView = Record<string, unknown>
@@ -46,6 +48,7 @@ const contextModule = (await import(`../../inertia/${'lib/console_context.ts'}`)
   sourceStateOf: (source: SourceView) => { state: string; level?: string; name?: string | null }
   sourceOf: (sources: unknown, key: string) => SourceView | null
   canPickContext: (context: ConsoleContext | null) => boolean
+  scopeProblemOf: (context: ConsoleContext | null) => 'empty' | 'gone' | null
   showsSameEverywhere: (component: string) => boolean
   followsContext: (component: string) => boolean
 }
@@ -53,6 +56,7 @@ const actionsModule = (await import(`../../inertia/${'components/command/actions
   consoleActionsFor: (who: {
     abilities?: readonly string[]
     hasContext: boolean
+    mayOpenApprovals?: boolean
   }) => { id: string; href?: string; run?: string }[]
 }
 const paletteModule = (await import(`../../inertia/${'components/command/palette_logic.ts'}`)) as {
@@ -71,6 +75,7 @@ const {
   sourceStateOf,
   sourceOf,
   canPickContext,
+  scopeProblemOf,
   showsSameEverywhere,
   followsContext,
 } = contextModule
@@ -239,6 +244,41 @@ test.group('Console context | who sees what', () => {
     assert.isFalse(canPickContext(null))
   })
 
+  test('the scope is read from the prop, or worked out for an older server', ({ assert }) => {
+    const global = { ...regionProp, param: 'global', kind: 'global', id: null, name: 'Nasional' }
+    const scope = (prop: Record<string, unknown>) =>
+      consoleContextOf({ consoleContext: prop })!.scope
+    assert.equal(scope({ ...global, scope: 'gone', globalAllowed: false }), 'gone')
+    assert.equal(scope({ ...global, scope: 'empty', globalAllowed: false }), 'empty')
+    assert.equal(scope({ ...regionProp, scope: 'ok' }), 'ok')
+    // Missing or unknown: a global placeholder without the right to Nasional means empty.
+    assert.equal(scope({ ...global, globalAllowed: false }), 'empty')
+    assert.equal(scope({ ...global, globalAllowed: false, scope: 'hilang' }), 'empty')
+    assert.equal(scope(global), 'ok')
+    assert.equal(scope({ ...regionProp, globalAllowed: false }), 'ok')
+  })
+
+  test('a scope that is empty or gone hides the picker and names the problem', ({ assert }) => {
+    const placeholder = {
+      ...regionProp,
+      param: 'global',
+      kind: 'global',
+      id: null,
+      name: 'Nasional',
+      globalAllowed: false,
+    }
+    const gone = consoleContextOf({ consoleContext: { ...placeholder, scope: 'gone' } })
+    const empty = consoleContextOf({ consoleContext: { ...placeholder, scope: 'empty' } })
+    const ok = consoleContextOf({ consoleContext: { ...regionProp, scope: 'ok' } })
+    assert.isFalse(canPickContext(gone))
+    assert.isFalse(canPickContext(empty))
+    assert.isTrue(canPickContext(ok))
+    assert.equal(scopeProblemOf(gone), 'gone')
+    assert.equal(scopeProblemOf(empty), 'empty')
+    assert.isNull(scopeProblemOf(ok))
+    assert.isNull(scopeProblemOf(null))
+  })
+
   test('"Sama untuk semua konteks" shows on console pages that do not follow the context', ({
     assert,
   }) => {
@@ -261,6 +301,11 @@ test.group('Console context | who sees what', () => {
       ids({ abilities: ['features.manage', 'config_packages.export'], hasContext: false }),
       ['turn_off_feature', 'create_package']
     )
+  })
+
+  test('"Buka Persetujuan" follows mayOpenApprovals, never the powers (RS-88)', ({ assert }) => {
+    const ids = (who: { abilities?: string[]; hasContext: boolean; mayOpenApprovals?: boolean }) =>
+      actionsModule.consoleActionsFor(who).map((action) => action.id)
     for (const power of [
       'settings.view',
       'features.view',
@@ -269,16 +314,27 @@ test.group('Console context | who sees what', () => {
       'message_templates.manage',
       'document_templates.manage',
     ]) {
-      assert.include(ids({ abilities: [power], hasContext: false }), 'open_approvals', power)
+      assert.notInclude(ids({ abilities: [power], hasContext: false }), 'open_approvals', power)
     }
-    assert.notInclude(ids({ abilities: ['staff.view'], hasContext: false }), 'open_approvals')
+    assert.notInclude(
+      ids({ abilities: ['settings.view'], hasContext: false, mayOpenApprovals: false }),
+      'open_approvals'
+    )
+    assert.deepEqual(ids({ abilities: [], hasContext: false, mayOpenApprovals: true }), [
+      'open_approvals',
+    ])
   })
 
   test('no Tindakan applies a change: each opens a page or the picker', ({ assert }) => {
     const all = actionsModule.consoleActionsFor({
       abilities: ['features.manage', 'config_packages.export', 'settings.view'],
       hasContext: true,
+      mayOpenApprovals: true,
     })
+    assert.include(
+      all.map((action) => action.id),
+      'open_approvals'
+    )
     for (const action of all) {
       assert.isTrue(Boolean(action.href) !== Boolean(action.run), action.id)
     }

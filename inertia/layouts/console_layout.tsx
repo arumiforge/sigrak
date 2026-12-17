@@ -17,7 +17,8 @@ import {
 } from '~/components/shell/console_nav_parts'
 import { StagingBar } from '~/components/shell/staging_bar'
 import { CONTEXT_FILL, ContextPicker, useConsoleContext } from '~/components/shell/context_picker'
-import { canPickContext } from '~/lib/console_context'
+import { ScopeMissingPage, ScopeNotice } from '~/components/shell/scope_notice'
+import { canPickContext, followsContext, scopeProblemOf } from '~/lib/console_context'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { TextPreviewBanner } from '~/components/configuration/text_parts'
@@ -32,7 +33,8 @@ import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
 import { useFeatureFlags } from '~/lib/features'
 import { badgeCount, consolePropsOf, isStaging } from '~/lib/console_props'
-import { consoleNav, crumbsFor, favoriteItems, parentCrumb } from '~/lib/navigation'
+import { consoleNav, crumbsFor, favoriteItems, isActive, parentCrumb } from '~/lib/navigation'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { cn } from '~/lib/utils'
 
 /**
@@ -49,6 +51,11 @@ import { cn } from '~/lib/utils'
  * on phones), and the striped staging bar above everything on staging.
  * RS-77 part b (admin-panel.md §5): the context picker in the top bar
  * and a 3 px line in the context's colour under it.
+ *
+ * RS-88 (D-594): Persetujuan (menu, top bar) only with the shared
+ * `mayOpenApprovals`; staff whose region or school scope is gone or was
+ * never set get a notice where the picker would be, and the pages that
+ * follow the context show an empty state instead of their values.
  */
 export default function ConsoleLayout({ children }: { children: ReactNode }) {
   return (
@@ -72,10 +79,11 @@ function ConsoleShell({ children }: { children: ReactNode }) {
     menuVisit.leave()
     setMenuOpen(false)
   }
-  const { props, url } = usePage()
+  const { props, url, component } = usePage()
   const { viewer, staffAbilities, navigation } = props
   const features = useFeatureFlags()
-  const items = consoleNav(staffAbilities, navigation?.consoleSections, features)
+  const mayOpenApprovals = useMayOpenApprovals()
+  const items = consoleNav(staffAbilities, navigation?.consoleSections, features, mayOpenApprovals)
   const { collapsed, toggle } = useSidebarCollapse()
   const crumbs = crumbsFor(items, url, useCurrentPageCrumbs(), t)
   const brand = { label: t('common.app_name'), href: '/', badge: t('nav.console.badge') }
@@ -87,8 +95,22 @@ function ConsoleShell({ children }: { children: ReactNode }) {
   const badges = count && countLabel ? { approvals: { text: count, label: countLabel } } : {}
   const packagesHref = items.find((item) => item.key === 'setting_packages')?.href
   const found = useConsoleContext()
-  // Staff with an empty scope have no context to pick: no picker, no line.
+  // Staff with an empty or gone scope have no context to pick: a notice instead, no line.
   const consoleContext = canPickContext(found) ? found : null
+  const scopeProblem = scopeProblemOf(found)
+  // A page that follows the context draws nothing of its own then (D-594), not even placeholders.
+  const pageItem = items
+    .filter((item) => item.href !== '/' && isActive(item, url))
+    .sort((a, b) => b.href.length - a.href.length)[0]
+  const content =
+    scopeProblem && followsContext(component) ? (
+      <ScopeMissingPage
+        problem={scopeProblem}
+        title={pageItem ? t(pageItem.label) : t('nav.console.label')}
+      />
+    ) : (
+      children
+    )
 
   return (
     <div
@@ -141,7 +163,13 @@ function ConsoleShell({ children }: { children: ReactNode }) {
           }
           crumbs={crumbs}
           phoneParent={parentCrumb(crumbs)}
-          context={consoleContext ? <ContextPicker /> : undefined}
+          context={
+            consoleContext ? (
+              <ContextPicker />
+            ) : scopeProblem ? (
+              <ScopeNotice problem={scopeProblem} />
+            ) : undefined
+          }
           contextLine={consoleContext ? CONTEXT_FILL[consoleContext.kind] : undefined}
           actions={
             <>
@@ -160,7 +188,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
           data-page-content
           className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12 outline-none sm:pt-6 lg:px-8"
         >
-          {children}
+          {content}
         </main>
       </div>
 

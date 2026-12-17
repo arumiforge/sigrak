@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { consoleContextOf } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { variants } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 
@@ -210,6 +211,7 @@ function FeatureCard({ feature }: { feature: FeatureListItem }) {
  */
 function SiteSwitches({ site, canManage }: { site: Props['site']; canManage: boolean }) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
   const initial = useMemo(
     () => ({
       shipped: Object.fromEntries(site.shipped.map((row) => [row.key, row.value])),
@@ -250,11 +252,13 @@ function SiteSwitches({ site, canManage }: { site: Props['site']; canManage: boo
           <AlertDescription>
             {t('console.feature_switches.site.waiting', { count: formatNumber(site.waiting) })}
           </AlertDescription>
-          <AlertActions>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/persetujuan">{t('console.feature_switches.detail.pending_link')}</Link>
-            </Button>
-          </AlertActions>
+          {mayOpenApprovals && (
+            <AlertActions>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/persetujuan">{t('console.feature_switches.detail.pending_link')}</Link>
+              </Button>
+            </AlertActions>
+          )}
         </Alert>
       )}
       {!canManage && (

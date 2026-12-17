@@ -33,6 +33,7 @@ import { siteFlags, siteLinkRouteExists } from '#publishing/site'
 import { authorizeStaff } from '#staff/access'
 import {
   consoleContextOf,
+  contextUsable,
   featureSourceView,
   subjectOf,
 } from '#configuration/shared/console_context'
@@ -154,24 +155,37 @@ export default class FeaturesController {
    * The list: every switch with its summary, and the public-site
    * settings. Each switch also carries its state for the console
    * context (`contextEnabled`) and where that comes from
-   * (`contextSource`, RS-77 part b).
+   * (`contextSource`, RS-77 part b). A gone or empty scope (D-594) gets
+   * the same props with no switches and no site rows.
    */
   async index(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'features.view')
-    const { features, siteWaiting } = await featureList(staff)
+    const usable = contextUsable(await consoleContextOf(ctx))
+    const { features, siteWaiting } = usable
+      ? await featureList(staff)
+      : { features: [], siteWaiting: 0 }
     const rights = featureRights(staff)
     const atContext = await this.#atContext(ctx)
+    const site = usable
+      ? siteView(await siteFlags(), siteLinkRouteExists)
+      : { shipped: [], links: [] }
     return ctx.inertia.render('console/features', {
       // `features` is the shared on/off prop of the menu.
       switches: features.map((item) => ({ ...item, ...atContext(item.key) })),
-      site: { ...siteView(await siteFlags(), siteLinkRouteExists), waiting: siteWaiting },
+      site: { ...site, waiting: siteWaiting },
       can: { manage: rights.manage, owner: rights.owner, twoFactor: rights.twoFactor },
     })
   }
 
-  /** One switch: its targets, waiting usulan and the live count. */
+  /**
+   * One switch: its targets, waiting usulan and the live count. A gone
+   * or empty scope (D-594) goes back to the list, which shows the notice.
+   */
   async show(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'features.view')
+    if (!contextUsable(await consoleContextOf(ctx))) {
+      return ctx.response.redirect().toPath(LIST_PATH)
+    }
     const entry = this.#entry(ctx)
     const detail = await featureDetail(staff, entry)
     const rights = featureRights(staff, entry)
@@ -335,10 +349,12 @@ export default class FeaturesController {
     return draftChange(ctx, staff, inputs, LIST_PATH)
   }
 
-  /** Each switch's state and source for the request's console context. */
+  /** Each switch's state and source for the request's console context; none outside `ok` (D-594). */
   async #atContext(ctx: HttpContext) {
     const context = await consoleContextOf(ctx)
-    const evaluations = await featureEvaluationsAt(subjectOf(context))
+    const evaluations: Awaited<ReturnType<typeof featureEvaluationsAt>> = contextUsable(context)
+      ? await featureEvaluationsAt(subjectOf(context))
+      : new Map()
     const t = (key: string, data?: Record<string, unknown>) =>
       ctx.i18n.t(key, data as Record<string, any>)
     return (key: string) => {

@@ -127,6 +127,8 @@ export type ConsoleAction = {
   run?: 'context'
   /** Any one of these staff abilities shows it; none: everyone with the console context. */
   ability?: readonly string[]
+  /** Shown only with the shared prop `mayOpenApprovals` (D-594) instead of an ability. */
+  gate?: 'approvals'
 }
 
 export const consoleActions: readonly ConsoleAction[] = [
@@ -147,30 +149,23 @@ export const consoleActions: readonly ConsoleAction[] = [
     id: 'open_approvals',
     icon: 'done',
     href: '/persetujuan',
-    // Any power that sees Persetujuan: a mirror of APPROVAL_POWERS in
-    // app/palette/console_context_search.ts.
-    ability: [
-      'settings.view',
-      'features.view',
-      'access.manage',
-      'texts.manage',
-      'message_templates.manage',
-      'document_templates.manage',
-    ],
+    // The server's one Persetujuan rule (Pemilik or a look power), D-594.
+    gate: 'approvals',
   },
 ]
 
 /**
  * The console actions a staff member may see. "Ganti konteks…" needs the
- * shared console context (`hasContext`); the others one of their
- * abilities.
+ * shared console context (`hasContext`); "Buka Persetujuan" the shared
+ * `mayOpenApprovals` (D-594); the others one of their abilities.
  */
 export function consoleActionsFor(
-  who: { abilities?: readonly string[]; hasContext: boolean },
+  who: { abilities?: readonly string[]; hasContext: boolean; mayOpenApprovals?: boolean },
   actions: readonly ConsoleAction[] = consoleActions
 ): ConsoleAction[] {
   return actions.filter((action) => {
     if (action.run === 'context') return who.hasContext
+    if (action.gate === 'approvals') return who.mayOpenApprovals === true
     if (!action.ability) return true
     return action.ability.some((ability) => who.abilities?.includes(ability))
   })

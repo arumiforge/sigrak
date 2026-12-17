@@ -32,17 +32,42 @@ import type { RequestKind } from './changes.js'
  * is taken per proposer both where the urgent request is inserted (so
  * the lower id always commits first) and around the brake and the
  * queueing decision here (so the second check sees the first), and the
- * cap cannot be passed twice.
+ * cap cannot be passed twice. The lock waits at most
+ * `URGENT_MAIL_LOCK_TIMEOUT` (D-594): a proposal refuses with
+ * `urgent_busy`, a mail is logged and not sent (the usulan stays pinned).
  */
 export const URGENT_MAIL_QUIET_MINUTES = 15
 
 export const URGENT_MAIL_PROPOSER_CAP = 3
 
-/** A transaction-scoped advisory lock per proposer for the Darurat brake. */
-export async function lockUrgentMail(client: QueryClientContract, proposerStaffId: number) {
+/** How long `lockUrgentMail` waits for the lock (D-594). */
+export const URGENT_MAIL_LOCK_TIMEOUT = '5s'
+
+/**
+ * A transaction-scoped advisory lock per proposer for the Darurat brake.
+ * It waits at most `timeout` (`lock_timeout`, for this statement only:
+ * the transaction's earlier value is put back once the lock is held);
+ * past it Postgres raises SQLSTATE 55P03 (`isLockTimeout`) and the
+ * transaction is lost. `propose` then refuses with `urgent_busy`, and
+ * the mail is logged and not sent.
+ */
+export async function lockUrgentMail(
+  client: QueryClientContract,
+  proposerStaffId: number,
+  timeout: string = URGENT_MAIL_LOCK_TIMEOUT
+) {
+  const result = await client.rawQuery("SELECT current_setting('lock_timeout') AS previous")
+  const previous = String(result.rows[0].previous)
+  await client.rawQuery("SELECT set_config('lock_timeout', ?, true)", [timeout])
   await client.rawQuery("SELECT pg_advisory_xact_lock(hashtext('urgent_mail'), ?)", [
     proposerStaffId,
   ])
+  await client.rawQuery("SELECT set_config('lock_timeout', ?, true)", [previous])
+}
+
+/** Postgres gave up waiting for a lock (`lock_timeout`, SQLSTATE 55P03). */
+export function isLockTimeout(error: unknown) {
+  return (error as { code?: unknown } | null)?.code === '55P03'
 }
 
 /** The subject of an item for the brake: a switch by its name, anything else by kind and key. */
@@ -134,6 +159,11 @@ export async function mailUrgentApproval(
     }
     return owners.length
   } catch (error) {
+    if (isLockTimeout(error)) {
+      // The brake could not be checked in time: no mail rather than a second one (D-594).
+      logger.warn({ requestId }, 'urgent approval mail not sent: lock busy')
+      return 0
+    }
     // Name and code only: an error's message or stack could carry an address.
     const { name, code } = error as { name?: unknown; code?: unknown }
     logger.warn(

@@ -1722,7 +1722,7 @@ Accepted · 2026-12-17 · RS-77 part d · owner confirmed the default · fills g
 Reason: the draft leaves these open; closing a changed usulan on approve lost the proposal, and a Pemilik approving on the phone needs per-row results and a pinned emergency.
 
 ### D-593 — Pengaturan sekolah on the console editor pattern
-Accepted · 2026-12-17 · RS-77 part e · default, owner to confirm · fills gaps in D-558, D-562, D-565, `docs/drafts/admin-panel.md` §16–§18
+Accepted · 2026-12-17 · RS-77 part e · owner confirmed the default · fills gaps in D-558, D-562, D-565, `docs/drafts/admin-panel.md` §16–§18
 - **Editor:** the Pengaturan tab uses the §7 pattern of the console: search, group and source filters, "Hanya yang diubah", groups in a left list on a laptop and an accordion on a phone, and a sticky bar that collects every edit into one draft (1–50 items) sent to the existing Ringkasan of Pengaturan sekolah. The operator's important changes still wait for the principal; nothing saves per field. Istilah stays one term at a time in a dialog; saving a term joins the setting edits already collected into the same draft (the dialog says so).
 - **Persetujuan:** the school principal decides one request at a time; bulk approve and reject stay in the console (D-592).
 - **Tabs:** Pengaturan, Kop dan tanda tangan, Persetujuan (the principal only) and Log pengaturan show on all four pages; on a phone the row scrolls sideways.
@@ -1732,3 +1732,13 @@ Accepted · 2026-12-17 · RS-77 part e · default, owner to confirm · fills gap
 - **Log:** Tim SIGRAK changes show as "Tim SIGRAK" with the role, never a name (D-568); support session rows never show (D-341).
 - **Tier:** part e is medium: no new write path and no change to who may change what.
 Reason: the school pages were built before the console editor and still edit one field at a time in a dialog; school staff use phones and expect the same pattern as the console.
+
+### D-594 — Console follow-ups: schools' scheduled changes, Usulan saya, the Persetujuan gate and a gone scope
+Accepted · 2026-12-17 · RS-88 · owner confirmed the default · fills gaps in D-573, D-588, D-592, `docs/drafts/admin-panel.md` §5, §9
+- **Schools' scheduled changes:** Pemilik sees the schools' scheduled changes on the Terjadwal tab of Persetujuan, with a "Sumber" filter (Semua, Konsol, Sekolah) and a "Sekolah" chip naming the school; "Batalkan jadwal" cancels one through the existing withdraw route and the cancel is logged (D-573). School rows never join a bulk selection. Other staff do not see them. Pemilik sees the school's reason and item values, as for any usulan, without a support session (D-341, D-573); viewing is not logged, the cancel is.
+- **Usulan saya:** lists only changes that waited or wait for a decision; a change that took effect directly (Pemilik's own, or staff with the approval switch off) stays in Selesai and the logs. This holds for every staff member. Older rows written before RS-88 carry no direct flag: Pemilik's are recognised because the decision came at the moment of the request, while a staff member's older direct changes may still show until they drop out of the newest 50; no data migration.
+- **Persetujuan gate:** one server value decides whether a staff member may open Persetujuan (Pemilik, or any of the powers that may look at it); the menu, the header, the palette and the inline "Buka Persetujuan" links all follow it. Without it no item or link shows, and the inline text reads "Menunggu persetujuan Pemilik".
+- **Gone or empty scope:** staff whose region or school scope no longer exists, or was never set, get a notice where the context picker would be and an empty state on the context pages, never the Nasional values: "Wilayah atau sekolah dalam cakupan Anda sudah tidak ada. Minta Admin atau Pemilik memperbarui cakupan Anda." The rest of the console keeps working.
+- **Darurat mail:** decided from the stored `urgent` flag; the mail lock waits at most 5 seconds. A proposal that cannot get it in time is refused with a plain "try again" message, and a mail that cannot get it is logged and not sent (the usulan stays pinned, D-592).
+- **Tier:** high (a write path, email and access checks).
+Reason: RS-77 left these gaps; each needs one safe rule, and the owner can change any of them later.

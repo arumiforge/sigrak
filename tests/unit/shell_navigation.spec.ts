@@ -56,7 +56,8 @@ const navigation = (await import(modulePath)) as {
   consoleNav: (
     abilities?: readonly string[],
     sections?: Record<string, string[]>,
-    features?: Flags
+    features?: Flags,
+    mayOpenApprovals?: boolean
   ) => NavItem[]
   CONSOLE_SECTIONS: readonly string[]
 }
@@ -118,9 +119,12 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
       [...APP_NAV_ITEMS]
     )
     assert.deepEqual([...navigation.CONSOLE_SECTIONS], [...CONSOLE_NAV_SECTIONS])
-    const everyConsole = navigation.consoleNav({ includes: () => true } as unknown as string[], {
-      schools: [...CONSOLE_NAV_ITEMS],
-    })
+    const everyConsole = navigation.consoleNav(
+      { includes: () => true } as unknown as string[],
+      { schools: [...CONSOLE_NAV_ITEMS] },
+      undefined,
+      true
+    )
     // Persetujuan stays on top even when an older value lists it in a group (D-569).
     assert.deepEqual(
       everyConsole.map((item) => item.key),
@@ -220,7 +224,7 @@ test.group('Shell menus and feature switches (RS-74, D-577)', () => {
 
 test.group('Console structure (RS-77, D-565, D-569)', () => {
   const every = { includes: () => true } as unknown as string[]
-  const allItems = () => navigation.consoleNav(every, SECTIONS)
+  const allItems = () => navigation.consoleNav(every, SECTIONS, undefined, true)
 
   test('Ringkasan and Persetujuan lead; the groups follow in their order', ({ assert }) => {
     const items = allItems()
@@ -239,15 +243,17 @@ test.group('Console structure (RS-77, D-565, D-569)', () => {
     assert.equal(items.find((item) => item.key === 'integrations')?.section, expected[3])
   })
 
-  test('Persetujuan needs settings.view; its group never lists it', ({ assert }) => {
-    assert.notInclude(
-      consoleNav(['forum.view']).map((item) => item.key),
-      'approvals'
-    )
-    assert.include(
-      consoleNav(['settings.view']).map((item) => item.key),
-      'approvals'
-    )
+  test('Persetujuan follows mayOpenApprovals, not an ability; its group never lists it', ({
+    assert,
+  }) => {
+    const keys = (abilities: readonly string[], may?: boolean) =>
+      navigation.consoleNav(abilities, SECTIONS, undefined, may).map((item) => item.key)
+    // D-594: one server value decides; absent means hidden, whatever the powers.
+    assert.notInclude(keys(['settings.view']), 'approvals')
+    assert.notInclude(keys(every), 'approvals')
+    assert.notInclude(keys(every, false), 'approvals')
+    assert.include(keys([], true), 'approvals')
+    assert.deepEqual(keys(['forum.view'], true).slice(0, 2), ['home', 'approvals'])
     assert.notInclude(Object.values(SECTIONS).flat(), 'approvals')
   })
 
@@ -371,6 +377,7 @@ const consoleProps = (await import(propsPath)) as {
     favorites: string[]
     approvalCount: number
     environment: string
+    mayOpenApprovals: boolean
   }
   isStaging: (environment: string) => boolean
   badgeCount: (count: number) => string | null
@@ -382,16 +389,25 @@ test.group('Console shared props (RS-77, D-567, D-569)', () => {
       favorites: [],
       approvalCount: 0,
       environment: 'production',
+      mayOpenApprovals: false,
     })
     assert.deepEqual(
       consoleProps.consolePropsOf({
         consoleFavorites: ['forum', 3, 'schools'],
         approvalCount: -2,
         appEnvironment: 'staging',
+        mayOpenApprovals: 'yes',
       }),
-      { favorites: ['forum', 'schools'], approvalCount: 0, environment: 'staging' }
+      {
+        favorites: ['forum', 'schools'],
+        approvalCount: 0,
+        environment: 'staging',
+        mayOpenApprovals: false,
+      }
     )
     assert.equal(consoleProps.consolePropsOf({ approvalCount: 4 }).approvalCount, 4)
+    // D-594: only a real true opens Persetujuan.
+    assert.isTrue(consoleProps.consolePropsOf({ mayOpenApprovals: true }).mayOpenApprovals)
   })
 
   test('only staging is marked; the badge caps at 99+', ({ assert }) => {

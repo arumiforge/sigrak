@@ -20,6 +20,7 @@ import {
 import { consoleHistory, restoreInputs } from '#configuration/history'
 import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
+import { mayOpenApprovals } from '#configuration/shared/approvals_gate'
 import { featureRegistry } from '#configuration/features/registry'
 import { featureLabelOf, featureTargetView, isFeatureInput } from '#configuration/features/targets'
 import { isRolePowerInput, parseRolePowerKey } from '#configuration/role_powers'
@@ -374,6 +375,12 @@ const POWER_SETS = [
   DOCUMENT_TEMPLATE_POWER,
 ]
 
+/**
+ * Each kind's `look` power, for the guard test that keeps them equal to
+ * `APPROVAL_POWERS` (approvals_gate.ts), the Persetujuan gate (D-594).
+ */
+export const LOOK_POWERS: readonly StaffAbility[] = POWER_SETS.map((set) => set.look)
+
 function isSiteKey(key: string) {
   return key.startsWith('site.')
 }
@@ -414,12 +421,19 @@ export function mayActOn(
   )
 }
 
-/** The signed-in staff member when they hold any power that opens a draft; a 403 otherwise. */
+/**
+ * The signed-in staff member when they hold any power that opens a
+ * draft; a 403 otherwise. `look` (Persetujuan and the Ringkasan) is the
+ * one Persetujuan gate of approvals_gate.ts, the rule the menu, the
+ * palette and the `mayOpenApprovals` prop read (D-594).
+ */
 async function draftStaff(ctx: HttpContext, action: DraftAction) {
   const staff = await currentStaff(ctx)
-  if (!hasRole(staff, 'owner') && !POWER_SETS.some((set) => staffCan(staff, set[action]))) {
-    throw new StaffForbiddenException()
-  }
+  const allowed =
+    action === 'look'
+      ? mayOpenApprovals(staff)
+      : hasRole(staff, 'owner') || POWER_SETS.some((set) => staffCan(staff, set[action]))
+  if (!allowed) throw new StaffForbiddenException()
   return staff
 }
 
@@ -586,7 +600,8 @@ export default class SettingChangesController {
   }
 
   async approvals(ctx: HttpContext) {
-    // A switch usulan lands here too; staff other than Pemilik see only their own.
+    // A switch usulan lands here too; staff other than Pemilik see only their own. Pemilik's
+    // Terjadwal also lists the schools' scheduled changes (`origin: 'school'`, D-594).
     const staff = await draftStaff(ctx, 'look')
     const usulan = selectedOf(ctx.request.qs().usulan)
     const requests = await consoleRequests(staff)
@@ -611,7 +626,8 @@ export default class SettingChangesController {
 
   /**
    * The phone detail page of one usulan (D-592): Pemilik any console
-   * request, other staff their own; anything else is 404.
+   * request and a school's scheduled change (D-594), other staff their
+   * own console requests; anything else is 404.
    */
   async approval(ctx: HttpContext) {
     const staff = await draftStaff(ctx, 'look')

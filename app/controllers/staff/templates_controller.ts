@@ -49,6 +49,7 @@ import {
 import { draftChange, refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
 import {
   consoleContextOf,
+  contextUsable,
   regionFullName,
   sourceView,
   withContext,
@@ -343,11 +344,13 @@ export default class TemplatesController {
    * source. Each row also carries where its body comes from for the
    * console context (`contextSource`) and the editor to open there
    * (`contextHref`: a Wilayah's own editor for a template that takes
-   * one, else Nasional's; RS-77 part b, D-588).
+   * one, else Nasional's; RS-77 part b, D-588). A gone or empty scope
+   * (D-594) gets the same props with no rows.
    */
   async index(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
     const context = await consoleContextOf(ctx)
+    const usable = contextUsable(context)
     const t = translate(ctx)
     const contextFields = (
       key: string,
@@ -384,6 +387,14 @@ export default class TemplatesController {
       row.key.toLowerCase().includes(q) ||
       ctx.i18n.t(row.nameKey).toLowerCase().includes(q) ||
       ctx.i18n.t(row.descriptionKey).toLowerCase().includes(q)
+    if (!usable) {
+      return ctx.inertia.render('console/templates', {
+        kinds,
+        rows: [],
+        filters: filters.kind === 'document' ? { ...filters, channel: '' as const } : filters,
+        can: { manage: holdsPower(staff, filters.kind === 'document' ? DOCUMENT_POWER : POWER) },
+      })
+    }
     if (filters.kind === 'document') {
       const frame = await staffTransaction((trx) => frameOverview(trx))
       const rows = documentRegistry
@@ -462,6 +473,10 @@ export default class TemplatesController {
    */
   async show(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
+    // A gone or empty scope goes back to the list, which shows the notice (D-594).
+    if (!contextUsable(await consoleContextOf(ctx))) {
+      return ctx.response.redirect().toPath(LIST_PATH)
+    }
     const key = String(ctx.params.key)
     if (isFrameKey(key)) return this.#showDocument(ctx, staff, key)
     if (!templateRegistry.has(key)) notFound()
