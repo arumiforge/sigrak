@@ -181,8 +181,10 @@ export async function resourceHistory(
         .leftJoin('staff_users as p', 'p.id', 'v.approved_by_staff_id')
         .leftJoin('users as u', 'u.id', 'v.actor_user_id')
         .leftJoin('users as pu', 'pu.id', 'v.approved_by_user_id')
-        .orderBy('v.created_at', 'asc')
-        .orderBy('v.id', 'asc')
+        // The newest rows, so a busy resource always shows its latest versions;
+        // reversed below to read oldest first.
+        .orderBy('v.created_at', 'desc')
+        .orderBy('v.id', 'desc')
         .limit(ROW_LIMIT)
         .select(
           'v.id',
@@ -203,6 +205,10 @@ export async function resourceHistory(
         ),
       'v'
     )) as VersionRow[]
+    // Oldest first. On a resource with more than ROW_LIMIT rows the oldest are not read, so
+    // version 1 is then the oldest version read, not the resource's first; a request cut by
+    // the limit counts only its rows read.
+    rows.reverse()
 
     // Versions: one per request, or per row written without one; numbered oldest first.
     const groups: VersionRow[][] = []
@@ -342,12 +348,15 @@ async function compareOf(
       scope: found.subject_kind === 'staff_scope' ? names.scopeOf(found)?.scope : null,
     })
   }
-  const rows = [...touched.entries()].map(([identity, row]) => ({
-    label: rowLabel(t, row),
-    a: after(a, identity),
-    b: after(b, identity),
-    secret: isSecretRow(row),
-  }))
+  const rows = [...touched.entries()].map(([identity, row]) => {
+    const secret = isSecretRow(row)
+    return {
+      label: rowLabel(t, row),
+      a: secret ? null : after(a, identity),
+      b: secret ? null : after(b, identity),
+      secret,
+    }
+  })
   rows.sort((x, y) => x.label.localeCompare(y.label, 'id'))
   return { a, b, rows }
 }
@@ -359,5 +368,7 @@ export function parseCompare(raw: unknown): [number, number] | null {
   if (typeof text !== 'string') return null
   const match = /^([1-9]\d{0,5}),([1-9]\d{0,5})$/.exec(text.trim())
   if (!match) return null
-  return [Number(match[1]), Number(match[2])]
+  const [a, b] = [Number(match[1]), Number(match[2])]
+  // The older version first, so `3,1` compares the same as `1,3`.
+  return a <= b ? [a, b] : [b, a]
 }

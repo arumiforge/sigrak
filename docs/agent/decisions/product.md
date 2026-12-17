@@ -1701,7 +1701,8 @@ Reason: the smallest rules that give the console the per-level texts D-589 promi
 ### D-591 — Console resource pages, activity log and Riwayat versi: tabs, versions and restore
 Open (default in force, owner to confirm) · 2026-12-16 · RS-77 part c · fills gaps in D-565, D-560, `docs/drafts/admin-panel.md` §6, §10
 - **Tabs:** Sekolah has Ringkasan, Pengaturan, Aktivitas and Riwayat versi; a staff member Ringkasan, Aktivitas and Riwayat versi (scope versions); a help request Ringkasan and Aktivitas. A tab the person may not open is left out; an unknown `?tab=` opens Ringkasan.
-- **Pengaturan tab:** the §7 settings editor (D-589) in that school's context, limited to entries a school can hold, with the same change flow as `/pengaturan` and a link to open the full page.
+- **Pengaturan tab:** read-only: the entries a school can hold with their value and source in that school's context (as the §7 editor, D-589, shows them), and "Ubah di Pengaturan" opening `/pengaturan?konteks=sekolah-<id>`, so settings are changed in one place only (owner, 2026-12-17).
 - **A version** is one change request's rows for the resource (a row without a request is its own version), numbered oldest first; waiting and scheduled requests show as "Belum berlaku". "Pulihkan versi ini" puts that version's values back through the Ringkasan; "Pulihkan" in the log undoes that one change: it restores the key's previous version at the same target, and is not offered when there is none (the old value was inherited or the default). Secrets are never shown or restored.
 - **Central log:** stays the staff activity log, with filters for school, type and context (the level of a setting change) and saved views.
-Reason: the draft leaves these open; using the RS-73 restore routes keeps part c a read change (medium tier).
+- **Tier:** part c is high tier (owner, 2026-12-17): restore and secret masking need the `security` review as well as `qa`.
+Reason: the draft leaves these open; restore reuses the RS-73 routes and the Pengaturan tab stays read-only, so part c adds no new write path, but restore and secrets make it high tier.

@@ -2,7 +2,7 @@
 
 - **Phase:** R (side task, before R5, D-566)
 - **Status:** in-progress
-- **Tier:** medium (D-542): screens, navigation and read paths on the RS-73 core; no new table with row-level security and no change to who may change what. A part that adds a new write path or changes a permission check is raised to high in its row.
+- **Tier:** medium (D-542): screens, navigation and read paths on the RS-73 core; no new table with row-level security and no change to who may change what. A part that adds a new write path or changes a permission check is raised to high in its row. Part c is high (owner, 2026-12-17: restore and secrets).
 - **Owner:** rs/rs-77-console-structure (part c)
 - **Agents and skills:** orchestrator (main session); `frontend` (shell, panels, pages, component tests), `backend` (shared props, user settings, palette sources, controllers, Japa tests), `technical-writer` (doc sync, last part), `qa` for the review (`security` too for a part raised to high); skills `sigrak-session`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (UI/UX, D-541); developer for the code; owner for the defaults marked "owner to confirm"
@@ -52,7 +52,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
    - Staging bar (D-567, D-569): token `--env-staging` in the theme (light and dark, AA), striped, never dismissible, "Staging. Perubahan di sini tidak sampai ke sekolah." with a link to Paket pengaturan for staff who may open it; the document title starts with "[Staging]".
    - Phone: menu sheet shows the same groups; breadcrumbs show only "‹ <parent>".
    - UI strings in `resources/lang/id/nav.json` (and `common.json` if needed); component tests; screenshots at 360 and 1280 px (light and dark for the staging bar).
-3. Review: `qa` on the diff with this file and D-565, D-569, D-505, D-506.
+3. Review: `qa` and `security` on the diff with this file and D-565, D-569, D-505, D-506.
 
 ## Part a contract (backend ↔ frontend)
 
@@ -85,7 +85,7 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
    - Pages: `/pengaturan` shows `SourceBadge` per field for the context, read-only with the note outside Nasional, `?cari=<key>` scrolls to and highlights the field; Sakelar fitur, Teks dan istilah, Templat and Sekolah lists show the context's state or source.
    - Palette: groups "Pengaturan" (server results) and "Tindakan" (client: "Matikan fitur…" opens Sakelar fitur, "Ganti konteks…" opens the picker, "Buat paket pengaturan", "Buka Persetujuan", each by ability; none applies a change); icons for `regions` and `setting_changes`.
    - UI strings in `resources/lang/id/` (EYD V, "Nasional" per D-582); component and unit tests; screenshots at 360 and 1280 px.
-3. Review: `qa` on the diff with this file and D-565, D-506, D-338, D-582, D-588.
+3. Review: `qa` and `security` on the diff with this file and D-565, D-506, D-338, D-582, D-588.
 
 ## Part b contract (backend ↔ frontend)
 
@@ -98,11 +98,11 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
 
 ## Part c plan
 
-Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengaturan/riwayat/:version/pulihkan` and `…/perubahan/:request/pulihkan` (Ringkasan, TOTP or usulan) unchanged, so no new write path and no change to who may change what. Defaults in D-591 (owner to confirm):
+Tier high (owner, 2026-12-17: restore and secrets): screens and read paths, reviewed by `qa` and `security`. Restore uses the RS-73 routes `POST /pengaturan/riwayat/:version/pulihkan` and `…/perubahan/:request/pulihkan` (Ringkasan, TOTP or usulan) unchanged, so no new write path and no change to who may change what. Defaults in D-591 (owner to confirm):
 
 - **Tabs per resource:** Sekolah: Ringkasan, Pengaturan, Aktivitas, Riwayat versi. Staf: Ringkasan, Aktivitas, Riwayat versi (its scope versions). Permintaan bantuan: Ringkasan, Aktivitas (no configuration). A tab the person may not open is left out (Aktivitas needs `audit.view`; Riwayat versi and Pengaturan the powers `history()` already asks). An unknown or hidden `?tab=` falls back to Ringkasan.
 - **Data per tab:** the server loads only the open tab's data (`tab` prop plus that tab's payload); switching tabs is an Inertia visit with `?tab=` that keeps scroll and replaces history.
-- **Pengaturan tab (Sekolah):** the RS-83 §7 editor (D-589) in the `sekolah-<id>` context, restricted to entries that can be held at a school: the same fields, value states, edits bar and change flow as `/pengaturan?konteks=sekolah-<id>` (the draft posts to `POST /pengaturan` with that exact `konteks`), with "Buka di Pengaturan" for the full page. No new write path.
+- **Pengaturan tab (Sekolah):** read-only (owner, 2026-12-17: one place to change settings): the entries a school can hold with their value and source for `sekolah-<id>`, as the RS-83 §7 editor shows them (`settingsEditor` output), and "Ubah di Pengaturan" → `/pengaturan?konteks=sekolah-<id>`. No editing in the tab, no redirect back to it.
 - **A version** in Riwayat versi is one change request (its `config_versions` rows for this resource); rows written without a request are one version each. Numbered 1…n oldest first; waiting or scheduled requests that touch the resource show as "Belum berlaku" without a number. "Bandingkan" shows the resource's values after version A and after version B for every key either touched. "Pulihkan versi ini" puts that version's values back through the existing restore-request route (a single-row version uses restore-version).
 - **Central log:** stays on `staff_activity_logs` (`audit.view`). New filters: school (rows whose subject is the school, its help requests and support sessions, and setting changes with a version at that school), type (`subject_type`) and context (Nasional, Wilayah, Sekolah: the level of the change's versions); saved views on table key `console.activity_log`. A `setting_change` row's side sheet lists each item: label, level and target, old → new, approver, the usulan link (`/persetujuan`; selecting it comes with part d) and "Pulihkan" that undoes that change by restoring the key's previous version at that target, hidden when there is none (never for a secret: "Diganti (rahasia tidak ditampilkan)"), behind the tier 4 dialog "Pulihkan nilai … untuk …?".
 
@@ -121,11 +121,11 @@ Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengat
    - `inertia/components/resource/version_history.tsx`: list, "Bandingkan" (pick two; side by side on desktop, stacked on phone), "Pulihkan versi ini" with the tier 4 dialog; "Baru ada satu versi." and "Belum berlaku".
    - Pages: `console/activity_log.tsx`, `console/school.tsx`, `console/staff_member.tsx`, `console/help_request.tsx` on these components (today's content becomes their Ringkasan).
    - UI strings in `resources/lang/id/` (frontend keys in its own files: `console_resource.json`); component tests; screenshots at 360 and 1280 px of a detail page, the log sheet and the context picker (part b carry-over) against a scratch database, never `.env`'s.
-3. Review: `qa` on the diff with this file and D-565, D-560, D-510, D-582, D-588, D-589, D-591.
+3. Review: `qa` and `security` on the diff with this file and D-565, D-560, D-510, D-582, D-588, D-589, D-591.
 
 ## Part c contract (backend ↔ frontend)
 
-- Detail pages (`console/school`, `console/staff_member`, `console/help_request`) add `tab: TabKey` and `tabs: TabKey[]` with `TabKey = 'ringkasan' | 'pengaturan' | 'aktivitas' | 'riwayat-versi'`, plus only the open tab's payload: `activity: ActivityPage` (aktivitas), `versions: VersionHistory` (riwayat-versi), `settings: { groups, fields, level: 'school', canSend: boolean, konteks: 'sekolah-<id>', editHref: string }` (pengaturan; `groups` and `fields` exactly as `settingsEditor(staff, exactSchoolContext, lang, { keys })` returns them for `/pengaturan`, keys limited to entries a school can hold). Ringkasan keeps today's props; other tabs may omit them except the header facts (`school`, `member`, `request`).
+- Detail pages (`console/school`, `console/staff_member`, `console/help_request`) add `tab: TabKey` and `tabs: TabKey[]` with `TabKey = 'ringkasan' | 'pengaturan' | 'aktivitas' | 'riwayat-versi'`, plus only the open tab's payload: `activity: ActivityPage` (aktivitas), `versions: VersionHistory` (riwayat-versi), `settings: { groups, fields, editHref: string }` (pengaturan, read-only; `groups` and `fields` as `settingsEditor(staff, exactSchoolContext, lang, { keys })` returns them, keys limited to entries a school can hold; the tab shows values and sources only). Ringkasan keeps today's props; other tabs may omit them except the header facts (`school`, `member`, `request`).
 - `ActivityPage = { entries: ActivityEntry[], page: number, lastPage: number, total: number }`; `ActivityEntry = { id, at, staff: string | null, action: string, actionLabel: string, subjectType, subjectId, subjectName: string | null, schoolName: string | null, level: 'global' | 'region' | 'school' | null, summary: string | null, hasDetail: boolean }`. Aktivitas tabs take `?halaman=`.
 - Central log `GET /log-aktivitas` props: `filters: { staff: number | null, action: string, from: string, to: string, school: number | null, type: string, context: '' | 'global' | 'region' | 'school' }` (query `staf`, `aksi`, `dari`, `sampai`, `sekolah`, `jenis`, `konteks-log`), `activity: ActivityPage`, `staffOptions`, `actions`, `types: { value, label }[]`, `schoolOptions` comes from `GET /sekolah/cari` (existing palette or picker search; frontend checks which). Saved views: table key `console.activity_log`.
 - Row detail: `GET /log-aktivitas/:id` (route `admin.activity_log.show`, `audit.view`) → `{ entry: ActivityEntry, approver: string | null, requestId: number | null, requestHref: string | null, items: { label, target: string, old: string | null, new: string | null, secret: boolean, versionId: number | null, restorable: boolean, restoreHref: string | null }[], details: string | null }`; `restoreHref` is the existing `POST` restore route, `null` when not allowed or a secret.

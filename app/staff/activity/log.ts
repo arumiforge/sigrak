@@ -35,8 +35,10 @@ import { subjectNames, type Translate } from './subjects.js'
  *   to its scopes; a help request: rows about the request.
  * - A setting change is named by its items (label, place, old → new),
  *   read from `setting_change_items`; its detail lists the versions it
- *   wrote, each with its restore link (the RS-73 route) when the row
- *   can be brought back, never for a secret.
+ *   wrote, each with its restore link (the RS-73 route) to the key's
+ *   previous version at the same target, which undoes that one change
+ *   (D-591); none when the old value was inherited or the default, and
+ *   never for a secret.
  *
  * Every read runs in one read-only staff transaction (help requests and
  * support sessions have row-level security). The caller checks
@@ -517,6 +519,10 @@ export async function activityDetail(
       'v'
     )) as VersionRow[]
 
+    const previous = await previousVersionsOf(
+      client,
+      versions.map((version) => Number(version.id))
+    )
     const openItems = versions.length > 0 ? null : await itemsOf(client, [requestId])
     const rows: (ItemRow & { id?: number; locked?: boolean })[] =
       openItems === null ? versions : (openItems.get(requestId) ?? [])
@@ -525,10 +531,10 @@ export async function activityDetail(
     const items = rows.map((item) => {
       const secret = isSecretRow(item)
       const versionId = versions.length > 0 && item.id !== undefined ? Number(item.id) : null
-      const canRestore =
-        versionId !== null &&
-        !secret &&
-        restorable({ ...item, locked: Boolean(item.locked) } as never)
+      // "Pulihkan" undoes this change: it restores the key's previous version at the same
+      // target (D-591). None (the old value was inherited or the default): no restore.
+      const prior = versionId === null ? undefined : previous.get(versionId)
+      const canRestore = prior !== undefined && !secret && !isSecretRow(prior) && restorable(prior)
       return {
         label: rowLabel(t, item),
         target: rowTarget(t, item, scopes.staffNames),
@@ -538,8 +544,8 @@ export async function activityDetail(
         versionId,
         restorable: canRestore,
         restoreHref:
-          canRestore && mayActOn(staff, [restoreSubjectOf(item)], 'restore')
-            ? `/pengaturan/riwayat/${versionId}/pulihkan`
+          canRestore && prior && mayActOn(staff, [restoreSubjectOf(item)], 'restore')
+            ? `/pengaturan/riwayat/${prior.id}/pulihkan`
             : null,
       }
     })
@@ -557,4 +563,43 @@ export async function activityDetail(
       details: null,
     }
   })
+}
+
+type PreviousVersion = Parameters<typeof restorable>[0] & { id: number }
+
+/**
+ * For each version id, the latest earlier version of the same key at the same
+ * target (kind, key, level and target ids): the value the change replaced.
+ * Absent when the change replaced an inherited or default value.
+ */
+async function previousVersionsOf(
+  client: QueryClientContract,
+  ids: number[]
+): Promise<Map<number, PreviousVersion>> {
+  const found = new Map<number, PreviousVersion>()
+  if (ids.length === 0) return found
+  const result = await client.rawQuery(
+    `SELECT DISTINCT ON (cur.id) cur.id AS for_id, prev.id, prev.subject_kind,
+            prev.subject_key, prev.level, prev.region_id, prev.school_id, prev.value,
+            prev.cleared, prev.locked
+       FROM config_versions cur
+       JOIN config_versions prev
+         ON prev.subject_kind = cur.subject_kind
+        AND prev.subject_key = cur.subject_key
+        AND prev.level = cur.level
+        AND prev.region_id IS NOT DISTINCT FROM cur.region_id
+        AND prev.school_id IS NOT DISTINCT FROM cur.school_id
+        AND prev.user_id IS NOT DISTINCT FROM cur.user_id
+        AND prev.staff_user_id IS NOT DISTINCT FROM cur.staff_user_id
+        AND (prev.created_at < cur.created_at
+             OR (prev.created_at = cur.created_at AND prev.id < cur.id))
+      WHERE cur.id = ANY(?)
+      ORDER BY cur.id, prev.created_at DESC, prev.id DESC`,
+    [ids]
+  )
+  for (const row of result.rows as (PreviousVersion & { for_id: number })[]) {
+    const { for_id: forId, ...version } = row
+    found.set(Number(forId), { ...version, id: Number(version.id), locked: Boolean(version.locked) })
+  }
+  return found
 }
