@@ -7,7 +7,7 @@
 - **Skills:** `sigrak-ui`, `sigrak-feedback` (tiers of `docs/fondasi/feedback.md`), `bahasa-indonesia-plain` (EYD V,
   D-471). UI copy below is the Indonesian text in `resources/lang/id` (English keys).
 - **Status:** built (RS-77 done, 2026-12-17). The gaps the first decisions left open are settled in D-568 and D-569
-  (owner confirmed) and D-587…D-593; D-589, D-590 and D-593 are defaults in force, waiting for the owner to confirm.
+  (owner confirmed) and D-587…D-593; D-589 and D-590 are defaults in force, waiting for the owner to confirm; D-593 is confirmed.
   Follow-ups are listed in §19.
 
 ## 1. Shared names and on-screen labels
