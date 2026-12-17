@@ -6,7 +6,7 @@
 - **Owner:** claude/rs-114-other-apps-ops-179752373517892
 - **Agents and skills:** `devops` (compose files, scripts, tests), `technical-writer` (Indonesian server guide); skills `sigrak-server`, `sigrak-interview` for the open points; reviewers `qa` and `security` via `sigrak-review`
 - **Approver:** owner (D-541)
-- **Approving PR:** —
+- **Approving PR:** #203
 - **Depends on:** R3-10 (sigrak-ops live on `sigrak-1`)
 - **Can run in parallel with:** RS-115 (different files)
 - **Context budget:** medium (100–200K)
@@ -27,14 +27,14 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 
 | Round | Question | Answer | Decision |
 |---|---|---|---|
-| 1 | CPU weight for SIGRAK under contention | SIGRAK 4×: `cpu_shares: 4096` on SIGRAK's production services; `sigrak-ops` and other apps keep the default 1024 | D-671 |
+| 1 | CPU weight for SIGRAK under contention | SIGRAK 4×: `cpu_shares: 5793` on SIGRAK's production services (`cpu.weight` about 400 vs 100 under cgroup v2; 4096 would give only about 3×); `sigrak-ops` and other apps keep the default 1024 | D-671 |
 | 1 | How another app on `sigrak-1` joins GlitchTip | A list of apps on the server: `deploy/ops/networks.sh` makes `<app>-ops-ingest` (internal) per listed app and a server-side override adds it to GlitchTip; no SIGRAK release per app | D-671 |
 | 1 | PgHero and Backrest for other apps | Not shared; SIGRAK only | D-671 |
 | 1 | Access bypass for a remote app's GlitchTip ingest | Later, when the first app on another server exists; the guide holds the steps | D-671 |
 
 ## Plan
 
-- `devops`: `cpu_shares: 4096` on SIGRAK's production services in `deploy/compose.yaml` (staging unchanged unless its file inherits it; the D-508 memory budget stays as is); an `OPS_APPS` list in `deploy/ops/networks.sh` making one internal `<app>-ops-ingest` network per app with a fixed subnet outside SIGRAK's; a server-side override example (`deploy/ops/compose.apps.example.yaml`) that adds those networks to GlitchTip's ingest service with the alias `glitchtip`; tests and `shellcheck -x`.
+- `devops`: `cpu_shares: 5793` on SIGRAK's production services in `deploy/compose.yaml` (staging unchanged unless its file inherits it; the D-508 memory budget stays as is); an `OPS_APPS` list in `deploy/ops/networks.sh` making one internal `<app>-ops-ingest` network per app with a fixed subnet outside SIGRAK's; a server-side override example (`deploy/ops/compose.apps.example.yaml`) that adds those networks to GlitchTip's ingest service with the alias `glitchtip`; tests and `shellcheck -x`.
 - `technical-writer`: `docs/server/aplikasi-lain.md` (Indonesian), linked from `docs/server/README.md` and `docs/server/pemantauan.md`.
 - Review: `qa` and `security` on the diff (medium tier with a security review of the network separation).
 
