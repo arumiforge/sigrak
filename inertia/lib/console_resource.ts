@@ -8,7 +8,7 @@
  * plain code, so the unit tests load this file in Node.
  */
 
-import type { EditorLevel, SettingField } from '../components/settings_editor/settings_draft.js'
+import type { SettingField } from '../components/settings_editor/settings_draft.js'
 
 /* ----------------------------------------------------------------------
  * Tabs
@@ -178,7 +178,12 @@ export type ActivityDetail = {
 
 /** Only links on this site may be followed or posted to. */
 const localHref = (value: unknown) =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null
+  typeof value === 'string' &&
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  !value.startsWith('/\\')
+    ? value
+    : null
 
 /**
  * `GET /log-aktivitas/:id` read safely. A secret never shows a value or
@@ -472,34 +477,19 @@ export function togglePick(picks: readonly number[], number: number): number[] {
  * -------------------------------------------------------------------- */
 
 /**
- * The `settings` prop of a school's Pengaturan tab (part c contract):
- * `groups` and `fields` exactly as /pengaturan gets them, limited to
- * entries a school can hold, plus the exact context the draft is sent
- * for and the full Pengaturan page in that context.
+ * The `settings` prop of a school's Pengaturan tab (part c contract,
+ * D-591): `groups` and `fields` exactly as /pengaturan gets them,
+ * limited to entries a school can hold, and the full Pengaturan page in
+ * this school's context. The tab only shows them; changes are made on
+ * that page, the one place settings change.
  */
 export type ResourceSettingsPayload = {
   groups: { key: string; label: string }[]
   fields: SettingField[]
-  level: EditorLevel
-  canSend: boolean
-  konteks: string
   editHref: string
 }
 
-const SCHOOL_CONTEXT = /^sekolah-[1-9][0-9]*$/
-
-/**
- * Where the tab sends its draft and links to: `konteks` only when it
- * names one school (`sekolah-<id>`), `editHref` only on this site.
- */
-export function resourceSettingsTargetOf(raw: unknown): {
-  konteks: string | null
-  editHref: string | null
-} {
-  if (!isRecord(raw)) return { konteks: null, editHref: null }
-  return {
-    konteks:
-      typeof raw.konteks === 'string' && SCHOOL_CONTEXT.test(raw.konteks) ? raw.konteks : null,
-    editHref: localHref(raw.editHref),
-  }
+/** Where "Ubah di Pengaturan" goes: only a path on this site, else no button. */
+export function resourceSettingsHrefOf(raw: unknown): string | null {
+  return isRecord(raw) ? localHref(raw.editHref) : null
 }

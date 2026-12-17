@@ -76,9 +76,10 @@ type InviteRole = (typeof INVITE_ROLES)[number]
 export default function ConsoleSchool(props: Props) {
   const { school, can, supportSessionHours } = props
   const t = useT()
-  const { tabs } = resourceTabsOf(props)
+  const { tab, tabs } = resourceTabsOf(props)
   const actions: ResourceAction[] = []
-  if (tabs.includes('pengaturan')) {
+  // The Pengaturan tab has the same button next to the values; one is enough there.
+  if (tabs.includes('pengaturan') && tab !== 'pengaturan') {
     actions.push({
       id: 'settings',
       label: t('console_resource.header.edit_settings'),

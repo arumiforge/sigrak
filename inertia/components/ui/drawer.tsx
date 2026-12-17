@@ -14,8 +14,9 @@ import { cn } from '~/lib/utils'
  * outside to close. Right and left: a full-height panel up to 24rem
  * wide. Top: a sheet from the top edge.
  */
-function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-  return <DrawerPrimitive.Root data-slot="drawer" {...props} />
+function Drawer({ autoFocus = true, ...props }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+  // Vaul leaves the focus on the page by default, so Tab walks the page behind the sheet.
+  return <DrawerPrimitive.Root data-slot="drawer" autoFocus={autoFocus} {...props} />
 }
 
 function DrawerTrigger(props: React.ComponentProps<typeof DrawerPrimitive.Trigger>) {
@@ -46,8 +47,27 @@ function DrawerOverlay({
 function DrawerContent({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+  // Focus goes into the sheet on open, onto the sheet itself rather than its first field, so
+  // the phone keyboard does not pop up; Tab then stays inside. On close it goes back to where
+  // it was (the button that opened it). A sheet may pass its own handlers.
+  const returnTo = React.useRef<HTMLElement | null>(null)
+  const focusSheet = (event: Event) => {
+    const active = document.activeElement
+    returnTo.current = active instanceof HTMLElement ? active : null
+    event.preventDefault()
+    ;(event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+  }
+  const focusBack = (event: Event) => {
+    const target = returnTo.current
+    returnTo.current = null
+    if (!target?.isConnected) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  }
   return (
     <DrawerPortal>
       <DrawerOverlay />
@@ -64,6 +84,8 @@ function DrawerContent({
           'data-[vaul-drawer-direction=left]:inset-y-0 data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=left]:w-[min(24rem,calc(100%-3rem))] data-[vaul-drawer-direction=left]:border-r',
           className
         )}
+        onOpenAutoFocus={onOpenAutoFocus ?? focusSheet}
+        onCloseAutoFocus={onCloseAutoFocus ?? focusBack}
         {...props}
       >
         <div

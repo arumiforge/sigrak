@@ -271,17 +271,32 @@ function ActivityDetailPanel({
   const t = useT()
   const desktop = useIsDesktop()
   const [attempt, setAttempt] = useState(0)
-  const state = useActivityDetail(entry, attempt)
   const open = entry !== null
-  const title = entry?.actionLabel ?? t('console_resource.detail.title')
-  const description = entry
-    ? `${formatDateTime(entry.at)} · ${entry.staff ?? t('console_resource.log.system')}`
+  // The last row stays drawn while the sheet slides out, so it never empties mid-close.
+  const [last, setLast] = useState(entry)
+  if (entry && entry !== last) setLast(entry)
+  const shown = entry ?? last
+  const state = useActivityDetail(shown, attempt)
+  const title = shown?.actionLabel ?? t('console_resource.detail.title')
+  const description = shown
+    ? `${formatDateTime(shown.at)} · ${shown.staff ?? t('console_resource.log.system')}`
     : ''
 
-  const body = entry ? (
+  /** Back to the row's button on close (the table may have drawn it again meanwhile). */
+  const focusRow = (event: Event) => {
+    if (!shown) return
+    const button = Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-testid="log-open-${shown.id}"]`)
+    ).find((element) => element.offsetParent !== null)
+    if (!button) return
+    event.preventDefault()
+    button.focus({ preventScroll: true })
+  }
+
+  const body = shown ? (
     <div className="space-y-5" data-testid="activity-detail">
       <Facts
-        entry={entry}
+        entry={shown}
         subject={subject}
         detail={state?.status === 'done' ? state.detail : null}
       />
@@ -302,6 +317,7 @@ function ActivityDetailPanel({
         <SheetContent
           side="right"
           className="sm:max-w-[560px]"
+          onCloseAutoFocus={focusRow}
           closeLabel={t('common.actions.close')}
         >
           <SheetHeader>
@@ -315,7 +331,7 @@ function ActivityDetailPanel({
   }
   return (
     <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
-      <DrawerContent>
+      <DrawerContent onCloseAutoFocus={focusRow}>
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
           <DrawerDescription>{description}</DrawerDescription>

@@ -10,7 +10,7 @@
   "header": {
     "more": "Lainnya",
     "actions": "Tindakan",
-    "edit_settings": "Ubah pengaturan"
+    "edit_settings": "Ubah di Pengaturan"
   },
   "eyebrows": {
     "school": "Sekolah",
@@ -62,7 +62,7 @@
   },
   "restore": {
     "body": "Nilai ini masuk ke Ringkasan perubahan dulu. Anda bisa memeriksanya sebelum disimpan atau diusulkan.",
-    "value_title": "Pulihkan \"{value}\" untuk {target}?",
+    "value_title": "Pulihkan “{value}” untuk {target}?",
     "empty_title": "Kosongkan lagi {label} untuk {target}?",
     "value_confirm": "Lanjut ke Ringkasan perubahan",
     "version_title": "Pulihkan versi {number} untuk {name}?",
@@ -90,8 +90,8 @@
     "open_approvals": "Buka Persetujuan"
   },
   "settings": {
-    "intro": "Nilai yang berlaku untuk sekolah ini. Kumpulkan perubahan, lalu tinjau semuanya sekaligus sebelum disimpan.",
-    "edit": "Buka di Pengaturan",
+    "intro": "Nilai yang berlaku untuk sekolah ini dan asalnya. Pengaturan hanya diubah di halaman Pengaturan.",
+    "edit": "Ubah di Pengaturan",
     "empty": "Belum ada pengaturan sekolah ini yang bisa Anda lihat."
   },
   "filters": {

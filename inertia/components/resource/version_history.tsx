@@ -183,9 +183,13 @@ function VersionRow({
       </div>
       <div className="flex flex-wrap gap-2 sm:justify-end">
         {version.requestId !== null && version.state !== 'applied' && (
-          <Button asChild size="sm" variant="ghost">
-            <Link href={APPROVALS_PATH}>{t('console_resource.versions.open_approvals')}</Link>
-          </Button>
+          <Link
+            href={APPROVALS_PATH}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
+          >
+            {t('console_resource.versions.open_approvals')}
+            <Icon name="arrow-right" size={16} />
+          </Link>
         )}
         {version.restoreHref && !current && (
           <Button

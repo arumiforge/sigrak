@@ -54,7 +54,7 @@ const lib = (await import(`../../inertia/${'lib/console_resource.ts'}`)) as {
   compareHref: (url: string, a: number, b: number) => string | null
   closeCompareHref: (url: string) => string
   togglePick: (picks: readonly number[], number: number) => number[]
-  resourceSettingsTargetOf: (raw: unknown) => { konteks: string | null; editHref: string | null }
+  resourceSettingsHrefOf: (raw: unknown) => string | null
 }
 
 const entry = (id: number) => ({ id, at: '2026-12-16T01:00:00Z', action: 'settings.update' })
@@ -220,20 +220,14 @@ test.group('Console resource: Riwayat versi', () => {
 })
 
 test.group('Console resource: Pengaturan tab', () => {
-  test('the draft goes only to one school context; the full page only on this site', ({
-    assert,
-  }) => {
-    assert.deepEqual(
-      lib.resourceSettingsTargetOf({
-        konteks: 'sekolah-12',
-        editHref: '/pengaturan?konteks=sekolah-12',
-      }),
-      { konteks: 'sekolah-12', editHref: '/pengaturan?konteks=sekolah-12' }
+  test('"Ubah di Pengaturan" opens only a page on this site', ({ assert }) => {
+    assert.equal(
+      lib.resourceSettingsHrefOf({ editHref: '/pengaturan?konteks=sekolah-12' }),
+      '/pengaturan?konteks=sekolah-12'
     )
-    assert.deepEqual(
-      lib.resourceSettingsTargetOf({ konteks: 'global', editHref: 'https://example.com' }),
-      { konteks: null, editHref: null }
-    )
-    assert.deepEqual(lib.resourceSettingsTargetOf(undefined), { konteks: null, editHref: null })
+    assert.isNull(lib.resourceSettingsHrefOf({ editHref: 'https://example.com' }))
+    assert.isNull(lib.resourceSettingsHrefOf({ editHref: '//example.com' }))
+    assert.isNull(lib.resourceSettingsHrefOf({ editHref: '/\\example.com' }))
+    assert.isNull(lib.resourceSettingsHrefOf(undefined))
   })
 })

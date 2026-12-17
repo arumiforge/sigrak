@@ -76,7 +76,7 @@ export function PaletteTrigger({ className }: { className?: string }) {
         'inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none',
         'transition-colors duration-(--duration-fast) ease-standard focus-visible:ring-2 focus-visible:ring-ring',
         'size-11 justify-center hover:bg-muted hover:text-foreground',
-        'md:h-9 md:min-h-9 md:w-64 md:justify-start md:border md:border-border md:bg-background/60 md:px-3 md:hover:bg-background lg:w-72',
+        'md:h-9 md:min-h-9 md:w-64 md:justify-start md:border md:border-border md:bg-background/60 md:px-3 md:hover:bg-background 2xl:w-72',
         className
       )}
     >
