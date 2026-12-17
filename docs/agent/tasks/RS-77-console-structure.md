@@ -159,6 +159,35 @@ Tier high (D-592): the approve write changes (an usulan whose value changed is k
 - `GET /persetujuan/:request` → `console/approval` with `{ request: RequestView, can, staffId, twoFactorEnabled, results }`.
 - "Tarik usulan" and "Batalkan jadwal": the existing `POST /persetujuan/:request/tarik`.
 
+## Part e plan
+
+Tier medium (D-593): screens and read paths. The school editor sends its edits through the existing draft route `POST /pengaturan-sekolah/ubah` (already 1–50 items), approve and reject keep their routes and checks, and nothing changes who may change what. Much of §16 exists since RS-73 part e, RS-75 part c and RS-76 part b (tabs component, Kop dan tanda tangan, Persetujuan, Log pengaturan with "Tim SIGRAK" by role, D-568); part e closes the gaps. Defaults in D-593 (owner to confirm).
+
+`backend` and `frontend` in parallel on the contract below; files do not overlap. `technical-writer` after both.
+
+1. `backend` —
+   - `SchoolSettingsController.index`: add the registry group of each setting and the group list (contract), the code default as text, and `search` from `?cari=`; today's props stay.
+   - Shared prop for `app.` pages: `schoolApprovalCount` (principal: requests of the school waiting for the principal; others: 0; lazy, one count query).
+   - `ApprovalsController.log`: check that support-session rows never show (D-341) and that staff read "Tim SIGRAK" with their role (D-568); a test for each.
+   - Part d carry-over test nits in `tests/**/approvals_inbox.spec.ts`: the `off(key)` helper must not turn `early_access` on; drop the palette assertion on the word "fingerprint".
+   - Lang `resources/lang/id/configuration.json` (or the existing family): group labels if missing, EYD V.
+   - Japa tests: groups and defaults on the index, `search`, the count for the principal and the operator, the log rules above.
+2. `frontend` —
+   - `inertia/pages/school/settings.tsx` on the shared §7 editor parts (`inertia/components/settings_editor/`): toolbar with "Cari pengaturan…", "Grup", "Sumber", "Hanya yang diubah"; groups in a left list on desktop and an accordion on phone with a dot for unsaved edits; per field label, help, control, source badge, "Bawaan SIGRAK: …", chip "Menunggu kepala sekolah" or "Terjadwal", the read-only reasons (locked above, set by the server, principal only); edits collect in the sticky glass bar "{count} perubahan belum disimpan" with "Batal" and "Tinjau perubahan", which posts every edit as one draft to `/pengaturan-sekolah/ubah` and opens the existing Ringkasan; `?cari=<key>` scrolls to and highlights; leaving with unsaved edits asks first (`useUnsavedEdits`). Open requests on top and Istilah stay (Istilah as its own group or section after the groups). Empty and filtered states of §7 and §17.
+   - `school_settings_tabs.tsx`: on every tab page (Pengaturan, Kop dan tanda tangan, Persetujuan, Log pengaturan); the row scrolls sideways on phone instead of wrapping; the principal's count as a badge on the Persetujuan tab and on the app menu item (`schoolApprovalCount`).
+   - `school/approvals.tsx`: empty Menunggu "Tidak ada perubahan yang menunggu kepala sekolah."; the rejection note stays optional (D-593) with a hint; `school/setting_log.tsx`: §17 empty copy.
+   - §17 screen states on every RS-77 page (console Pengaturan, Persetujuan, Log aktivitas, resource tabs, Riwayat versi, Semua layanan; the school pages above): skeleton of the final shape, empty and filtered copy, error panel with "Coba lagi" where a page loads data after render; fix the gaps, list what was checked.
+   - Carry-overs: the feature detail page registers unsaved edits (`useUnsavedEdits`); phone checks with screenshots at 360 px: bulk bar with "Setujui 12", Persetujuan badge, "‹ parent" link on a record page, drawer focus after a visit from the phone menu.
+   - UI strings in `resources/lang/id/` (EYD V, "Nasional" per D-582); component tests; screenshots at 360 and 1280 px against a scratch database, never `.env`'s.
+3. `technical-writer` — doc sync: `docs/drafts/admin-panel.md` (§16–§18 as built, RS-77 done), `docs/final/developer-handbook.md`, `docs/final/feature-inventory.md` (console and Persetujuan, D-546), handbook `docs/handbook/` §4.10 and §5.9, their PDFs.
+4. Review: `qa` on the diff with this file and D-558, D-562, D-565, D-568, D-582, D-593.
+
+## Part e contract (backend ↔ frontend)
+
+- `school/settings` adds `groups: { key: string; label: string }[]` (registry order, only groups with a listed setting), per setting `group: string` and `defaultText: string | null` (the code default formatted for people, null for none), and `search: string | null` (`?cari=`). Other props unchanged.
+- Shared prop on `app.` pages: `schoolApprovalCount: number`.
+- The editor posts `{ items: { subject?: 'setting' | 'text', key, value?, clear? }[] }` (1–50) to `POST /pengaturan-sekolah/ubah` as today; the server redirects to `/pengaturan-sekolah/ringkasan`.
+
 ## Interview answers (2026-12-16)
 
 | Round | Question | Answer | Decision |
