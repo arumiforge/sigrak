@@ -9,6 +9,13 @@ import type { ThreadReply, ThreadRequest } from './thread.js'
  * stopped and replaced. Piscina's optional native `@napi-rs/nice` is not
  * installed (`pnpm-workspace.yaml`, D-422): Piscina loads it only for
  * `niceIncrement`, which this pool leaves at 0.
+ *
+ * Shutdown does not use Piscina's close(): the pool waits for its own
+ * in-flight count to reach zero and then calls destroy() exactly once.
+ * Since 5.4, close() finishes as soon as the last worker is removed and
+ * runs a second destroy(), which clears Piscina's `destroying` flag while
+ * the first destroy() still waits for thread exits; an exit seen then
+ * starts a replacement thread that outlives shutdown.
  */
 
 /** The task was stopped: aborted by its caller or cut off at shutdown. */
@@ -63,6 +70,8 @@ export class CpuPool {
   #inFlight = 0
   #closing = false
   #cutOff = false
+  #closeResult: Promise<{ drained: boolean }> | undefined
+  #onIdle: (() => void) | undefined
 
   constructor(options: { size: number }) {
     this.size = Math.max(1, Math.floor(options.size))
@@ -75,11 +84,10 @@ export class CpuPool {
       idleTimeout: Infinity,
       execArgv: threadExecArgv,
       niceIncrement: 0,
-      // close() runs its own grace timer; Piscina's must never end first.
-      closeTimeout: 2_147_483_647,
     })
-    // Piscina reports its own close timeout as an 'error' event; the grace
-    // timer in close() decides here, so the event only needs a listener.
+    // Piscina emits 'error' for a thread that fails outside a task; the
+    // task-level errors are handled in run(), so the event only needs a
+    // listener to keep the process alive.
     this.#piscina.on('error', () => {})
   }
 
@@ -117,6 +125,7 @@ export class CpuPool {
       throw this.#interruption(error)
     } finally {
       this.#inFlight--
+      if (this.#inFlight === 0) this.#onIdle?.()
     }
     if (!reply.ok) {
       const { name, message, stack } = reply.error
@@ -129,25 +138,32 @@ export class CpuPool {
    * Takes no new tasks and lets running and waiting tasks finish for up
    * to `graceMs`; then stops every thread, and each unfinished task fails
    * with CpuTaskInterruptedError('shutdown'). Resolves `drained: true`
-   * when everything finished in time.
+   * when everything finished in time. A later call returns the first
+   * call's result.
    */
-  async close(graceMs: number): Promise<{ drained: boolean }> {
+  close(graceMs: number): Promise<{ drained: boolean }> {
+    this.#closeResult ??= this.#shutDown(graceMs)
+    return this.#closeResult
+  }
+
+  async #shutDown(graceMs: number): Promise<{ drained: boolean }> {
     this.#closing = true
     let timer: NodeJS.Timeout | undefined
     const drained = await Promise.race([
-      this.#piscina.close().then(
-        () => true,
-        () => true
-      ),
+      new Promise<boolean>((resolve) => {
+        if (this.#inFlight === 0) return resolve(true)
+        this.#onIdle = () => resolve(true)
+      }),
       new Promise<boolean>((resolve) => {
         timer = setTimeout(() => resolve(false), graceMs)
       }),
     ])
     clearTimeout(timer)
-    if (!drained) {
-      this.#cutOff = true
-      await this.#piscina.destroy()
-    }
+    this.#onIdle = undefined
+    if (!drained) this.#cutOff = true
+    // The only destroy() call: it rejects waiting and running tasks and
+    // keeps Piscina from starting threads until every exit is in.
+    await this.#piscina.destroy()
     return { drained }
   }
 
