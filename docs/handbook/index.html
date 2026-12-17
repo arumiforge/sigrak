@@ -262,7 +262,7 @@ label.step{cursor:pointer}
 <body>
 <header class="hero">
   <div class="in">
-    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 16 Des 2026 · versi 11</div>
+    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 17 Des 2026 · versi 12</div>
     <h1>Handbook SIGRAK: stack dan server</h1>
     <p class="lede">Ringkasan semua keputusan perombakan total: stack baru, server, akses, backup, AI, dan rencana kerja. Untuk dibaca dan diputuskan pemilik. Isi pendidikan SIGRAK (kurikulum, fitur guru) menyusul di bagian lain nanti.</p>
     <div class="specs">
@@ -539,6 +539,18 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Belum di halaman ini:</strong> kata sandi dan kunci rahasia, integrasi, model AI, dan sakelar fitur diubah di halamannya sendiri. Pengaturan dengan isi yang lebih rumit, misalnya berkas, untuk sementara hanya bisa dilihat beserta riwayatnya (RS-85).</li>
       <li><strong>Jam:</strong> jam selalu ditulis dalam format 24 jam, misalnya 07.30 (D-590).</li>
       <li><strong>Status:</strong> D-588 Anda setujui. D-589 sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Konsol tim, Persetujuan, dan Pengaturan sekolah (D-587, D-591…D-593)</h3><ul class="clean small">
+      <li><strong>Menu:</strong> Ringkasan dan Persetujuan selalu di atas, lalu Favorit dan kelompok layanan: Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (muncul setelah ada halamannya), Pengaturan, Tim dan akses, Sistem. "Semua layanan" memuat semua halaman yang boleh Anda buka; tanda bintang menyematkan halaman ke Favorit, paling banyak 12.</li>
+      <li><strong>Angka Persetujuan:</strong> di menu dan bilah atas tampil jumlah usulan yang menunggu Anda. Staf lain hanya melihat usulan miliknya sendiri.</li>
+      <li><strong>Staging:</strong> di server percobaan, bilah bergaris di atas setiap halaman berbunyi "Staging. Perubahan di sini tidak sampai ke sekolah.", dan judul tab diawali "[Staging]".</li>
+      <li><strong>Halaman sekolah dan staf:</strong> setiap halaman punya tab Ringkasan, Aktivitas, dan Riwayat versi; halaman sekolah juga punya tab Pengaturan yang hanya bisa dilihat. Pengaturan tetap diubah di satu tempat, yaitu halaman Pengaturan.</li>
+      <li><strong>Log aktivitas:</strong> satu log untuk semua perubahan tim, bisa disaring menurut orang, jenis perubahan, tingkat, sekolah, dan tanggal. "Pulihkan" membatalkan satu perubahan, dan "Pulihkan versi ini" di Riwayat versi mengembalikan satu versi utuh. Keduanya tetap lewat Ringkasan perubahan dan persetujuan.</li>
+      <li><strong>Persetujuan:</strong> tab Menunggu, Terjadwal, Selesai, dan Usulan saya. Anda bisa menyetujui banyak usulan dengan satu kode 2FA atau menolaknya dengan satu alasan; setiap baris menunjukkan hasilnya sendiri.</li>
+      <li><strong>Nilai yang sudah berubah:</strong> jika nilai sebuah pengaturan berubah setelah usulan dikirim, usulan itu tidak langsung berlaku. Anda melihat tiga nilai (saat diusulkan, sekarang, dan usulan), lalu memutuskan lagi.</li>
+      <li><strong>Darurat:</strong> usulan darurat, misalnya mematikan fitur, disematkan di atas dan dikirim lewat email ke setiap akun Pemilik. Email tidak pernah memuat nilai pengaturan atau rahasia, dan tidak dikirim berulang-ulang untuk hal yang sama.</li>
+      <li><strong>Pengaturan sekolah:</strong> memakai pola yang sama dengan konsol. Perubahan dikumpulkan dulu, lalu ditinjau sekaligus. Perubahan penting dari operator tetap menunggu kepala sekolah. Kepala sekolah menyetujui tanpa kode 2FA, dan catatan penolakan boleh dikosongkan. Setiap isian menunjukkan asal nilainya, misalnya "Ikut Nasional" atau "Diatur sekolah".</li>
+      <li><strong>Meninggalkan halaman:</strong> jika ada perubahan yang belum ditinjau, SIGRAK bertanya dulu sebelum halaman ditinggalkan.</li>
+      <li><strong>Status:</strong> D-587 dan D-591 adalah pilihan Anda, D-592 sudah Anda konfirmasi. D-593 sudah berlaku sebagai bawaan, menunggu konfirmasi Anda. Lanjutannya ada di RS-84 sampai RS-88.</li></ul></div>
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Teks dan istilah (D-581, D-583, D-584, D-590)</h3><ul class="clean small">
       <li><strong>Halaman:</strong> "Teks dan istilah" di konsol. Tim SIGRAK boleh mengganti teks layar mana pun untuk tingkat Nasional; teks bawaan tetap di berkas bahasa.</li>
       <li><strong>Pemeriksaan:</strong> teks baru diperiksa dengan aturan EYD V dan bahasa polos yang sama dengan uji terjemahan. Teks yang gagal ditolak beserta alasannya.</li>
@@ -581,6 +593,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v12 · 17 Des 2026:</strong> struktur konsol tim, Persetujuan, log aktivitas, dan Pengaturan sekolah (D-587, D-591…D-593) ditambahkan ke bagian 14.</li>
     <li><strong>v11 · 16 Des 2026:</strong> pengaturan per tingkat di konsol (D-588, D-589) dan istilah sekolah dari konsol (D-590) ditambahkan ke bagian 14.</li>
     <li><strong>v10 · 15 Des 2026:</strong> Buku Induk dan sinkronisasi Dapodik masuk v1 (D-654), lama uji coba menjadi pengaturan konsol (D-651), dan aturan ujian di hari libur nasional (D-574) ditambahkan ke bagian 11 dan 14.</li>
     <li><strong>v9 · 15 Des 2026:</strong> templat pesan (D-585) ditambahkan ke bagian 14.</li>
