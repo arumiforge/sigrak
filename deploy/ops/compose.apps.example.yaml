@@ -1,0 +1,52 @@
+# Other apps' GlitchTip networks (D-671): a server-side override for sigrak-ops, kept on the
+# server, not in git. Template only: sigrak-ops loads the server copy, never this file.
+#
+# Each app in OPS_APPS (/opt/apps/sigrak/ops/stack.env) has its own internal network
+# <app>-ops-ingest, made by `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps`.
+# This override puts glitchtip-ingest on each of them under the name "glitchtip", so the app
+# reaches http://glitchtip:8000 and, through it, only GlitchTip's event intake
+# (POST /api/<id>/envelope/ and /store/); nothing else of sigrak-ops or SIGRAK. Only
+# glitchtip-ingest goes here: never glitchtip-web, never a SIGRAK service, never
+# sigrak-ops-ingest or sigrak-ops-probe, never PgHero or Backrest (SIGRAK's only).
+#
+# On the server:
+#   1. OPS_APPS=<app> [<app> ...] in /opt/apps/sigrak/ops/stack.env
+#      (sudoedit /opt/apps/sigrak/ops/stack.env)
+#   2. sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps
+#   3. sudo install -m 600 /opt/apps/sigrak/src/deploy/ops/compose.apps.example.yaml \
+#        /opt/apps/sigrak/ops/compose.apps.yaml
+#      then, in sudoedit /opt/apps/sigrak/ops/compose.apps.yaml, replace "example" with the
+#      app's name: one network block and one entry under glitchtip-ingest per app
+#   4. start sigrak-ops with both files, from now on always both (without the second file,
+#      glitchtip-ingest is recreated without the app networks):
+#        sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+#          -f /opt/apps/sigrak/ops/compose.apps.yaml \
+#          --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+#      Paths in compose.yaml stay relative to deploy/ops/ (the first file's folder).
+#   5. sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps   # no [!!] lines
+#
+# What the app adds to its own compose file (its error-reporting services only):
+#   services:
+#     app:
+#       networks: [default, ops-ingest]
+#       environment:
+#         # DSN of the app's own GlitchTip project, host replaced by "glitchtip:8000".
+#         SENTRY_LARAVEL_DSN: http://<key>@glitchtip:8000/<project id>
+#   networks:
+#     ops-ingest:
+#       name: <app>-ops-ingest
+#       external: true
+# Guide: docs/server/aplikasi-lain.md.
+
+services:
+  glitchtip-ingest:
+    networks:
+      # One entry per app, same key as under networks: below.
+      example-ingest:
+        aliases: [glitchtip]
+
+networks:
+  # One block per app in OPS_APPS.
+  example-ingest:
+    name: example-ops-ingest
+    external: true

@@ -266,7 +266,7 @@ Reason: keep the build choices of R1 findable in the decision log.
 
 ### D-478 — Gotenberg is removed
 Accepted · 2026-11-28 · owner's choice ("Gotenberg hapus saja")
-Typst is the only PDF engine. No Gotenberg service, image, env keys or code path is planned or built. Arabic text in PDFs prints correctly but cannot be copied or searched (R0-07); if a searchable Arabic PDF is ever required, that needs a new decision.
+Typst is the only PDF engine. No Gotenberg service, image, env keys or code path is planned or built. Arabic text in PDFs prints correctly but cannot be copied or searched (R0-07); the owner does not need it searchable (2026-12-18).
 Reason: one engine, one less container and attack surface on the VPS.
 
 ### D-480 — Two Redis containers: state and cache

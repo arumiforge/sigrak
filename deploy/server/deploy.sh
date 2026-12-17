@@ -17,7 +17,8 @@
 #      (backup task R3-05) or $DEPLOY_BACKUP_COMMAND. Production refuses to go on
 #      without one unless --no-backup is given.
 #   4. Makes the networks shared with sigrak-ops (deploy/ops/networks.sh, when
-#      present), starts PostgreSQL, PgBouncer and both Redis (PostgreSQL and PgBouncer are
+#      present; containers it reports on them are shown as a warning and do not stop
+#      the deploy, D-671), starts PostgreSQL, PgBouncer and both Redis (PostgreSQL and PgBouncer are
 #      restarted only when their config files changed), then makes sure the
 #      database roles exist with the passwords from stack.env.
 #   5. `migrate` (as the owner, straight to PostgreSQL), then the `curriculum`
@@ -266,6 +267,12 @@ if [[ -x $release/ops/networks.sh ]]; then
     echo "$networks_out" >&2
     fail "the networks shared with sigrak-ops are not right (lines above)"
   }
+  # A container that does not belong on those networks is reported without failing the
+  # script (D-671), so the deploy goes on; its lines are shown as a warning.
+  if grep -qE '^(\[!!\]|NEXT:)' <<<"$networks_out"; then
+    echo "[!!] warning: ops/networks.sh found a problem; the deploy goes on (D-671):" >&2
+    grep -E '^(\[!!\]|NEXT:)' <<<"$networks_out" | sed 's/^/    /' >&2
+  fi
 fi
 # PostgreSQL runs a local image: the pinned pgvector image plus pgBackRest
 # (deploy/backup/postgres, R3-05), built here when missing or when its files changed.

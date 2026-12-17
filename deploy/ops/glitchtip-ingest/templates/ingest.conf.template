@@ -1,0 +1,73 @@
+# glitchtip-ingest (D-671). Rendered at start; only ${GLITCHTIP_*} names are replaced.
+#
+# Other apps on this server reach this proxy as http://glitchtip:8000 on their own
+# <app>-ops-ingest network (server-side override compose.apps.yaml). It passes only
+# POST /api/<project id>/envelope/ and /store/ to GlitchTip web; everything else,
+# GlitchTip's login, API and other panels included, is 404.
+#
+# GlitchTip web is reached at its fixed address on the internal network "upstream",
+# never by name: an app may give its own container any alias on its app network, and
+# Docker's DNS would then answer "glitchtip-web" with the app's address.
+
+upstream glitchtip_web {
+    server ${GLITCHTIP_UPSTREAM_ADDRESS}:8000;
+    keepalive 8;
+}
+
+server {
+    listen 8000 default_server;
+    server_name _;
+
+    # GlitchTip refuses more than 1 MiB unzipped per event (GLITCHTIP_MAX_UNZIPPED_PAYLOAD_SIZE).
+    client_max_body_size     1m;
+    client_body_buffer_size  128k;
+
+    # Checked on nginx's normalised path; GlitchTip gets the path rebuilt from the
+    # captures, never the client's raw one.
+    location ~ ^/api/(?<ingest_project>[0-9]+)/(?<ingest_endpoint>envelope|store)/$ {
+        if ($request_method != POST) {
+            return 404;
+        }
+        # Rate limit per sender and project (zone in nginx.conf); 429 makes the Sentry SDKs back off.
+        limit_req zone=ingest burst=50 nodelay;
+        limit_req_status 429;
+        proxy_pass http://glitchtip_web/api/$ingest_project/$ingest_endpoint/$is_args$args;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host glitchtip;
+        # The client address is the app container's, set here and never appended to
+        # what the app sent. GlitchTip trusts it from private peers (TRUSTED_PROXIES).
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # Headers an app could use to look like someone else are dropped (empty = not sent).
+        proxy_set_header X-Real-IP "";
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-Proto "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_hide_header Set-Cookie;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+# Healthcheck, inside the container only.
+server {
+    listen 127.0.0.1:8081;
+    access_log off;
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 404;
+    }
+}

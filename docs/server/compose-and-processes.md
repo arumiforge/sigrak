@@ -56,7 +56,7 @@ GlitchTip dan pemantauan berjalan sebagai proyek terpisah, `sigrak-ops`, di `sig
 - `restart: unless-stopped`, `healthcheck`, log json-file `max-size: 10m`, `max-file: 5` (nginx `50m`, karena log aksesnya dibaca CrowdSec), `init: true`.
 - Hanya nginx yang membuka port, dan hanya di `127.0.0.1`. Database dan Redis tidak punya port terbuka.
 - Semua kontainer berjalan sebagai user biasa (bukan root; nginx memakai master root bawaan image dengan worker `nginx`), dengan `no-new-privileges`, tanpa akses Docker socket, dan dengan sistem file read-only. Yang boleh ditulis hanya `/tmp` (tmpfs) dan volume data.
-- Batas CPU dan memori per kontainer: angka produksi ada di `compose.yaml`, angka staging di `compose.staging.yaml`. Keduanya bisa diubah per lingkungan di `stack.env` (misalnya `WEB_REPLICAS`, `WEB_CPUS`, `WEB_MEMORY`, `WEB_HEAP_MB`).
+- Batas memori per kontainer untuk semua layanan. Batas CPU di produksi hanya untuk pekerjaan latar belakang (worker dan `scheduler`); layanan yang melayani pengguna tidak punya batas CPU ([Memakai semua core](#memakai-semua-core-dengan-nodejs), D-674). Staging memberi batas CPU pada semua layanan. Angka produksi ada di `compose.yaml`, angka staging di `compose.staging.yaml`. Keduanya bisa diubah per lingkungan di `stack.env` (misalnya `WEB_REPLICAS`, `WEB_MEMORY`, `WEB_HEAP_MB`). Untuk CPU, produksi hanya membaca `WORKER_AI_CPUS`, `WORKER_EXPORTS_CPUS`, `WORKER_DEFAULT_CPUS`, dan `SCHEDULER_CPUS`. `NGINX_CPUS`, `WEB_CPUS`, `EXAM_CPUS`, `POSTGRES_CPUS`, `PGBOUNCER_CPUS`, `REDIS_CPUS`, dan `REDIS_CACHE_CPUS` hanya berlaku di staging.
 - Rahasia hanya di `stack.env` (mode `600`) di server. Password berupa hex (`openssl rand -hex 32`) karena file auth PgBouncer dan konfigurasi Redis tidak boleh berisi tanda kutip. Password Redis dibaca dari environment ke konfigurasi lewat stdin, jadi tidak terlihat di daftar proses.
 - File aplikasi tidak disimpan di disk VPS (D-484): data pribadi murid di IDCloudHost Object Storage (bucket privat), file tanpa data pribadi di Cloudflare R2; staging memakai Backblaze B2. Kontainer aplikasi tidak punya volume data.
 - Image pihak ketiga dikunci ke versi dan digest pasti; pembaruan datang sebagai PR.
@@ -71,7 +71,7 @@ GlitchTip dan pemantauan berjalan sebagai proyek terpisah, `sigrak-ops`, di `sig
 | `sigrak-ops-ingest` | layanan aplikasi | milik bersama dengan `sigrak-ops`, `internal`: error dikirim ke GlitchTip (`SENTRY_DSN`) |
 | `sigrak-ops-probe` | nginx, `postgres`, `pgbouncer`, `redis`, `redis-cache` | milik bersama dengan `sigrak-ops`, `internal`: Netdata, PgHero, dan Uptime Kuma membaca status produksi (login PostgreSQL `sigrak_monitor`, hanya baca). Di VPS staging jaringan ini tetap dibuat, tetapi tidak ada anggota dari `sigrak-ops` |
 
-Kedua jaringan bersama dibuat oleh `deploy/ops/networks.sh` sebagai jaringan `internal` (tanpa jalan ke internet), yang dijalankan `deploy.sh` sebelum layanan mana pun menyala; `docker compose down` di satu proyek tidak memutus proyek lain. Jadi `redis`, `redis-cache`, dan `pgbouncer` sama sekali tidak bisa keluar ke internet, dan `postgres` hanya lewat `egress`. Jaringan lama yang dibuat tanpa `internal` dilaporkan `networks.sh` dengan langkah membuatnya ulang, dan deploy berhenti sampai itu dibereskan.
+Kedua jaringan bersama dibuat oleh `deploy/ops/networks.sh` sebagai jaringan `internal` (tanpa jalan ke internet), yang dijalankan `deploy.sh` sebelum layanan mana pun menyala; `docker compose down` di satu proyek tidak memutus proyek lain. Jadi `redis`, `redis-cache`, dan `pgbouncer` sama sekali tidak bisa keluar ke internet, dan `postgres` hanya lewat `egress`. Jaringan lama yang dibuat tanpa `internal` dilaporkan `networks.sh` dengan langkah membuatnya ulang, dan deploy berhenti sampai itu dibereskan. Laporan lain dari `networks.sh`, misalnya kontainer yang bukan milik SIGRAK di jaringan bersama, atau kontainer selain `glitchtip-web` dan `glitchtip-ingest` dari `sigrak-ops` di `sigrak-ops_upstream`, ditampilkan `deploy.sh` dan `restore-from-backup.sh` sebagai peringatan (baris `[!!]` dan `NEXT:`) tanpa menghentikan deploy. Baca dan bereskan setiap peringatan itu ([aplikasi-lain.md](aplikasi-lain.md#tidak-boleh-di-sigrak-1)).
 
 Aplikasi hanya percaya `X-Forwarded-For` dari alamat nginx (`TRUSTED_PROXIES` = `NGINX_ADDRESS`, D-479). Log akses JSON nginx untuk CrowdSec ditulis ke `NGINX_LOG_DIR` (`/opt/apps/sigrak/<env>/logs/nginx`, R3-06).
 
@@ -99,7 +99,7 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.
-- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk bagian PostgreSQL di `sigrak-1`: 6 GB RAM (batas memori kontainernya), 4 core, SSD, 100 koneksi (`shared_buffers` 1,5 GB, `effective_cache_size` 4,5 GB, `maintenance_work_mem` 384 MB, `work_mem` 7,7 MB). Batas kontainer dan file ini selalu diubah bersama ([Memori](#memori-di-sigrak-1-24-gb)). Staging memakai `staging.conf` untuk 1,5 GB dan 4 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
+- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk bagian PostgreSQL di `sigrak-1`: 6 GB RAM (batas memori kontainernya), 4 core (untuk pekerja query paralel; PostgreSQL sendiri tidak punya batas CPU, D-674), SSD, 100 koneksi (`shared_buffers` 1,5 GB, `effective_cache_size` 4,5 GB, `maintenance_work_mem` 384 MB, `work_mem` 7,7 MB). Batas kontainer dan file ini selalu diubah bersama ([Memori](#memori-di-sigrak-1-24-gb)). Staging memakai `staging.conf` untuk 1,5 GB dan 4 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
 - **PgBouncer** (`deploy/pgbouncer/pgbouncer.ini`): mode *transaction*, `max_client_conn` 1000, `default_pool_size` 20 per pengguna, `max_db_connections` 60 (di bawah `max_connections`). Sekolah aktif diatur dengan `SET LOCAL` di dalam setiap transaksi, jadi koneksi yang dipakai bergantian tidak membawa data sekolah lain. Daftar pengguna PgBouncer ditulis dari `stack.env` setiap kali kontainer mulai (tidak ada file auth terpisah); setelah mengganti password, jalankan `dc up -d --wait --force-recreate pgbouncer`. Pemilik database (`DB_USER`) boleh membaca konsol admin PgBouncer (`SHOW POOLS;`), tidak mengubahnya ([runbook-insiden.md](runbook-insiden.md)).
 - Migrasi dan perintah perawatan berjalan lewat layanan `migrate`, langsung ke PostgreSQL: `dc run --rm migrate node ace <perintah>`. Perintah biasa tetap memakai login aplikasi; yang butuh pemilik menyebutnya sendiri (`migration:run --connection=owner` di peran `migrate`, `migration:status --connection=owner` di `check-app`, perintah data rujukan di atas).
 
@@ -147,7 +147,7 @@ Langkah `deploy.sh <env> <tag>`:
 4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:18-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
 5. `migrate`, lalu peran `curriculum`: data rujukan wilayah (`regions:import`: semua provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan di Indonesia beserta kode pos, dari `docs/data/wilayah/` dan `docs/data/kodepos/`; dilewati bila datanya sama dengan impor terakhir), lalu `curriculum:import` dan `curriculum:publish-imported`. Semuanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
 6. **Bergilir**: untuk `web` lalu `exam`, satu salinan baru dinyalakan dan ditunggu sampai sehat, nginx diberi 6 detik untuk menemukannya, baru satu salinan lama dihentikan (permintaan yang sedang berjalan diselesaikan). `/healthz` tetap menjawab.
-7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila filenya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
+7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila file-nya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
 8. Menulis `APP_TAG` di `stack.env`, menyimpan tag lama di `previous-tag`, mencatat di `deploys.log`, lalu menghapus rilis dan image yang lebih tua dari rilis sebelumnya.
 
 Aturan:
@@ -161,19 +161,27 @@ Aturan:
 
 Satu proses Node.js menjalankan JavaScript di satu core. SIGRAK memakai banyak core dengan menjalankan **beberapa proses, satu per kontainer**, yang jumlahnya diatur lewat `deploy.replicas`. Tidak memakai PM2 atau mode cluster di dalam kontainer: Docker sudah mengurus restart, healthcheck, batas, dan log tiap proses; satu salinan yang macet tidak menjatuhkan yang lain; dan salinan bisa diganti satu per satu.
 
-Pembagian di bawah ini tetap dipakai di `sigrak-1` dengan 8 vCPU (D-496); staging punya VPS sendiri (D-497), jadi seluruh core untuk produksi dan pemantauan. Batas CPU per kontainer adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8. Jumlah salinan diperiksa lagi dengan uji beban di VPS sungguhan (R3-10).
+Pembagian di bawah ini tetap dipakai di `sigrak-1` dengan 8 vCPU (D-496); staging punya VPS sendiri (D-497), jadi seluruh core untuk produksi dan pemantauan. Jumlah salinan diperiksa lagi dengan uji beban di VPS sungguhan (R3-10).
 
-| Bagian | Salinan | Alasan |
-|---|---|---|
-| `web` | 4 | sekitar satu core per salinan; nginx membagi permintaan bergiliran |
-| `exam` | 1, naik ke 2–3 saat musim TKA | add-on, tidak selalu aktif |
-| `worker-ai` | 2 | lebih banyak menunggu penyedia AI, jadi satu proses memproses banyak tugas sekaligus (concurrency 50); dua proses supaya restart tidak menghentikan semua tugas AI (D-467) |
-| `worker-exports` | 2 | PDF dan Excel berat di CPU: 1–2 tugas per salinan; Typst CLI berjalan sebagai proses tersendiri |
-| `worker-default`, `scheduler` | 1 + 1 | ringan |
-| PostgreSQL | — | memakai banyak core sendiri; sisakan sekitar 4 core |
-| nginx, Redis | — | nginx `worker_processes auto`; kedua Redis ringan |
+Pembagian CPU mengikuti satu prinsip (D-674): yang ditunggu pengguna dilayani lebih dulu, sedangkan pekerjaan di latar belakang boleh lebih lama, asal selesai.
 
-Staging lebih kecil (`compose.staging.yaml`: web 2 salinan × 1 core, worker 0,5–1 core, scheduler 0,25 core, PostgreSQL 4 core dan 1,5 GB), disetel untuk VPS staging 8 vCPU / 8 GB ([Memori](#staging-di-vps-sendiri)). Batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
+- **Layanan yang melayani pengguna** (nginx, `web`, `exam`, PostgreSQL, PgBouncer, `redis`, `redis-cache`) tidak punya batas CPU, jadi core yang menganggur tidak pernah dibiarkan diam selagi pengguna menunggu. Saat semua core sibuk, setiap kontainernya mendapat bobot CPU sekitar empat kali kontainer tanpa pengaturan (`cpu_shares: 5793`, `cpu.weight` sekitar 400).
+- **Pekerjaan latar belakang** (`worker-ai`, `worker-exports`, `worker-default`, `scheduler`) tetap punya batas CPU dan mendapat bobot sekitar dua kali kontainer tanpa pengaturan (`cpu.weight` sekitar 200). Jadi worker mengalah kepada pengguna, tetapi tetap lebih dulu daripada aplikasi lain dan `sigrak-ops`.
+- **Penjaga dari serangan**: CrowdSec mendapat bobot yang sama dengan layanan pengguna (`cpu_shares: 5793`) dan tetap dibatasi 1 core. Di host, `cloudflared` dan `sigrak-crowdsec-cloudflare-sync.service`, yang menyalin blokir CrowdSec ke Cloudflare ([server-setup-flow.md](server-setup-flow.md)), sama-sama mendapat `CPUWeight=400`. Bobot itu tertulis di unit masing-masing. Unit `sigrak-crowdsec-cloudflare-sync.service` dipasang `deploy/server/sigrak-setup.sh`, hanya di produksi. Dengan begitu, blokir tetap berjalan saat server dibanjiri permintaan.
+
+Bobot hanya berpengaruh saat semua core sibuk, dan berlaku per kontainer. Batas CPU adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8. Cara memeriksa bobot dan batas di server: [aplikasi-lain.md](aplikasi-lain.md#cpu-sigrak-didahulukan).
+
+| Bagian | Salinan | Batas CPU per salinan | Alasan |
+|---|---|---|---|
+| `web` | 4 | tidak ada | sekitar satu core per salinan; nginx membagi permintaan bergiliran |
+| `exam` | 1, naik ke 2–3 saat musim TKA | tidak ada | add-on, tidak selalu aktif |
+| `worker-ai` | 2 | 1 core | lebih banyak menunggu penyedia AI, jadi satu proses memproses banyak tugas sekaligus (concurrency 50); dua proses supaya restart tidak menghentikan semua tugas AI (D-467) |
+| `worker-exports` | 2 | 2 core | PDF dan Excel berat di CPU: 1–2 tugas per salinan; Typst CLI berjalan sebagai proses tersendiri |
+| `worker-default`, `scheduler` | 1 + 1 | 1 core, 0,5 core | ringan |
+| PostgreSQL | — | tidak ada | memakai banyak core sendiri; pekerja query paralel disetel untuk sekitar 4 core |
+| nginx, Redis | — | tidak ada | nginx `worker_processes auto`; kedua Redis ringan |
+
+Staging lebih kecil (`compose.staging.yaml`: web 2 salinan × 1 core, worker 0,5–1 core, scheduler 0,25 core, PostgreSQL 4 core dan 1,5 GB), disetel untuk VPS staging 8 vCPU / 8 GB ([Memori](#staging-di-vps-sendiri)). Di staging semua layanan punya batas CPU dan memakai bobot CPU bawaan, karena VPS staging tidak dipakai aplikasi lain. Batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
 
 Syarat supaya banyak salinan berjalan benar:
 
@@ -202,7 +210,7 @@ Batas memori disetel untuk `sigrak-1` (8 core, 24 GB, D-496) di RS-39 (D-508). K
 | nginx | 1 | 256 MB | 64 MB | — | 256 MB |
 | PgBouncer | 1 | 128 MB | 32 MB | — | 128 MB |
 | **Produksi** | | | **5,1 GiB** | | **16,2 GiB** |
-| `sigrak-ops`: GlitchTip (3 layanan) 1,7 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy 64 MB | | | — | | 3,6 GiB |
+| `sigrak-ops`: GlitchTip (3 layanan) 1,7 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy dan `glitchtip-ingest` masing-masing 64 MB | | | — | | 3,6 GiB |
 | CrowdSec | 1 | 512 MB | — | — | 0,5 GiB |
 | **Jumlah di `sigrak-1`** | | | | | **20,3 GiB** |
 | Sistem, Docker, `cloudflared`, cache disk | | | | | sisanya, sekitar 2,7 GiB |

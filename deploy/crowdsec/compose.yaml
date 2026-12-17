@@ -46,6 +46,10 @@ services:
             timeout: 10s
             retries: 3
             start_period: 60s
+        # D-674: bans protect SIGRAK, so under contention CrowdSec gets the weight of
+        # SIGRAK's user-facing services (cpu.weight about 400, 4x an unset container);
+        # its CPU limit stays.
+        cpu_shares: 5793
         deploy:
             resources:
                 limits:

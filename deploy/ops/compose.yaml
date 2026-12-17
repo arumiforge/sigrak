@@ -5,7 +5,15 @@
 # the kernel takes memory back from these before the app's services.
 #
 #   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh      # shared networks (idempotent)
-#   docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+#   sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+#     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+#
+# Other apps on this server (D-671): once /opt/apps/sigrak/ops/compose.apps.yaml exists
+# (template compose.apps.example.yaml), every start of this project names both files, or
+# glitchtip-ingest is recreated without the apps' networks:
+#   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps
+#   sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+#     -f /opt/apps/sigrak/ops/compose.apps.yaml \
 #     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
 #
 # Rules kept here (docs/fondasi/app-contract.md): every published port on 127.0.0.1 only, taken from
@@ -154,9 +162,51 @@ services:
                 limits: { cpus: '1.5', memory: 1024M }
         networks:
             ops: {}
-            # The app's containers send errors to http://glitchtip:8000 (deploy/ops/app-compose.snippet.yaml).
+            # SIGRAK's containers send errors to http://glitchtip:8000 (deploy/ops/app-compose.snippet.yaml).
             ingest:
                 aliases: [glitchtip]
+            # glitchtip-ingest reaches GlitchTip web here, at this fixed address (D-671).
+            # OPS_GLITCHTIP_UPSTREAM_ADDRESS, OPS_UPSTREAM_SUBNET, OPS_UPSTREAM_IP_RANGE:
+            # local tests only; change all three together.
+            upstream:
+                ipv4_address: ${OPS_GLITCHTIP_UPSTREAM_ADDRESS:-172.31.249.2}
+
+    # --- glitchtip-ingest: other apps' only way into GlitchTip (D-671) -------------------------
+    # Passes only POST /api/<id>/envelope/ and /store/ to GlitchTip web, sets X-Forwarded-For
+    # to the app's address itself, answers 404 to everything else (glitchtip-ingest/). Here it
+    # is on the internal upstream network only; the server-side override compose.apps.yaml
+    # adds each app's <app>-ops-ingest network with the alias "glitchtip". Other apps never
+    # join glitchtip-web, sigrak-ops-ingest or sigrak-ops-probe.
+    glitchtip-ingest:
+        <<: *service
+        image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+        read_only: true
+        tmpfs:
+            - /run
+            # Request bodies above 128 KiB wait here (1 MiB each at most); counted in the memory limit.
+            - /tmp:size=16m
+            # Rendered templates (the image entrypoint writes them at every start).
+            - /etc/nginx/conf.d
+        environment:
+            TZ: Asia/Jakarta
+            NGINX_ENTRYPOINT_QUIET_LOGS: '1'
+            # Only these names are replaced in templates; nginx's $vars stay.
+            NGINX_ENVSUBST_FILTER: '^GLITCHTIP_'
+            # Local tests only; change together with OPS_UPSTREAM_SUBNET and OPS_UPSTREAM_IP_RANGE.
+            GLITCHTIP_UPSTREAM_ADDRESS: ${OPS_GLITCHTIP_UPSTREAM_ADDRESS:-172.31.249.2}
+        volumes:
+            - ./glitchtip-ingest/nginx.conf:/etc/nginx/nginx.conf:ro
+            - ./glitchtip-ingest/templates:/etc/nginx/templates:ro
+        healthcheck:
+            test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/healthz']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
+        deploy:
+            resources:
+                limits: { cpus: '0.25', memory: 64M }
+        networks: [upstream]
 
     # --- Read-only Docker API for container names and states (Netdata, Uptime Kuma) -----------
     # Only GET on /containers, /info, /version, /events, /_ping; never POST, exec or images.
@@ -349,6 +399,18 @@ networks:
     ops: {}
     docker-api:
         internal: true
+    # glitchtip-ingest -> GlitchTip web only (D-671). Fixed subnet beside SIGRAK's
+    # (172.31.250-253) and the apps' (172.31.230-239, networks.sh), so the proxy needs no DNS.
+    # Docker hands out addresses from ip_range only (.4-.6), so whichever container starts
+    # first never takes GlitchTip web's fixed .2.
+    upstream:
+        internal: true
+        ipam:
+            # OPS_UPSTREAM_SUBNET, OPS_UPSTREAM_IP_RANGE, OPS_GLITCHTIP_UPSTREAM_ADDRESS:
+            # local tests only; change all three together.
+            config:
+                - subnet: ${OPS_UPSTREAM_SUBNET:-172.31.249.0/29}
+                  ip_range: ${OPS_UPSTREAM_IP_RANGE:-172.31.249.4/30}
     # Shared with the app projects (made by networks.sh, so neither project owns them):
     # ingest: app containers -> GlitchTip web only.
     ingest:

@@ -68,10 +68,10 @@ services:
     # nginx stops gracefully on SIGQUIT (the image's STOPSIGNAL); open SSE
     # streams are cut after worker_shutdown_timeout (15 s, nginx.conf).
     stop_grace_period: 20s
+    # No CPU limit (D-674): idle cores are never left unused while users wait.
     deploy:
       resources:
         limits:
-          cpus: '2'
           memory: 512M
     logging:
       driver: json-file

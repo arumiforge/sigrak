@@ -6,6 +6,7 @@
 # SIGRAK: CLOSE_SSH=1 closes the SSH port from outside once SSH through the tunnel is proven (D-496);
 # on SIGRAK servers this is required: the public IPv4 takes no inbound traffic (D-512).
 # SIGRAK: Cockpit's default hostname is konsol-$SERVER_NAME.$DOMAIN (D-425, D-512).
+# SIGRAK: cloudflared gets CPUWeight=400 through a systemd drop-in, SIGRAK's CPU weight (D-671).
 #
 # Preparation of an Ubuntu Server 26.04 for Docker app stacks (server layer A, Fondasi F-002, F-015).
 # Config files written here are named "*sigrak-base*" (D-511), apart from layer B's "*-sigrak*" files.
@@ -41,8 +42,9 @@
 #
 # What it does: base packages, unattended security updates (no automatic reboot), swap,
 # journald and Docker log limits, Docker Engine + compose plugin (Docker's apt repository,
-# live-restore), cloudflared (Cloudflare's apt repository; the tunnel token is added later),
-# Cockpit on 127.0.0.1:9090 only, firewall (deny incoming), /opt/apps with the port list.
+# live-restore), cloudflared (Cloudflare's apt repository; the tunnel token is added later;
+# SIGRAK: CPUWeight=400 drop-in, D-671), Cockpit on 127.0.0.1:9090 only, firewall (deny
+# incoming), /opt/apps with the port list.
 #
 # Lock-out guards (carried over from Fondasi's first servers) — the server has no provider console, so losing SSH means
 # losing the server:
@@ -249,6 +251,34 @@ if systemctl is-active --quiet cloudflared 2>/dev/null; then
     say "cloudflared is running."
 else
     say "Installed; the tunnel is connected later with 'cloudflared service install <token>'."
+fi
+
+step "cloudflared CPU weight (SIGRAK first, D-671)"
+# cloudflared carries every request to SIGRAK, so under CPU contention it gets the weight of
+# SIGRAK's containers (cpu.weight 400; units and containers without a setting have 100). No cap:
+# idle cores stay free for everyone. A drop-in, so it also holds for the unit that
+# 'cloudflared service install' writes later. A running cloudflared gets it at once through
+# set-property --runtime, never through a restart (SSH may be running through the tunnel).
+cf_dropin_dir=/etc/systemd/system/cloudflared.service.d
+cf_dropin="$cf_dropin_dir/60-sigrak-base-cpu.conf"
+cf_want=$'# SIGRAK (D-671), written by deploy/server/base/setup.sh.\n[Service]\nCPUWeight=400\n'
+if printf '%s' "$cf_want" | cmp -s - "$cf_dropin" 2>/dev/null; then
+    say "CPUWeight=400 already set ($cf_dropin)."
+else
+    mkdir -p "$cf_dropin_dir"
+    printf '%s' "$cf_want" > "$cf_dropin"
+    systemctl daemon-reload
+    say "CPUWeight=400 set ($cf_dropin)."
+fi
+if systemctl is-active --quiet cloudflared 2>/dev/null; then
+    cf_cgroup="$(systemctl show -p ControlGroup --value cloudflared 2>/dev/null || true)"
+    if [ -n "$cf_cgroup" ] && [ "$(cat "/sys/fs/cgroup${cf_cgroup}/cpu.weight" 2>/dev/null)" = 400 ]; then
+        say "The running cloudflared has cpu.weight 400."
+    elif systemctl set-property --runtime cloudflared.service CPUWeight=400; then
+        say "cpu.weight 400 applied to the running cloudflared (no restart)."
+    else
+        warn "cloudflared's CPU weight was not applied now; it takes effect at its next start."
+    fi
 fi
 
 step "Cockpit (browser console on 127.0.0.1:9090, reached through the tunnel)"

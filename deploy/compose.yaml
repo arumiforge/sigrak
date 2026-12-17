@@ -11,10 +11,24 @@
 # values are the defaults below; compose.staging.yaml replaces them for staging.
 #
 # Memory (RS-39, D-508): sized for sigrak-1 (8 cores, 24 GB, D-496). The limits of this
-# file add up to about 16.2 GiB, sigrak-ops and CrowdSec to about 4.3 GiB, together about
-# 20.5 GiB; the rest of the about 23 GiB the kernel shows is for the OS, Docker and page
+# file add up to about 16.2 GiB, sigrak-ops and CrowdSec to about 4.1 GiB, together about
+# 20.3 GiB; the rest of the about 23 GiB the kernel shows is for the OS, Docker and page
 # cache. Reservations (soft, cgroup memory.low) are what each service keeps under memory
 # pressure. Table and reasons: docs/server/compose-and-processes.md, "Memori".
+#
+# CPU (D-671, D-674: users first, background work later). A weight only counts when all
+# cores are busy; with idle cores every container may use them. cgroup v2 with
+# runc >= 1.3.2 turns cpu_shares into cpu.weight; an unset container (sigrak-ops, other
+# apps) has 100.
+#   - user-facing (nginx, web, exam, postgres, pgbouncer, redis, redis-cache): cpu_shares
+#     5793, cpu.weight about 400 (4x); no CPU limit, so idle cores are never left unused
+#     while users wait; the one-off migrate, run during a deploy, has the same weight;
+#   - background (worker-ai, worker-exports, worker-default, scheduler): cpu_shares 2450,
+#     cpu.weight about 200 (2x): they yield to users but come before other apps, and keep
+#     their CPU limits.
+# Memory limits stay on every service (D-508). Check on the server with the container's
+# cpu.weight and cpu.max. compose.staging.yaml resets the weights and sets CPU limits on
+# staging's own VPS.
 
 name: sigrak-${APP_ENV:?APP_ENV is not set}
 
@@ -142,6 +156,10 @@ x-app: &app
         redis-cache:
             condition: service_healthy
     logging: *logging
+    # SIGRAK first under CPU contention (D-671): 5793 gives cpu.weight about 400 under
+    # cgroup v2 with runc >= 1.3.2, four times an unset container (100); it matters only
+    # when all cores are busy. Workers and the scheduler set 2450 (about 200, D-674).
+    cpu_shares: 5793
 
 services:
     # --- Entry: the only published port (D-414, R3-04: deploy/nginx/) ----------
@@ -205,10 +223,11 @@ services:
         # nginx stops gracefully on SIGQUIT (the image's STOPSIGNAL); open SSE
         # streams are cut after worker_shutdown_timeout (15 s, nginx.conf).
         stop_grace_period: 20s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${NGINX_CPUS:-2}'
                     memory: ${NGINX_MEMORY:-256M}
                 reservations:
                     memory: ${NGINX_MEMORY_RESERVATION:-64M}
@@ -239,8 +258,8 @@ services:
         deploy:
             replicas: ${WEB_REPLICAS:-4}
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${WEB_CPUS:-1.5}'
                     memory: ${WEB_MEMORY:-640M}
                 reservations:
                     memory: ${WEB_MEMORY_RESERVATION:-256M}
@@ -257,8 +276,8 @@ services:
             # 0 outside the TKA season is fine (D-392); nginx answers 502 for ujian. then.
             replicas: ${EXAM_REPLICAS:-1}
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${EXAM_CPUS:-1}'
                     memory: ${EXAM_MEMORY:-512M}
                 reservations:
                     memory: ${EXAM_MEMORY_RESERVATION:-192M}
@@ -274,6 +293,7 @@ services:
             NODE_MAX_OLD_SPACE_SIZE: ${WORKER_AI_HEAP_MB:-320}
             UV_THREADPOOL_SIZE: '4'
         stop_grace_period: 30s
+        cpu_shares: 2450 # cpu.weight about 200, 2x an unset container: background (D-674)
         deploy:
             # Two processes, so a restart never stops all AI work (D-467).
             replicas: ${WORKER_AI_REPLICAS:-2}
@@ -294,6 +314,7 @@ services:
             # Empty: the CPU pool takes the container's CPU limit minus one (D-463).
             CPU_POOL_SIZE: ${CPU_POOL_SIZE:-}
         stop_grace_period: 30s
+        cpu_shares: 2450 # cpu.weight about 200, 2x an unset container: background (D-674)
         deploy:
             replicas: ${WORKER_EXPORTS_REPLICAS:-2}
             resources:
@@ -313,6 +334,7 @@ services:
             NODE_MAX_OLD_SPACE_SIZE: ${WORKER_DEFAULT_HEAP_MB:-320}
             UV_THREADPOOL_SIZE: '4'
         stop_grace_period: 30s
+        cpu_shares: 2450 # cpu.weight about 200, 2x an unset container: background (D-674)
         deploy:
             replicas: ${WORKER_DEFAULT_REPLICAS:-1}
             resources:
@@ -330,6 +352,7 @@ services:
             NODE_MAX_OLD_SPACE_SIZE: ${SCHEDULER_HEAP_MB:-224}
             UV_THREADPOOL_SIZE: '2'
         stop_grace_period: 30s
+        cpu_shares: 2450 # cpu.weight about 200, 2x an unset container: background (D-674)
         deploy:
             # Exactly one, or scheduled work runs twice (D-415). Not configurable.
             replicas: 1
@@ -448,11 +471,13 @@ services:
             start_period: 60s
         # Fast shutdown (the image's STOPSIGNAL SIGINT) needs time for the checkpoint.
         stop_grace_period: 120s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${POSTGRES_CPUS:-4}'
-                    # production.conf is tuned for this limit (pgtune, 6 GB, 4 cores); change both together.
+                    # production.conf is tuned for this limit (pgtune, 6 GB; parallel query workers
+                    # sized for 4 cores); change both together.
                     memory: ${POSTGRES_MEMORY:-6G}
                 reservations:
                     # shared_buffers (1.5 GB) plus the hottest part of its page cache.
@@ -499,10 +524,11 @@ services:
             timeout: 5s
             retries: 5
             start_period: 10s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${PGBOUNCER_CPUS:-1}'
                     memory: ${PGBOUNCER_MEMORY:-128M}
                 reservations:
                     memory: ${PGBOUNCER_MEMORY_RESERVATION:-32M}
@@ -546,10 +572,11 @@ services:
             retries: 5
             start_period: 10s
         stop_grace_period: 30s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${REDIS_CPUS:-1}'
                     # maxmemory plus room for the AOF rewrite fork (copy-on-write pages).
                     memory: ${REDIS_MEMORY:-2G}
                 reservations:
@@ -590,10 +617,11 @@ services:
             timeout: 5s
             retries: 5
             start_period: 10s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
+                # No CPU limit (D-674): user-facing, may use idle cores.
                 limits:
-                    cpus: '${REDIS_CACHE_CPUS:-0.5}'
                     memory: ${REDIS_CACHE_MEMORY:-1G}
                 reservations:
                     memory: ${REDIS_CACHE_MEMORY_RESERVATION:-128M}

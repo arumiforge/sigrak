@@ -24,7 +24,8 @@
 #   - btop, ncdu, jq, chrony, zram, needrestart (list only), Lynis with a
 #     quarterly timer, auditd with focused rules (D-427), vm.overcommit_memory=1;
 #   - production only: CrowdSec as Compose project sigrak-crowdsec, the school IP
-#     allowlist sync and the Cloudflare list sync as systemd timers (D-427, D-482);
+#     allowlist sync and the Cloudflare list sync as systemd timers (D-427, D-482), the
+#     Cloudflare sync with CPUWeight=400 in its unit (D-674);
 #     staging sits behind Cloudflare Access and has no partner schools;
 #   - the memory balloon blocked (BLOCK_BALLOON=1, the default during the trial, D-497)
 #     and a 5-minute timer that records CPU steal, RAM and the balloon state (D-496);
