@@ -153,8 +153,8 @@ export async function settingChangeResults(
         subtitle: request.proposedByName
           ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
           : t('console_context.palette.change_subtitle_unknown'),
-        // The inbox opens the usulan's sheet; on a phone the page links to `/persetujuan/<id>` (D-592).
-        href: `/persetujuan?usulan=${request.id}`,
+        // The usulan's own page; the palette opens it as the inbox sheet on a desktop (D-592).
+        href: `/persetujuan/${request.id}`,
         icon: 'git-pull-request',
       },
     })

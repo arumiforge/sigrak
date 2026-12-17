@@ -352,6 +352,8 @@ export const REFUSALS = [
   'letterhead_missing',
   /** A rejection without its reason (D-568, D-592). */
   'note_missing',
+  /** Approving over a changed value is done for one usulan at a time, never in bulk (D-592). */
+  'changed_in_bulk',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -2410,6 +2412,8 @@ interface ItemRow extends ScopeColumns {
   new_value_encrypted?: string | null
   clears: boolean
   locked: boolean
+  /** Open while its request waits; closed with the request (`ITEM_COLUMNS` reads it). */
+  is_open?: boolean
   /** A text item's default when proposed (sha256 hex, D-583); null otherwise. */
   default_hash?: string | null
 }
@@ -3584,8 +3588,12 @@ export async function decideAsOwner(
   if (requestIds.length === 0) throw new ChangeRefusedException('empty')
   // A rejection always says why, in the console too (D-568, D-592).
   if (!decision.approve && !decision.note?.trim()) throw new ChangeRefusedException('note_missing')
-  if (decision.approve) await requireCode(staff, decision.code)
   const ids = [...new Set(requestIds)]
+  // A changed value is accepted on one usulan's own sheet, after Pemilik saw it (D-592).
+  if (decision.approve && (decision.acceptChanged?.length ?? 0) > 0 && ids.length > 1) {
+    throw new ChangeRefusedException('changed_in_bulk')
+  }
+  if (decision.approve) await requireCode(staff, decision.code)
   const accepted = new Map(
     (decision.acceptChanged ?? []).map((entry) => [Number(entry.id), entry.fingerprint])
   )
@@ -3723,7 +3731,8 @@ async function rebaseMoved(
   const seen: [number, number][] = []
   const moved: { item: ItemRow; now: ItemNow }[] = []
   for (const item of items) {
-    const now = await itemNow(client, item, true)
+    // The same items `viewsOf` puts into the fingerprint: open ones whose key still parses.
+    const now = item.is_open === false ? null : await itemNow(client, item, true)
     if (!now) continue
     seen.push([Number(item.id), now.version])
     if (!now.moved || !now.readable) continue
@@ -4341,6 +4350,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     // The open items' current versions (the fingerprint) and the moved items' values now.
+    // An item is skipped below only when its key no longer parses, which `itemNow` skips
+    // too, so `rebaseMoved` hashes the same set.
     const seen: [number, number][] = []
     const nowOf = async (item: ItemRow, version: number | null, moved: boolean) => {
       if (version !== null) seen.push([Number(item.id), version])

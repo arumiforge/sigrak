@@ -133,8 +133,7 @@
       "mixed": "Beberapa jenis"
     },
     "contexts": {
-      "global": "Nasional",
-      "mixed": "Beberapa konteks"
+      "global": "Nasional"
     },
     "results": {
       "changed": "Nilainya sudah berubah sejak diusulkan. Buka usulan ini untuk melihat perbandingan, lalu setujui dengan nilai sekarang.",
@@ -225,7 +224,8 @@
     "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
     "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi.",
     "letterhead_missing": "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan.",
-    "note_missing": "Isi alasan penolakan."
+    "note_missing": "Isi alasan penolakan.",
+    "changed_in_bulk": "Usulan yang nilainya sudah berubah disetujui satu per satu dari halaman usulannya."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",

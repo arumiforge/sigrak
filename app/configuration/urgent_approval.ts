@@ -14,14 +14,30 @@ import type { RequestKind } from './changes.js'
  * `/persetujuan/<id>`; it holds no value, no secret and no name. A mail
  * that cannot be queued never undoes the usulan: it is logged without
  * addresses and the usulan still waits, pinned on Persetujuan.
+ *
+ * A flood brake: when the same proposer sent another urgent usulan in
+ * the last `URGENT_MAIL_QUIET_MINUTES` (withdrawn and sent again, say),
+ * this one is created and pinned as usual but sends no mail.
  */
+export const URGENT_MAIL_QUIET_MINUTES = 15
+
 export async function mailUrgentApproval(
   requestId: number,
   kind: RequestKind,
   proposerStaffId: number
 ) {
   try {
-    const { owners, role } = await staffTransaction(async (client) => {
+    const found = await staffTransaction(async (client) => {
+      const since = new Date(Date.now() - URGENT_MAIL_QUIET_MINUTES * 60_000)
+      const recent = await client
+        .from('setting_change_requests')
+        .where('proposed_by_staff_id', proposerStaffId)
+        .where('urgent', true)
+        .whereNot('id', requestId)
+        .where('created_at', '>=', since)
+        .select('id')
+        .first()
+      if (recent) return null
       const rows = (await client
         .from('staff_role_assignments as a')
         .join('staff_users as u', 'u.id', 'a.staff_user_id')
@@ -36,6 +52,8 @@ export async function mailUrgentApproval(
       const roles = new Set(held.map((row) => row.role))
       return { owners: rows, role: STAFF_ROLES.find((one) => roles.has(one)) ?? null }
     })
+    if (!found) return 0
+    const { owners, role } = found
     if (owners.length === 0) return 0
     const writer = await messageTemplates.writerFor(null)
     const url = areaUrl('admin', `/persetujuan/${requestId}`)
@@ -53,7 +71,16 @@ export async function mailUrgentApproval(
     }
     return owners.length
   } catch (error) {
-    logger.warn({ err: error, requestId }, 'urgent approval mail not queued')
+    // Name and code only: an error's message or stack could carry an address.
+    const { name, code } = error as { name?: unknown; code?: unknown }
+    logger.warn(
+      {
+        requestId,
+        errorName: typeof name === 'string' ? name : null,
+        errorCode: typeof code === 'string' ? code : null,
+      },
+      'urgent approval mail not queued'
+    )
     return 0
   }
 }

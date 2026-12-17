@@ -5,6 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import {
   ChangeRefusedException,
   applyScheduledChanges,
+  consoleRequest,
   decideAsOwner,
   propose,
   summarize,
@@ -357,7 +358,7 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     )
   })
 
-  test('on apply: a scope changed meanwhile stays waiting; a guard that now fails fails it', async ({
+  test('on apply: a scope changed meanwhile waits, then applies when accepted; a failing guard fails it', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
@@ -378,16 +379,27 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     // A moved scope keeps the usulan waiting for Pemilik's look (D-592).
     assert.equal(stale.status, 'changed')
     assert.deepEqual((await assignment(member, 'validator'))!.levels, ['mi'])
-    await decideAsOwner(owner, [first.requestId], { approve: false, note: 'Sudah diubah' })
+    // Accepted with the fingerprint Pemilik saw, it is rebased on the scope now and applies.
+    const seen = await consoleRequest(owner, first.requestId)
+    const [accepted] = await decideAsOwner(owner, [first.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: first.requestId, fingerprint: seen!.fingerprint }],
+    })
+    assert.equal(accepted.status, 'applied')
+    assert.deepEqual((await assignment(member, 'validator'))!.levels, ['sd'])
 
     // The account became a Pemilik's meanwhile.
     const second = await propose(staffOf(admin), [
-      scopeChange(member, 'validator', { levels: ['sd'] }),
+      scopeChange(member, 'validator', { levels: ['mi'] }),
     ])
     await setStaffRoles(member, ['validator', 'owner'])
+    // Even accepted over the changed scope, a guard that now fails is not rebased: it fails.
+    const shown = await consoleRequest(owner, second.requestId)
     const [failed] = await decideAsOwner(owner, [second.requestId], {
       approve: true,
       code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: second.requestId, fingerprint: shown!.fingerprint }],
     })
     assert.equal(failed.status, 'failed')
     assert.deepEqual((await assignment(member, 'validator'))!.levels, [])

@@ -103,7 +103,10 @@ test.group('Console approvals: tabs and URL', () => {
   test('palette usulan rows open the page on phones and the sheet on laptops', ({ assert }) => {
     assert.equal(lib.paletteHref('/persetujuan/5', false), '/persetujuan/5')
     assert.equal(lib.paletteHref('/persetujuan/5', true), '/persetujuan?usulan=5')
+    assert.equal(lib.paletteHref('/persetujuan/12', true), '/persetujuan?usulan=12')
     assert.equal(lib.paletteHref('/persetujuan', true), '/persetujuan')
+    assert.equal(lib.paletteHref('/persetujuan', false), '/persetujuan')
+    assert.equal(lib.paletteHref('/persetujuan/5/tarik', true), '/persetujuan/5/tarik')
     assert.equal(lib.paletteHref('/sekolah/5', true), '/sekolah/5')
     assert.equal(lib.approvalHref(5), '/persetujuan/5')
   })

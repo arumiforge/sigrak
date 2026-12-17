@@ -1,3 +1,4 @@
+import { Exception } from '@adonisjs/core/exceptions'
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import type StaffUser from '#models/staff_user'
@@ -614,7 +615,7 @@ export default class SettingChangesController {
   async approval(ctx: HttpContext) {
     const staff = await draftStaff(ctx, 'look')
     const request = await consoleRequest(staff, Number(ctx.params.request))
-    if (!request) return ctx.response.notFound()
+    if (!request) throw new Exception('Not found', { status: 404, code: 'E_ROW_NOT_FOUND' })
     return ctx.inertia.render('console/approval', {
       request: this.#shownRequest(ctx, request),
       can: this.#can(staff),

@@ -9,6 +9,7 @@ import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import {
   ChangeRefusedException,
+  consoleRequest,
   decideAsOwner,
   propose,
   summarize,
@@ -399,6 +400,19 @@ test.group('Message templates | change flow', (group) => {
     // A moved body keeps the usulan waiting for Pemilik's look (D-592).
     assert.equal(stale.status, 'changed')
     assert.lengthOf(await rows(RESET), 1)
+
+    // Accepted with the fingerprint Pemilik saw, it is rebased on the body now and applies.
+    const seen = await consoleRequest(owner, waiting.requestId!)
+    const [applied] = await decideAsOwner(owner, [waiting.requestId!], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: waiting.requestId!, fingerprint: seen!.fingerprint }],
+    })
+    assert.equal(applied.status, 'applied')
+    const all = await rows(RESET)
+    const live = all.filter((row) => row.change_request_id !== null)
+    assert.lengthOf(live, 1)
+    assert.equal((live[0].body as EmailBody).heading, 'Yth. {nama}')
   })
 
   test('a version saved for an older default is not sent; it waits for a look', async ({

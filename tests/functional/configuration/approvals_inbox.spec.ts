@@ -10,6 +10,7 @@ import {
   decideAsOwner,
   propose,
   requestKindOf,
+  withdraw,
   type ChangeInput,
   type Proposer,
 } from '#configuration/changes'
@@ -359,6 +360,28 @@ test.group('Configuration | Persetujuan inbox, approving a changed usulan', (gro
     )
   })
 
+  test('a changed value is never accepted in bulk', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const moved = await propose(staffOf(admin), extendTo(30))
+    const plain = await propose(staffOf(admin), [switchOff()])
+    await setGlobalSetting(KEY, 21)
+    const seen = await consoleRequest(owner, moved.requestId)
+    assert.equal(
+      await refusal(
+        decideAsOwner(owner, [moved.requestId, plain.requestId], {
+          approve: true,
+          code: await freshOwnerCode(owner),
+          acceptChanged: [{ id: moved.requestId, fingerprint: seen!.fingerprint }],
+        })
+      ),
+      'changed_in_bulk'
+    )
+    assert.equal(await statusOf(moved.requestId), 'pending_owner')
+    assert.equal(await statusOf(plain.requestId), 'pending_owner')
+    assert.equal(await globalSettingValue(KEY), 21)
+  })
+
   test('a rejection needs its reason', async ({ assert }) => {
     const owner = await createStaff(['owner'])
     const admin = await createStaff(['admin'])
@@ -527,8 +550,11 @@ test.group('Configuration | Persetujuan inbox, pages', (group) => {
     const otherSession = await signIn(client, 'admin', other.email)
     const foreign = await visit(client, 'admin', path, cookieOf(otherSession))
     assert.equal(foreign.status(), 404)
+    // The app's not-found page, not an empty body.
+    assert.isAbove(foreign.text().length, 0)
     const missing = await visit(client, 'admin', '/persetujuan/999999', cookieOf(ownerSession))
     assert.equal(missing.status(), 404)
+    assert.isAbove(missing.text().length, 0)
 
     const support = await createStaff(['support'])
     const supportSession = await signIn(client, 'admin', support.email)
@@ -583,6 +609,47 @@ test.group('Configuration | Persetujuan inbox, Darurat email', (group) => {
         assert.notInclude(text, admin.email)
         assert.notInclude(text, HELP)
       }
+    } finally {
+      restore()
+    }
+  })
+
+  test('sent again within 15 minutes by the same proposer, an urgent usulan mails no one', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const other = await createStaff(['admin'])
+    const urgent = { urgent: true, reason: 'Fitur bermasalah' }
+    const mailsTo = (fake: ReturnType<typeof fakeMail>['fake']) =>
+      fake.mails.queued((mail) => mail instanceof UrgentApprovalMail).length
+    const { fake, restore } = fakeMail()
+    try {
+      const first = await propose(staffOf(admin), [switchOff()], urgent)
+      assert.equal(mailsTo(fake), 1)
+      await withdraw(staffOf(admin), first.requestId)
+
+      // Withdrawn and sent again: the usulan waits, pinned, but no second mail.
+      const again = await propose(staffOf(admin), [switchOff()], urgent)
+      assert.equal(again.status, 'pending_owner')
+      assert.equal(await statusOf(again.requestId), 'pending_owner')
+      assert.equal(mailsTo(fake), 1)
+      const waiting = await consoleRequests(owner)
+      assert.isTrue(waiting.waiting.find((row) => row.id === again.requestId)!.urgent)
+
+      // Another proposer is not held back.
+      await propose(staffOf(other), extendTo(30), urgent)
+      assert.equal(mailsTo(fake), 2)
+
+      // After the quiet time the same proposer is heard again.
+      await withdraw(staffOf(admin), again.requestId)
+      await db
+        .connection('owner')
+        .from('setting_change_requests')
+        .where('proposed_by_staff_id', admin.id)
+        .update({ created_at: new Date(Date.now() - 16 * 60_000) })
+      await propose(staffOf(admin), [switchOff()], urgent)
+      assert.equal(mailsTo(fake), 3)
     } finally {
       restore()
     }

@@ -91,7 +91,7 @@
     "kept": "{count} usulan belum berhasil dan tetap dipilih. Alasannya ada di setiap baris.",
     "changed": "Nilainya sudah berubah sejak diusulkan. Buka usulan ini untuk membandingkan.",
     "stale": "Usulan ini tidak bisa diterapkan lagi. Kirim usulan baru jika masih perlu.",
-    "failed": "Usulan ini belum berhasil diproses. Coba lagi.",
+    "failed": "Usulan ini belum berhasil diterapkan dan sudah ditutup. Anda bisa melihatnya di tab Selesai.",
     "skipped": "Usulan ini sudah diputuskan."
   },
   "detail": {

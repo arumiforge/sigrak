@@ -7,6 +7,7 @@ import {
   applyFromServer,
   applyScheduledChanges,
   consoleRequests,
+  consoleRequest,
   decideAsOwner,
   propose,
   summarize,
@@ -455,6 +456,16 @@ test.group('Configuration | feature switches, change flow', (group) => {
       await refusal(propose(staffOf(admin), [turn(global, true, { baseVersion: 1 })])),
       'changed_meanwhile'
     )
+
+    // Accepted with the fingerprint Pemilik saw, it is rebased on the target now and applies.
+    const seen = await consoleRequest(owner, late.requestId)
+    const [applied] = await decideAsOwner(owner, [late.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+      acceptChanged: [{ id: late.requestId, fingerprint: seen!.fingerprint }],
+    })
+    assert.equal(applied.status, 'applied')
+    assert.equal(await requestStatus(late.requestId), 'applied')
   })
 
   test('history lists switch versions; a restore brings one back through the flow', async ({
