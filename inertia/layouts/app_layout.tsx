@@ -7,6 +7,7 @@ import { TERM_PREVIEW_END_PATH } from '~/components/configuration/term_draft'
 import { TextPreviewBanner } from '~/components/configuration/text_parts'
 import { AccountMenu, RoleSwitch } from '~/components/shell/account_menu'
 import { BottomNav } from '~/components/shell/bottom_nav'
+import { LeaveGuard } from '~/components/shell/leave_guard'
 import { NotificationBell } from '~/components/shell/notification_bell'
 import { PaletteMount } from '~/components/shell/palette_slot'
 import { ShellHeader } from '~/components/shell/shell_header'
@@ -17,6 +18,11 @@ import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
 import { featureOn, HELP_REQUESTS_FEATURE, useFeatureFlags } from '~/lib/features'
 import { appNavFor, crumbsFor, pathOf } from '~/lib/navigation'
+import {
+  schoolApprovalBadge,
+  schoolApprovalBadgeKey,
+  schoolApprovalCountOf,
+} from '~/lib/school_approvals'
 import { cn } from '~/lib/utils'
 
 /**
@@ -41,12 +47,23 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 function AppShell({ children }: { children: ReactNode }) {
   const t = useT()
-  const {
-    props: { viewer, role, kabarUnread, helpUnread, navigation },
-    url,
-  } = usePage()
+  const { props, url } = usePage()
+  const { viewer, role, kabarUnread, helpUnread, navigation } = props
   const features = useFeatureFlags()
   const items = appNavFor(role, navigation?.appMenus, features)
+  // The principal's waiting changes on Persetujuan (or Pengaturan sekolah), D-593.
+  const approvalCount = schoolApprovalCountOf(props as Record<string, unknown>)
+  const badgeText = schoolApprovalBadge(approvalCount)
+  const badgeKey = schoolApprovalBadgeKey(items.map((item) => item.key))
+  const badges =
+    badgeText && badgeKey
+      ? {
+          [badgeKey]: {
+            text: badgeText,
+            label: t('nav.school_approvals_waiting', { count: approvalCount }),
+          },
+        }
+      : undefined
   const { collapsed, toggle } = useSidebarCollapse()
   const pageTitle = useCurrentPageTitle()
   const crumbs = crumbsFor(items, url, pageTitle, t)
@@ -72,6 +89,7 @@ function AppShell({ children }: { children: ReactNode }) {
         brand={brand}
         collapsed={collapsed}
         onToggle={toggle}
+        navExtras={badges ? { badges } : undefined}
       />
 
       <div className="flex min-w-0 flex-col">
@@ -119,9 +137,10 @@ function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <BottomNav items={items} url={url} />
+      <BottomNav items={items} url={url} badges={badges} />
       <PaletteMount />
       <FlashToasts />
+      <LeaveGuard />
     </div>
   )
 }

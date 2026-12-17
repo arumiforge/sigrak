@@ -6,6 +6,9 @@ import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import { propose, type Proposer } from '#configuration/changes'
 import { consoleHistory } from '#configuration/history'
+import { registerTestEntry } from '#configuration/registry'
+import { settings } from '#configuration/settings'
+import type { SettingEntry } from '#configuration/types'
 import {
   SCHOOL_PREVIEW_SESSION_KEY,
   schoolPreviewOf,
@@ -519,6 +522,98 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     const after = await termsOf(client, confirmed.session)
     assert.deepEqual(rowOf(after.terms).inForce, { text: 'Wali kelas', source: 'school' })
     assert.isNull(rowOf(after.terms).pendingRequestId)
+  })
+
+  test('a draft that mixes a setting and a term is one request for the principal', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    // The operator changes it at once on its own; with a term next to it, the whole draft waits.
+    const PLAIN: SettingEntry = {
+      key: 'test_only.school_terms_plain',
+      type: { kind: 'boolean' },
+      default: false,
+      levels: ['global', 'region', 'school'],
+      lockable: true,
+      changeBy: { staff: 'settings.manage', school: 'operator' },
+      ownerOnly: false,
+      schoolApproval: 'none',
+      preview: 'none',
+      group: 'settings',
+    }
+    const unregister = registerTestEntry(PLAIN)
+    cleanup(() => {
+      unregister()
+    })
+    settings.clearCache()
+    const { school, operator } = await setup()
+    let session = await signIn(client, 'app', operator.user.email)
+
+    // As the term dialog sends it: the setting edits first, the term last.
+    const drafted = await postJson(client, session, `${PAGE}/ubah`, {
+      items: [
+        { key: PLAIN.key, value: true },
+        { subject: 'text', key: TERM, value: 'Wali kelas' },
+      ],
+    })
+    assert.equal(drafted.response.header('location'), `${PAGE}/ringkasan`)
+    session = drafted.session
+
+    // The draft holds both, and the Ringkasan lists both in that order.
+    const summary = await inertiaPage(client, session, `${PAGE}/ringkasan`)
+    const summaryProps = summary.inertiaProps as {
+      route: string
+      items: { subject: string; key: string; current: unknown; next: unknown }[]
+    }
+    assert.equal(summaryProps.route, 'pending_principal')
+    assert.deepEqual(
+      summaryProps.items.map((item) => [item.subject, item.key, item.current, item.next]),
+      [
+        ['setting', PLAIN.key, false, true],
+        ['text', TERM, TERM_DEFAULT, 'Wali kelas'],
+      ]
+    )
+
+    const confirmed = await postForm(client, session, `${PAGE}/ringkasan`, {}, `${PAGE}/ringkasan`)
+    assert.equal(confirmed.response.header('location'), PAGE)
+
+    // One request with both items, waiting for the principal; nothing is written yet.
+    const requests = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('school_id', school.id)
+    assert.lengthOf(requests, 1)
+    assert.equal(requests[0].status, 'pending_principal')
+    const items = await db
+      .connection('owner')
+      .from('setting_change_items')
+      .where('change_request_id', requests[0].id)
+      .orderBy('id')
+    assert.deepEqual(
+      items.map((item) => [item.subject_kind, item.subject_key]),
+      [
+        ['setting', PLAIN.key],
+        ['text', TERM],
+      ]
+    )
+    assert.notExists(await overrideAt(school.id))
+    const written = await db
+      .connection('owner')
+      .from('setting_values')
+      .where({ key: PLAIN.key, school_id: school.id })
+      .first()
+    assert.notExists(written)
+
+    const listed = await termsOf(client, confirmed.session)
+    const open = listed.open.find((candidate) => candidate.id === Number(requests[0].id))
+    assert.deepEqual(
+      open?.items.map((item) => [item.subject, item.key]),
+      [
+        ['setting', PLAIN.key],
+        ['text', TERM],
+      ]
+    )
   })
 
   test('the principal resets the school’s term to the one above at once', async ({

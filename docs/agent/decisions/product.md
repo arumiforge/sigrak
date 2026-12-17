@@ -1720,3 +1720,15 @@ Accepted · 2026-12-17 · RS-77 part d · owner confirmed the default · fills g
 - **Phone:** a detail page `/persetujuan/<id>`; desktop opens the same in a side sheet (`?usulan=<id>`); a direct link, such as the Darurat email, opens the full page on desktop too.
 - **Tier:** part d is high (approval write and email).
 Reason: the draft leaves these open; closing a changed usulan on approve lost the proposal, and a Pemilik approving on the phone needs per-row results and a pinned emergency.
+
+### D-593 — Pengaturan sekolah on the console editor pattern
+Accepted · 2026-12-17 · RS-77 part e · default, owner to confirm · fills gaps in D-558, D-562, D-565, `docs/drafts/admin-panel.md` §16–§18
+- **Editor:** the Pengaturan tab uses the §7 pattern of the console: search, group and source filters, "Hanya yang diubah", groups in a left list on a laptop and an accordion on a phone, and a sticky bar that collects every edit into one draft (1–50 items) sent to the existing Ringkasan of Pengaturan sekolah. The operator's important changes still wait for the principal; nothing saves per field. Istilah stays one term at a time in a dialog; saving a term joins the setting edits already collected into the same draft (the dialog says so).
+- **Persetujuan:** the school principal decides one request at a time; bulk approve and reject stay in the console (D-592).
+- **Tabs:** Pengaturan, Kop dan tanda tangan, Persetujuan (the principal only) and Log pengaturan show on all four pages; on a phone the row scrolls sideways.
+- **Count:** the principal sees the number of changes waiting for them on the Persetujuan tab and the app menu item; the bell stays as D-505.
+- **Rejection note:** stays optional for the principal (the console requires one, D-592); the form asks for it with a hint so the operator knows why. A school rejection keeps its route and checks.
+- **No code for the principal:** approving needs no authenticator code (D-343 asks it only of Pemilik and Admin).
+- **Log:** Tim SIGRAK changes show as "Tim SIGRAK" with the role, never a name (D-568); support session rows never show (D-341).
+- **Tier:** part e is medium: no new write path and no change to who may change what.
+Reason: the school pages were built before the console editor and still edit one field at a time in a dialog; school staff use phones and expect the same pattern as the console.

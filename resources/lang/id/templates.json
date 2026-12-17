@@ -1,7 +1,7 @@
 {
   "title": "Templat",
   "intro": "Ubah isi email, pesan WhatsApp, dan bagian cetak dokumen yang dipakai SIGRAK. Isian seperti nama dan tautan diisi sendiri saat pesan dikirim atau dokumen dicetak. Templat baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
-  "read_only_note": "Anda bisa melihat templat pesan, tetapi belum bisa mengubahnya. Untuk mengubahnya, minta wewenang “Ubah templat pesan” kepada pemilik.",
+  "read_only_note": "Anda bisa melihat templat pesan, tetapi belum bisa mengubahnya. Untuk mengubahnya, minta wewenang “Ubah templat pesan” kepada Pemilik.",
   "kinds": {
     "label": "Jenis templat",
     "message": "Pesan",
@@ -162,14 +162,14 @@
     "default_changed": "Templat bawaan di server ini berbeda dari server asal paket. Tulis ulang templat ini di server ini.",
     "invalid_value": "Templat ini tidak lolos pemeriksaan di server ini.",
     "no_change": "Templatnya sudah sama dengan di server ini.",
-    "no_right": "Anda tidak berhak mengubah templat. Minta pemilik mengimpor paket ini.",
+    "no_right": "Anda tidak berhak mengubah templat. Minta Pemilik mengimpor paket ini.",
     "already_open": "Sudah ada usulan untuk templat ini yang masih menunggu."
   },
   "documents": {
     "eyebrow": "Templat dokumen",
     "list_label": "Daftar bagian cetak dokumen",
     "list_note": "Bagian ini dipakai semua dokumen PDF dari SIGRAK dan hanya punya versi Nasional. Kop dan penanda tangan diatur setiap sekolah di Pengaturan sekolah.",
-    "read_only_note": "Anda bisa melihat templat dokumen, tetapi belum bisa mengubahnya. Untuk mengubahnya, minta wewenang “Ubah templat dokumen” kepada pemilik.",
+    "read_only_note": "Anda bisa melihat templat dokumen, tetapi belum bisa mengubahnya. Untuk mengubahnya, minta wewenang “Ubah templat dokumen” kepada Pemilik.",
     "empty": "Belum ada bagian cetak dokumen.",
     "national_note": "Bagian ini hanya punya versi Nasional dan dipakai di dokumen semua sekolah. Kop dan penanda tangan diatur setiap sekolah di Pengaturan sekolah.",
     "fields_hint": "Pilih isian untuk menaruhnya di kolom yang terakhir Anda isi. Isian diganti dengan data yang sesuai saat dokumen dicetak.",

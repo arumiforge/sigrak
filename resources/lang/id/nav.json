@@ -190,6 +190,7 @@
     "packages": "Paket pengaturan"
   },
   "approvals_waiting": "{count} usulan menunggu",
+  "school_approvals_waiting": "{count} perubahan menunggu persetujuan Anda",
   "back_to": "Kembali ke {name}",
   "context": {
     "global": "Nasional",
@@ -251,5 +252,11 @@
     "schools_in_region_note": "Menampilkan sekolah di {name}.",
     "schools_in_school_note": "Menampilkan {name} saja.",
     "schools_show_all": "Lihat semua sekolah"
+  },
+  "leave": {
+    "title": "Perubahan belum disimpan",
+    "description": "Jika Anda meninggalkan halaman ini, perubahan yang belum ditinjau hilang.",
+    "stay": "Tetap di sini",
+    "leave": "Tinggalkan tanpa menyimpan"
   }
 }
