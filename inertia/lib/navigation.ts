@@ -223,14 +223,15 @@ const consoleHome: NavItem = {
 /**
  * Persetujuan (RS-73 part b, D-569): always at the top, under
  * Ringkasan, with the count of waiting usulan (shared prop
- * `approvalCount`). Pemilik decides; other staff see their own.
+ * `approvalCount`). Pemilik decides; other staff see their own. It has
+ * no ability of its own: the shared prop `mayOpenApprovals` (RS-88,
+ * D-594) decides, the same rule as the server's Persetujuan check.
  */
 const consoleApprovals: NavItem = {
   key: 'approvals',
   href: '/persetujuan',
   label: 'nav.console.approvals',
   icon: 'done',
-  ability: 'settings.view',
 }
 
 const consoleItems = {
@@ -484,14 +485,16 @@ const consoleItems = {
  * `staffAbilities`) and the group settings: Ringkasan and Persetujuan
  * first, then each group's items with the group as their section. An
  * item listed in two groups shows in the first; Persetujuan listed in a
- * group (an older stored value) stays on top; items without an ability
- * show to everyone; items behind a switch that is off (shared prop
- * `features`) are left out.
+ * group (an older stored value) stays on top and shows only with
+ * `mayOpenApprovals` (shared prop, D-594; absent means hidden); other
+ * items without an ability show to everyone; items behind a switch that
+ * is off (shared prop `features`) are left out.
  */
 export function consoleNav(
   abilities: readonly string[] = [],
   sections: NavSettings['consoleSections'] = {},
-  features?: FeatureFlags
+  features?: FeatureFlags,
+  mayOpenApprovals = false
 ): NavItem[] {
   const seen = new Set<string>([consoleApprovals.key])
   const grouped = CONSOLE_SECTIONS.flatMap((section) =>
@@ -501,10 +504,9 @@ export function consoleNav(
       return [{ ...item, section: consoleSectionLabel(section) }]
     })
   )
+  const top = mayOpenApprovals ? [consoleHome, consoleApprovals] : [consoleHome]
   return switchedOn(
-    [consoleHome, consoleApprovals, ...grouped]
-      .filter(visible)
-      .filter((item) => opens(item, abilities)),
+    [...top, ...grouped].filter(visible).filter((item) => opens(item, abilities)),
     features
   )
 }

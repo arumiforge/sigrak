@@ -28,6 +28,7 @@ import { historyHref } from '~/components/configuration/feature_draft'
 import { TemplateBodyDiff } from '~/components/configuration/template_parts'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { cn } from '~/lib/utils'
 
 type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
@@ -92,6 +93,7 @@ function pageHref(page: number, key: string | null, subject?: ItemSubject) {
  */
 export default function SettingHistory({ versions, page, hasMore, subject, can }: Props) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
   const key = (usePage().props as unknown as Pick<Props, 'key'>).key ?? null
   const format = useFormatValue()
   const when = useFormatWhen()
@@ -372,7 +374,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 ? { href: '/teks-istilah', label: t('nav.console.texts') }
                 : templateList
                   ? { href: '/templat', label: t('nav.console.templates') }
-                  : { href: '/persetujuan', label: t('configuration.approvals.title') }
+                  : mayOpenApprovals
+                    ? { href: '/persetujuan', label: t('configuration.approvals.title') }
+                    : undefined
         }
       />
 

@@ -190,6 +190,7 @@
     "packages": "Paket pengaturan"
   },
   "approvals_waiting": "{count} usulan menunggu",
+  "approvals_waiting_owner": "Menunggu persetujuan Pemilik",
   "school_approvals_waiting": "{count} perubahan menunggu persetujuan Anda",
   "back_to": "Kembali ke {name}",
   "context": {
@@ -251,7 +252,20 @@
     "feature_off": "Mati di {name}",
     "schools_in_region_note": "Menampilkan sekolah di {name}.",
     "schools_in_school_note": "Menampilkan {name} saja.",
-    "schools_show_all": "Lihat semua sekolah"
+    "schools_show_all": "Lihat semua sekolah",
+    "scope": {
+      "gone": {
+        "label": "Cakupan tidak ditemukan",
+        "body": "Wilayah atau sekolah dalam cakupan Anda sudah tidak ada. Minta Admin atau Pemilik memperbarui cakupan Anda."
+      },
+      "empty": {
+        "label": "Cakupan belum diatur",
+        "body": "Cakupan Anda belum berisi wilayah atau sekolah. Minta Admin atau Pemilik mengatur cakupan Anda."
+      },
+      "rest_note": "Halaman konsol yang lain tetap bisa Anda buka.",
+      "page_note": "Halaman ini menampilkan isi untuk wilayah atau sekolah, jadi isinya muncul setelah cakupan Anda diperbarui.",
+      "home": "Kembali ke ringkasan"
+    }
   },
   "leave": {
     "title": "Perubahan belum disimpan",

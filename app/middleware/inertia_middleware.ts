@@ -15,6 +15,7 @@ import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
 import { consoleFavoritesOf } from '#configuration/shared/console_favorites'
 import { consoleContextProp } from '#configuration/shared/console_context'
+import { mayOpenApprovals } from '#configuration/shared/approvals_gate'
 import { waitingConsoleRequestCount, waitingSchoolRequestCount } from '#configuration/changes'
 import env from '#start/env'
 import logger from '@adonisjs/core/services/logger'
@@ -211,6 +212,17 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
        * other staff their own (D-569); 0 elsewhere.
        */
       approvalCount: () => approvalCountFor(consoleStaff),
+      /**
+       * admin.: whether the staff member may open Persetujuan (D-594),
+       * the same rule as the server's check (`approvals_gate.ts`): the
+       * menu, the header, the palette and the inline "Buka Persetujuan"
+       * links read it. False elsewhere.
+       */
+      mayOpenApprovals: ctx.inertia.always(
+        consoleStaff && consoleStaff.$preloaded.roleAssignments
+          ? mayOpenApprovals(consoleStaff)
+          : false
+      ),
       /**
        * app.: the count on the school's Persetujuan tab and menu item, the
        * principal's waiting requests (D-593); 0 for other roles and elsewhere.

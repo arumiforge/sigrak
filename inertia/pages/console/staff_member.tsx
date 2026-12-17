@@ -30,6 +30,7 @@ import { Button } from '~/components/ui/button'
 import { ResourceHeader } from '~/components/resource/resource_header'
 import { ResourceTabPanels, type ResourceTabProps } from '~/components/resource/resource_panels'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { formatDateTime, formatShortDate } from '~/lib/format'
 import type { SchoolLevel } from '../../../app/levels/school_levels'
 
@@ -387,6 +388,7 @@ function PendingScope({
   proposed: ScopeValue
 }) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
   return (
     <div
       className="mt-2 space-y-2 rounded-lg border bg-muted/40 p-3 text-sm"
@@ -403,12 +405,19 @@ function PendingScope({
         </dd>
       </dl>
       <p className="text-muted-foreground">{t('staff.member.scope_waiting_note')}</p>
-      <Link
-        href="/persetujuan"
-        className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline sm:min-h-0"
-      >
-        {t('staff.member.scope_waiting_link')}
-      </Link>
+      {mayOpenApprovals ? (
+        <Link
+          href="/persetujuan"
+          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline sm:min-h-0"
+        >
+          {t('staff.member.scope_waiting_link')}
+        </Link>
+      ) : (
+        // No right to open Persetujuan (D-594): the plain fact, no link.
+        <p className="font-semibold" data-testid="scope-waiting-owner">
+          {t('nav.approvals_waiting_owner')}
+        </p>
+      )}
     </div>
   )
 }

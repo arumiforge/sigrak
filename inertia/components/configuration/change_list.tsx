@@ -96,6 +96,11 @@ export type ChangeRequest = {
   context?: { level: 'global' | 'region' | 'school' | 'mixed'; name: string | null }
   /** Console only: opaque, changes when any item's current version changes. */
   fingerprint?: string
+  /**
+   * Console only (RS-88, D-594): the school that sent it, for Pemilik's
+   * Terjadwal rows of `origin = 'school'`; null for console rows.
+   */
+  school?: { id: number; name: string } | null
   /** An area-approved layer proposal waiting for Pemilik (§7.1); it has no items. */
   layer?: {
     publicId: string

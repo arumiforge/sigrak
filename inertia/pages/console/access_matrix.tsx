@@ -32,6 +32,7 @@ import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { SIDEBAR_QUERY, useMediaQuery } from '~/lib/media'
 import { spring } from '~/lib/motion'
 import { cn } from '~/lib/utils'
@@ -71,6 +72,7 @@ export default function ConsoleAccessMatrix({
   differsFromDefault,
 }: Props) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
   const wide = useMediaQuery(SIDEBAR_QUERY, true)
   const errors = usePage().props.errors as Record<string, string> | undefined
 
@@ -160,11 +162,13 @@ export default function ConsoleAccessMatrix({
                 }
               )}
             </AlertDescription>
-            <AlertActions>
-              <Button asChild variant="outline" size="sm">
-                <Link href={APPROVALS}>{t('console.access_matrix.pending_link')}</Link>
-              </Button>
-            </AlertActions>
+            {mayOpenApprovals && (
+              <AlertActions>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={APPROVALS}>{t('console.access_matrix.pending_link')}</Link>
+                </Button>
+              </AlertActions>
+            )}
           </Alert>
         )}
         {!can.manage && (

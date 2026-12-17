@@ -20,7 +20,9 @@
     "waiting": "Tidak ada usulan yang menunggu.",
     "scheduled": "Tidak ada perubahan yang terjadwal.",
     "decided": "Belum ada usulan yang selesai.",
-    "mine": "Anda belum mengirim usulan. Usulan muncul di sini setelah Anda mengubah pengaturan dan mengirimnya ke Pemilik."
+    "mine": "Anda belum mengirim usulan. Usulan muncul di sini setelah Anda mengubah pengaturan dan mengirimnya ke Pemilik.",
+    "scheduled_konsol": "Tidak ada perubahan terjadwal dari konsol.",
+    "scheduled_sekolah": "Tidak ada perubahan terjadwal dari sekolah."
   },
   "columns": {
     "kind": "Jenis",
@@ -47,6 +49,15 @@
     "mixed": "Beberapa konteks"
   },
   "urgent": "Darurat",
+  "source": {
+    "label": "Sumber",
+    "semua": "Semua",
+    "konsol": "Konsol",
+    "sekolah": "Sekolah",
+    "chip": "Sekolah: {name}",
+    "chip_unnamed": "Sekolah",
+    "show_all": "Tampilkan semua"
+  },
   "summary_more": "{label} dan {count} lainnya",
   "summary_number": "Usulan nomor {id}",
   "summary_restore": "Pemulihan versi nomor {id}",
@@ -138,6 +149,8 @@
     "title": "Batalkan jadwal usulan nomor {id}?",
     "description": "Perubahan ini tidak jadi berlaku pada {when}. Nilai sekarang tetap dipakai.",
     "description_plain": "Perubahan ini tidak jadi berlaku. Nilai sekarang tetap dipakai.",
-    "keep": "Tetap jadwalkan"
+    "keep": "Tetap jadwalkan",
+    "description_school": "Perubahan dari {school} tidak jadi berlaku pada {when}. Nilai yang sekarang dipakai sekolah itu tetap berlaku.",
+    "description_school_plain": "Perubahan dari {school} tidak jadi berlaku. Nilai yang sekarang dipakai sekolah itu tetap berlaku."
   }
 }

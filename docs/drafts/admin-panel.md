@@ -1,14 +1,15 @@
 # Admin panel: structure, navigation, screens and states (draft)
 
 - **Task:** RS-71 part b, plan step 2. Sibling draft: [configuration-model.md](configuration-model.md) (registry,
-  levels, resolution, approval and package data). This draft covers what people see and do. Built in RS-73…RS-77 and
-  RS-83; this text describes what was built.
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582; console shell D-587; context picker D-588; settings editor and per-level edits D-589, D-590; resource pages and logs D-591; Persetujuan inbox D-592; Pengaturan sekolah D-593), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
+  levels, resolution, approval and package data). This draft covers what people see and do. Built in RS-73…RS-77, RS-83
+  and RS-88; this text describes what was built.
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582; console shell D-587; context picker D-588; settings editor and per-level edits D-589, D-590; resource pages and logs D-591; Persetujuan inbox D-592; Pengaturan sekolah D-593; console follow-ups D-594), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
 - **Skills:** `sigrak-ui`, `sigrak-feedback` (tiers of `docs/fondasi/feedback.md`), `bahasa-indonesia-plain` (EYD V,
   D-471). UI copy below is the Indonesian text in `resources/lang/id` (English keys).
-- **Status:** built (RS-77 done, 2026-12-17). The gaps the first decisions left open are settled in D-568 and D-569
-  (owner confirmed) and D-587…D-593; D-589, D-590 and D-593 are defaults in force, waiting for the owner to confirm.
-  Follow-ups are listed in §19.
+- **Status:** built (RS-77 done, 2026-12-17; RS-88 built, 2026-12-17). The gaps the first decisions left open are
+  settled in D-568 and D-569 (owner confirmed) and D-587…D-594; D-589 and D-590 are defaults in force, waiting for the
+  owner to confirm; D-593 is confirmed. D-594 (RS-88: schools' scheduled changes on Terjadwal, Usulan saya, the
+  Persetujuan gate, a gone or empty scope, the Darurat mail lock) is confirmed. Follow-ups are listed in §19.
 
 ## 1. Shared names and on-screen labels
 
@@ -93,7 +94,8 @@ each group; a stored value in the old six-group shape is replaced by this defaul
 
 - Every item keeps its `ability` filter (`consoleNav`); a group with no visible item is hidden.
 - `SettingsTabs` is gone: the Pengaturan parts are sidebar items of the Pengaturan group.
-- **Persetujuan:** always on top, never in a group and never a favourite (D-587).
+- **Persetujuan:** always on top, never in a group and never a favourite (D-587). It shows only to staff who may open
+  Persetujuan (D-594, §9).
 - **"Semua layanan":** a button at the top of the sidebar (an icon with a tooltip on the icon rail) and a "Pergi ke"
   command in the palette open a wide panel (desktop) or a full-height sheet (phone): a search field with focus, then
   every service the person may open in group columns, each with its icon box, name and one-line description
@@ -118,14 +120,16 @@ the page's `konteks`.
 | Pergi ke | menu items by ability, plus "Semua layanan" | "templat" → Templat |
 | Cari (data) | Sekolah (name, NPSN), Pengguna, Staf, Permintaan bantuan, Wilayah (name or Kemendagri code, in scope), Usulan perubahan (by setting label or proposer, only those the person may see on Persetujuan) | an NPSN → that school's detail page; a Wilayah → the Sekolah list in that context; an usulan → its detail (§9) |
 | Pengaturan | registry entries the person may view (Pemilik, `settings.view` or the entry's own power): label, key, help text, group | "masa uji coba" → the page that edits it with `?cari=<key>` (the field scrolls into view, highlighted), in the current context; else its history |
-| Tindakan | actions the person holds: "Matikan fitur…", "Ganti konteks…", "Buat paket pengaturan", "Buka Persetujuan" | "matikan fitur" → opens Sakelar fitur |
+| Tindakan | actions the person holds: "Matikan fitur…", "Ganti konteks…", "Buat paket pengaturan", "Buka Persetujuan" (only for staff who may open Persetujuan, D-594) | "matikan fitur" → opens Sakelar fitur |
 | Bantuan | shortcuts and help requests (exists; Panduan articles join later) | — |
 
 - An action never applies a change from the palette: it opens the page or the same Ringkasan perubahan as the page
   (D-588).
-- The result row of a setting shows its group and its source badge for the context ("Ikut Nasional").
+- The result row of a setting shows its group and its source badge for the context ("Ikut Nasional"). Without a
+  usable context (a gone or empty scope, §5) the row names the group only and shows no value or source.
+- The Usulan perubahan results follow the same gate as Persetujuan itself (D-594).
 
-## 5. Context picker: Nasional / Wilayah / Sekolah (D-565, D-588)
+## 5. Context picker: Nasional / Wilayah / Sekolah (D-565, D-588, D-594)
 
 ```
 [● Nasional ▾]         [◆ Kabupaten Kudus ▾]          [■ SDN Jati 1 · NPSN … ▾]
@@ -146,10 +150,18 @@ the page's `konteks`.
   context (`PUT /akun/konteks-konsol`); the last five per person are kept (`display.console_contexts`), and a page
   opened without `?konteks` uses the last one. Links in the console keep `konteks`; a change of context drops the page
   number and a one-time `?cari=`. A context outside the person's scope is never used: the page falls back to the last valid one, then
-  home (D-588): Nasional for staff whose scope reaches every school, else their first region, else their school. Staff
-  whose region or school scope no longer exists land on Nasional with the picker hidden today; RS-88 gives them a
-  notice instead. A form that writes at the context checks the posted context exactly and refuses it when it is
+  home (D-588): Nasional for staff whose scope reaches every school, else their first region, else their school. A
+  form that writes at the context checks the posted context exactly and refuses it when it is
   malformed or out of scope, never falling back (D-589).
+- **Scope notice (D-594):** staff whose region or school scope no longer exists (`gone`), or was never set (`empty`),
+  have no context to pick. Where the picker would be, the top bar shows a warning button with an icon and the words
+  "Cakupan tidak ditemukan" (or "Cakupan belum diatur"); it opens a popover on desktop and a bottom sheet on phone:
+  "Wilayah atau sekolah dalam cakupan Anda sudah tidak ada. Minta Admin atau Pemilik memperbarui cakupan Anda." (or
+  "Cakupan Anda belum berisi wilayah atau sekolah. Minta Admin atau Pemilik mengatur cakupan Anda.") and "Halaman
+  konsol yang lain tetap bisa Anda buka." The pages that follow the context show their title and an empty state with
+  the same reason and "Kembali ke ringkasan", never the Nasional values; the server sends them empty lists and the
+  context is only a Nasional placeholder (`consoleContext.scope` is `empty` or `gone`). The rest of the console keeps
+  working.
 - **Pages that follow it:** Sekolah (the list filters to the context: "Menampilkan sekolah di Kabupaten Kudus."),
   Pengaturan, Sakelar fitur (list and feature page), Teks dan istilah, Templat (list and editor). They show the
   effective value for that context and edit at that level where the level exists: Pengaturan at every level (§7),
@@ -313,17 +325,23 @@ goes back to the form.
   baru".
 - **Scheduled changes:** listed in Persetujuan under "Terjadwal" with "Batalkan jadwal" (§9).
 
-## 9. Persetujuan inbox (D-561, D-592)
+## 9. Persetujuan inbox (D-561, D-592, D-594)
 
 `/persetujuan` (`inertia/pages/console/approvals.tsx`). Pemilik sees every tab; other staff see "Usulan saya" only.
 The tab is in the URL: `?tab=menunggu|terjadwal|selesai|usulan-saya`.
 
+- **Who may open it (D-594):** one server rule decides, Pemilik or any of the powers that may look at an usulan
+  (`settings.view`, `features.view`, `access.manage`, `texts.manage`, `message_templates.manage`,
+  `document_templates.manage`); a disabled account never may. The menu item, the top-bar button, the palette action
+  and the usulan search, and every inline "Buka Persetujuan" link follow it. Without it no item or link shows, and the
+  inline text reads "Menunggu persetujuan Pemilik".
+
 | Tab | Content |
 |---|---|
 | Menunggu | Waiting usulan; "Darurat" ones (urgent, such as an emergency switch-off) pinned on top with a "Darurat" chip and icon |
-| Terjadwal | Approved, waiting for their start date |
+| Terjadwal | Approved, waiting for their start date; for Pemilik also the schools' scheduled changes (D-594) |
 | Selesai | The last 50 decided: Berlaku, Ditolak, Ditarik, Diganti perubahan yang lebih baru, Usang, Belum berhasil |
-| Usulan saya | The person's own usulan, newest first, at most 50, with status and the rejection reason |
+| Usulan saya | The person's own usulan that waited or wait for a decision, newest first, at most 50, with status and the rejection reason; a change that took effect directly (Pemilik's own, or staff with the approval switch off) stays in Selesai and the logs (D-594) |
 
 - **List:** data table on desktop, cards on phone: type (icon + label: Pengaturan, Sakelar fitur, Teks, Templat,
   Peran, Paket, Usulan wilayah, or "Beberapa jenis"), summary, context (Nasional, the Wilayah or Sekolah name, or
@@ -345,10 +363,22 @@ The tab is in the URL: `?tab=menunggu|terjadwal|selesai|usulan-saya`.
   says so; other stale causes close it as before.
 - **Batalkan jadwal:** on Terjadwal, Pemilik or the proposer cancels a scheduled change after a tier 4 dialog ("Batalkan
   jadwal usulan nomor …?"), with no code; the current values stay.
-- **Darurat email (D-569, D-592):** an urgent usulan emails every active Pemilik account once, with the type, the
-  proposer's role and a link to the usulan; never a value, a secret or a name. An urgent usulan on the same subject
-  from the same proposer within 15 minutes, or a fourth one from that proposer in 15 minutes, sends no email; it is
-  still pinned and the hold is logged. Console notifications wait for R5 (D-505).
+- **Schools' scheduled changes (D-573, D-594):** Pemilik's Terjadwal also lists the changes schools scheduled in
+  Pengaturan sekolah, by start date, at most 100, mixed with the console's own. Each school row carries a "Sekolah" chip
+  with the school's name and names the school as the sender, never a school user. A "Sumber" filter (Semua, Konsol,
+  Sekolah, with counts; `?sumber=konsol|sekolah`) shows only when there are school rows; a filter with no match says
+  "Tidak ada perubahan terjadwal dari konsol." (or "… dari sekolah.") with "Tampilkan semua". "Batalkan jadwal" in the
+  detail cancels a school row through the same withdraw route ("Perubahan dari {school} tidak jadi berlaku pada …. Nilai
+  yang sekarang dipakai sekolah itu tetap berlaku."); the cancel is logged and the sheet closes. A school row never
+  joins the bulk selection. Other staff do not see school rows.
+- **Darurat email (D-569, D-592, D-594):** an urgent usulan emails every active Pemilik account once, with the type,
+  the proposer's role and a link to the usulan; never a value, a secret or a name. Whether it is urgent is read from
+  the flag stored with the usulan, not from the request. An urgent usulan on the same subject from the same proposer
+  within 15 minutes, or a fourth one from that proposer in 15 minutes, sends no email; it is still pinned and the hold
+  is logged. The brake's lock per proposer waits at most 5 seconds: a proposal that cannot get it in time is refused
+  (`urgent_busy`: "Usulan darurat Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi.") and nothing is
+  stored; a mail that cannot get it is logged and not sent, and the usulan stays pinned. Console notifications wait
+  for R5 (D-505).
 - **Notice to Pemilik:** the count in the top bar and sidebar (§2).
 - **Phone:** fully usable, since approving is a phone task: card list, detail page, TOTP in a bottom sheet with
   `inputmode="numeric"` and `autocomplete="one-time-code"`; select rows for the bulk bar.
@@ -633,12 +663,12 @@ these states on every page below.
 |---|---|---|---|---|
 | Settings editor (`/pengaturan`) | "Belum ada pengaturan yang bisa Anda lihat di konteks ini. Pilih konteks lain di bagian atas."; search: "Tidak ada pengaturan yang cocok dengan “…”." + "Hapus pencarian"; filters: "Tidak ada pengaturan yang cocok. Ubah kata pencarian atau saringannya." + "Hapus saringan" | Sending refused: banner "Perubahan belum terkirim. Periksa hal berikut, lalu coba lagi." with each reason, edits kept | Chip at the field with the proposed value | Field read-only with the reason and "Lihat usulan" (§8) |
 | Ringkasan perubahan | — (an editor sends no empty draft) | Save failed: tier-5 banner on the page, draft kept, "Coba lagi" | After sending: back to the editor, chip shows | Refused as already open (§8) |
-| Persetujuan | Menunggu: "Tidak ada usulan yang menunggu."; Terjadwal: "Tidak ada perubahan yang terjadwal."; Selesai: "Belum ada usulan yang selesai."; Usulan saya: "Anda belum mengirim usulan. …" | Row-level reason on a failed approval; rows stay selected | — | Changed-value banner (§9) |
+| Persetujuan | Menunggu: "Tidak ada usulan yang menunggu."; Terjadwal: "Tidak ada perubahan yang terjadwal."; Selesai: "Belum ada usulan yang selesai."; Usulan saya: "Anda belum mengirim usulan. …"; Terjadwal with a Sumber filter: "Tidak ada perubahan terjadwal dari konsol." / "… dari sekolah." + "Tampilkan semua" | Row-level reason on a failed approval; rows stay selected | — | Changed-value banner (§9) |
 | Log aktivitas, Aktivitas | "Belum ada aktivitas yang tercatat."; filtered: "Tidak ada aktivitas yang cocok dengan filter ini." + "Hapus filter" | Row sheet or tab: "Bagian ini belum bisa dimuat. Periksa internet, lalu coba lagi." + "Coba lagi" | — | — |
 | Riwayat versi | "Belum ada versi yang tercatat."; one version: "Baru ada satu versi." | Tab panel + "Coba lagi" | Waiting or scheduled version marked "Belum berlaku" | Restore blocked while an usulan waits: "Ada usulan untuk pengaturan ini. Selesaikan dulu sebelum memulihkan versi lama." |
 | Resource tabs (Pengaturan) | "Belum ada pengaturan sekolah ini yang bisa Anda lihat." | Tab panel + "Coba lagi" | — | — |
 | Semua layanan, Favorit | Search: "Tidak ada layanan yang cocok dengan "…"."; Favorit: "Sematkan layanan yang sering Anda buka dari Semua layanan." | A failed favourite save puts the list back: "Favorit belum tersimpan. Periksa sambungan internet, lalu coba lagi." | — | — |
-| Context picker | "Tidak ada wilayah atau sekolah yang cocok dengan “…”." | "Pencarian belum berhasil. Periksa koneksi internet, lalu coba lagi." with "Coba lagi"; too many searches: "Terlalu banyak pencarian dalam waktu singkat. Tunggu sebentar, lalu coba lagi." | — | — |
+| Context picker | "Tidak ada wilayah atau sekolah yang cocok dengan “…”."; gone or empty scope: the scope notice in its place and an empty state on the context pages (§5) | "Pencarian belum berhasil. Periksa koneksi internet, lalu coba lagi." with "Coba lagi"; too many searches: "Terlalu banyak pencarian dalam waktu singkat. Tunggu sebentar, lalu coba lagi." | — | — |
 | Sakelar fitur | "Belum ada fitur dengan sakelar." | Panel + "Coba lagi" | Chip "Menunggu", target view shows current and proposed | Banner, edit disabled |
 | Peran dan wewenang | — (always has roles) | Panel + "Coba lagi" | Changed cells outlined with "Menunggu" label | Banner on the matrix |
 | Teks dan istilah | "Tidak ada teks yang cocok." | EYD check failed: tier 3 list | Chip at the row | Banner in the editor |
@@ -659,6 +689,7 @@ Values read from env, locked from above, or Pemilik-only are never an error stat
 | Pemilik schedules | 1: toast; chip at the field | "Perubahan disimpan dan akan berlaku pada waktu yang Anda pilih." |
 | Staff sends usulan | 0 chip + 1 toast | "Perubahan dikirim ke Pemilik." |
 | Operator sends to the principal | 0 chip + 1 toast | "Perubahan dikirim ke kepala sekolah." |
+| Urgent usulan refused while the Darurat lock is busy | the refusal banner of §17, edits kept | "Usulan darurat Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi." |
 | Wrong TOTP code | 3: inline at the code field | "Kode tidak cocok atau sudah dipakai. Tunggu kode berikutnya, lalu coba lagi." |
 | Approve / reject one or many | 1: one toast; failed rows keep the reason (tier 0) | "5 perubahan disetujui dan berlaku." |
 | Restore, emergency switch-off, cancel a schedule | 4: dialog, the safe button focused, then summary (cancel: none) | "Pulihkan “14 hari” untuk Kabupaten Kudus?" |
@@ -684,4 +715,4 @@ the way back is "Pulihkan" in Riwayat versi or the log (D-568).
 | RS-85 controls for object, map, reference and file values | §7 read-only fields | todo |
 | RS-86 a school's own "Tidak dipakai lagi" terms in Pengaturan sekolah | §16 Istilah | todo |
 | RS-87 resource page details: setting names in Riwayat versi rows, units in compare and restore, the school's own invitation days, phone picker focus | §5, §6, §10 | todo |
-| RS-88 write-path and access follow-ups (high tier): the Darurat mail read from the stored urgent flag, a lock timeout on its lock, batched current values for the fingerprint, a console list of schools' scheduled changes Pemilik may cancel, the owner's Usulan saya without direct changes, "Buka Persetujuan" for a Pemilik without approval powers, a notice for staff whose scope no longer exists | §4, §5, §9 | todo |
+| RS-88 write-path and access follow-ups (high tier): the Darurat mail read from the stored urgent flag, a lock timeout on its lock, batched current values for the fingerprint, a console list of schools' scheduled changes Pemilik may cancel, Usulan saya without direct changes, one Persetujuan gate for menu, palette and links, a notice for staff whose scope is gone or empty (D-594) | §3, §4, §5, §9, §17, §18 | done (2026-12-17) |

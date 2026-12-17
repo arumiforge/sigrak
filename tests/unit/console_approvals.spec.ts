@@ -4,11 +4,13 @@ import { test } from '@japa/runner'
  * The Persetujuan inbox on the frontend (RS-77 part d, admin-panel.md
  * §9, D-592): tabs per role and in `?tab=`, the selected usulan in
  * `?usulan=`, palette rows, Darurat pinned, per-row results that keep
- * failed rows selected, the changed-value payload, and who may
- * withdraw or cancel. The inertia/ module is loaded at run time
+ * failed rows selected, the changed-value payload, who may withdraw or
+ * cancel, and the Sumber filter on Terjadwal with school rows kept out
+ * of the bulk bar (RS-88, D-594). The inertia/ module is loaded at run time
  * (separate TypeScript project).
  */
 type Tab = 'menunggu' | 'terjadwal' | 'selesai' | 'usulan-saya'
+type Source = 'semua' | 'konsol' | 'sekolah'
 type Result = { id: number; status: string }
 type Request = {
   id: number
@@ -54,6 +56,19 @@ const lib = (await import(`../../inertia/${'lib/console_approvals.ts'}`)) as {
     id: number | null,
     lists: Record<'waiting' | 'scheduled' | 'decided' | 'mine', { id: number }[]>
   ) => { id: number } | null
+  SOURCES: readonly Source[]
+  isSchoolRequest: (request: { origin: string }) => boolean
+  hasSchoolRows: (rows: readonly { origin: string }[]) => boolean
+  sourceOf: (url: string) => Source
+  sourceHref: (url: string, source: Source) => string
+  bySource: <T extends { origin: string }>(rows: readonly T[], source: Source) => T[]
+  sourceCounts: (rows: readonly { origin: string }[]) => Record<Source, number>
+  bulkIds: (ids: readonly number[], waiting: readonly { id: number; origin: string }[]) => number[]
+  proposerOf: (request: {
+    origin: string
+    proposedByName?: string | null
+    school?: { name: string } | null
+  }) => { kind: string; name?: string | null }
 }
 
 const request = (over: Partial<Request> = {}): Request => ({
@@ -92,6 +107,11 @@ test.group('Console approvals: tabs and URL', () => {
     )
     assert.equal(lib.selectHref('/persetujuan?tab=selesai', 9), '/persetujuan?tab=selesai&usulan=9')
     assert.equal(lib.selectHref('/persetujuan?usulan=9', null), '/persetujuan')
+    // The Sumber filter belongs to Terjadwal: another tab resets it.
+    assert.equal(
+      lib.approvalTabHref('/persetujuan?tab=terjadwal&sumber=sekolah', 'selesai', lib.OWNER_TABS),
+      '/persetujuan?tab=selesai'
+    )
   })
 
   test('?usulan= reads positive whole numbers only', ({ assert }) => {
@@ -279,5 +299,83 @@ test.group('Console approvals: changed values and actions', () => {
     assert.equal(lib.codeOf(' 123 456 '), '123456')
     assert.isFalse(lib.isCodeComplete('12345'))
     assert.isFalse(lib.isCodeComplete('12345a'))
+  })
+})
+
+test.group('Console approvals: Sumber filter and school rows', () => {
+  const rows = [
+    request({ id: 1, status: 'scheduled', origin: 'console' }),
+    request({ id: 2, status: 'scheduled', origin: 'school' }),
+    request({ id: 3, status: 'scheduled', origin: 'package' }),
+    request({ id: 4, status: 'scheduled', origin: 'school' }),
+  ]
+
+  test('a school row is one with origin school; the filter needs one', ({ assert }) => {
+    assert.isTrue(lib.isSchoolRequest(request({ origin: 'school' })))
+    assert.isFalse(lib.isSchoolRequest(request({ origin: 'console' })))
+    assert.isFalse(lib.isSchoolRequest(request({ origin: 'layer' })))
+    assert.isTrue(lib.hasSchoolRows(rows))
+    assert.isFalse(lib.hasSchoolRows(rows.filter((row) => row.origin !== 'school')))
+    assert.isFalse(lib.hasSchoolRows([]))
+  })
+
+  test('?sumber= reads a known source, else Semua', ({ assert }) => {
+    assert.deepEqual(lib.SOURCES, ['semua', 'konsol', 'sekolah'])
+    assert.equal(lib.sourceOf('/persetujuan?tab=terjadwal&sumber=sekolah'), 'sekolah')
+    assert.equal(lib.sourceOf('/persetujuan?sumber=konsol'), 'konsol')
+    assert.equal(lib.sourceOf('/persetujuan?sumber=Sekolah'), 'semua')
+    assert.equal(lib.sourceOf('/persetujuan'), 'semua')
+  })
+
+  test('a source link closes the detail and Semua drops the parameter', ({ assert }) => {
+    const url = '/persetujuan?konteks=global&tab=terjadwal&usulan=2'
+    assert.equal(
+      lib.sourceHref(url, 'sekolah'),
+      '/persetujuan?konteks=global&tab=terjadwal&sumber=sekolah'
+    )
+    assert.equal(
+      lib.sourceHref('/persetujuan?tab=terjadwal&sumber=sekolah', 'semua'),
+      '/persetujuan?tab=terjadwal'
+    )
+  })
+
+  test('Konsol holds every row a school did not send; counts add up', ({ assert }) => {
+    const ids = (source: Source) => lib.bySource(rows, source).map((row) => row.id)
+    assert.deepEqual(ids('semua'), [1, 2, 3, 4])
+    assert.deepEqual(ids('konsol'), [1, 3])
+    assert.deepEqual(ids('sekolah'), [2, 4])
+    assert.deepEqual(lib.sourceCounts(rows), { semua: 4, konsol: 2, sekolah: 2 })
+    assert.deepEqual(lib.sourceCounts([]), { semua: 0, konsol: 0, sekolah: 0 })
+  })
+
+  test('Pengusul is the person, else the school for a school row, else unknown', ({ assert }) => {
+    assert.deepEqual(lib.proposerOf({ origin: 'console', proposedByName: 'Dewi Lestari' }), {
+      kind: 'person',
+      name: 'Dewi Lestari',
+    })
+    // The console never shows school user names: the school stands in.
+    assert.deepEqual(
+      lib.proposerOf({ origin: 'school', proposedByName: null, school: { name: 'SDN Jati 1' } }),
+      { kind: 'school', name: 'SDN Jati 1' }
+    )
+    assert.deepEqual(lib.proposerOf({ origin: 'school', school: null }), {
+      kind: 'school',
+      name: null,
+    })
+    assert.deepEqual(lib.proposerOf({ origin: 'package', proposedByName: null }), {
+      kind: 'unknown',
+    })
+  })
+
+  test('the bulk bar keeps waiting console usulan only, never a school row', ({ assert }) => {
+    const waiting = [
+      request({ id: 10 }),
+      request({ id: 11, origin: 'school' }),
+      request({ id: 12 }),
+    ]
+    assert.deepEqual(lib.bulkIds([10, 11, 12], waiting), [10, 12])
+    // A row that is no longer waiting drops out too.
+    assert.deepEqual(lib.bulkIds([10, 2, 99], waiting), [10])
+    assert.deepEqual(lib.bulkIds([], waiting), [])
   })
 })

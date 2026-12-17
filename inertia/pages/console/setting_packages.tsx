@@ -22,6 +22,7 @@ import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { formatDateTime, formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useMayOpenApprovals } from '~/lib/use_approvals_gate'
 import { cn } from '~/lib/utils'
 
 type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
@@ -518,6 +519,7 @@ function ImportSection({
 
 function HistorySection({ rows }: { rows: Recent[] }) {
   const t = useT()
+  const mayOpenApprovals = useMayOpenApprovals()
 
   const columns: DataColumn<Recent>[] = [
     {
@@ -570,13 +572,19 @@ function HistorySection({ rows }: { rows: Recent[] }) {
       cell: (row) =>
         row.requestId !== null ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/persetujuan#usulan-${row.requestId}`}
-              className="font-semibold text-primary hover:underline"
-              data-testid={`package-request-${row.requestId}`}
-            >
-              {t('setting_packages.history.request_link', { id: row.requestId })}
-            </Link>
+            {mayOpenApprovals ? (
+              <Link
+                href={`/persetujuan?usulan=${row.requestId}`}
+                className="font-semibold text-primary hover:underline"
+                data-testid={`package-request-${row.requestId}`}
+              >
+                {t('setting_packages.history.request_link', { id: row.requestId })}
+              </Link>
+            ) : (
+              <span className="font-semibold" data-testid={`package-request-${row.requestId}`}>
+                {t('setting_packages.history.request_link', { id: row.requestId })}
+              </span>
+            )}
             {row.requestStatus && <RequestStatusChip status={row.requestStatus} />}
           </span>
         ) : (

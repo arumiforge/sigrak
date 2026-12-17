@@ -3,14 +3,17 @@
  * safe fallback so a page sent without them (another area, an older
  * server during a deploy) still draws: `consoleFavorites` (the person's
  * pinned item keys, in order), `approvalCount` (waiting usulan:
- * Pemilik every one he may decide, other staff their own) and
- * `appEnvironment` (`APP_ENV`). Only plain code, so the unit tests load
- * this file in Node.
+ * Pemilik every one he may decide, other staff their own),
+ * `appEnvironment` (`APP_ENV`) and `mayOpenApprovals` (RS-88, D-594:
+ * the server's one rule for opening Persetujuan; absent means no). Only
+ * plain code, so the unit tests load this file in Node.
  */
 export type ConsoleProps = {
   favorites: string[]
   approvalCount: number
   environment: string
+  /** Pemilik, or a staff member holding a power that may look at Persetujuan (D-594). */
+  mayOpenApprovals: boolean
 }
 
 export function consolePropsOf(props: Record<string, unknown>): ConsoleProps {
@@ -20,7 +23,12 @@ export function consolePropsOf(props: Record<string, unknown>): ConsoleProps {
   const count = Number(props.approvalCount)
   const approvalCount = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
   const environment = typeof props.appEnvironment === 'string' ? props.appEnvironment : 'production'
-  return { favorites, approvalCount, environment }
+  return {
+    favorites,
+    approvalCount,
+    environment,
+    mayOpenApprovals: props.mayOpenApprovals === true,
+  }
 }
 
 /** Staging marks every console page (bar and tab title, D-567). */

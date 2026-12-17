@@ -14,7 +14,7 @@ import { authorizeTrialChange, changeSchoolTrial } from '#accounts/console'
 import { ChangeRefusedException } from '#configuration/changes'
 import { settings } from '#configuration/settings'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
-import { consoleContextOf } from '#configuration/shared/console_context'
+import { consoleContextOf, contextUsable } from '#configuration/shared/console_context'
 import {
   AlreadyMemberError,
   InvitationUnavailableError,
@@ -58,40 +58,47 @@ export default class SchoolsController {
     // The list follows the console context (RS-77 part b): a Wilayah shows
     // its schools, a Sekolah only itself, Nasional every school in scope.
     const context = await consoleContextOf(ctx)
+    // A gone or empty scope lists nothing (D-594), whatever the list scope says.
+    const usable = contextUsable(context)
 
-    const schools = await staffReadTransaction(async (trx) => {
-      const query = trx
-        .from('schools as s')
-        .select('s.id', 's.name', 's.npsn', 's.level')
-        .select(
-          trx.raw(
-            `(SELECT (v.value #>> '{}')::int FROM setting_values v WHERE v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id) AS trial_days`
-          )
-        )
-        .select(
-          trx.raw(
-            `(SELECT count(*)::int FROM school_memberships m WHERE m.school_id = s.id AND m.status = 'active') AS members`
-          )
-        )
-        .orderBy('s.name', 'asc')
-        .limit(100)
-      applySchoolScope(query, scope, 's')
-      if (context.parsed.kind === 'region') {
-        applySchoolScope(
-          query,
-          { all: false, areas: [{ regionIds: [context.parsed.id], schoolIds: [], levels: [] }] },
-          's'
-        )
-      } else if (context.parsed.kind === 'school') {
-        query.where('s.id', context.parsed.id)
-      }
-      if (q) {
-        query.where((where) => {
-          where.whereILike('s.name', `%${q}%`).orWhere('s.npsn', q)
+    const schools = usable
+      ? await staffReadTransaction(async (trx) => {
+          const query = trx
+            .from('schools as s')
+            .select('s.id', 's.name', 's.npsn', 's.level')
+            .select(
+              trx.raw(
+                `(SELECT (v.value #>> '{}')::int FROM setting_values v WHERE v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id) AS trial_days`
+              )
+            )
+            .select(
+              trx.raw(
+                `(SELECT count(*)::int FROM school_memberships m WHERE m.school_id = s.id AND m.status = 'active') AS members`
+              )
+            )
+            .orderBy('s.name', 'asc')
+            .limit(100)
+          applySchoolScope(query, scope, 's')
+          if (context.parsed.kind === 'region') {
+            applySchoolScope(
+              query,
+              {
+                all: false,
+                areas: [{ regionIds: [context.parsed.id], schoolIds: [], levels: [] }],
+              },
+              's'
+            )
+          } else if (context.parsed.kind === 'school') {
+            query.where('s.id', context.parsed.id)
+          }
+          if (q) {
+            query.where((where) => {
+              where.whereILike('s.name', `%${q}%`).orWhere('s.npsn', q)
+            })
+          }
+          return query
         })
-      }
-      return query
-    })
+      : []
 
     return ctx.inertia.render('console/schools', {
       q: q ?? '',

@@ -29,7 +29,9 @@ import { NO_SUBJECT, type Evaluation, type Subject } from '../features/evaluate.
  *   scope, else the one picked last if still inside it, else home.
  *   Home is Nasional for staff whose scope reaches every school, else
  *   their first region, else their first school. A context outside the
- *   scope is never used: it falls back silently.
+ *   scope is never used: it falls back silently. With no usable place
+ *   at all (no area, or every one gone) the context is a Nasional
+ *   placeholder with `scope` `empty` or `gone` and shows no values (D-594).
  * - The scope is the union of the person's role areas (D-338,
  *   `contextScopeOf`). Staff without an all-schools scope never get
  *   Nasional.
@@ -60,6 +62,16 @@ export type ContextOption = {
   group: ContextGroup
 }
 
+/**
+ * Whether the context is usable (D-594): `ok` for a place in scope;
+ * `empty` when the staff member has no area at all (a role whose
+ * required area is not set yet); `gone` when the scope names regions or
+ * schools and none of them exists any more. Outside `ok` the context is
+ * a Nasional placeholder: the pages show an empty state, never
+ * Nasional's values, and the picker gives way to a notice.
+ */
+export type ContextScopeState = 'ok' | 'empty' | 'gone'
+
 /** The shared `consoleContext` prop on admin. pages (RS-77 part b contract). */
 export type ConsoleContextProp = {
   param: string
@@ -71,11 +83,15 @@ export type ConsoleContextProp = {
   globalAllowed: boolean
   /** The last picks in scope, newest first, without the current one; at most five. */
   recent: ContextOption[]
+  /** `ok`, or `empty`/`gone` with `kind: 'global'` as a placeholder only (D-594). */
+  scope: ContextScopeState
 }
 
 /** The request's context with what the pages need to read values for it. */
 export interface ResolvedContext {
   prop: ConsoleContextProp
+  /** As `prop.scope`: outside `ok`, `parsed` is a Nasional placeholder whose values must not show. */
+  scope: ContextScopeState
   parsed: ParsedContext
   /** The region chain: the region and those above it, or the school's chain; null for Nasional. */
   chain: RegionChain | null
@@ -393,9 +409,11 @@ function optionOf(t: Translate, places: Places, context: ParsedContext): Context
 
 /**
  * The context of a request for `staff` with the given `?konteks` value
- * (see the module comment). Staff with no area at all (a role whose
- * required area is not set yet) see Nasional's values without the
- * Nasional entry: every list is empty for them anyway.
+ * (see the module comment). When nothing is usable (staff with no area
+ * at all, or whose every region and school is gone), the context is a
+ * Nasional placeholder with `scope` `empty` or `gone` (D-594): the
+ * pages check `scope` and show no values, and `globalAllowed` stays
+ * false.
  */
 export async function resolveConsoleContext(
   staff: StaffUser,
@@ -411,13 +429,18 @@ export async function resolveConsoleContext(
     const homes = homesOf(scope)
     const recentParsed = recent.map((param) => parseContext(param)!)
     const places = await placesOf(client, [asked, remembered, ...homes, ...recentParsed])
-    // Nothing usable happens only for an empty scope (or one whose every
-    // place is gone): Nasional's values then show, without the picker
-    // offering Nasional (`globalAllowed` false).
-    const parsed = [asked, remembered, ...homes].find((context) =>
-      usable(scope, places, context)
-    ) ?? { kind: 'global' as const }
-    return resolvedOf(t, scope, places, parsed, recentParsed)
+    const parsed = [asked, remembered, ...homes].find((context) => usable(scope, places, context))
+    if (parsed) return resolvedOf(t, scope, places, parsed, recentParsed)
+    // Nothing usable happens only for an empty scope or one whose every
+    // place is gone (an all-schools scope always has Nasional).
+    return resolvedOf(
+      t,
+      scope,
+      places,
+      { kind: 'global' },
+      [],
+      homes.length === 0 ? 'empty' : 'gone'
+    )
   })
 }
 
@@ -427,7 +450,8 @@ function resolvedOf(
   scope: ContextScope,
   places: Places,
   parsed: ParsedContext,
-  recentParsed: ParsedContext[]
+  recentParsed: ParsedContext[],
+  state: ContextScopeState = 'ok'
 ): ResolvedContext {
   const option = optionOf(t, places, parsed)
   const region = parsed.kind === 'region' ? places.regions.get(parsed.id)! : null
@@ -447,7 +471,9 @@ function resolvedOf(
       npsn: school?.npsn ?? null,
       globalAllowed: scope.all,
       recent: recentOptions,
+      scope: state,
     },
+    scope: state,
     parsed,
     chain: region ? chainOfRegion(region) : (school?.chain ?? null),
     schoolId: school?.id ?? null,
@@ -522,6 +548,11 @@ export function consoleContextOf(ctx: HttpContext): Promise<ResolvedContext> {
   // A failed read is not kept: the next caller tries again.
   promise.catch(() => resolvedByRequest.delete(ctx))
   return promise
+}
+
+/** Whether the context names a usable place (D-594); pages show no values otherwise. */
+export function contextUsable(context: ResolvedContext) {
+  return context.scope === 'ok'
 }
 
 /** The shared prop; null when the read fails (a picker never breaks a page). */
