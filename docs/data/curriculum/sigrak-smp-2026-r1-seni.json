@@ -3,7 +3,7 @@
   "version_code": "SIGRAK-SMP-2026-R1",
   "status": "draft",
   "scope": "SIGRAK-SMP-2026-R1: SIGRAK curriculum for SMP, topics (materi pokok/ATP), TP, fokus, and JP",
-  "part": "Seni dan Budaya: the four art branches (Seni Musik, Seni Rupa, Seni Tari, Seni Teater); the four Prakarya branches are in sigrak-smp-2026-r1-prakarya.json",
+  "part": "Seni, Budaya, dan Prakarya (subject SB): the four art branches (Seni Musik, Seni Rupa, Seni Tari, Seni Teater); the four Prakarya branches are in sigrak-smp-2026-r1-prakarya.json",
   "source": {
     "cp_dataset": "docs/data/curriculum/cp-umum-smp-bskap-046-2025.json",
     "cp_version": "CP-UMUM-SMP-BSKAP-046-2025",
@@ -24,7 +24,7 @@
   "conventions": [
     "Codes: topic SIGRAK-SMP-2026-R1-<branch>-K<grade>-<nn>; TP <topic>-TP<mm>; fokus <topic>-FM<mm>; ATP ATP-<branch>-K<grade>-BAB-<nn> (D-363). <branch> is the CP element prefix: SB-MUS, SB-RUPA, SB-TARI, SB-TEATER (D-656).",
     "Same shape as sigrak-mi-2026-r1.json: data model tables topics, learning_objectives (TP), focus_items, and focus_item_objectives (docs/final/data-model.md#curriculum).",
-    "Subject code SB ('Seni dan Budaya') holds the four art branches of the Permendikdasmen 13/2025 row 'Seni, Budaya, dan Prakarya'. allocations[].art_branch: each branch has its own full allocation track; a pupil takes one branch and the school picks it per class. Topics join their track through extras.art_branch (D-458).",
+    "Subject code SB, named 'Seni, Budaya, dan Prakarya' at SMP/MTs after the Permendikdasmen 13/2025 row (D-670; 'Seni dan Budaya' is the SD/MI name), holds the four art branches of that row; Prakarya is the separate subject PKY. allocations[].art_branch: each branch has its own full allocation track; a pupil takes one branch and the school picks it per class. Topics join their track through extras.art_branch (D-458).",
     "element_codes and cp_outcome_codes link a topic to the official CP rows of cp-umum-smp-bskap-046-2025.json; element repeats the element names joined by '; '; sub_element is null (the art CP has no sub-elements).",
     "cp_text is the official CP outcome text copied exactly; a topic with two elements joins the two outcomes with a blank line (D-452).",
     "Each fokus is one week of 2 JP. The JP of the fokus add up to the topic jp_total, and the topics of a semester fill its effective weeks exactly.",
@@ -34,7 +34,7 @@
   "subjects": [
     {
       "code": "SB",
-      "name": "Seni dan Budaya",
+      "name": "Seni, Budaya, dan Prakarya",
       "cp_version_code": "CP-UMUM-SMP-BSKAP-046-2025",
       "curation": {
         "status": "in_review",
