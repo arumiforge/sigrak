@@ -199,7 +199,7 @@
       "count_loading": "Menghitung sekolah…",
       "count_failed": "Jumlah sekolah belum bisa dihitung.",
       "count_note": "Hanya sekolah aktif yang dihitung.",
-      "pending_banner": "Ada usulan untuk fitur ini yang menunggu pemilik. Sasaran baru bisa diubah setelah usulan itu selesai.",
+      "pending_banner": "Ada usulan untuk fitur ini yang menunggu Pemilik. Sasaran baru bisa diubah setelah usulan itu selesai.",
       "pending_link": "Lihat usulan",
       "read_only": "Anda bisa melihat sakelar ini, tetapi belum bisa mengubahnya.",
       "kind_not_allowed": "Wewenang Anda belum mencakup sasaran ini.",
@@ -281,13 +281,13 @@
       "title": "Matikan {name} untuk semua sekolah?",
       "body_owner": "Fitur langsung mati untuk semua sekolah dan terkunci. Data tetap tersimpan. Untuk menyalakan lagi, ubah sasaran Semua atau pulihkan dari Riwayat versi.",
       "body_staff": "Fitur mati untuk semua sekolah dan terkunci. Data tetap tersimpan.",
-      "staff_note": "Fitur baru mati setelah pemilik menyetujui.",
+      "staff_note": "Fitur baru mati setelah Pemilik menyetujui.",
       "two_factor_missing": "Aktifkan verifikasi dua langkah dulu untuk mematikan fitur ini.",
       "confirm_owner": "Matikan sekarang",
       "confirm_staff": "Kirim usulan darurat"
     },
     "site": {
-      "intro": "Atur tanda Segera hadir dan tautan yang tampil di sigrak.com. Perubahan berlaku setelah pemilik menyetujui.",
+      "intro": "Atur tanda Segera hadir dan tautan yang tampil di sigrak.com. Perubahan berlaku setelah Pemilik menyetujui.",
       "shipped_title": "Fitur di situs",
       "shipped_intro": "Fitur yang belum tersedia diberi tanda Segera hadir.",
       "shipped_on": "Sudah tersedia",
@@ -299,7 +299,7 @@
       "link_hidden": "Disembunyikan",
       "link_no_page": "Halamannya belum ada di versi ini.",
       "save": "Lihat ringkasan",
-      "waiting": "Ada {count} usulan untuk situs publik yang menunggu pemilik. Ubah lagi setelah usulan itu selesai.",
+      "waiting": "Ada {count} usulan untuk situs publik yang menunggu Pemilik. Ubah lagi setelah usulan itu selesai.",
       "empty": "Belum ada pengaturan situs publik."
     }
   },

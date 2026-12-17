@@ -42,7 +42,7 @@
     },
     "keys": {
       "label": "Kunci chatbot",
-      "help": "Kunci API pemilik, dicoba berurutan. Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+      "help": "Kunci API Pemilik, dicoba berurutan. Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
     }
   },
   "storage": {

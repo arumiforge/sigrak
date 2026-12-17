@@ -1,7 +1,7 @@
 {
   "title": "Teks dan istilah",
   "intro": "Ganti kata atau kalimat yang dibaca pengguna di aplikasi sekolah, konsol, dan situs publik. Teks baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
-  "read_only_note": "Anda bisa melihat semua teks, tetapi belum bisa mengubahnya. Untuk mengubah teks, minta wewenang “Ubah teks di aplikasi” kepada pemilik.",
+  "read_only_note": "Anda bisa melihat semua teks, tetapi belum bisa mengubahnya. Untuk mengubah teks, minta wewenang “Ubah teks di aplikasi” kepada Pemilik.",
   "filters": {
     "label": "Saring teks",
     "search_label": "Cari teks atau kunci",
@@ -136,7 +136,7 @@
     "default_changed": "Teks bawaan di server ini berbeda dari server asal paket. Tulis ulang teks ini di server ini.",
     "invalid_value": "Teks ini tidak lolos pemeriksaan EYD V di server ini.",
     "no_change": "Teksnya sudah sama dengan di server ini.",
-    "no_right": "Anda tidak berhak mengubah teks. Minta pemilik mengimpor paket ini.",
+    "no_right": "Anda tidak berhak mengubah teks. Minta Pemilik mengimpor paket ini.",
     "already_open": "Sudah ada usulan untuk teks ini yang masih menunggu."
   },
   "school_terms": {
