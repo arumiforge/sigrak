@@ -5,6 +5,7 @@ import { settingsEditor, type EditorLang } from '#configuration/settings_editor'
 import {
   consoleContextOf,
   contextParam,
+  contextUsable,
   exactConsoleContext,
   parseContext,
 } from '#configuration/shared/console_context'
@@ -29,24 +30,30 @@ import { settingsDraftValidator } from '#validators/accounts'
  * through the change flow (Ringkasan, then Pemilik's code or approval).
  */
 export default class SettingsController {
-  /** The editor; `?cari=<key>` (the palette) is echoed when it names a field. */
+  /**
+   * The editor; `?cari=<key>` (the palette) is echoed when it names a
+   * field. A gone or empty scope (D-594) gets the same props with no
+   * groups and no fields: never the Nasional placeholder's values.
+   */
   async show(ctx: HttpContext) {
     const staff = await currentStaff(ctx)
     if (!mayOpenSettingsEditor(staff)) throw new StaffForbiddenException()
     const context = await consoleContextOf(ctx)
-    const editor = await settingsEditor(staff, context, langOf(ctx))
+    const editor = contextUsable(context) ? await settingsEditor(staff, context, langOf(ctx)) : null
+    const groups = editor?.groups ?? []
+    const fields = editor?.fields ?? []
     const cari = ctx.request.qs().cari
     const search =
-      typeof cari === 'string' && editor.fields.some((field) => field.key === cari.trim())
+      typeof cari === 'string' && fields.some((field) => field.key === cari.trim())
         ? cari.trim()
         : null
     const sends = hasRole(staff, 'owner') || staffCan(staff, 'settings.view')
     return ctx.inertia.render('console/settings', {
-      groups: editor.groups,
-      fields: editor.fields,
+      groups,
+      fields,
       search,
       level: context.parsed.kind,
-      canSend: sends && editor.fields.some((field) => field.editable),
+      canSend: sends && fields.some((field) => field.editable),
     })
   }
 
