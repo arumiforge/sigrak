@@ -124,6 +124,11 @@ router
       .post('/persetujuan/setujui', [SettingChangesController, 'approve'])
       .as('approvals.approve')
     router.post('/persetujuan/tolak', [SettingChangesController, 'reject']).as('approvals.reject')
+    // The phone detail page of one usulan (RS-77 part d, D-592).
+    router
+      .get('/persetujuan/:request', [SettingChangesController, 'approval'])
+      .as('approvals.show')
+      .where('request', id)
     router
       .post('/persetujuan/:request/tarik', [SettingChangesController, 'withdraw'])
       .as('approvals.withdraw')
@@ -157,6 +162,8 @@ router
       'activity',
       // The settings editor on /pengaturan (RS-83, D-589).
       'settings_editor',
+      // The Persetujuan inbox and its detail page (RS-77 part d, D-592).
+      'console_approvals',
     ]),
   ])
 

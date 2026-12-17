@@ -84,6 +84,14 @@ export type ChangeRequest = {
   /** A restore (§9): the version it brings back. */
   restoreOfVersionId?: number | null
   schools: number
+  /** Console only (D-592): the type of the usulan (Pengaturan, Sakelar fitur, …). */
+  kind?: RequestKind
+  /** Console only: a Darurat usulan, pinned on top of Menunggu. */
+  urgent?: boolean
+  /** Console only: where it applies ("Nasional", a region or school name; null for several). */
+  context?: { level: 'global' | 'region' | 'school' | 'mixed'; name: string | null }
+  /** Console only: opaque, changes when any item's current version changes. */
+  fingerprint?: string
   /** An area-approved layer proposal waiting for Pemilik (§7.1); it has no items. */
   layer?: {
     publicId: string
@@ -111,8 +119,14 @@ export type ChangeRequest = {
     clears: boolean
     locked: boolean
     moved: boolean
+    /** Console only: the value now, masked like `old`, sent only when `moved` (D-592). */
+    current?: SettingValue | null
   }[]
 }
+
+/** `RequestView.kind` (D-592). */
+export type RequestKind =
+  'setting' | 'feature' | 'text' | 'template' | 'role' | 'package' | 'layer' | 'mixed'
 
 const statusTone: Record<RequestStatus, StatusTone> = {
   pending_principal: 'info',

@@ -256,6 +256,28 @@ const DEFINITIONS: MessageTemplateDef[] = [
     }),
   },
   {
+    // Darurat (D-569, D-592): to every active Pemilik; the type and role only, never a value.
+    key: 'email.urgent_approval',
+    channel: 'email',
+    fields: [field('jenis_usulan', true), field('peran_pengusul')],
+    hasAction: true,
+    regional: false,
+    previewSource: null,
+    defaultBody: (t) => {
+      const values = { kind: '{jenis_usulan}', role: '{peran_pengusul}' }
+      return {
+        subject: t('configuration.approvals.urgent_mail.subject'),
+        heading: t('configuration.approvals.urgent_mail.heading'),
+        paragraphs: [
+          t('configuration.approvals.urgent_mail.body', values),
+          t('configuration.approvals.urgent_mail.how'),
+        ],
+        actionLabel: t('configuration.approvals.urgent_mail.action'),
+        footnotes: [t('configuration.approvals.urgent_mail.footnote')],
+      }
+    },
+  },
+  {
     key: 'whatsapp.contact_reply',
     channel: 'whatsapp',
     fields: [field('nama')],

@@ -449,7 +449,8 @@ test.group('Configuration | feature switches, change flow', (group) => {
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(decided.status, 'stale')
+    // A moved target keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(decided.status, 'changed')
     assert.equal(
       await refusal(propose(staffOf(admin), [turn(global, true, { baseVersion: 1 })])),
       'changed_meanwhile'

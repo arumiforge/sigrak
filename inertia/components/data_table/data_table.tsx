@@ -98,6 +98,12 @@ type Props<Row extends RowData> = {
   /** Search field (default: on when the table has an `id`). */
   search?: boolean
   bulkActions?: BulkAction<Row>[]
+  /**
+   * Selection held by the page instead of the table (Persetujuan keeps
+   * the rows that failed selected, D-592). The checkboxes show and
+   * change `ids`; the page draws its own bar, so no `bulkActions`.
+   */
+  selection?: { ids: string[]; onChange: (ids: string[]) => void }
   /** `Enter` on a row (default: follows the row's first link). */
   onOpenRow?: (row: Row) => void
   /** Detail shown under a row that is opened with its chevron. */
@@ -164,6 +170,7 @@ export function DataTable<Row extends RowData>({
   builtInViews = [],
   search,
   bulkActions = [],
+  selection,
   onOpenRow,
   renderExpanded,
   toolbar,
@@ -215,7 +222,7 @@ export function DataTable<Row extends RowData>({
   const pinnedIds = (state.pinned ?? []).filter((id) => shownColumnIds.includes(id))
   const searchable = (search ?? Boolean(tableId)) && columns.some((column) => column.value)
   const showToolbar = Boolean(tableId) || searchable
-  const selectable = bulkActions.length > 0
+  const selectable = bulkActions.length > 0 || selection !== undefined
 
   // --- Rows: optimistic hides, search and filters, then TanStack sorting ---
   const [hiddenRows, setHiddenRows] = useState<ReadonlySet<string>>(new Set())
@@ -263,9 +270,19 @@ export function DataTable<Row extends RowData>({
   const setSort = (next: SortEntry[]) => api.setState((current) => ({ ...current, sort: next }))
 
   // --- Selection --------------------------------------------------------
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [ownSelected, setOwnSelected] = useState<ReadonlySet<string>>(new Set())
+  const selected: ReadonlySet<string> = selection ? new Set(selection.ids) : ownSelected
+  const setSelected = (
+    update: ReadonlySet<string> | ((current: ReadonlySet<string>) => ReadonlySet<string>)
+  ) => {
+    const next = typeof update === 'function' ? update(selected) : update
+    if (selection) selection.onChange([...next])
+    else setOwnSelected(next)
+  }
   const [anchor, setAnchor] = useState<string | null>(null)
-  const [selectMode, setSelectMode] = useState(false)
+  const [ownSelectMode, setSelectMode] = useState(false)
+  // Rows the page keeps selected (failed ones) keep their checkboxes on phones.
+  const selectMode = ownSelectMode || (selection?.ids.length ?? 0) > 0
   const selectedIds = selectedShown(selected, shownIds)
   const headerState = selectionState(selected, shownIds)
 
@@ -527,7 +544,7 @@ export function DataTable<Row extends RowData>({
     </p>
   )
 
-  const bulk = selectable && (
+  const bulk = selectable && !selection && (
     <>
       <BulkBar
         count={selectedIds.length}

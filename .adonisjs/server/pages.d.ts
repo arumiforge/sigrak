@@ -38,6 +38,7 @@ declare module '@adonisjs/inertia/types' {
     'console/ai_models': ExtractProps<(typeof import('../../inertia/pages/console/ai_models.tsx'))['default']>
     'console/announcement_form': ExtractProps<(typeof import('../../inertia/pages/console/announcement_form.tsx'))['default']>
     'console/announcements': ExtractProps<(typeof import('../../inertia/pages/console/announcements.tsx'))['default']>
+    'console/approval': ExtractProps<(typeof import('../../inertia/pages/console/approval.tsx'))['default']>
     'console/approvals': ExtractProps<(typeof import('../../inertia/pages/console/approvals.tsx'))['default']>
     'console/community_links': ExtractProps<(typeof import('../../inertia/pages/console/community_links.tsx'))['default']>
     'console/contact_message': ExtractProps<(typeof import('../../inertia/pages/console/contact_message.tsx'))['default']>

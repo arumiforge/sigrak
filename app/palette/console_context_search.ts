@@ -114,7 +114,7 @@ function itemLabel(t: Translate, item: RequestView['items'][number]) {
 /**
  * Usulan on Persetujuan (the same rows the page lists: Pemilik every
  * console request, other staff their own) whose item names or proposer
- * match; the row opens Persetujuan.
+ * match; the row opens that usulan on Persetujuan.
  */
 export async function settingChangeResults(
   staff: StaffUser,
@@ -125,9 +125,12 @@ export async function settingChangeResults(
   if (!hasRole(staff, 'owner') && !APPROVAL_POWERS.some((power) => staffCan(staff, power))) {
     return []
   }
-  const { waiting, scheduled, decided } = await consoleRequests(staff)
+  const { waiting, scheduled, decided, mine } = await consoleRequests(staff)
   const out: { rank: number; result: SearchResult }[] = []
-  for (const request of [...waiting, ...scheduled, ...decided]) {
+  const listed = new Set<number>()
+  for (const request of [...waiting, ...scheduled, ...decided, ...mine]) {
+    if (listed.has(request.id)) continue
+    listed.add(request.id)
     const labels = request.items.map((item) => itemLabel(t, item))
     if (request.layer?.label) labels.unshift(request.layer.label)
     const ranks = [...labels, request.proposedByName ?? '']
@@ -139,8 +142,7 @@ export async function settingChangeResults(
       rank: Math.min(...ranks),
       result: {
         group: 'setting_changes',
-        // Usulan have no public id: the time it was made and its place keep rows apart.
-        id: `usulan:${request.createdAt}:${out.length}`,
+        id: `usulan:${request.id}`,
         title:
           labels.length > 1
             ? t('console_context.palette.change_title_more', {
@@ -151,7 +153,8 @@ export async function settingChangeResults(
         subtitle: request.proposedByName
           ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
           : t('console_context.palette.change_subtitle_unknown'),
-        href: '/persetujuan',
+        // The inbox opens the usulan's sheet; on a phone the page links to `/persetujuan/<id>` (D-592).
+        href: `/persetujuan?usulan=${request.id}`,
         icon: 'git-pull-request',
       },
     })

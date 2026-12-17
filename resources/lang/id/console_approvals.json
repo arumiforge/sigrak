@@ -1,0 +1,141 @@
+{
+  "title": "Persetujuan",
+  "intro_owner": "Usulan perubahan dari tim yang menunggu keputusan Anda.",
+  "intro_staff": "Usulan yang Anda kirim ke Pemilik dan keputusannya.",
+  "history_link": "Riwayat pengaturan",
+  "tabs": {
+    "label": "Daftar usulan",
+    "waiting": "Menunggu",
+    "scheduled": "Terjadwal",
+    "decided": "Selesai",
+    "mine": "Usulan saya"
+  },
+  "captions": {
+    "waiting": "Usulan yang menunggu keputusan",
+    "scheduled": "Perubahan yang terjadwal",
+    "decided": "Usulan yang sudah selesai",
+    "mine": "Usulan yang Anda kirim"
+  },
+  "empty": {
+    "waiting": "Tidak ada usulan yang menunggu.",
+    "scheduled": "Tidak ada perubahan yang terjadwal.",
+    "decided": "Belum ada usulan yang selesai.",
+    "mine": "Anda belum mengirim usulan. Usulan muncul di sini setelah Anda mengubah pengaturan dan mengirimnya ke Pemilik."
+  },
+  "columns": {
+    "kind": "Jenis",
+    "summary": "Usulan",
+    "context": "Konteks",
+    "author": "Pengusul",
+    "sent": "Dikirim",
+    "starts": "Mulai berlaku",
+    "earlier": "Persetujuan sebelumnya",
+    "status": "Status"
+  },
+  "kinds": {
+    "setting": "Pengaturan",
+    "feature": "Sakelar fitur",
+    "text": "Teks",
+    "template": "Templat",
+    "role": "Peran",
+    "package": "Paket",
+    "layer": "Usulan wilayah",
+    "mixed": "Beberapa jenis"
+  },
+  "context": {
+    "global": "Nasional",
+    "mixed": "Beberapa konteks"
+  },
+  "urgent": "Darurat",
+  "summary_more": "{label} dan {count} lainnya",
+  "summary_number": "Usulan nomor {id}",
+  "summary_restore": "Pemulihan versi nomor {id}",
+  "open_detail": "Buka usulan nomor {id}",
+  "earlier_area": "Disetujui staf wilayah: {name}",
+  "proposer_unknown": "Pengusul tidak tercatat",
+  "none": "Tidak ada",
+  "bar": {
+    "label": "Tindakan untuk usulan yang dipilih",
+    "approve": "Setujui {count}",
+    "reject": "Tolak {count}"
+  },
+  "two_factor": {
+    "missing": "Aktifkan verifikasi dua langkah dulu untuk menyetujui usulan.",
+    "link": "Buka verifikasi dua langkah"
+  },
+  "code": {
+    "title": "Masukkan kode dari aplikasi autentikator",
+    "label": "Kode autentikator",
+    "hint": "Kode berisi 6 angka dan berganti setiap 30 detik.",
+    "hint_bulk": "Satu kode untuk semua usulan yang dipilih.",
+    "incomplete": "Isi 6 angka dari aplikasi autentikator."
+  },
+  "reason": {
+    "label": "Alasan penolakan",
+    "hint": "Tulis alasan agar pengusul tahu apa yang perlu diubah.",
+    "required": "Tulis alasan penolakan dulu.",
+    "too_long": "Alasan paling banyak {max} karakter.",
+    "counter": "{count} dari {max} karakter"
+  },
+  "approve": {
+    "title": "Setujui {count} usulan?",
+    "description": "Usulan yang dipilih berlaku setelah Anda mengisi kode. Usulan yang nilainya sudah berubah tidak ikut disetujui.",
+    "confirm": "Setujui {count} usulan"
+  },
+  "reject": {
+    "title": "Tolak {count} usulan?",
+    "description": "Nilai pengaturan tidak berubah. Pengusul bisa membaca alasan Anda.",
+    "confirm": "Tolak {count} usulan"
+  },
+  "results": {
+    "kept": "{count} usulan belum berhasil dan tetap dipilih. Alasannya ada di setiap baris.",
+    "changed": "Nilainya sudah berubah sejak diusulkan. Buka usulan ini untuk membandingkan.",
+    "stale": "Usulan ini tidak bisa diterapkan lagi. Kirim usulan baru jika masih perlu.",
+    "failed": "Usulan ini belum berhasil diproses. Coba lagi.",
+    "skipped": "Usulan ini sudah diputuskan."
+  },
+  "detail": {
+    "title": "Usulan nomor {id}",
+    "changes": "Ringkasan perubahan",
+    "kind": "Jenis",
+    "context": "Konteks",
+    "author": "Pengusul",
+    "sent": "Dikirim",
+    "starts": "Mulai berlaku",
+    "earlier": "Persetujuan sebelumnya",
+    "schools": "Sekolah",
+    "schools_count": "Berlaku untuk {count} sekolah",
+    "status": "Status",
+    "note": "Catatan pengusul",
+    "decision_note": "Catatan keputusan",
+    "rejection_reason": "Alasan penolakan",
+    "applied_at": "Berlaku sejak",
+    "restore": "Pemulihan",
+    "restore_of": "Memulihkan versi nomor {id}",
+    "layer": "Usulan wilayah",
+    "layer_region": "Wilayah: {name}",
+    "moved": "Nilai sekarang sudah berbeda dari saat diusulkan.",
+    "not_found": "Usulan ini tidak ada di daftar Anda. Mungkin sudah dipindahkan atau Anda tidak punya akses.",
+    "back": "Persetujuan",
+    "approve": "Setujui",
+    "reject": "Tolak",
+    "approve_submit": "Setujui usulan",
+    "reject_submit": "Tolak usulan",
+    "withdraw": "Tarik usulan",
+    "cancel_schedule": "Batalkan jadwal"
+  },
+  "stale": {
+    "title": "Nilainya sudah berubah sejak usulan dikirim",
+    "body": "Bandingkan ketiga nilai ini. Usulan tetap menunggu sampai Anda memutuskan.",
+    "proposed_from": "Saat diusulkan",
+    "now": "Sekarang",
+    "proposed": "Usulan",
+    "approve": "Setujui dengan nilai sekarang berubah"
+  },
+  "cancel_schedule": {
+    "title": "Batalkan jadwal usulan nomor {id}?",
+    "description": "Perubahan ini tidak jadi berlaku pada {when}. Nilai sekarang tetap dipakai.",
+    "description_plain": "Perubahan ini tidak jadi berlaku. Nilai sekarang tetap dipakai.",
+    "keep": "Tetap jadwalkan"
+  }
+}

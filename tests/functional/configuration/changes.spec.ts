@@ -198,7 +198,7 @@ test.group('Configuration | change flow, console', (group) => {
     assert.equal(await refusal(propose(staffOf(engineer), extendTo(20), {})), 'no_power')
   })
 
-  test('a request whose value moved since it was made goes stale on approval', async ({
+  test('a request whose value moved since it was made stays waiting on approval (D-592)', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
@@ -210,12 +210,11 @@ test.group('Configuration | change flow, console', (group) => {
       approve: true,
       code: currentCode(owner),
     })
-    assert.equal(decided.status, 'stale')
-    assert.equal(await requestStatus(sent.requestId), 'stale')
+    assert.equal(decided.status, 'changed')
+    assert.equal(await requestStatus(sent.requestId), 'pending_owner')
     assert.equal(await globalSettingValue(KEY), 21)
-    // The setting is free for a new request again.
-    const again = await propose(staffOf(admin), extendTo(30), {})
-    assert.equal(again.status, 'pending_owner')
+    // The item stays open: no second request on the same setting.
+    assert.equal(await refusal(propose(staffOf(admin), extendTo(30), {})), 'already_open')
   })
 
   test('the Pemilik rejects without a code; the proposer withdraws only their own', async ({

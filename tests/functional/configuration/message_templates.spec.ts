@@ -396,7 +396,8 @@ test.group('Message templates | change flow', (group) => {
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(stale.status, 'stale')
+    // A moved body keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(stale.status, 'changed')
     assert.lengthOf(await rows(RESET), 1)
   })
 

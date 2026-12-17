@@ -279,7 +279,7 @@ test.group('Configuration | role powers, change flow', (group) => {
     )
   })
 
-  test('a cell changed meanwhile goes stale; a proposer who gained the role fails', async ({
+  test('a cell changed meanwhile stays waiting; a proposer who gained the role fails', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
@@ -291,7 +291,8 @@ test.group('Configuration | role powers, change flow', (group) => {
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(stale.status, 'stale')
+    // A moved value keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(stale.status, 'changed')
     assert.isTrue((await storedCell('finance', 'reports.view'))!.granted)
 
     const second = await propose(staffOf(admin), [cell('marketing', 'reports.view', false)])

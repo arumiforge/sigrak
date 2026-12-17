@@ -571,9 +571,10 @@ test.group('Configuration | texts, versions, schedule and failures', (group) => 
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(decided.status, 'stale')
-    assert.equal(await requestStatus(sent.requestId), 'stale')
-    assert.lengthOf(await openItems(sent.requestId), 0)
+    // A moved text keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(decided.status, 'changed')
+    assert.equal(await requestStatus(sent.requestId), 'pending_owner')
+    assert.lengthOf(await openItems(sent.requestId), 1)
     assert.equal(await storedField('value', TEXT), 'Masuk lagi')
     assert.equal(await storedField('version', TEXT), 2)
   })

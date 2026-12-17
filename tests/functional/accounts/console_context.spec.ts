@@ -679,10 +679,8 @@ test.group('Console context: palette groups (RS-77 part b)', (group) => {
     const changes = all.body.results.filter((row) => row.group === 'setting_changes')
     assert.lengthOf(changes, 2)
     assert.equal(changes[0].icon, 'git-pull-request')
-    assert.deepEqual(
-      changes.map((row) => row.href),
-      ['/persetujuan', '/persetujuan']
-    )
+    // Each result opens its usulan's sheet in the inbox (RS-77 part d).
+    for (const row of changes) assert.match(row.href, /^\/persetujuan\?usulan=\d+$/)
     assert.notEqual(changes[0].id, changes[1].id)
 
     const adminSession = await signIn(client, 'admin', admin.email)

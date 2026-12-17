@@ -357,7 +357,7 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     )
   })
 
-  test('on apply: a scope changed meanwhile goes stale; a guard that now fails fails it', async ({
+  test('on apply: a scope changed meanwhile stays waiting; a guard that now fails fails it', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
@@ -375,8 +375,10 @@ test.group('Configuration | staff scopes, change flow', (group) => {
       approve: true,
       code: await freshOwnerCode(owner),
     })
-    assert.equal(stale.status, 'stale')
+    // A moved scope keeps the usulan waiting for Pemilik's look (D-592).
+    assert.equal(stale.status, 'changed')
     assert.deepEqual((await assignment(member, 'validator'))!.levels, ['mi'])
+    await decideAsOwner(owner, [first.requestId], { approve: false, note: 'Sudah diubah' })
 
     // The account became a Pemilik's meanwhile.
     const second = await propose(staffOf(admin), [

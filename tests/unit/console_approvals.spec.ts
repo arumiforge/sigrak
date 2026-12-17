@@ -1,0 +1,223 @@
+import { test } from '@japa/runner'
+
+/**
+ * The Persetujuan inbox on the frontend (RS-77 part d, admin-panel.md
+ * §9, D-592): tabs per role and in `?tab=`, the selected usulan in
+ * `?usulan=`, palette rows, Darurat pinned, per-row results that keep
+ * failed rows selected, the changed-value payload, and who may
+ * withdraw or cancel. The inertia/ module is loaded at run time
+ * (separate TypeScript project).
+ */
+type Tab = 'menunggu' | 'terjadwal' | 'selesai' | 'usulan-saya'
+type Result = { id: number; status: string; message: string | null }
+type Request = {
+  id: number
+  status: string
+  origin: string
+  proposedByStaffId: number | null
+  urgent?: boolean
+  fingerprint?: string
+  items: { moved: boolean }[]
+}
+
+const lib = (await import(`../../inertia/${'lib/console_approvals.ts'}`)) as {
+  OWNER_TABS: readonly Tab[]
+  STAFF_TABS: readonly Tab[]
+  NOTE_MAX: number
+  tabsFor: (canDecide: boolean) => readonly Tab[]
+  tabOf: (url: string, tabs: readonly Tab[], fallback?: Tab | null) => Tab
+  selectedOf: (url: string) => number | null
+  approvalTabHref: (url: string, tab: Tab, tabs: readonly Tab[]) => string
+  selectHref: (url: string, id: number | null) => string
+  approvalHref: (id: number) => string
+  paletteHref: (href: string, desktop: boolean) => string
+  pinUrgent: <T extends { urgent?: boolean }>(rows: readonly T[]) => T[]
+  resultsOf: (raw: unknown) => Result[] | null
+  failedById: (results: readonly Result[] | null) => Map<number, Result>
+  keepSelected: (sent: readonly number[], results: readonly Result[] | null) => number[]
+  resultCounts: (results: readonly Result[] | null) => { done: number; failed: number }
+  isChanged: (request: Request) => boolean
+  acceptChangedOf: (request: Request) => { id: number; fingerprint: string }[]
+  canWithdraw: (request: Request, staffId: number) => boolean
+  canCancelSchedule: (request: Request, staffId: number, canDecide: boolean) => boolean
+  noteProblem: (note: string) => 'required' | 'too_long' | null
+  isCodeComplete: (raw: string) => boolean
+  codeOf: (raw: string) => string
+  tabOfRequest: (
+    id: number | null,
+    lists: Record<'waiting' | 'scheduled' | 'decided' | 'mine', { id: number }[]>,
+    tabs: readonly Tab[]
+  ) => Tab | null
+  findRequest: (
+    id: number | null,
+    lists: Record<'waiting' | 'scheduled' | 'decided' | 'mine', { id: number }[]>
+  ) => { id: number } | null
+}
+
+const request = (over: Partial<Request> = {}): Request => ({
+  id: 1,
+  status: 'pending_owner',
+  origin: 'console',
+  proposedByStaffId: 7,
+  items: [{ moved: false }],
+  ...over,
+})
+
+test.group('Console approvals: tabs and URL', () => {
+  test('Pemilik gets four tabs; other staff only Usulan saya', ({ assert }) => {
+    assert.deepEqual(lib.tabsFor(true), ['menunggu', 'terjadwal', 'selesai', 'usulan-saya'])
+    assert.deepEqual(lib.tabsFor(false), ['usulan-saya'])
+  })
+
+  test('the tab comes from ?tab=, then the selected request, then the first tab', ({ assert }) => {
+    assert.equal(lib.tabOf('/persetujuan?tab=selesai', lib.OWNER_TABS), 'selesai')
+    assert.equal(lib.tabOf('/persetujuan?tab=nope', lib.OWNER_TABS), 'menunggu')
+    assert.equal(lib.tabOf('/persetujuan', lib.OWNER_TABS, 'terjadwal'), 'terjadwal')
+    // Staff cannot open an owner tab by URL.
+    assert.equal(lib.tabOf('/persetujuan?tab=menunggu', lib.STAFF_TABS), 'usulan-saya')
+    assert.equal(lib.tabOf('/persetujuan', lib.STAFF_TABS, 'menunggu'), 'usulan-saya')
+  })
+
+  test('a tab link drops the open usulan and the first tab has no parameter', ({ assert }) => {
+    const url = '/persetujuan?konteks=global&usulan=4&tab=selesai'
+    assert.equal(
+      lib.approvalTabHref(url, 'terjadwal', lib.OWNER_TABS),
+      '/persetujuan?konteks=global&tab=terjadwal'
+    )
+    assert.equal(
+      lib.approvalTabHref(url, 'menunggu', lib.OWNER_TABS),
+      '/persetujuan?konteks=global'
+    )
+    assert.equal(lib.selectHref('/persetujuan?tab=selesai', 9), '/persetujuan?tab=selesai&usulan=9')
+    assert.equal(lib.selectHref('/persetujuan?usulan=9', null), '/persetujuan')
+  })
+
+  test('?usulan= reads positive whole numbers only', ({ assert }) => {
+    assert.equal(lib.selectedOf('/persetujuan?usulan=12'), 12)
+    assert.isNull(lib.selectedOf('/persetujuan?usulan=0'))
+    assert.isNull(lib.selectedOf('/persetujuan?usulan=1e3'))
+    assert.isNull(lib.selectedOf('/persetujuan?usulan=-2'))
+    assert.isNull(lib.selectedOf('/persetujuan'))
+  })
+
+  test('palette usulan rows open the page on phones and the sheet on laptops', ({ assert }) => {
+    assert.equal(lib.paletteHref('/persetujuan/5', false), '/persetujuan/5')
+    assert.equal(lib.paletteHref('/persetujuan/5', true), '/persetujuan?usulan=5')
+    assert.equal(lib.paletteHref('/persetujuan', true), '/persetujuan')
+    assert.equal(lib.paletteHref('/sekolah/5', true), '/sekolah/5')
+    assert.equal(lib.approvalHref(5), '/persetujuan/5')
+  })
+
+  test('the request’s tab and the request itself are found in any list', ({ assert }) => {
+    const lists = {
+      waiting: [{ id: 1 }],
+      scheduled: [{ id: 2 }],
+      decided: [{ id: 3 }],
+      mine: [{ id: 4 }, { id: 1 }],
+    }
+    assert.equal(lib.tabOfRequest(2, lists, lib.OWNER_TABS), 'terjadwal')
+    assert.equal(lib.tabOfRequest(1, lists, lib.OWNER_TABS), 'menunggu')
+    assert.equal(lib.tabOfRequest(1, lists, lib.STAFF_TABS), 'usulan-saya')
+    assert.isNull(lib.tabOfRequest(9, lists, lib.OWNER_TABS))
+    assert.deepEqual(lib.findRequest(3, lists), { id: 3 })
+    assert.isNull(lib.findRequest(null, lists))
+  })
+})
+
+test.group('Console approvals: rows and results', () => {
+  test('Darurat rows are pinned on top in their own order', ({ assert }) => {
+    const rows = [{ id: 1 }, { id: 2, urgent: true }, { id: 3 }, { id: 4, urgent: true }]
+    assert.deepEqual(
+      lib.pinUrgent(rows).map((row) => row.id),
+      [2, 4, 1, 3]
+    )
+  })
+
+  test('results drop malformed rows and blank messages', ({ assert }) => {
+    assert.isNull(lib.resultsOf(null))
+    assert.deepEqual(
+      lib.resultsOf([
+        { id: 1, status: 'applied', message: null },
+        { id: 2, status: 'changed', message: 'Nilai sudah berubah.' },
+        { id: 'x', status: 'applied' },
+        { id: 3, status: 'weird' },
+        { id: 4, status: 'failed', message: '  ' },
+      ]),
+      [
+        { id: 1, status: 'applied', message: null },
+        { id: 2, status: 'changed', message: 'Nilai sudah berubah.' },
+        { id: 4, status: 'failed', message: null },
+      ]
+    )
+  })
+
+  test('failed rows stay selected; done rows leave; no result keeps everything', ({ assert }) => {
+    const results = [
+      { id: 1, status: 'applied', message: null },
+      { id: 2, status: 'changed', message: 'Nilai sudah berubah.' },
+      { id: 3, status: 'scheduled', message: null },
+      { id: 4, status: 'skipped', message: null },
+      { id: 5, status: 'rejected', message: null },
+    ]
+    assert.deepEqual(lib.keepSelected([1, 2, 3, 4, 5], results), [2, 4])
+    // A row the server did not answer stays too.
+    assert.deepEqual(lib.keepSelected([1, 6], results), [6])
+    assert.deepEqual(lib.keepSelected([1, 2], null), [1, 2])
+    assert.deepEqual(lib.keepSelected([1, 2], []), [1, 2])
+    assert.deepEqual([...lib.failedById(results).keys()], [2, 4])
+    assert.deepEqual(lib.resultCounts(results), { done: 3, failed: 2 })
+  })
+})
+
+test.group('Console approvals: changed values and actions', () => {
+  test('a waiting usulan with a moved item is changed and carries its fingerprint', ({
+    assert,
+  }) => {
+    const changed = request({
+      id: 8,
+      fingerprint: 'abc',
+      items: [{ moved: false }, { moved: true }],
+    })
+    assert.isTrue(lib.isChanged(changed))
+    assert.deepEqual(lib.acceptChangedOf(changed), [{ id: 8, fingerprint: 'abc' }])
+    assert.isFalse(lib.isChanged(request()))
+    assert.deepEqual(lib.acceptChangedOf(request()), [])
+    // Decided usulan are never "changed"; no fingerprint, no payload.
+    assert.isFalse(lib.isChanged(request({ status: 'applied', items: [{ moved: true }] })))
+    assert.deepEqual(lib.acceptChangedOf(request({ items: [{ moved: true }] })), [])
+  })
+
+  test('only the proposer withdraws a waiting console usulan', ({ assert }) => {
+    assert.isTrue(lib.canWithdraw(request(), 7))
+    assert.isFalse(lib.canWithdraw(request(), 8))
+    assert.isFalse(lib.canWithdraw(request({ origin: 'layer' }), 7))
+    assert.isFalse(lib.canWithdraw(request({ status: 'scheduled' }), 7))
+  })
+
+  test('Pemilik or the proposer cancels a scheduled change', ({ assert }) => {
+    const scheduled = request({ status: 'scheduled' })
+    assert.isTrue(lib.canCancelSchedule(scheduled, 7, false))
+    assert.isTrue(lib.canCancelSchedule(scheduled, 99, true))
+    assert.isFalse(lib.canCancelSchedule(scheduled, 99, false))
+    assert.isFalse(
+      lib.canCancelSchedule(request({ status: 'scheduled', origin: 'layer' }), 7, true)
+    )
+    assert.isFalse(lib.canCancelSchedule(request(), 7, true))
+  })
+
+  test('the rejection reason is required and at most 500 characters', ({ assert }) => {
+    assert.equal(lib.noteProblem(''), 'required')
+    assert.equal(lib.noteProblem('   '), 'required')
+    assert.isNull(lib.noteProblem('Nilainya terlalu tinggi.'))
+    assert.isNull(lib.noteProblem('a'.repeat(lib.NOTE_MAX)))
+    assert.equal(lib.noteProblem('a'.repeat(lib.NOTE_MAX + 1)), 'too_long')
+  })
+
+  test('the code is six digits, spaces ignored', ({ assert }) => {
+    assert.isTrue(lib.isCodeComplete('123456'))
+    assert.isTrue(lib.isCodeComplete('123 456'))
+    assert.equal(lib.codeOf(' 123 456 '), '123456')
+    assert.isFalse(lib.isCodeComplete('12345'))
+    assert.isFalse(lib.isCodeComplete('12345a'))
+  })
+})
