@@ -277,7 +277,8 @@ Pengaturan                                       ● Nasional ▾
   Sakelar fitur's feature page, Teks dan istilah, the template editor and Pengaturan sekolah. A link or menu visit to
   another page then stops at the tier 4 dialog "Perubahan belum disimpan" ("Jika Anda meninggalkan halaman ini,
   perubahan yang belum ditinjau hilang.") with the focus on "Tetap di sini" and "Tinggalkan tanpa menyimpan" beside
-  it; closing or reloading the tab gets the browser's own question. The context picker asks the same before it
+  it; closing or reloading the tab gets the browser's own question. The browser's Back button does not ask: going
+  back drops the edits without a question. The context picker asks the same before it
   changes context. One guard (`LeaveGuard`) is mounted in the console shell and in the app shell.
 - **Empty:** "Belum ada pengaturan yang bisa Anda lihat di konteks ini. Pilih konteks lain di bagian atas."; with
   filters: "Tidak ada pengaturan yang cocok. Ubah kata pencarian atau saringannya." with "Hapus saringan".
@@ -304,7 +305,7 @@ goes back to the form.
   every approval asks a fresh code; one code covers one bulk action; a code is never accepted twice; no grace period
   (D-568).
 - **Other staff:** button "Kirim usulan". The change becomes an usulan perubahan; the field shows "Menunggu
-  persetujuan" (tier 0) and a toast says "Perubahan dikirim ke pemilik." (tier 1).
+  persetujuan" (tier 0) and a toast says "Perubahan dikirim ke Pemilik." (tier 1).
 - **Conflict, open usulan on the same setting and target (D-568, D-589):** one open usulan per setting and target.
   The editors show such a field read-only with the reason ("Sudah ada perubahan yang menunggu persetujuan…") and "Lihat
   usulan"; a second usulan sent anyway is refused at the Ringkasan as already open. The author may "Tarik usulan" and
@@ -557,9 +558,9 @@ jadi tidak ada versi wilayah."
     pengaturan ini. Tunggu sampai selesai, atau tarik usulannya dulu."). A value the server sets keeps its note: the
     change is stored but does not apply while the server value stays.
   - **Edits collect:** the sticky glass bar "{count} perubahan belum disimpan" with "Batal" and "Tinjau perubahan".
-    "Tinjau perubahan" checks the types first, then posts every edit, terms included, as one draft (1 to 50 items) to
+    "Tinjau perubahan" checks the types first, then posts every collected edit as one draft (1 to 50 items) to
     `POST /pengaturan-sekolah/ubah` and opens the Ringkasan of Pengaturan sekolah (`/pengaturan-sekolah/ringkasan`).
-    Nothing saves per field. Leaving with unsaved edits asks first (§7).
+    A term saved from the Istilah dialog joins the same draft (below). Nothing saves per field. Leaving with unsaved edits asks first (§7).
   - **Open requests** stay on top ("Usulan dan jadwal") with "Tarik usulan" or "Batalkan jadwal" behind a dialog.
   - **Empty:** "Belum ada pengaturan yang bisa diubah sekolah."; filtered: the §7 copy with "Hapus saringan".
 - **Kop dan tanda tangan (D-031, D-586):** `/pengaturan-sekolah/kop-dan-tanda-tangan`, for the operator and the
@@ -594,11 +595,13 @@ jadi tidak ada versi wilayah."
     refused, withdrawn or failed request is no longer shown, and the log says "Gambar tidak tersedia lagi."
     instead. Saving the Pengaturan tab keeps a letterhead or signers already in the member's draft.
   - **Phone:** complete (D-562): upload, signers, preview and saving.
-- **Istilah (D-584):** a section after the groups, one row per term the registry marks, with the text in force and where it comes from (Istilah
+- **Istilah (D-584, D-593):** a section after the groups, one row per term the registry marks, with the text in force and where it comes from (Istilah
   sekolah, Nasional, Profil Jenjang, Bawaan) and a "Menunggu persetujuan" badge while a request holds it. The editor
   shows the default (the Profil Jenjang term, else the lang file) and the Nasional term read-only, placeholder chips,
-  the checks on blur and save, a counter to 2,000 characters, "Lihat di layar asli" and "Kembalikan ke bawaan". The
-  operator's change waits for the principal (note "Perubahan ini perlu disetujui kepala sekolah."); the principal's
+  the checks on blur and save, a counter to 2,000 characters, "Lihat di layar asli" and "Kembalikan ke bawaan". A term
+  is still edited one at a time in this dialog (a bottom sheet on a phone), but it saves nothing on its own: saving it
+  sends the term together with the setting edits already collected in the sticky bar, as one draft of at most 50
+  items, and opens the same Ringkasan, so one review covers both. The operator's change waits for the principal (note "Perubahan ini perlu disetujui kepala sekolah."); the principal's
   applies after the summary. The preview keeps the draft term in the member's own session for 15 minutes and shows it
   on every app page that member opens, under a banner with "Akhiri pratinjau"; nobody else sees it.
 - **Operator:** ordinary changes apply after the summary; changes the registry marks as important become an usulan
@@ -654,12 +657,12 @@ Values read from env, locked from above, or Pemilik-only are never an error stat
 | Type error | 3: inline + summary | "Isi dengan angka, misalnya 1,5." |
 | Pemilik applies | 1: toast | "Perubahan disimpan dan sudah berlaku." |
 | Pemilik schedules | 1: toast; chip at the field | "Perubahan disimpan dan akan berlaku pada waktu yang Anda pilih." |
-| Staff sends usulan | 0 chip + 1 toast | "Perubahan dikirim ke pemilik." |
+| Staff sends usulan | 0 chip + 1 toast | "Perubahan dikirim ke Pemilik." |
 | Operator sends to the principal | 0 chip + 1 toast | "Perubahan dikirim ke kepala sekolah." |
 | Wrong TOTP code | 3: inline at the code field | "Kode tidak cocok atau sudah dipakai. Tunggu kode berikutnya, lalu coba lagi." |
 | Approve / reject one or many | 1: one toast; failed rows keep the reason (tier 0) | "5 perubahan disetujui dan berlaku." |
 | Restore, emergency switch-off, cancel a schedule | 4: dialog, the safe button focused, then summary (cancel: none) | "Pulihkan “14 hari” untuk Kabupaten Kudus?" |
-| Leaving or changing context with unsaved edits | 4: dialog, focus on "Tetap di sini" | "Perubahan belum disimpan" |
+| Leaving (a link, the menu) or changing context with unsaved edits; reload and tab close get the browser's question; the Back button does not ask | 4: dialog, focus on "Tetap di sini" | "Perubahan belum disimpan" |
 | Changed value, open usulan conflict | 5: banner in the detail; reason at the field | §8, §9 |
 | Staging | 5: bar at the top of the page | "Staging. Perubahan di sini tidak sampai ke sekolah." |
 | Pin or unpin a favourite | 0: star fills | — |
