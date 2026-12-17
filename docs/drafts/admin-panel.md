@@ -9,8 +9,7 @@
 - **Status:** built (RS-77 done, 2026-12-17; RS-88 built, 2026-12-17). The gaps the first decisions left open are
   settled in D-568 and D-569 (owner confirmed) and D-587…D-594; D-589 and D-590 are defaults in force, waiting for the
   owner to confirm; D-593 is confirmed. D-594 (RS-88: schools' scheduled changes on Terjadwal, Usulan saya, the
-  Persetujuan gate, a gone or empty scope, the Darurat mail lock) is a default in force, waiting for the owner to
-  confirm. Follow-ups are listed in §19.
+  Persetujuan gate, a gone or empty scope, the Darurat mail lock) is confirmed. Follow-ups are listed in §19.
 
 ## 1. Shared names and on-screen labels
 

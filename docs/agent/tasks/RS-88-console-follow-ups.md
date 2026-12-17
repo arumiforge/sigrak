@@ -5,7 +5,7 @@
 - **Tier:** high (D-542): the Darurat mail, a cancel path for schools' scheduled changes, and what a Pemilik or staff member may see and open
 - **Owner:** igi/gifted-lovelace-4vs58d
 - **Agents and skills:** architect (survey), backend, frontend, technical-writer; reviewers qa and security; skills `sigrak-session`, `sigrak-review`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`
-- **Approver:** owner (UI/UX and the defaults marked "owner to confirm"); developer for the code (D-541)
+- **Approver:** owner (UI/UX and D-594); developer for the code (D-541)
 - **Approving PR:** #204 (D-544)
 - **Depends on:** RS-77 (done)
 - **Can run in parallel with:** RS-84, RS-87 (different files)
@@ -33,7 +33,7 @@ Close the seven console follow-ups that RS-77 parts b and d left, each of which 
 
 ## Plan
 
-Defaults in D-594 (owner to confirm). No migration. Three streams in parallel, on different files (D-442); every test run against `sigrak_test` goes through one lock file so only one runs at a time.
+Defaults in D-594 (owner confirmed). No migration. Three streams in parallel, on different files (D-442); every test run against `sigrak_test` goes through one lock file so only one runs at a time.
 
 - **Stream A, backend (`app/configuration/changes.ts`, `app/configuration/urgent_approval.ts`, `app/controllers/staff/setting_changes_controller.ts`):**
   1. The insert returns `urgent`; `Proposed.urgent` carries it out of the transaction; the mail goes only when it is true.
@@ -72,7 +72,7 @@ Defaults in D-594 (owner to confirm). No migration. Three streams in parallel, o
 
 ## Result
 
-Done in #204 (approving PR, D-544). Defaults in D-594, owner to confirm.
+Done in #204 (approving PR, D-544). Defaults in D-594, confirmed by the owner.
 
 - **Items 1–2:** the insert returns `urgent`; the Darurat mail goes only when the stored flag is set. `lockUrgentMail` waits at most `URGENT_MAIL_LOCK_TIMEOUT` (5 s, transaction-local); a busy lock refuses the usulan with `urgent_busy`, and a mail that cannot get it is logged, not sent.
 - **Item 3:** `itemsNow` reads settings, texts, role powers and staff scopes in one query per table. Switch versions and template bodies are still read per item (`featureVersionOf`, `templateVersionAt`): a possible later optimisation, not a correctness gap. Fingerprint parity with the approve path is tested per kind.
