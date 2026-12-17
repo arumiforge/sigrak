@@ -643,6 +643,63 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
     assert.isNull(await searchOf(`${PLAIN.key}&cari=${MINUTES.key}`))
   })
 
+  test('HTTP: the school pages carry the editor texts and each setting item its type', async ({
+    client,
+    assert,
+  }) => {
+    const { school, operator, principal, asOperator, asPrincipal } = await setup()
+    const sent = await propose(asOperator, at(school, IMPORTANT.key, true))
+    assert.equal(sent.status, 'pending_principal')
+    await propose(asPrincipal, [
+      { key: MINUTES.key, target: { level: 'school', schoolId: school.id }, value: 45 },
+    ])
+    type Item = { key: string; type?: unknown }
+
+    // Pengaturan sekolah: the editor's texts (settings_editor) and the open request's item type.
+    const asOp = await signIn(client, 'app', operator.user.email)
+    const list = await inertiaPage(client, asOp, '/pengaturan-sekolah')
+    assert.equal(list.status(), 200)
+    const listProps = list.inertiaProps as {
+      messages: Record<string, string>
+      open: { id: number; items: Item[] }[]
+    }
+    assert.equal(
+      listProps.messages['settings_editor.school.approvals.empty_waiting'],
+      'Tidak ada perubahan yang menunggu kepala sekolah.'
+    )
+    const openItem = listProps.open
+      .find((request) => request.id === sent.requestId)!
+      .items.find((item) => item.key === IMPORTANT.key)!
+    assert.deepEqual(openItem.type, { kind: 'boolean' })
+
+    // Persetujuan (principal): the same texts and the waiting item's type.
+    const asHead = await signIn(client, 'app', principal.user.email)
+    const approvals = await inertiaPage(client, asHead, '/persetujuan')
+    assert.equal(approvals.status(), 200)
+    const approvalProps = approvals.inertiaProps as {
+      messages: Record<string, string>
+      waiting: { id: number; items: Item[] }[]
+    }
+    assert.isString(approvalProps.messages['settings_editor.school.approvals.note_hint'])
+    const waitingItem = approvalProps.waiting.find((request) => request.id === sent.requestId)!
+      .items[0]
+    assert.deepEqual(waitingItem.type, { kind: 'boolean' })
+
+    // Log pengaturan: each setting entry's type.
+    const log = await inertiaPage(client, asHead, '/log-pengaturan')
+    assert.equal(log.status(), 200)
+    const logProps = log.inertiaProps as {
+      messages: Record<string, string>
+      entries: (Item & { subject: string })[]
+    }
+    assert.isString(logProps.messages['settings_editor.school.log.empty'])
+    const minutes = logProps.entries.find((entry) => entry.key === MINUTES.key)!
+    assert.deepEqual(minutes.type, { kind: 'duration_minutes' })
+    assert.isTrue(
+      logProps.entries.every((entry) => entry.subject !== 'setting' || entry.type !== null)
+    )
+  })
+
   test('schoolApprovalCount: the principal counts the waiting requests; others see 0', async ({
     client,
     assert,

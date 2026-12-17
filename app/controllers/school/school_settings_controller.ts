@@ -175,6 +175,16 @@ function jsonType(type: SettingType) {
   return type as JsonOf<SettingType>
 }
 
+/**
+ * A setting item's registry type for a request or log row, so the page
+ * words its values by type ("Senin, Selasa", "30 menit"); null for a
+ * term, a template or a key the registry no longer has. Read path only.
+ */
+export function settingTypeOf(item: { subject?: string; key: string }) {
+  if ((item.subject ?? 'setting') !== 'setting' || !registry.has(item.key)) return null
+  return jsonType(registry.get(item.key).type)
+}
+
 function labelOf(ctx: HttpContext, key: string) {
   return ctx.i18n.t(labelKey({ key }))
 }
@@ -329,7 +339,11 @@ export default class SchoolSettingsController {
       })),
       open: open.map((request) => ({
         ...request,
-        items: request.items.map((item) => ({ ...item, label: itemLabelOf(ctx, item) })),
+        items: request.items.map((item) => ({
+          ...item,
+          label: itemLabelOf(ctx, item),
+          type: settingTypeOf(item),
+        })),
       })),
     })
   }
