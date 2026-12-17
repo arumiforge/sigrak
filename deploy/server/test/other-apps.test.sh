@@ -3,8 +3,10 @@
 # shellcheck disable=SC2015
 #
 # Other apps beside SIGRAK (D-671, RS-114):
-#   - compose files (docker compose config, no daemon): every production service of
-#     deploy/compose.yaml has cpu_shares 5793, staging drops it again; glitchtip-ingest
+#   - compose files (docker compose config, no daemon): in deploy/compose.yaml the
+#     user-facing services have cpu_shares 5793 and no CPU limit, the workers and the
+#     scheduler 2450 and a CPU limit (D-674), memory limits stay; staging drops the weights
+#     and keeps a CPU limit on every service; glitchtip-ingest
 #     runs the production nginx image on the internal upstream network only, and GlitchTip
 #     web has the address the proxy is given; the override template
 #     deploy/ops/compose.apps.example.yaml changes nothing but glitchtip-ingest's networks,
@@ -16,10 +18,14 @@
 #     SIGRAK names refused; the list read from the ops stack.env (export prefix, quotes,
 #     inline comments); unlisted networks reported, never removed; foreign members of
 #     SIGRAK's networks (plain run: reported, exit 0; --apps: exit 1) and of app networks
-#     reported;
+#     reported, by name and compose project label;
+#   - deploy/server/deploy.sh and restore-from-backup.sh, their networks.sh step cut out
+#     and run against a stand-in: [!!] and NEXT lines shown as a warning, the script
+#     goes on; a failing networks.sh still stops it;
 #   - deploy/server/base/setup.sh, its cloudflared step cut out and run against a stand-in
 #     systemctl: drop-in CPUWeight=400, idempotent, applied to a running cloudflared with
 #     set-property --runtime, never a restart;
+#   - glitchtip-ingest's nginx.conf: error_log at crit (no project key in the logs);
 #   - glitchtip-ingest from deploy/ops/compose.yaml, started against a stand-in GlitchTip:
 #     only POST /api/<id>/envelope/ and /store/ pass, with Host glitchtip, X-Forwarded-For
 #     set to the client's address and the client's forwarding, cookie and auth headers
@@ -74,12 +80,33 @@ ops=(-p rs114t-ops -f "${repo}/deploy/ops/compose.yaml" --env-file "${tmp}/ops.e
 docker compose "${ops[@]}" config --format json >"${tmp}/ops.json"
 docker compose "${ops[@]}" -f "$override" config --format json >"${tmp}/ops-apps.json"
 
-out="$(jq -r '.services | to_entries[] | select(.value.cpu_shares != 5793) | .key' "${tmp}/production.json")"
-[[ -z "$out" ]] && ok "production: all $(jq '.services | length' "${tmp}/production.json") services have cpu_shares 5793" ||
-    bad "production: without cpu_shares 5793: ${out//$'\n'/ }"
+# D-674: background services cpu_shares 2450 (cpu.weight about 200) with a CPU limit; every
+# other service 5793 (about 400) and no CPU limit; memory limits on all but the one-off migrate.
+background='["scheduler","worker-ai","worker-default","worker-exports"]'
+out="$(jq -r --argjson bg "$background" '.services | to_entries[] | select(.key as $k | $bg | index($k) | not) |
+    select(.value.cpu_shares != 5793) | .key' "${tmp}/production.json")"
+[[ -z "$out" ]] && ok "production: user-facing services and migrate have cpu_shares 5793" ||
+    bad "production: user-facing without cpu_shares 5793: ${out//$'\n'/ }"
+out="$(jq -r --argjson bg "$background" '.services | to_entries[] | select(.key as $k | $bg | index($k)) |
+    select(.value.cpu_shares != 2450) | .key' "${tmp}/production.json")"
+[[ -z "$out" && $(jq --argjson bg "$background" '[.services | keys[] | select(. as $k | $bg | index($k))] | length' \
+    "${tmp}/production.json") == 4 ]] && ok "production: worker-ai, worker-exports, worker-default, scheduler have cpu_shares 2450" ||
+    bad "production: background without cpu_shares 2450: ${out//$'\n'/ }"
+out="$(jq -r '.services | to_entries[] | select(.value.deploy.resources.limits.cpus != null) | .key' \
+    "${tmp}/production.json" | sort | tr '\n' ' ')"
+[[ "$out" == "scheduler worker-ai worker-default worker-exports " ]] &&
+    ok "production: CPU limits on the background services only" || bad "production: CPU limits on: ${out}"
+out="$(jq -r '.services | to_entries[] | select(.key != "migrate" and .value.deploy.resources.limits.memory == null) |
+    .key' "${tmp}/production.json")"
+[[ -z "$out" ]] && ok "production: every long-running service keeps its memory limit (D-508)" ||
+    bad "production: without a memory limit: ${out//$'\n'/ }"
 out="$(jq -r '.services | to_entries[] | select(.value.cpu_shares != null) | .key' "${tmp}/staging.json")"
 [[ -z "$out" ]] && ok "staging: no service has cpu_shares (Docker's default, as before D-671)" ||
     bad "staging: cpu_shares still set on: ${out//$'\n'/ }"
+out="$(jq -r '.services | to_entries[] | select(.key != "migrate" and .value.deploy.resources.limits.cpus == null) |
+    .key' "${tmp}/staging.json")"
+[[ -z "$out" ]] && ok "staging: every long-running service keeps its own CPU limit" ||
+    bad "staging: without a CPU limit: ${out//$'\n'/ }"
 out="$(jq -r '.services | to_entries[] | select(.value.cpu_shares != null) | .key' "${tmp}/ops.json")"
 [[ -z "$out" ]] && ok "sigrak-ops keeps Docker's default CPU weight" || bad "sigrak-ops sets cpu_shares on: ${out//$'\n'/ }"
 
@@ -107,6 +134,10 @@ jq -e '.services["glitchtip-ingest"] | (.ports // []) == [] and .read_only == tr
     (.deploy.resources.limits.memory != null) and (.deploy.resources.limits.cpus != null)' "${tmp}/ops.json" >/dev/null &&
     ok "glitchtip-ingest: no published port, read-only, CPU and memory limits" ||
     bad "glitchtip-ingest: published port, writable root or no limits"
+out="$(grep -hE '^[[:space:]]*error_log' "${repo}/deploy/ops/glitchtip-ingest/nginx.conf" \
+    "${repo}/deploy/ops/glitchtip-ingest/templates/"*.template)"
+[[ "$out" == "error_log  /dev/stderr  crit;" ]] && ok "glitchtip-ingest: error_log at crit only (no project key in the logs)" ||
+    bad "glitchtip-ingest error_log lines: ${out//$'\n'/ | }"
 
 # The override template: glitchtip-ingest's networks are all it changes.
 jq -e --slurpfile base "${tmp}/ops.json" \
@@ -187,6 +218,53 @@ cf_run
 has "$out" "The running cloudflared has cpu.weight 400." "setup.sh: live weight reported"
 ! grep -Eq '(^| )(restart|stop|reload-or-restart|try-restart) ' "${cf}/calls" && ! grep -Eq 'systemctl (restart|stop)' "${cf}/section.sh" &&
     ok "setup.sh: cloudflared never restarted or stopped" || bad "setup.sh: cloudflared restarted or stopped"
+
+echo "== deploy.sh and restore-from-backup.sh: networks.sh warnings"
+# The networks.sh step is cut out of each script and run against a stand-in networks.sh
+# that prints the given lines and exits with the given code.
+nw="${tmp}/nw"
+mkdir -p "$nw"
+# shellcheck disable=SC2016 # literal "$" on purpose: the scripts' own text and the stub's
+sed -n '/^  networks_out=\$(/,/^  fi$/p' "${repo}/deploy/server/deploy.sh" |
+    sed 's|"\$release/ops/networks.sh"|"$NETWORKS_STUB"|' >"${nw}/deploy.sh"
+# shellcheck disable=SC2016 # literal "$" on purpose: the scripts' own text and the stub's
+sed -n '/^networks_out=\$(/,/^fi$/p' "${repo}/deploy/server/restore-from-backup.sh" |
+    sed 's|"\$ENV_DIR/deploy/ops/networks.sh"|"$NETWORKS_STUB"|' >"${nw}/restore.sh"
+for f in deploy restore; do
+    grep -q NETWORKS_STUB "${nw}/${f}.sh" && grep -q 'goes on' "${nw}/${f}.sh" && ok "${f}: networks.sh step found" ||
+        bad "${f}: networks.sh step not found"
+done
+# shellcheck disable=SC2016 # literal "$" on purpose: the scripts' own text and the stub's
+printf '#!/usr/bin/env bash\ncat "${NW}/lines"\nexit "$(cat "${NW}/code")"\n' >"${nw}/stub"
+chmod +x "${nw}/stub"
+nw_run() { # nw_run <deploy|restore> <exit code> <lines>: sets out, code
+    printf '%s\n' "$3" >"${nw}/lines"
+    echo "$2" >"${nw}/code"
+    set +e
+    out="$(NW="$nw" NETWORKS_STUB="${nw}/stub" bash -c 'set -euo pipefail
+        fail() { echo "[!!] $*" >&2; exit 1; }
+        bad() { echo "  [!!] $*" >&2; }
+        die() { bad "$1"; exit 1; }
+        . "$1"; echo "went on"' _ "${nw}/$1.sh" 2>&1)"
+    code=$?
+    set -e
+}
+foreign="[ok] network sigrak-ops-ingest exists
+[!!] container kasir-web-1 (compose project kasir) is on sigrak-ops-probe, where only SIGRAK's containers (compose projects sigrak-production, sigrak-staging, sigrak-ops) belong
+NEXT: docker network disconnect sigrak-ops-probe kasir-web-1, and find what connected it (its compose file)"
+for f in deploy restore; do
+    nw_run "$f" 0 '[ok] network sigrak-ops-ingest exists'
+    [[ $code == 0 && $out == "went on" ]] && ok "${f}: clean networks.sh, no warning" || bad "${f}: clean run printed: ${out}"
+    nw_run "$f" 0 "$foreign"
+    [[ $code == 0 ]] && has "$out" "went on" "${f}: a reported member does not stop it" || bad "${f}: stopped (exit ${code})"
+    has "$out" "warning: ops/networks.sh found a problem; the ${f} goes on (D-671):" "${f}: warning header shown"
+    has "$out" "    [!!] container kasir-web-1 (compose project kasir) is on sigrak-ops-probe" "${f}: the [!!] line shown"
+    has "$out" "    NEXT: docker network disconnect sigrak-ops-probe kasir-web-1" "${f}: the NEXT line shown"
+    hasnt "$out" "[ok] network" "${f}: [ok] lines stay quiet"
+    nw_run "$f" 1 '[!!] network sigrak-ops-ingest exists but is not internal'
+    [[ $code == 1 ]] && hasnt "$out" "went on" "${f}: a failing networks.sh still stops it" &&
+        has "$out" "not right" "${f}: failure explained" || bad "${f}: failing networks.sh, exit ${code}"
+done
 
 if [[ "${NO_DOCKER:-0}" == 1 ]]; then
     echo
@@ -282,36 +360,64 @@ OPS_STACK_ENV="${tmp}/ops-stack.env" run --apps
     bad "stack.env: inline comment read as an app (exit ${code})"
 docker network rm rs114t-c-ops-ingest rs114t-d-ops-ingest >/dev/null
 
-# Members. start <name> <network>: a stand-in container.
-start() { docker run -d --name "$1" --network "$2" busybox:1 sleep 300 >/dev/null; }
-if ! start rs114t-a-web-1 rs114t-a-ops-ingest; then
+# Members. start <name> <network> [compose project] [compose service]: a stand-in container
+# with the labels docker compose would set.
+start() {
+    local labels=()
+    [[ -n "${3:-}" ]] && labels+=(--label "com.docker.compose.project=$3")
+    [[ -n "${4:-}" ]] && labels+=(--label "com.docker.compose.service=$4")
+    docker run -d --name "$1" --network "$2" "${labels[@]}" busybox:1 sleep 300 >/dev/null
+}
+if ! start rs114t-a-web-1 rs114t-a-ops-ingest rs114t-a web; then
     bad "could not start a busybox container for the membership checks"
 else
-    start sigrak-ops-glitchtip-ingest-rs114t rs114t-a-ops-ingest
+    start sigrak-ops-glitchtip-ingest-rs114t rs114t-a-ops-ingest sigrak-ops glitchtip-ingest
     OPS_APPS="rs114t-a rs114t-b" run --apps
     [[ $code == 0 ]] && hasnt "$out" "[!!]" "app network: the app's own container and glitchtip-ingest are accepted" ||
         bad "app network: own members reported (exit ${code})"
-    start sigrak-production-rs114t-1 rs114t-a-ops-ingest
-    start rs114t-b-worker-1 rs114t-a-ops-ingest
+    start sigrak-production-rs114t-1 rs114t-a-ops-ingest sigrak-production web
+    start rs114t-b-worker-1 rs114t-a-ops-ingest rs114t-b worker
     OPS_APPS="rs114t-a rs114t-b" run --apps
     [[ $code == 1 ]] && ok "app network: foreign members make --apps exit 1" || bad "app network: foreign members, exit ${code}"
-    has "$out" "[!!] container sigrak-production-rs114t-1 is on rs114t-a-ops-ingest, where only rs114t-a-* and sigrak-ops-glitchtip-ingest-* belong" \
+    has "$out" "[!!] container sigrak-production-rs114t-1 (compose project sigrak-production) is on rs114t-a-ops-ingest, where only rs114t-a-* (compose project rs114t-a) and sigrak-ops-glitchtip-ingest-* (compose project sigrak-ops) belong" \
         "app network: a SIGRAK container is reported"
-    has "$out" "[!!] container rs114t-b-worker-1 is on rs114t-a-ops-ingest" "app network: another app's container is reported"
+    has "$out" "[!!] container rs114t-b-worker-1 (compose project rs114t-b) is on rs114t-a-ops-ingest" "app network: another app's container is reported"
     has "$out" "NEXT: docker network disconnect rs114t-a-ops-ingest rs114t-b-worker-1" "app network: NEXT names the disconnect"
     docker rm -f sigrak-production-rs114t-1 rs114t-b-worker-1 >/dev/null
-    start rs114t-a-two-web-1 rs114t-a-ops-ingest
-    OPS_APPS="rs114t-a rs114t-a-two" run --apps
-    has "$out" "[!!] container rs114t-a-two-web-1 is on rs114t-a-ops-ingest" "app network: a longer listed name's container is not the app's"
+    # The name alone is not enough: the compose project label must agree.
+    start rs114t-a-fake-1 rs114t-a-ops-ingest rs114t-b web
+    start rs114t-a-bare-1 rs114t-a-ops-ingest
+    start sigrak-ops-glitchtip-ingest-fake rs114t-a-ops-ingest rs114t-b glitchtip-ingest
+    start sigrak-ops-glitchtip-ingest-other rs114t-a-ops-ingest sigrak-ops glitchtip-web
     OPS_APPS="rs114t-a" run --apps
-    hasnt "$out" "rs114t-a-two-web-1 is on" "app network: <app>-* accepted when no longer name is listed"
-    docker rm -f rs114t-a-two-web-1 >/dev/null
+    [[ $code == 1 ]] && ok "app network: members whose labels disagree with their names make --apps exit 1" ||
+        bad "app network: label mismatch, exit ${code}"
+    has "$out" "[!!] container rs114t-a-fake-1 (compose project rs114t-b) is on rs114t-a-ops-ingest" \
+        "app network: the app's name with another compose project is reported"
+    has "$out" "[!!] container rs114t-a-bare-1 (compose project -) is on rs114t-a-ops-ingest" \
+        "app network: the app's name without compose labels is reported"
+    has "$out" "[!!] container sigrak-ops-glitchtip-ingest-fake (compose project rs114t-b) is on rs114t-a-ops-ingest" \
+        "app network: glitchtip-ingest's name from another project is reported"
+    has "$out" "[!!] container sigrak-ops-glitchtip-ingest-other (compose project sigrak-ops) is on rs114t-a-ops-ingest" \
+        "app network: another sigrak-ops service under glitchtip-ingest's name is reported"
+    docker rm -f rs114t-a-fake-1 rs114t-a-bare-1 sigrak-ops-glitchtip-ingest-fake sigrak-ops-glitchtip-ingest-other >/dev/null
+    # rs114t-a-two-web-1 matches rs114t-a-*, but its compose project tells it apart.
+    start rs114t-a-two-web-1 rs114t-a-ops-ingest rs114t-a-two web
+    start rs114t-a-two-1 rs114t-a-ops-ingest rs114t-a two
+    OPS_APPS="rs114t-a rs114t-a-two" run --apps
+    has "$out" "[!!] container rs114t-a-two-web-1 (compose project rs114t-a-two) is on rs114t-a-ops-ingest" \
+        "app network: a longer listed name's container is not the app's"
+    OPS_APPS="rs114t-a" run --apps
+    has "$out" "[!!] container rs114t-a-two-web-1 (compose project rs114t-a-two) is on rs114t-a-ops-ingest" \
+        "app network: a longer name's container is reported even when that name is not listed"
+    hasnt "$out" "rs114t-a-two-1 (" "app network: the app's own service named two is accepted"
+    docker rm -f rs114t-a-two-web-1 rs114t-a-two-1 >/dev/null
     docker network rm rs114t-a-two-ops-ingest >/dev/null 2>&1 || true
 
     # SIGRAK's networks: only sigrak-production-*, sigrak-staging-*, sigrak-ops-*.
-    start sigrak-staging-rs114t-1 rs114t-sigrak-ops-probe
+    start sigrak-staging-rs114t-1 rs114t-sigrak-ops-probe sigrak-staging web
     docker network create --internal rs114t-sigrak-ops-upstream >/dev/null
-    start sigrak-ops-rs114t-1 rs114t-sigrak-ops-upstream
+    start sigrak-ops-rs114t-1 rs114t-sigrak-ops-upstream sigrak-ops glitchtip-web
     OPS_APPS="rs114t-a" run
     [[ $code == 0 ]] && hasnt "$out" "[!!]" "SIGRAK's networks: SIGRAK's own members accepted" ||
         bad "SIGRAK's networks: own members reported (exit ${code})"
@@ -319,12 +425,24 @@ else
     docker network connect rs114t-sigrak-ops-upstream rs114t-a-web-1
     run
     [[ $code == 0 ]] && ok "plain run: a foreign member keeps exit 0 (deploy.sh goes on)" || bad "plain run: exit ${code}"
-    has "$out" "[!!] container rs114t-a-web-1 is on rs114t-sigrak-ops-ingest, where only SIGRAK's containers (sigrak-production-*, sigrak-staging-*, sigrak-ops-*) belong" \
+    has "$out" "[!!] container rs114t-a-web-1 (compose project rs114t-a) is on rs114t-sigrak-ops-ingest, where only SIGRAK's containers (compose projects sigrak-production, sigrak-staging, sigrak-ops) belong" \
         "plain run: another app's container on sigrak-ops-ingest reported"
-    has "$out" "[!!] container rs114t-a-web-1 is on rs114t-sigrak-ops-upstream" "plain run: another app's container on the upstream network reported"
+    has "$out" "[!!] container rs114t-a-web-1 (compose project rs114t-a) is on rs114t-sigrak-ops-upstream" "plain run: another app's container on the upstream network reported"
     OPS_APPS="rs114t-a" run --apps
     [[ $code == 1 ]] && ok "--apps: a foreign member of SIGRAK's networks makes exit 1" || bad "--apps with a foreign member: exit ${code}"
-    docker rm -f rs114t-a-web-1 sigrak-ops-glitchtip-ingest-rs114t sigrak-staging-rs114t-1 sigrak-ops-rs114t-1 >/dev/null
+    docker rm -f rs114t-a-web-1 >/dev/null
+    # A SIGRAK name from another compose project, and a SIGRAK project under another name.
+    start sigrak-production-fake-1 rs114t-sigrak-ops-probe rs114t-a web
+    start rs114t-a-db-1 rs114t-sigrak-ops-probe sigrak-production postgres
+    run
+    [[ $code == 0 ]] && ok "plain run: label mismatches keep exit 0" || bad "plain run with label mismatches: exit ${code}"
+    has "$out" "[!!] container sigrak-production-fake-1 (compose project rs114t-a) is on rs114t-sigrak-ops-probe" \
+        "SIGRAK's networks: a SIGRAK name with another app's compose project reported"
+    has "$out" "[!!] container rs114t-a-db-1 (compose project sigrak-production) is on rs114t-sigrak-ops-probe" \
+        "SIGRAK's networks: SIGRAK's compose project under another app's name reported"
+    hasnt "$out" "sigrak-staging-rs114t-1 (" "SIGRAK's networks: SIGRAK's own member still accepted"
+    docker rm -f sigrak-production-fake-1 rs114t-a-db-1 sigrak-ops-glitchtip-ingest-rs114t sigrak-staging-rs114t-1 \
+        sigrak-ops-rs114t-1 >/dev/null
 fi
 
 echo "== glitchtip-ingest"

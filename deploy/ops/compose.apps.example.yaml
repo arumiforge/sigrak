@@ -11,11 +11,12 @@
 #
 # On the server:
 #   1. OPS_APPS=<app> [<app> ...] in /opt/apps/sigrak/ops/stack.env
+#      (sudoedit /opt/apps/sigrak/ops/stack.env)
 #   2. sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps
 #   3. sudo install -m 600 /opt/apps/sigrak/src/deploy/ops/compose.apps.example.yaml \
 #        /opt/apps/sigrak/ops/compose.apps.yaml
-#      then (sudo nano) replace "example" with the app's name: one network block and one
-#      entry under glitchtip-ingest per app
+#      then, in sudoedit /opt/apps/sigrak/ops/compose.apps.yaml, replace "example" with the
+#      app's name: one network block and one entry under glitchtip-ingest per app
 #   4. start sigrak-ops with both files, from now on always both (without the second file,
 #      glitchtip-ingest is recreated without the app networks):
 #        sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \

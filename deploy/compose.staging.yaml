@@ -8,9 +8,11 @@
 #   docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml \
 #     --env-file stack.env up -d --wait
 
-# CPU: deploy/compose.yaml gives production cpu_shares 5793 (D-671, SIGRAK first next to
-# other apps on sigrak-1). Staging has its VPS to itself, so every service drops it again
-# (!reset) and keeps Docker's default weight.
+# CPU: deploy/compose.yaml gives production cpu_shares 5793 on user-facing services and
+# 2450 on background ones (D-671, D-674: SIGRAK first next to other apps on sigrak-1), and
+# CPU limits on the background services only. Staging has its VPS to itself, so every
+# service drops the weight again (!reset) and keeps Docker's default; staging keeps its own
+# CPU limits below on every service, set with the *_CPUS variables in staging's stack.env.
 
 services:
   migrate:

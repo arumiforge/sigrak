@@ -125,7 +125,16 @@ for key in OPS_INGEST_NETWORK OPS_PROBE_NETWORK OPS_INGEST_SUBNET OPS_PROBE_SUBN
   value=$(stack_value "$key")
   if [[ -n $value ]]; then export "$key=$value"; fi
 done
-"$ENV_DIR/deploy/ops/networks.sh" >/dev/null
+networks_out=$("$ENV_DIR/deploy/ops/networks.sh" 2>&1) || {
+  echo "$networks_out" >&2
+  die "the networks shared with sigrak-ops are not right (lines above)"
+}
+# A container that does not belong on those networks is reported without failing the
+# script (D-671), so the restore goes on; its lines are shown as a warning.
+if grep -qE '^(\[!!\]|NEXT:)' <<<"$networks_out"; then
+  bad "warning: ops/networks.sh found a problem; the restore goes on (D-671):"
+  grep -E '^(\[!!\]|NEXT:)' <<<"$networks_out" | sed 's/^/    /' >&2
+fi
 image=$(stack_value POSTGRES_IMAGE)
 image=${image:-sigrak-postgres:18-pgbackrest}
 docker image inspect "$image" >/dev/null 2>&1 || dc build --quiet postgres

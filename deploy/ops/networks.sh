@@ -43,13 +43,19 @@
 # SIGRAK's own and refused. A network of an app no longer listed is reported,
 # never removed.
 #
-# Members are checked on every run and only reported, never disconnected:
-#   sigrak-ops-ingest, sigrak-ops-probe, sigrak-ops_upstream: only containers
-#     named sigrak-production-*, sigrak-staging-* or sigrak-ops-* (the plain run
-#     prints "[!!] ..." lines but keeps its exit code, so a deploy or restore is
-#     never stopped by them; with --apps they make the exit code 1);
-#   each <app>-ops-ingest (with --apps): only sigrak-ops-glitchtip-ingest-* and
-#     <app>-* (not the containers of a longer listed name, e.g. <app>-two-*).
+# Members are checked on every run and only reported, never disconnected. A member
+# passes only when its com.docker.compose.project label and its name agree:
+#   sigrak-ops-ingest, sigrak-ops-probe, sigrak-ops_upstream: only containers of the
+#     compose projects sigrak-production, sigrak-staging or sigrak-ops, named
+#     <project>-* (the plain run prints "[!!] ..." lines but keeps its exit code, so a
+#     deploy or restore is never stopped by them, which show them as warnings; with
+#     --apps they make the exit code 1);
+#   each <app>-ops-ingest (with --apps): only glitchtip-ingest (project sigrak-ops,
+#     service glitchtip-ingest, named sigrak-ops-glitchtip-ingest-*) and the app's own
+#     containers (project <app>, named <app>-*; so <app>-two's containers are not
+#     <app>'s).
+# Labels can be set by whoever starts a container, so this catches mistakes and makes
+# a stray container visible; it is no access control.
 #
 # Settings (environment, optional):
 #   OPS_INGEST_SUBNET  172.31.252.0/24 (default)
@@ -98,21 +104,33 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 1
 fi
 
-# check_members <network> <who may join, for the message> <name pattern>...: prints one
-# "[!!]" line and a NEXT per member whose container name matches none of the patterns;
-# returns 1 when it printed any. Never disconnects anything.
+# members <network>: one line per container on it: name, compose project, compose service
+# (labels com.docker.compose.project and .service; "-" when missing).
+members() {
+  local ids
+  ids="$(docker network inspect -f '{{range $id, $c := .Containers}}{{$id}} {{end}}' "$1" 2>/dev/null)" || return 0
+  [[ -n "${ids// /}" ]] || return 0
+  # shellcheck disable=SC2086 # one argument per container id
+  docker inspect -f '{{.Name}} {{index .Config.Labels "com.docker.compose.project"}} {{index .Config.Labels "com.docker.compose.service"}}' \
+    $ids 2>/dev/null | awk '{ sub(/^\//, "", $1); print $1, ($2 == "" ? "-" : $2), ($3 == "" ? "-" : $3) }'
+}
+
+# check_members <network> <who may join, for the message> <compose project>...: prints one
+# "[!!]" line and a NEXT per member whose compose project label is none of the projects or
+# whose name does not start with "<its project>-"; returns 1 when it printed any. Never
+# disconnects anything.
 check_members() {
-  local net="$1" who="$2" member pattern found=0
+  local net="$1" who="$2" member project service allowed found=0
   shift 2
-  for member in $(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$net" 2>/dev/null); do
-    for pattern in "$@"; do
-      # shellcheck disable=SC2053 # the pattern is a glob on purpose
-      [[ "$member" == $pattern ]] && continue 2
+  while read -r member project service; do
+    [[ -n "$member" ]] || continue
+    for allowed in "$@"; do
+      [[ "$project" == "$allowed" && "$member" == "$allowed"-* ]] && continue 2
     done
-    echo "[!!] container ${member} is on ${net}, where only ${who} belong"
+    echo "[!!] container ${member} (compose project ${project}) is on ${net}, where only ${who} belong"
     echo "NEXT: docker network disconnect ${net} ${member}, and find what connected it (its compose file)"
     found=1
-  done
+  done < <(members "$net")
   return "$found"
 }
 
@@ -129,8 +147,8 @@ sigrak_members=0
 for net in "$ingest_name" "$probe_name" "$upstream_name"; do
   # sigrak-ops_upstream belongs to sigrak-ops (compose.yaml); absent where sigrak-ops never ran.
   docker network inspect "$net" >/dev/null 2>&1 || continue
-  check_members "$net" "SIGRAK's containers (sigrak-production-*, sigrak-staging-*, sigrak-ops-*)" \
-    'sigrak-production-*' 'sigrak-staging-*' 'sigrak-ops-*' || sigrak_members=1
+  check_members "$net" "SIGRAK's containers (compose projects sigrak-production, sigrak-staging, sigrak-ops)" \
+    sigrak-production sigrak-staging sigrak-ops || sigrak_members=1
 done
 ((with_apps)) || exit "$status"
 ((sigrak_members == 0)) || status=1
@@ -180,26 +198,19 @@ ensure_app_network() {
   status=1
 }
 
-# check_app_members <app>: members of <app>-ops-ingest other than glitchtip-ingest and the
-# app's own containers (<app>-*, but not those of a longer listed name such as <app>-two-*).
+# check_app_members <app>: members of <app>-ops-ingest other than glitchtip-ingest (compose
+# project sigrak-ops, service glitchtip-ingest) and the app's own containers (compose project
+# <app>, named <app>-*). The project label tells <app> from a longer name such as <app>-two.
 check_app_members() {
-  local app="$1" net="$1-ops-ingest" member other found=0
-  for member in $(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$net" 2>/dev/null); do
-    [[ "$member" == sigrak-ops-glitchtip-ingest-* ]] && continue
-    if [[ "$member" == "$app"-* ]]; then
-      local longer=''
-      for other in "${listed_apps[@]}"; do
-        if [[ "$other" != "$app" && "$other" == "$app"-* && "$member" == "$other"-* ]]; then
-          longer="$other"
-          break
-        fi
-      done
-      [[ -z "$longer" ]] && continue
-    fi
-    echo "[!!] container ${member} is on ${net}, where only ${app}-* and sigrak-ops-glitchtip-ingest-* belong"
+  local app="$1" net="$1-ops-ingest" member project service found=0
+  while read -r member project service; do
+    [[ -n "$member" ]] || continue
+    [[ "$project" == sigrak-ops && "$service" == glitchtip-ingest && "$member" == sigrak-ops-glitchtip-ingest-* ]] && continue
+    [[ "$project" == "$app" && "$member" == "$app"-* ]] && continue
+    echo "[!!] container ${member} (compose project ${project}) is on ${net}, where only ${app}-* (compose project ${app}) and sigrak-ops-glitchtip-ingest-* (compose project sigrak-ops) belong"
     echo "NEXT: docker network disconnect ${net} ${member}, and find what connected it (its compose file)"
     found=1
-  done
+  done < <(members "$net")
   return "$found"
 }
 
