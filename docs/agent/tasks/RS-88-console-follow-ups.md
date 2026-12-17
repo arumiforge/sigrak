@@ -19,7 +19,7 @@ Close the seven console follow-ups that RS-77 parts b and d left, each of which 
 
 - `docs/agent/BACKLOG.md` (the former RS-88 row, kept below as *Items*)
 - `docs/agent/decisions/product.md`: D-573, D-582, D-588, D-592, and D-594 (this task's defaults)
-- `docs/drafts/admin-panel.md` §11 (Persetujuan), §4 (context picker), §19 (follow-ups)
+- `docs/drafts/admin-panel.md` §9 (Persetujuan), §5 (context picker), §19 (follow-ups)
 
 ## Items
 
@@ -59,7 +59,7 @@ Defaults in D-594 (owner to confirm). No migration. Three streams in parallel, o
 - `app/configuration/changes.ts`, `app/configuration/urgent_approval.ts`, `app/configuration/shared/console_context.ts`, the Persetujuan controller and routes
 - `inertia/pages/console/approvals.tsx`, the palette, `resources/lang/id/*.json`
 - tests in `tests/functional/configuration/` and `tests/unit/`
-- `docs/drafts/admin-panel.md` §11, §19; `docs/agent/feature-inventory.md`; `docs/handbook/index.html` if behaviour changes for the owner
+- `docs/drafts/admin-panel.md` §3, §4, §5, §9, §17–§19; `docs/agent/feature-inventory.md`; `docs/handbook/index.html` if behaviour changes for the owner
 - `docs/agent/decisions/product.md` D-594
 
 ## Done when

@@ -262,7 +262,7 @@ label.step{cursor:pointer}
 <body>
 <header class="hero">
   <div class="in">
-    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 17 Des 2026 · versi 12</div>
+    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 17 Des 2026 · versi 13</div>
     <h1>Handbook SIGRAK: stack dan server</h1>
     <p class="lede">Ringkasan semua keputusan perombakan total: stack baru, server, akses, backup, AI, dan rencana kerja. Untuk dibaca dan diputuskan pemilik. Isi pendidikan SIGRAK (kurikulum, fitur guru) menyusul di bagian lain nanti.</p>
     <div class="specs">
@@ -550,7 +550,15 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Darurat:</strong> usulan darurat, misalnya mematikan fitur, disematkan di atas dan dikirim lewat email ke setiap akun Pemilik. Email tidak pernah memuat nilai pengaturan atau rahasia, dan tidak dikirim berulang-ulang untuk hal yang sama.</li>
       <li><strong>Pengaturan sekolah:</strong> memakai pola yang sama dengan konsol. Perubahan dikumpulkan dulu, lalu ditinjau sekaligus. Perubahan penting dari operator tetap menunggu kepala sekolah. Kepala sekolah menyetujui tanpa kode 2FA, dan catatan penolakan boleh dikosongkan. Setiap isian menunjukkan asal nilainya, misalnya "Ikut Nasional" atau "Diatur sekolah".</li>
       <li><strong>Meninggalkan halaman:</strong> jika ada perubahan yang belum ditinjau, SIGRAK bertanya dulu sebelum Anda membuka halaman lain lewat tautan atau menu, memuat ulang, atau menutup tab. Tombol Kembali di peramban tidak bertanya, jadi perubahannya hilang.</li>
-      <li><strong>Status:</strong> D-587 dan D-591 adalah pilihan Anda, D-592 dan D-593 sudah Anda konfirmasi. Lanjutannya ada di RS-84 sampai RS-88.</li></ul></div>
+      <li><strong>Status:</strong> D-587 dan D-591 adalah pilihan Anda, D-592 dan D-593 sudah Anda konfirmasi. RS-88 sudah dibangun (lihat bagian berikut); lanjutan lainnya ada di RS-84 sampai RS-87.</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Lanjutan konsol: jadwal sekolah, akses Persetujuan, dan cakupan staf (D-594)</h3><ul class="clean small">
+      <li><strong>Jadwal dari sekolah:</strong> tab Terjadwal di Persetujuan kini juga memuat perubahan yang dijadwalkan sekolah lewat Pengaturan sekolah. Hanya Anda yang melihatnya. Saringan "Sumber" memisahkan perubahan dari konsol dan dari sekolah, dan cip "Sekolah" menyebut nama sekolahnya.</li>
+      <li><strong>Membatalkan jadwal sekolah:</strong> "Batalkan jadwal" membatalkan satu jadwal dan mencatatnya di log. Nilai yang sekarang dipakai sekolah itu tetap berlaku. Jadwal sekolah tidak pernah ikut persetujuan massal.</li>
+      <li><strong>Usulan saya:</strong> hanya memuat perubahan yang pernah atau sedang menunggu keputusan. Perubahan Anda yang langsung berlaku tetap ada di tab Selesai dan di log.</li>
+      <li><strong>Siapa yang bisa membuka Persetujuan:</strong> satu aturan menentukannya untuk menu, bilah atas, palet perintah, dan tautan di halaman. Staf yang tidak boleh membukanya tidak melihat tautan itu; di halaman tertulis "Menunggu persetujuan Pemilik".</li>
+      <li><strong>Cakupan yang hilang atau kosong:</strong> staf yang wilayah atau sekolah dalam cakupannya sudah tidak ada, atau cakupannya belum diatur, melihat pemberitahuan di tempat pemilih konteks. Halaman yang mengikuti konteks tampil kosong dengan alasannya dan tidak pernah menampilkan nilai Nasional. Bagian konsol yang lain tetap bisa dipakai. Perbaiki cakupannya di halaman detail staf.</li>
+      <li><strong>Email darurat:</strong> SIGRAK memutuskan pengiriman email dari tanda darurat yang tersimpan di usulan. Jika usulan darurat lain dari orang yang sama masih diproses lebih dari 5 detik, usulan baru ditolak dengan pesan untuk mencoba lagi sebentar kemudian. Email yang tidak bisa diperiksa tepat waktu tidak dikirim, tetapi usulannya tetap disematkan di atas.</li>
+      <li><strong>Status:</strong> D-594 sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Teks dan istilah (D-581, D-583, D-584, D-590)</h3><ul class="clean small">
       <li><strong>Halaman:</strong> "Teks dan istilah" di konsol. Tim SIGRAK boleh mengganti teks layar mana pun untuk tingkat Nasional; teks bawaan tetap di berkas bahasa.</li>
       <li><strong>Pemeriksaan:</strong> teks baru diperiksa dengan aturan EYD V dan bahasa polos yang sama dengan uji terjemahan. Teks yang gagal ditolak beserta alasannya.</li>
@@ -587,12 +595,14 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
     <div class="dq"><div class="h"><span class="k">T3</span><h4>Backup terenkripsi di luar Indonesia (R2, penyedia kedua)</h4></div><p class="small muted">Perlu cek pengacara untuk klien sekolah negeri.</p></div>
         <div class="dq"><div class="h"><span class="k">T6</span><h4>Tindakan pemilik</h4></div><p class="small muted">setelah perpindahan selesai, ganti baris setup script transisi di environment cloud dengan baris <code>sigrak</code> di <code>docs/agent/cloud-environment.md</code> · unggah zip Hugeicons Pro dan shadcn/studio Pro ke sesi · atur Slack untuk Better Stack · hapus branch yang sudah di-merge · konfirmasi brief 001 (rapat KKG).</p></div>
     <div class="dq"><div class="h"><span class="k">T7</span><h4>Konfirmasi aturan peran dan cakupan staf</h4></div><p class="small muted">D-578, D-579, dan D-580 sudah berlaku sebagai bawaan. Konfirmasi atau ubah. Pilih juga apakah memberi dan mencabut peran staf ikut menjadi usulan yang menunggu persetujuan Anda (RS-80).</p></div>
+    <div class="dq"><div class="h"><span class="k">T8</span><h4>Konfirmasi lanjutan konsol</h4></div><p class="small muted">D-594 sudah berlaku sebagai bawaan: jadwal sekolah di tab Terjadwal, Usulan saya tanpa perubahan langsung, satu aturan akses Persetujuan, pemberitahuan untuk cakupan yang hilang, dan batas tunggu 5 detik untuk email darurat. Konfirmasi atau ubah.</p></div>
   </div>
 </div></section>
 
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v13 · 17 Des 2026:</strong> lanjutan konsol (D-594, menunggu konfirmasi Anda) ditambahkan ke bagian 14: jadwal sekolah di tab Terjadwal, Usulan saya, akses Persetujuan, cakupan staf yang hilang, dan email darurat; pertanyaan T8 di bagian 15.</li>
     <li><strong>v12 · 17 Des 2026:</strong> struktur konsol tim, Persetujuan, log aktivitas, dan Pengaturan sekolah (D-587, D-591…D-593) ditambahkan ke bagian 14.</li>
     <li><strong>v11 · 16 Des 2026:</strong> pengaturan per tingkat di konsol (D-588, D-589) dan istilah sekolah dari konsol (D-590) ditambahkan ke bagian 14.</li>
     <li><strong>v10 · 15 Des 2026:</strong> Buku Induk dan sinkronisasi Dapodik masuk v1 (D-654), lama uji coba menjadi pengaturan konsol (D-651), dan aturan ujian di hari libur nasional (D-574) ditambahkan ke bagian 11 dan 14.</li>
