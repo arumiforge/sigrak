@@ -23,10 +23,11 @@ One English Markdown document another repository's session can follow to adopt S
 
 ## Output
 
-- `.claude/agents/*.md` (all 13): add `model: inherit` and `effort: high` to the frontmatter (D-672); check that the Agent tool picks them up (a role agent run reports the coordinator's model).
+- `.claude/agents/*.md` (all 13): add `model: inherit` and `effort: high` to the frontmatter (D-672), and a line that the run stays under 150K and stops at about 120K with what is done and left (D-556); check that the Agent tool picks them up (a role agent run reports the coordinator's model).
+- Context budget (D-556), this task owns `.claude/settings.json` for it: `autoCompactWindow` 200000; the 200K coordinator cap, hand-off at about 160K and sub-agent cap of 150K in `CLAUDE.md`, `docs/agent/WORKFLOW.md`, `docs/agent/session-prompt.md`, `docs/templates/TASK.md` and `.claude/skills/sigrak-session/SKILL.md`.
 
 - `docs/drafts/repo-rules-starter.md`: what to copy and how to adapt it: `CLAUDE.md` skeleton (start of session, no AI attribution, one branch, commits, language table, token budget), `docs/agent/` layout (CONTEXT, PROGRESS, BACKLOG, WORKFLOW, decisions split by area, task template), risk tiers and reviews, claim by early PR, git hooks and the `commit-policy`, `push-guard` and `pr-footer` workflows, `.claude/settings.json` and hooks (session start, push guard), with the files to copy listed by path and the SIGRAK-only parts marked to leave out.
-- The sub-agent rule (D-672) in the starter: role agents with `model: inherit` and `effort: high`, no smaller built-in agents for task work.
+- The sub-agent rule (D-672) and the token caps (D-556) in the starter: role agents with `model: inherit` and `effort: high`, no smaller built-in agents for task work.
 - Left out on purpose: the `sigrak-*` skills and the role agents in `.claude/agents/`; the document names them once as optional and says the other repository adds its own only when it needs them.
 
 ## Done when
@@ -34,6 +35,7 @@ One English Markdown document another repository's session can follow to adopt S
 - [ ] The document stands alone (no SIGRAK product terms, no secrets, no emails)
 - [ ] Each copied file is listed with what to change in it
 - [ ] Every file in `.claude/agents/` has `model: inherit` and `effort: high`
+- [ ] No file still says 250K, 300K or a hand-off at 200K
 - [ ] CI green
 
 ## Result

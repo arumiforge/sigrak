@@ -242,14 +242,16 @@ Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · under D-548, D-
 - **School coordinates:** SIGRAK's Pati, Kudus and Jepara coordinates are compared with Fondasi `sekolah` 2026-11-27 and differences go to the owner; nothing is replaced (RS-69).
 Reason: owner's answers in the RS-64 interview.
 
-### D-556 — Context budget: every task fits one session under 300K
-Accepted · 2026-12-13 · RS-64 · owner's choice (owner's request)
-The owner caps each session's context (400K now, 300K later). SIGRAK works so that no task needs more than 300K in one session:
-- **Auto-compact** at 250K (`autoCompactWindow` in `.claude/settings.json`), below the cap with room to finish a step.
+### D-556 — Context budget: coordinator under 200K, sub-agents under 150K
+Accepted · 2026-12-17 · RS-64, RS-115 · owner's choice (owner's request)
+Every SIGRAK session keeps the coordinator (main session) under 200K tokens and each sub-agent run under 150K:
+- **Auto-compact** at 200K (`autoCompactWindow` in `.claude/settings.json`), so the coordinator never passes its cap.
+- **Hand-off at about 160K:** once the main context passes about 160K and more than a small step remains, commit and push, write a *Next session* section in the task file (done, left, files to read), and give the owner the starter prompt from [`docs/agent/session-prompt.md`](../session-prompt.md) filled in for the task.
+- **Sub-agents:** each brief is sized so the run ends under 150K; a sub-agent that nears about 120K with more left stops and returns what is done and what is left, and the coordinator gives the rest to a new run.
 - **Budget per task:** each task file states a *Context budget*: small (under 100K), medium (100–200K) or large. A large task is split before it is claimed into parts that each fit (`RS-67a`, `RS-67b`, one PR each, or one PR with one session per part), or its heavy reading and checking goes to sub-agents or a workflow, which return only conclusions.
 - **Interviews:** a task that needs the owner opens with the interview (`sigrak-interview`); the answers are recorded and committed before other work starts, so a new session can carry on from the task file.
-- **Hand-off at about 200K:** once the main context passes about 200K and more than a small step remains, commit and push, write a *Next session* section in the task file (done, left, files to read), and give the owner the starter prompt from [`docs/agent/session-prompt.md`](../session-prompt.md) filled in for the task.
 - The main session reads files by excerpt (`grep -n`, line ranges), never whole large files or PDFs, and keeps tool output short.
+- RS-115 applies these numbers to `.claude/settings.json`, `CLAUDE.md`, `WORKFLOW.md`, `session-prompt.md`, the task template, the `sigrak-session` skill and the role agent files.
 Reason: the owner keeps sessions in the model's best working range and wants long work spread over sub-agents, parallel work and new sessions.
 
 ### D-623 — Ruleset on `main` stays unset; its settings are fixed
