@@ -49,7 +49,7 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 - Tests: `deploy/server/test/` or `deploy/test/` checks that SIGRAK services carry the weight, that another app's network is internal and holds no SIGRAK container; `rehearsal.sh budget` unchanged for SIGRAK.
 - `docs/server/aplikasi-lain.md` (Indonesian, D-419): running another app on `sigrak-1` or on its own VPS, its port and tunnel route, GlitchTip projects and alert rules per app, Uptime Kuma group, Netdata view, the Access bypass for a remote app, signs that it is time to move the app off `sigrak-1`, and the move steps; linked from `docs/server/README.md` and `pemantauan.md`.
 - `docs/agent/decisions/operations.md`: D-671 refined with the interview answers; D-674. `docs/agent/decisions/process.md`: D-673 (light rules without SIGRAK's guards).
-- Added in review: `deploy/server/deploy.sh`, `deploy/server/restore-from-backup.sh`, `deploy/server/base/setup.sh`, `deploy/ops/glitchtip-ingest/`, `docs/fondasi/README.md`, `docs/drafts/repo-rules-light.md`.
+- Added in review: `deploy/server/deploy.sh`, `deploy/server/restore-from-backup.sh`, `deploy/server/base/setup.sh`, `deploy/ops/glitchtip-ingest/`, `docs/fondasi/README.md`, `docs/drafts/repo-rules-light.md`, `deploy/compose.staging.yaml`, `deploy/stack.env.example`, `deploy/ops/stack.env.example`, `deploy/crowdsec/`, `deploy/test/rehearsal.sh`, `deploy/server/sigrak-setup.sh`, `deploy/server/test/sigrak-setup.test.sh`, `deploy/nginx/compose.snippet.yaml`, `docs/server/compose-and-processes.md`.
 
 ## Review round 1 fixes (reviewed `3207b854`)
 
@@ -88,6 +88,18 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
     - a short section on D-674 for the other app (web first, workers with lower weight and limits, queues by deadline, queue wait watched, timeouts).
   - `compose-and-processes.md`: CPU limits and weights per D-674.
   - `docs/drafts/repo-rules-light.md` (second writer, D-673): drop the `commit-msg` hook, the `commit-policy` and `pr-footer` workflows and the strip script, and every reference to them.
+
+## Review round 3 fixes (reviewed `f7231cf5`)
+
+`qa` pass with notes, `security` pass with notes. Fixes, by owner of the file:
+
+- `devops` (`deploy/`):
+  - CrowdSec `cpu_shares: 5793` (keeps `cpus: '1'`); `CPUWeight=400` in the Cloudflare ban-sync unit (`deploy/crowdsec/`, installed by `sigrak-setup.sh`); both tested.
+  - `glitchtip-ingest`: `limit_req` per sending container and GlitchTip project, 10 r/s, burst 50, 429 above it; tested live.
+  - `networks.sh`: `sigrak-ops_upstream` checked on its own (only `sigrak-ops` `glitchtip-web` and `glitchtip-ingest`); test-only `OPS_SIGRAK_PROJECTS`, exported by `rehearsal.sh` so rehearsals print no false `[!!]`.
+  - Comments: the `deploy/compose.yaml` header memory totals (D-508), the three `OPS_*UPSTREAM*` settings in `deploy/ops/compose.yaml` (local tests only, change together); no `cpus` in `deploy/nginx/compose.snippet.yaml`.
+- `technical-writer` (`docs/server/`): the `docker inspect` check also shows `cpu_shares` and the memory limit; the ingest limit in `aplikasi-lain.md` §2; the CrowdSec and ban-sync weights and their server checks; the `sigrak-ops_upstream` member rule.
+- Orchestrator: D-671 (CrowdSec and ban-sync weights, ingest limit); RS-118 also covers `docker.service` and `containerd.service` weights. Not changed: the remote-app bypass stays a guide step until the first remote app (D-671); the `cloudflared` drop-in stays in `setup.sh`, listed as a SIGRAK change in `docs/fondasi/README.md`.
 
 ## Done when
 
