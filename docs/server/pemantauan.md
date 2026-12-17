@@ -122,8 +122,11 @@ Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Sta
 | Produksi: setiap kontainer aplikasi (`web-1`, `web-2`, …, `exam-1`, `worker-ai-1`, `worker-exports-1`, `worker-default-1`, `scheduler-1`) | Docker Container | nama kontainer `sigrak-production-<layanan>-<n>`, Docker host `server` | 60 detik |
 | GlitchTip | HTTP(s) | `http://glitchtip-web:8000/_health/` | 300 detik |
 | Netdata | HTTP(s) | `http://netdata:19999/api/v1/info` | 300 detik |
+| GlitchTip ingest, hanya bila `OPS_APPS` dipakai | Docker Container | nama kontainer `sigrak-ops-glitchtip-ingest-1`, Docker host `server` | 300 detik |
 
 Di dalam jaringan nginx menjawab di port `80` (`/healthz` untuk host apa pun) dan halaman status Netdata di `8081` (`/nginx_status`, hanya dari jaringan privat Docker); PgBouncer di `6432`, PostgreSQL `5432`, Redis `6379`, sesuai `deploy/compose.yaml` dan `deploy/nginx/`. Semuanya diuji tersambung dari Uptime Kuma dan Netdata lewat `sigrak-ops-probe` pada latihan lokal R3-09. Satu monitor yang merah sebentar lalu hijau lagi tidak perlu ditindaklanjuti; yang merah terus ditangani lewat [runbook-insiden.md](runbook-insiden.md).
+
+`glitchtip-ingest` meneruskan error aplikasi lain di server ini ke GlitchTip ([aplikasi-lain.md](aplikasi-lain.md) bagian 2). Monitornya baru ditambahkan saat aplikasi pertama masuk ke `OPS_APPS`. Bila kontainer itu mati, error aplikasi lain berhenti masuk tanpa tanda apa pun di GlitchTip.
 
 ## 5. Netdata
 
@@ -158,7 +161,7 @@ Portainer hanya untuk melihat kontainer, restart, dan membaca log (D-425). Deplo
 
 ## 7. PgHero
 
-PgHero membaca `pg_stat_statements` untuk menunjukkan query paling lambat dan saran indeks bagi produksi (D-429). Ia masuk sebagai `sigrak_monitor`, peran yang hanya boleh membaca statistik: tidak bisa membaca isi tabel, tidak bisa menulis, dan tidak bisa menghentikan query orang lain.
+PgHero membaca `pg_stat_statements` untuk menunjukkan query paling lambat dan saran indeks bagi produksi (D-429). PgHero masuk sebagai `sigrak_monitor`, peran yang hanya boleh membaca statistik: tidak bisa membaca isi tabel, tidak bisa menulis, dan tidak bisa menghentikan query orang lain.
 
 Pakai bagian **Queries** (urutkan berdasarkan *Total Time*) dan **Suggested indexes** setiap bulan ([jadwal-perawatan.md](jadwal-perawatan.md)). Saran indeks dicatat untuk pengembang; indeks dibuat lewat migrasi, bukan langsung di database.
 
