@@ -41,7 +41,7 @@ Periksa setiap kali compose aplikasi berubah:
 
 ```bash
 docker inspect $(docker ps -q --filter label=com.docker.compose.project=kasir-production) --format \
-  '{{.Name}} net={{.HostConfig.NetworkMode}} privileged={{.HostConfig.Privileged}} pid={{.HostConfig.PidMode}} ipc={{.HostConfig.IpcMode}} userns={{.HostConfig.UsernsMode}} cap_add={{.HostConfig.CapAdd}} devices={{len .HostConfig.Devices}} security_opt={{.HostConfig.SecurityOpt}} volumes_from={{.HostConfig.VolumesFrom}} mounts={{range .Mounts}}{{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}} {{end}}'
+  '{{.Name}} net={{.HostConfig.NetworkMode}} privileged={{.HostConfig.Privileged}} pid={{.HostConfig.PidMode}} ipc={{.HostConfig.IpcMode}} userns={{.HostConfig.UsernsMode}} cap_add={{.HostConfig.CapAdd}} devices={{len .HostConfig.Devices}} security_opt={{.HostConfig.SecurityOpt}} volumes_from={{.HostConfig.VolumesFrom}} cpu_shares={{.HostConfig.CpuShares}} mem={{.HostConfig.Memory}} mounts={{range .Mounts}}{{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}} {{end}}'
 ```
 
 Setiap baris harus menunjukkan:
@@ -50,9 +50,17 @@ Setiap baris harus menunjukkan:
 - `privileged=false`, `pid=` dan `userns=` kosong, `ipc=` bukan `host`
 - `cap_add=[]`, `devices=0`, `volumes_from=[]`
 - `security_opt=` tanpa kata `unconfined`
+- `cpu_shares=0` (bobot tidak diatur) atau paling tinggi `1024`, supaya bobotnya tidak di atas 100 ([CPU: SIGRAK didahulukan](#cpu-sigrak-didahulukan))
+- `mem=` bukan `0`, karena setiap layanan wajib punya batas memori sendiri ([Memori](#memori)); angkanya dalam byte
 - `mounts=` tanpa volume `sigrak-…`, tanpa folder `/opt/apps/sigrak/`, dan tanpa `/var/run/docker.sock`
 
-`networks.sh` juga melaporkan kontainer yang bukan milik SIGRAK di `sigrak-ops-ingest`, `sigrak-ops-probe`, dan `sigrak-ops_upstream`, setiap kali skrip itu berjalan. Skrip itu memeriksa nama kontainer dan juga label proyek Compose-nya (`com.docker.compose.project`), jadi kontainer yang hanya meminjam nama `sigrak-…` tetap ketahuan. `deploy.sh` dan `restore-from-backup.sh` menampilkan baris `[!!]` dan `NEXT:` dari skrip itu sebagai peringatan, tanpa menghentikan deploy atau pemulihan. Baca peringatan itu setiap kali muncul, lalu bereskan.
+`networks.sh` juga melaporkan kontainer yang bukan milik SIGRAK di `sigrak-ops-ingest`, `sigrak-ops-probe`, dan `sigrak-ops_upstream`, setiap kali skrip itu berjalan. Skrip itu memeriksa nama kontainer dan juga label proyek Compose-nya (`com.docker.compose.project`), jadi kontainer yang hanya meminjam nama `sigrak-…` tetap ketahuan. `sigrak-ops_upstream` hanya boleh berisi `glitchtip-web` dan `glitchtip-ingest` dari proyek `sigrak-ops`. Kontainer lain di jaringan itu, termasuk layanan `sigrak-ops` lainnya, dilaporkan seperti ini:
+
+```text
+[!!] container <container> (compose project <project>, service <service>) is on sigrak-ops_upstream, where only glitchtip-web and glitchtip-ingest (compose project sigrak-ops) belong
+```
+
+`deploy.sh` dan `restore-from-backup.sh` menampilkan baris `[!!]` dan `NEXT:` dari skrip itu sebagai peringatan, tanpa menghentikan deploy atau pemulihan. Baca peringatan itu setiap kali muncul, lalu bereskan.
 
 ### Memilih port
 
@@ -86,7 +94,7 @@ Saat semua core sibuk, Linux membagi CPU menurut bobot `cpu.weight` (cgroup v2).
 | Yang melayani pengguna: nginx, `web`, `exam`, PostgreSQL, PgBouncer, `redis`, `redis-cache` | sekitar 400 (`cpu_shares: 5793`), empat kali kontainer tanpa pengaturan | tidak ada |
 | Pekerjaan latar belakang: `worker-ai`, `worker-exports`, `worker-default`, `scheduler` | sekitar 200, sekitar dua kali kontainer tanpa pengaturan | ada, per layanan |
 
-`cloudflared` di host mendapat bobot yang sama dengan layanan pengguna, `CPUWeight=400`, dari `deploy/server/base/setup.sh`, karena semua permintaan ke SIGRAK lewat `cloudflared`. `sigrak-ops` tidak mengatur bobot, jadi bobotnya 100. Aplikasi lain juga tidak pernah memberi bobot di atas 100 ([Pengguna dulu, pekerjaan latar menyusul](#pengguna-dulu-pekerjaan-latar-menyusul)).
+`cloudflared` di host mendapat bobot yang sama dengan layanan pengguna, `CPUWeight=400`, dari `deploy/server/base/setup.sh`, karena semua permintaan ke SIGRAK lewat `cloudflared`. CrowdSec (`cpu_shares: 5793`) dan `sigrak-crowdsec-cloudflare-sync.service` (`CPUWeight=400`) juga mendapat bobot itu, supaya blokir tetap berjalan saat server dibanjiri permintaan ([compose-and-processes.md](compose-and-processes.md)). `sigrak-ops` tidak mengatur bobot, jadi bobotnya 100. Aplikasi lain juga tidak pernah memberi bobot di atas 100 ([Pengguna dulu, pekerjaan latar menyusul](#pengguna-dulu-pekerjaan-latar-menyusul)).
 
 Bobot berlaku per kontainer, bukan per aplikasi. Setiap kontainer SIGRAK yang sibuk mendapat empat kali (atau dua kali) bagian satu kontainer aplikasi lain yang sibuk. Aplikasi lain dengan banyak kontainer sibuk mendapat bagian total yang lebih besar daripada aplikasi dengan satu kontainer.
 
@@ -100,6 +108,8 @@ docker exec sigrak-production-web-1 cat /sys/fs/cgroup/cpu.weight /sys/fs/cgroup
 docker exec sigrak-production-worker-exports-1 cat /sys/fs/cgroup/cpu.weight /sys/fs/cgroup/cpu.max
 docker exec kasir-production-app-1 cat /sys/fs/cgroup/cpu.weight
 systemctl show cloudflared -p CPUWeight
+docker exec sigrak-crowdsec-crowdsec-1 cat /sys/fs/cgroup/cpu.weight
+systemctl show sigrak-crowdsec-cloudflare-sync.service -p CPUWeight
 ```
 
 Hasil yang diharapkan, berurutan:
@@ -108,9 +118,11 @@ Hasil yang diharapkan, berurutan:
 - `web`: sekitar `400` (biasanya `401`), lalu `max 100000` (tanpa batas CPU)
 - `worker-exports`: sekitar `200`, lalu angka pertama selain `max` (batas CPU-nya)
 - aplikasi lain: `100`
-- `CPUWeight=400`
+- `cloudflared`: `CPUWeight=400`
+- CrowdSec: sekitar `400` (dengan runc 1.3.2 atau lebih baru)
+- `sigrak-crowdsec-cloudflare-sync.service`: `CPUWeight=400`
 
-Bila `web` menunjukkan sekitar `221`, versi runc di server masih lama. SIGRAK tetap didahulukan, tetapi hanya sekitar dua kali, dan pekerjaan latar belakang SIGRAK kehilangan prioritasnya. Beri tahu pengembang bila hal itu terjadi, atau bila `cloudflared` tidak menunjukkan `CPUWeight=400`.
+Bila `web` menunjukkan sekitar `221`, versi runc di server masih lama. SIGRAK tetap didahulukan, tetapi hanya sekitar dua kali, dan pekerjaan latar belakang SIGRAK kehilangan prioritasnya. Beri tahu pengembang bila hal itu terjadi, atau bila `cloudflared` atau `sigrak-crowdsec-cloudflare-sync.service` tidak menunjukkan `CPUWeight=400`.
 
 ### Pengguna dulu, pekerjaan latar menyusul
 
@@ -165,6 +177,8 @@ Aplikasi lain berada di luar pembagian memori SIGRAK (D-508). SIGRAK dan `sigrak
 ## 2. GlitchTip untuk aplikasi di `sigrak-1`
 
 Aplikasi lain mengirim error ke GlitchTip yang sama, tetapi lewat jaringan internalnya sendiri, `<app>-ops-ingest`. Di jaringan ini hanya ada kontainer aplikasi itu dan `glitchtip-ingest`. `glitchtip-ingest` adalah proxy kecil di `sigrak-ops` yang hanya meneruskan kiriman error (`POST /api/<id>/envelope/` dan `/store/`) ke GlitchTip. Halaman login, API, dan panel GlitchTip lainnya tidak bisa dijangkau aplikasi. Daftar aplikasinya disimpan di server, jadi menambah aplikasi tidak memerlukan rilis SIGRAK.
+
+`glitchtip-ingest` juga membatasi kiriman per kontainer pengirim dan per proyek GlitchTip: rata-rata paling banyak 10 kiriman per detik, dengan lonjakan sesaat sampai 50 kiriman. Kiriman di atas batas itu dijawab dengan kode `429`. SDK Sentry di aplikasi lalu menunggu sebelum mengirim lagi, dan laporan yang ditolak dibuang. Setiap kontainer punya jatahnya sendiri, jadi satu aplikasi tidak bisa menghabiskan jatah aplikasi lain, walaupun keduanya memakai proyek GlitchTip yang sama. Aplikasi yang terus-menerus memunculkan error hanya kehilangan sebagian laporan error-nya sendiri, dan tidak memperlambat GlitchTip menerima error SIGRAK.
 
 Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah yang membacanya dijalankan dengan `sudo`. Jalankan di server, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
 
