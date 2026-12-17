@@ -1,12 +1,12 @@
 # RS-46 — SMP/MTs curriculum data (draft)
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part a done in #147, part b done in #186; part c in progress)
+- **Status:** in-progress (part a done in #147, part b in #186, part c in #197; part d next)
 - **Tier:** high (curriculum data, D-542)
-- **Owner:** rs/rs-46c-mts-subjects-tka-smp (part c)
+- **Owner:** — (free for part d)
 - **Agents and skills:** orchestrator, business-analyst (extraction and D-447 pre-check), qa and security (review); skills `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review` (D-540)
 - **Approver:** owner for the profiles; Tim Validasi SIGRAK for curriculum data (D-541, D-547)
-- **Approving PR:** one PR per part; part a: #147; part b: #186
+- **Approving PR:** one PR per part; part a: #147; part b: #186; part c: #197
 - **Depends on:** RS-45 (done, #141), D-520, D-524, D-618, D-619
 - **Can run in parallel with:** RS-73 part d (#143; no shared files, `app/configuration` untouched)
 - **Context budget:** large overall, so split into parts a–d (D-556); each part medium (100–200K) with extraction and checks in sub-agents
@@ -36,7 +36,7 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 |---|---|---|
 | a | `docs/data/profiles/smp.json`, `mts.json`; CP phase D (general, religion SMP, PAI/Arabic MTs); SMP structure and JP; MTs allocation from KMA 1503 | done (#147) |
 | b | TP/ATP `SIGRAK-SMP-2026-R1`, `SIGRAK-MTS-2026-R1` | done (#186) |
-| c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | in-progress |
+| c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | done (#197) |
 | d | D-447 pre-check of parts a–c (business-analyst), flags in `docs/drafts/data-precheck/` | todo |
 
 ## Read first
@@ -94,9 +94,18 @@ Two business-analyst agents in parallel (different files), then backend for the 
 
 **c2 — `docs/data/tka/kerangka-tka-smp.json`**: the shape of `kerangka-tka-sd.json` (`dataset: tka_framework_smp`, `version_code: TKA-SMP-PERKA-047-H-AN-2025`, `level: SMP/MTs/sederajat`, `grade: 9`, `status: draft`), every value from Perka BSKAP 047/H/AN/2025 (SMP chapters) and Kepmendikdasmen 56/2026 with section and printed page; official sample questions not copied; `docs/data/tka/README.md` row if the folder has one.
 
-**c3 — tests (backend):** subject counts and SMP/MTs subjects in `tests/functional/curriculum/import.spec.ts` and `policy_profile.spec.ts`, run against `sigrak_test`.
+**c3 — tests (backend):** subject counts and SMP/MTs subjects in `tests/functional/curriculum/import.spec.ts`; `policy_profile.spec.ts` stays as is, since `SubjectsForGrade` lists only subjects with imported allocations and SMP/MTs have none yet.
 
-Follow-up (code task, medium): store and show `level_names` (importer, `subjects` table, subject name per level).
+## Output (part c)
+
+- `docs/data/curriculum/subjects.json` and its `README.md` row; `docs/data/tka/kerangka-tka-smp.json`; the SB name in `sigrak-smp-2026-r1-seni.json` (D-670); `tests/functional/curriculum/import.spec.ts`; D-670.
+
+## Done when (part c)
+
+- [x] D-670 recorded before the data.
+- [x] `subjects.json` passes the importer's rules, no alias matches two subjects, the curriculum tests pass.
+- [x] `kerangka-tka-smp.json` has `status: draft`, a source block with SHA-256 and a section and page on every value; no official sample question copied.
+- [x] qa and security reports and the business-analyst pre-check of the diff in the PR body; findings fixed or listed in *Follow-ups*.
 
 ## Done when (part b)
 
@@ -131,15 +140,18 @@ Reviews: qa pass with notes, security pass, data pre-check of the diff pass with
 - INF-E3/E4 and KKA-E3/E4 have no Fase D CP text, so those topics link to E1; PP grade 8 cites no law for the hierarchy of regulations (UU 12/2011 amended).
 - MTs Akidah Akhlak IX: KMA 1503 Tabel 8 prints 64 intrakurikuler, 32 kokurikuler and a total of 64.
 
+**Part c (#197):** `subjects.json` now 26 subjects for SD, MI, SMP and MTs: new `IPA`, `IPS`, `INF`, `PKY` (SMP and MTs); the six religions add SMP; QH, AA, FIK, SKI, BAR add MTs; PP, BIN, MTK, PJOK, SB, BIG, KKA cover all four levels (KKA grades 5–9); SB `level_names` "Seni, Budaya, dan Prakarya" for SMP/MTs (D-670); aliases for the structure and allocation keys. `kerangka-tka-smp.json` (draft): Bahasa Indonesia (3 competencies, 11 sub-competencies, text rules) and Matematika (4 elements, 10 sub-elements, 24 scope items, 3 cognitive levels), duration, score range and categories, sample metadata only; the decree gives no item count or content split, so those fields of the SD file are left out (noted in the file); printed quirks in `source_quirks`. Reviews: qa pass with notes, security pass with notes, data pre-check of the diff pass with notes (4 low flags); fixes in the PR, the rest in *Follow-ups*.
+
 **Follow-ups:**
-- Part c, d as in *Parts*. Part c also settles the SB name ("Seni dan Budaya" in `subjects.json`, used in the Seni file) against a shared code with PKY.
+- Part d as in *Parts*; it also checks whether KKA's `delivery` option `cocurricular` (Kepmendikdasmen 127/P/2025) covers SMP/MTs, and whether the SMP/MTs SB name (D-670) reads clearly next to PKY.
+- Code task (medium), with the importer task below: store and show `level_names` (subject name per level, display text only, never an alias); a default teacher per level (at SMP/MTs every subject goes to a guru mapel, while `default_teacher` is `class_teacher` for PP, BIN, MTK, SB, KKA, read by `app/curriculum/subjects_for_grade.ts`); map the allocation rows `seni_budaya_prakarya` to SB+PKY and `pendidikan_agama` to the six religions.
 - Outside part b's files: `docs/data/curriculum/README.md` needs rows, counts and SHA-256 for the nine files; `docs/data/profiles/smp.json` and `mts.json` still say the TP/ATP are not written yet (`tp_atp_defaults[].source`).
-- Importer code task: `artBranchByLabel` (`app/curriculum/types.ts`) knows only the Seni branches, so the PKY branch labels throw; `cp_outcome_codes` is not stored; SB and PKY tracks against the single `seni_budaya_prakarya` structure row; MTs key `ski` vs allocation key `sejarah_kebudayaan_islam`; entries in `defaultCurriculumFiles` only once subjects are `curated` (D-364).
-- D-667: the nine part b files say "Draft by the SIGRAK team"; `sigrak-mi-2026-r1.json` and `sigrak-sd-2026-r1-agama.json` still say "AI-assisted draft" (low-tier follow-up, outside part b's files). Part c adds the new subject codes `IPA`, `IPS`, `INF`, `PKY` (four Prakarya branches; open: one shared code for "Seni, Budaya, dan Prakarya"?) to `subjects.json`.
+- Importer code task: `artBranchByLabel` (`app/curriculum/types.ts`) knows only the Seni branches, so the PKY branch labels throw; `cp_outcome_codes` is not stored; SB and PKY tracks against the single `seni_budaya_prakarya` structure row; entries in `defaultCurriculumFiles` only once subjects are `curated` (D-364).
+- D-667: the nine part b files say "Draft by the SIGRAK team"; `sigrak-mi-2026-r1.json` and `sigrak-sd-2026-r1-agama.json` still say "AI-assisted draft" (low-tier follow-up, outside part b's files).
 - Code task (medium): importers for the new datasets (`cp_umum_smp`-style keys, `curriculum_structure_smp`, `mts_allocation`) and their entries in `defaultCurriculumFiles`; `ProfileVersion.homeroom_jtm_default` typed `number | null`.
 - D-522 features (QR and per-lesson attendance, poin tata tertib, BK, face attendance) have no field in the profile shape; they belong in the configuration registry per level (RS-73…RS-77) and RS-47's designs.
 - Tim Validasi: SMP tables are titled "SMP/MTs" but D-620 takes MTs from KMA 1503; MTs Akidah Akhlak grade IX printed 64 (stored 96 from the printed total).
 
 ## Next session
 
-Part c (high tier, D-542): add the MTs Kemenag subjects and the new SMP codes `IPA`, `IPS`, `INF`, `KKA`, `PKY` to `subjects.json` (settle SB "Seni dan Budaya" and a shared Seni/Prakarya code with the owner first, `sigrak-interview`), and write `docs/data/tka/kerangka-tka-smp.json` from Perka BSKAP 047/H/AN/2025. Optionally fold in the README and profile follow-ups if those files are free. Review by qa and security, plus the business-analyst data pre-check of the diff.
+Part d (high tier, D-542): the D-447 pre-check of parts a–c by business-analyst agents (one per data set), flags in `docs/drafts/data-precheck/` as RS-15 did; include the open points listed in *Result* and *Follow-ups* (KKA `cocurricular` at SMP/MTs, the SB name next to PKY). Optionally the README rows for the nine part b files and the profile `tp_atp_defaults[].source` follow-up, if those files are free. Review by qa and security.
