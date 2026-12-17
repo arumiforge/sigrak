@@ -31,6 +31,10 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 | 1 | How another app on `sigrak-1` joins GlitchTip | A list of apps on the server: `deploy/ops/networks.sh` makes `<app>-ops-ingest` (internal) per listed app and a server-side override adds it to GlitchTip; no SIGRAK release per app | D-671 |
 | 1 | PgHero and Backrest for other apps | Not shared; SIGRAK only | D-671 |
 | 1 | Access bypass for a remote app's GlitchTip ingest | Later, when the first app on another server exists; the guide holds the steps | D-671 |
+| 2 | CPU limits on SIGRAK's user-facing services, set now | No CPU limit on web, exam, nginx, PostgreSQL, PgBouncer, Redis (and Redis cache); memory limits stay | D-674 |
+| 2 | CPU weight of SIGRAK's background services | Twice a container without a setting (user-facing four times) | D-674 |
+| 2 | Where the CPU change is made | In this task and PR #203 (same file) | — |
+| 2 | Guards dropped from the light rules for other repositories | The `commit-msg` hook and the GitHub workflows (`commit-policy`, `pr-footer`, the strip script); the push-to-`main` deny and the session-start hook stay | D-673 |
 
 ## Plan
 
@@ -44,7 +48,8 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
 - `deploy/ops/networks.sh` and `deploy/ops/compose.yaml` (or a `compose.apps.yaml` override): per-app internal ingest networks that only GlitchTip and that app join; never `sigrak-ops-ingest` or `sigrak-ops-probe`.
 - Tests: `deploy/server/test/` or `deploy/test/` checks that SIGRAK services carry the weight, that another app's network is internal and holds no SIGRAK container; `rehearsal.sh budget` unchanged for SIGRAK.
 - `docs/server/aplikasi-lain.md` (Indonesian, D-419): running another app on `sigrak-1` or on its own VPS, its port and tunnel route, GlitchTip projects and alert rules per app, Uptime Kuma group, Netdata view, the Access bypass for a remote app, signs that it is time to move the app off `sigrak-1`, and the move steps; linked from `docs/server/README.md` and `pemantauan.md`.
-- `docs/agent/decisions/operations.md`: D-671 refined with the interview answers.
+- `docs/agent/decisions/operations.md`: D-671 refined with the interview answers; D-674. `docs/agent/decisions/process.md`: D-673 (light rules without SIGRAK's guards).
+- Added in review: `deploy/server/deploy.sh`, `deploy/server/restore-from-backup.sh`, `deploy/server/base/setup.sh`, `deploy/ops/glitchtip-ingest/`, `docs/fondasi/README.md`, `docs/drafts/repo-rules-light.md`.
 
 ## Review round 1 fixes (reviewed `3207b854`)
 
@@ -61,6 +66,28 @@ Make `sigrak-1` and `sigrak-ops` ready for other apps (D-671): SIGRAK wins CPU u
   - `pemantauan.md`: the same `sudo` fix for `stack.env` commands and the `ops` alias.
   - `compose-and-processes.md`: one sentence on the CPU weight linking to `aplikasi-lain.md`.
 - Follow-up: the `ops` alias never loads the Backrest override (`deploy/backup/backrest/compose.backrest.yaml`), older than this task, in BACKLOG as RS-117.
+
+## Review round 2 fixes (reviewed `a238d39d`) and D-674
+
+`qa` pass with notes, `security` changes needed. Fixes, by owner of the file:
+
+- `devops` (`deploy/`):
+  - D-674: no `cpus` limit on web, exam, nginx, postgres, pgbouncer, redis, redis-cache in `deploy/compose.yaml` (memory limits and reservations stay; remove their `*_CPUS` variables where they no longer apply); worker-default, worker-exports, worker-ai and scheduler keep their `cpus` limits and get the `cpu_shares` that gives `cpu.weight` about 200; staging keeps its own file's values; header and tests updated.
+  - `deploy/server/deploy.sh` and `restore-from-backup.sh`: show `networks.sh`'s `[!!]` and `NEXT:` lines as warnings even when it succeeds.
+  - `networks.sh`: also compare the `com.docker.compose.project` label (`sigrak-production`, `sigrak-staging`, `sigrak-ops`, or the app's name), not only the container name.
+  - `glitchtip-ingest/nginx.conf`: `error_log` at `crit`, so the project key never reaches the logs.
+  - `compose.apps.example.yaml`: `sudoedit` instead of `sudo nano`.
+- `technical-writer` (`docs/server/`):
+  - `aplikasi-lain.md`:
+    - personal-data cleaning for the other app's events before it gets a DSN (`SENTRY_SEND_DEFAULT_PII=false`, no request bodies, no SQL bindings, `before_send` removing the same fields as SIGRAK; link `pemantauan.md`);
+    - the forbidden list and its check extended to SIGRAK's volumes, `volumes_from`, `network_mode: container:`, `cap_add`, `devices`, unconfined `security_opt`, `userns_mode`/`ipc: host` (D-671);
+    - "Menerapkan di `sigrak-1`" steps: `setup.sh` again, deploy outside school hours (the first deploy recreates PostgreSQL and Redis for a few seconds), `ops up -d --wait`, then the checks;
+    - an Uptime Kuma Docker monitor for `sigrak-ops-glitchtip-ingest-1` once `OPS_APPS` is used (also `pemantauan.md`);
+    - the weight is per container, not per app; no "ia" for things;
+    - the remote-app bypass: a WAF rule that allows only POST on the two exact paths, or a route to `glitchtip-ingest`, when the first remote app exists;
+    - a short section on D-674 for the other app (web first, workers with lower weight and limits, queues by deadline, queue wait watched, timeouts).
+  - `compose-and-processes.md`: CPU limits and weights per D-674.
+  - `docs/drafts/repo-rules-light.md` (second writer, D-673): drop the `commit-msg` hook, the `commit-policy` and `pr-footer` workflows and the strip script, and every reference to them.
 
 ## Done when
 
