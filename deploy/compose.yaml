@@ -15,6 +15,12 @@
 # 20.5 GiB; the rest of the about 23 GiB the kernel shows is for the OS, Docker and page
 # cache. Reservations (soft, cgroup memory.low) are what each service keeps under memory
 # pressure. Table and reasons: docs/server/compose-and-processes.md, "Memori".
+#
+# CPU (D-671): every service has cpu_shares 5793, which gives cpu.weight about 400 under
+# cgroup v2 with runc >= 1.3.2: four times an unset container (100), so under contention
+# SIGRAK gets four times the CPU of sigrak-ops and other apps on the server; with idle
+# cores nothing changes. Check on the server with the container's cpu.weight.
+# compose.staging.yaml resets it on staging's own VPS.
 
 name: sigrak-${APP_ENV:?APP_ENV is not set}
 
@@ -142,6 +148,10 @@ x-app: &app
         redis-cache:
             condition: service_healthy
     logging: *logging
+    # SIGRAK first under CPU contention (D-671): 5793 gives cpu.weight about 400 under
+    # cgroup v2 with runc >= 1.3.2, four times an unset container (100); it matters only
+    # when all cores are busy. Check on the server with the container's cpu.weight.
+    cpu_shares: 5793
 
 services:
     # --- Entry: the only published port (D-414, R3-04: deploy/nginx/) ----------
@@ -205,6 +215,7 @@ services:
         # nginx stops gracefully on SIGQUIT (the image's STOPSIGNAL); open SSE
         # streams are cut after worker_shutdown_timeout (15 s, nginx.conf).
         stop_grace_period: 20s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
                 limits:
@@ -448,6 +459,7 @@ services:
             start_period: 60s
         # Fast shutdown (the image's STOPSIGNAL SIGINT) needs time for the checkpoint.
         stop_grace_period: 120s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
                 limits:
@@ -499,6 +511,7 @@ services:
             timeout: 5s
             retries: 5
             start_period: 10s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
                 limits:
@@ -546,6 +559,7 @@ services:
             retries: 5
             start_period: 10s
         stop_grace_period: 30s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
                 limits:
@@ -590,6 +604,7 @@ services:
             timeout: 5s
             retries: 5
             start_period: 10s
+        cpu_shares: 5793 # cpu.weight about 400, 4x an unset container (D-671)
         deploy:
             resources:
                 limits:

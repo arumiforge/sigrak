@@ -21,11 +21,45 @@
 # Fixed subnets so nginx can allow stub_status from the probe network
 # only (deploy/ops/app-compose.snippet.yaml).
 #
+# Other apps on this server (D-671), only with --apps, which the owner runs by
+# hand (deploy.sh and restore-from-backup.sh run the script without it, so the
+# app list never stops a SIGRAK deploy or restore):
+#
+#   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps
+#
+# makes, after the two above, one internal network <app>-ops-ingest per app in
+# OPS_APPS (line in /opt/apps/sigrak/ops/stack.env, names separated by spaces or
+# commas). Only that app's containers and GlitchTip web join it: GlitchTip
+# through the server-side override /opt/apps/sigrak/ops/compose.apps.yaml
+# (template deploy/ops/compose.apps.example.yaml), the app through its own
+# compose file. Another app never joins sigrak-ops-ingest or sigrak-ops-probe,
+# and SIGRAK's containers never join an <app>-ops-ingest. Each gets the first
+# free /24 of OPS_APPS_SUBNETS (172.31.230.0/24 to 172.31.239.0/24), so Docker
+# never hands it a whole /16 that could cover SIGRAK's fixed subnets
+# (172.31.250-253). App names: lowercase letters, digits and "-", starting with
+# a letter or digit, at most 40 characters; "sigrak" and "sigrak-..." are
+# SIGRAK's own and refused. A network of an app no longer listed is reported,
+# never removed.
+#
 # Settings (environment, optional):
 #   OPS_INGEST_SUBNET  172.31.252.0/24 (default)
 #   OPS_PROBE_SUBNET   172.31.253.0/24 (default)
 #   OPS_INGEST_NETWORK, OPS_PROBE_NETWORK  other names (local tests only)
+#   OPS_APPS           the app list (wins over the stack.env line)
+#   OPS_STACK_ENV      /opt/apps/sigrak/ops/stack.env (default)
+#   OPS_APPS_OVERRIDE  /opt/apps/sigrak/ops/compose.apps.yaml (default)
+#   OPS_APPS_SUBNETS   candidate /24 subnets for app networks, space separated
 set -euo pipefail
+
+with_apps=0
+case "${1:-}" in
+  '') ;;
+  --apps) with_apps=1 ;;
+  *)
+    echo "usage: $0 [--apps]"
+    exit 2
+    ;;
+esac
 
 ingest_subnet="${OPS_INGEST_SUBNET:-172.31.252.0/24}"
 probe_subnet="${OPS_PROBE_SUBNET:-172.31.253.0/24}"
@@ -55,6 +89,94 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 status=0
-ensure_network "${OPS_INGEST_NETWORK:-sigrak-ops-ingest}" "$ingest_subnet"
-ensure_network "${OPS_PROBE_NETWORK:-sigrak-ops-probe}" "$probe_subnet"
+ingest_name="${OPS_INGEST_NETWORK:-sigrak-ops-ingest}"
+probe_name="${OPS_PROBE_NETWORK:-sigrak-ops-probe}"
+ensure_network "$ingest_name" "$ingest_subnet"
+ensure_network "$probe_name" "$probe_subnet"
+((with_apps)) || exit "$status"
+
+# --- Other apps (D-671) -------------------------------------------------------------------
+stack_env="${OPS_STACK_ENV:-/opt/apps/sigrak/ops/stack.env}"
+override="${OPS_APPS_OVERRIDE:-/opt/apps/sigrak/ops/compose.apps.yaml}"
+app_subnets="${OPS_APPS_SUBNETS:-$(for n in $(seq 230 239); do printf '172.31.%s.0/24 ' "$n"; done)}"
+
+if [[ -n "${OPS_APPS+set}" ]]; then
+  apps="$OPS_APPS"
+elif [[ -r "$stack_env" ]]; then
+  apps="$(sed -n 's/^OPS_APPS=//p' "$stack_env" | tail -n 1)"
+else
+  echo "[!!] ${stack_env} not readable, so no app list"
+  echo "NEXT: run this with sudo, or add an OPS_APPS= line to that file (deploy/ops/stack.env.example)"
+  exit 1
+fi
+read -r -a apps <<<"${apps//[\"\',]/ }"
+
+# ensure_app_network <app>: <app>-ops-ingest, internal, on the first free candidate subnet.
+ensure_app_network() {
+  local app="$1" name="$1-ops-ingest" internal subnet err=''
+  if internal="$(docker network inspect -f '{{.Internal}}' "$name" 2>/dev/null)"; then
+    if [[ "$internal" == true ]]; then
+      echo "[ok] network ${name} exists"
+    else
+      echo "[!!] network ${name} exists but is not internal (it gives its members a route out)"
+      echo "NEXT: stop the containers on it (docker network inspect ${name}), docker network rm ${name}, run this again"
+      status=1
+    fi
+    # SIGRAK's own containers never join another app's network (D-671).
+    local member
+    for member in $(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$name"); do
+      if [[ "$member" == sigrak-production-* || "$member" == sigrak-staging-* ]]; then
+        echo "[!!] SIGRAK container ${member} is on ${name}"
+        echo "NEXT: docker network disconnect ${name} ${member}, and find what connected it"
+        status=1
+      fi
+    done
+    return 0
+  fi
+  for subnet in $app_subnets; do
+    # A taken or overlapping subnet fails; try the next one.
+    if err="$(docker network create --driver bridge --internal --subnet "$subnet" \
+      --label "org.arumistudios.app=${app}" --label org.arumistudios.network=ops-ingest \
+      "$name" 2>&1 >/dev/null)"; then
+      echo "[ok] network ${name} created (${subnet}, internal)"
+      return 0
+    fi
+  done
+  echo "[!!] network ${name} not created: no free subnet in OPS_APPS_SUBNETS (${err})"
+  status=1
+}
+
+declare -A seen=()
+listed=0
+for app in "${apps[@]}"; do
+  if [[ ! "$app" =~ ^[a-z0-9][a-z0-9-]*$ ]] || ((${#app} > 40)); then
+    echo "[!!] app name \"${app}\" refused: lowercase letters, digits and \"-\" only, at most 40 characters"
+    status=1
+    continue
+  fi
+  if [[ "$app" == sigrak || "$app" == sigrak-* || "${app}-ops-ingest" == "$ingest_name" ||
+    "${app}-ops-ingest" == "$probe_name" ]]; then
+    echo "[!!] app name \"${app}\" refused: SIGRAK's own name (its networks are made above)"
+    status=1
+    continue
+  fi
+  if [[ -n "${seen[$app]:-}" ]]; then continue; fi
+  seen[$app]=1
+  listed=$((listed + 1))
+  ensure_app_network "$app"
+  if [[ ! -f "$override" ]] ||
+    ! grep -Eq "^[[:space:]]*name:[[:space:]]*['\"]?${app}-ops-ingest['\"]?[[:space:]]*(#.*)?$" "$override"; then
+    echo "NEXT: add ${app}-ops-ingest to ${override} (deploy/ops/compose.apps.example.yaml), then start sigrak-ops with it"
+  fi
+done
+((listed > 0)) || echo "[ok] no other apps listed (OPS_APPS)"
+
+# Networks of apps no longer listed: reported, never removed (the app may still run).
+while read -r name; do
+  [[ -n "$name" ]] || continue
+  if [[ -z "${seen[${name%-ops-ingest}]:-}" ]]; then
+    echo "[--] network ${name} belongs to an app no longer in OPS_APPS"
+    echo "NEXT: when that app is gone, drop it from ${override}, start sigrak-ops again, then docker network rm ${name}"
+  fi
+done < <(docker network ls --filter label=org.arumistudios.network=ops-ingest --format '{{.Name}}')
 exit "$status"
