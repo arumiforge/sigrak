@@ -150,7 +150,15 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
    sudo SERVER_NAME=sigrak-1 DOMAIN=sigrak.com bash /opt/apps/sigrak/src/deploy/server/base/setup.sh
    ```
 
-3. Deploy SIGRAK dengan tag yang sudah jalan di staging ([compose-and-processes.md](compose-and-processes.md#deploy)). Deploy pertama dengan pengaturan CPU baru membuat ulang PostgreSQL dan Redis, jadi SIGRAK berhenti melayani selama beberapa detik. Karena itu, deploy di luar jam sekolah:
+3. Jalankan `sigrak-setup.sh` lagi. Skrip ini memasang ulang `sigrak-crowdsec-cloudflare-sync.service` dengan `CPUWeight=400`. Skrip ini juga melihat bahwa `deploy/crowdsec/compose.yaml` berubah, lalu membuat ulang kontainer CrowdSec dengan `cpu_shares: 5793`. CrowdSec berhenti sebentar selama kontainernya dibuat ulang:
+
+   ```bash
+   sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh
+   ```
+
+   Di output harus ada baris `started sigrak-crowdsec`. Bila muncul `CrowdSec did not become healthy`, baca log-nya dengan `sudo docker compose -p sigrak-crowdsec logs crowdsec`. Jalan kedua harus `changes: 0`.
+
+4. Deploy SIGRAK dengan tag yang sudah jalan di staging ([compose-and-processes.md](compose-and-processes.md#deploy)). Deploy pertama dengan pengaturan CPU baru membuat ulang PostgreSQL dan Redis, jadi SIGRAK berhenti melayani selama beberapa detik. Karena itu, deploy di luar jam sekolah:
 
    ```bash
    sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>
@@ -158,16 +166,16 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
 
    Baca baris `[!!]` dan `NEXT:` dari `networks.sh` bila muncul ([Tidak boleh di `sigrak-1`](#tidak-boleh-di-sigrak-1)).
 
-4. Jalankan ulang `sigrak-ops` supaya `glitchtip-ingest` menyala. Alias `ops` sudah membawa `compose.apps.yaml` bila berkas itu ada ([pemantauan.md](pemantauan.md) bagian 1):
+5. Jalankan ulang `sigrak-ops` supaya `glitchtip-ingest` menyala. Alias `ops` sudah membawa `compose.apps.yaml` bila berkas itu ada ([pemantauan.md](pemantauan.md) bagian 1):
 
    ```bash
    ops up -d --wait
    ```
 
-5. Periksa hasilnya:
+6. Periksa hasilnya:
    - `ops ps`: semua layanan `healthy`, termasuk `glitchtip-ingest`.
    - `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh`: tidak ada baris `[!!]`.
-   - Bobot dan batas CPU sesuai dengan [CPU: SIGRAK didahulukan](#cpu-sigrak-didahulukan).
+   - Bobot dan batas CPU sesuai dengan [CPU: SIGRAK didahulukan](#cpu-sigrak-didahulukan), termasuk CrowdSec (sekitar `400`) dan `sigrak-crowdsec-cloudflare-sync.service` (`CPUWeight=400`).
    - `sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh`: SIGRAK dan setiap aplikasi menjawab.
 
 ### Memori
