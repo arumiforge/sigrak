@@ -83,7 +83,7 @@
     {
       "where": "subjects[bahasa_indonesia].official_samples_metadata.perka_samples.items[no=3]",
       "printed": "Bentuk Soal: PGK MCMA",
-      "quirk": "Labelled 'PGK MCMA' but built as a category item: three statements, each answered Benar or Salah, key 'Benar, Salah, Salah'. Recorded with form pgk_kategori and form_as_labelled.",
+      "quirk": "Labelled 'PGK MCMA' but built as a category item: three statements, each answered Benar or Salah (the answer key is not copied). Recorded with form pgk_kategori and form_as_labelled.",
       "source": {
         "ref": "perka_047_2025",
         "section": "IV.B Bahasa Indonesia no. 3",
@@ -207,7 +207,7 @@
     },
     "item_origin": {
       "text": "Instrumen TKA yang diujikan kepada peserta kelas 9 (sembilan) SMP/MTs/sederajat dan kelas 6 (enam) SD/MI/sederajat merupakan penggabungan dari instrumen yang disiapkan oleh Kementerian dan instrumen yang disiapkan oleh pemerintah daerah kabupaten/kota.",
-      "note": "Literasi membaca items are merged into Bahasa Indonesia and AN numerasi items into Matematika (BAB IV D); regional items (soal daerah) are written by the kabupaten/kota (BAB V). No split between central and regional items is stated in these two regulations.",
+      "note": "Literasi membaca items are merged into Bahasa Indonesia and AN numerasi items into Matematika (BAB IV D); regional items (soal daerah) are prepared by the pemerintah daerah kabupaten/kota together with the pemerintah daerah provinsi (BAB IV C.b.1); the dinas pendidikan kabupaten/kota writes them together with the dinas pendidikan provinsi, using the Ministry's item-writing application (BAB V no. 1). No split between central and regional items is stated in these two regulations.",
       "source": {
         "ref": "kepmendikdasmen_56_2026",
         "section": "BAB IV C.b.1; BAB IV D; BAB V",

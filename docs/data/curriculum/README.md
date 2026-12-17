@@ -52,7 +52,7 @@ Schema change in `sigrak-sd-2026-r1-umum.json` (2026-11-28, RS-17, recorded in i
 - `topics[].outside_cp` (only on marked topics) is a list of marks for content outside the decree's CP. Each mark is `{kind, field, reason, source_ref, precheck_flag, severity}`: `kind` ∈ {`no_cp_in_phase`, `element_not_in_cp`, `content_not_in_cp`, `content_in_later_phase`}, `field` ∈ {`topic`, `element`, `cp_summary`}, `precheck_flag` is the row in [`sd-cp-general.md`](../../drafts/data-precheck/sd-cp-general.md), `severity` is copied from it. The marked content is unchanged until it is reviewed; teachers see it labelled "Di luar CP" (`field_labels.outside_cp`) with its reason, and Tim Validasi SIGRAK decides per topic (RS-61, RS-62). 118 topics are marked: Bahasa Inggris grades 1–2 (20), PAI tajwid in the summaries (60), PJOK older elements and strands (11), and later-phase or extra content in PP, MTK, Seni Musik, Seni Rupa, Bahasa Indonesia, KKA and IPAS (27).
 - `allocations[]` rows may carry `status` (`optional` = SIGRAK content a school switches on, D-204; `elective` = mata pelajaran pilihan) and `basis`. New rows: Bahasa Inggris grades 1–2 (optional), KKA grades 5–6 (elective, 72 and 64 JP a year), Tata Boga grades 3–6 (optional, 2 JP a week; D-458 later made these a SIGRAK suggestion, not a target).
 
-In `subjects.json`, `kind: elective` is new: a mata pelajaran pilihan the school may offer. Koding dan KA uses it with `grades: [5, 6]` and `delivery` (`subject` or `cocurricular`, chosen by the school, Kepmendikdasmen 127/P/2025), and supersedes D-208. It corresponds to `JENIS-MAPEL.PILIHAN` in the taxonomy. No subject uses `cocurricular` any more.
+In `subjects.json`, `kind: elective` is new: a mata pelajaran pilihan the school may offer. Koding dan KA uses it with `grades` 5–9 (SD/MI 5–6, SMP/MTs 7–9) and `delivery` (`subject` or `cocurricular`, chosen by the school, Kepmendikdasmen 127/P/2025), and supersedes D-208. It corresponds to `JENIS-MAPEL.PILIHAN` in the taxonomy. No subject uses `cocurricular` any more.
 
 Other fixes from the pre-check: ATP codes of Bahasa Inggris grades 1–2, Bahasa Jawa and KKA grade 6 now follow `ATP-<subject>-K<grade>-BAB-<nn>` (75 codes); Bahasa Inggris grades 1–2 have their weekly distribution; Tata Boga semesters of 18 weeks carry 36 JP (2 × 18) and KTB-K6-04's ATP details match its 28 JP over 14 weeks; element names follow the decree. The known issue "Matematika grade 4 semester 2" is closed: the data has 90 JP (35 + 35 + 20).
 
@@ -60,7 +60,7 @@ Other fixes from the pre-check: ATP codes of Bahasa Inggris grades 1–2, Bahasa
 | ----------------------------------------- | --------- | ------------------------------------------------------------------ |
 | `cp-umum-sd-bskap-046-2025.json` (active) | 109,767   | `3cff337eb1886e3401c802d7d4ee0d25f34b22dda292f50aeb0fe94a5b403bda` |
 | `sigrak-sd-2026-r1-umum.json` (active)    | 2,483,380 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
-| `subjects.json` (draft)                   | 12,174    | `a2c0675bdf2e1d26ccdfa678f5c1f8a161ae539ad00867fed6fda994d513ed38` |
+| `subjects.json` (draft)                   | 12,203    | `c59944dd97af247b3276ebf29aca95275e06859557e6a9bc35242ed023fe2fee` |
 
 ## Owner's curriculum choices (D-458)
 
