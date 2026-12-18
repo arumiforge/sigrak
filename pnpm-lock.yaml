@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@napi-rs/nice:optional': '-'
+
 importers:
 
   .:
@@ -5544,9 +5547,6 @@ packages:
         optional: true
       use-sync-external-store:
         optional: true
-
-ignoredOptionalDependencies:
-  - '@napi-rs/nice'
 
 snapshots:
 
