@@ -45,6 +45,7 @@ Bring the code in line with D-651, D-574 and D-654.
 Done in [#216](https://github.com/arumiforge/sigrak/pull/216); qa reviewed it.
 
 - `trial.default_days` default 30 (D-651); new `trial.game_kelas_teacher_days` (default 7, global only) with its label and help, which asks staff to publish a new terms version when it changes (D-679).
+- Running trials: only `users.trial_started_at` is stored and the end is computed from the setting on each read (`app/accounts/trial.ts`), so the new default of 30 also lengthens trials already running on the default and reopens default trials that ended within 30 days. The owner accepted this (interview 2026-12-18, recorded in D-651).
 - `calendar.exam_on_national_holiday` was already `warning` (D-574); nothing changed there.
 - Prop: `siteProps()` in `app/publishing/site.ts` adds `site.trials.gameKelasDays`; the pages read it through `useTrialParams()` in `inertia/components/marketing/site.ts`. `/harga`, `/harga/hitung` and `/untuk-guru` show it through `{game_kelas_days}` in `marketing.json` and `marketing_tools.json`. The terms page does not: staff write the length into each published version (D-679, owner interview).
 - `for_operators.tsx`: comment that "Segera hadir" for Buku Induk goes once P4-01 ships (D-654). `docs/data/profiles/README.md` cites D-654; the marketing draft README follows D-679.
