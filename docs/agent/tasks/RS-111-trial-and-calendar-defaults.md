@@ -49,4 +49,4 @@ Done in [#216](https://github.com/arumiforge/sigrak/pull/216); qa reviewed it.
 - `calendar.exam_on_national_holiday` was already `warning` (D-574); nothing changed there.
 - Prop: `siteProps()` in `app/publishing/site.ts` adds `site.trials.gameKelasDays`; the pages read it through `useTrialParams()` in `inertia/components/marketing/site.ts`. `/harga`, `/harga/hitung` and `/untuk-guru` show it through `{game_kelas_days}` in `marketing.json` and `marketing_tools.json`. The terms page does not: staff write the length into each published version (D-679, owner interview).
 - `for_operators.tsx`: comment that "Segera hadir" for Buku Induk goes once P4-01 ships (D-654). `docs/data/profiles/README.md` cites D-654; the marketing draft README follows D-679.
-- Follow-up RS-128 (backlog): `document_templates.spec.ts` hard-codes the test storage path.
+- Follow-up RS-130 (backlog): `document_templates.spec.ts` hard-codes the test storage path.
