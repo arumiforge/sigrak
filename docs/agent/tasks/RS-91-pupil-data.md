@@ -65,6 +65,20 @@ Parts b and c each need their own session; c may split again (draft flow vs cust
 - [ ] Registry entries `students.custom_columns.max`, `features.student_photos`, `features.student_custom_columns` (§12)
 - [ ] `pnpm test`, lint and typecheck pass; `qa` and `security` reports in the PR
 
+## Next session (part a, paused 2026-12-19)
+
+Branch `igi/charming-curie-d3yn6n`, PR #225 (main merged in at `cb074ffc`). Built and committed: five migrations, six models, `app/students/` (enrolments, custom-field room, change log, errors), registry and feature switches, tests, `data-model.md` rows, D-684 (renumbered from D-681 because `main` holds D-683). First reviews at `1dfd6db2`: qa and security "changes needed", all fixed by `8e345d8f`.
+
+Second review at `8e345d8f`:
+- **security: pass with notes.** To do before merge (`database` agent, migrations still unmerged, so edit in place, plus tests):
+  1. `student_data_logs`: `sigrak_staff_readonly` gets column grants without `changes` (later logs of pupil edits would hold religion, birth date and address), with a test like the `students` one.
+  2. `student_custom_values.value` and `enrollments.end_note` (free text a school may fill with health or family details): withhold from `sigrak_staff_readonly` too, with tests.
+  3. `database/schema_rules.ts`: `serializeAs: null` for `students.parent_whatsapp`, `religion`, `address`, `birth_date` as a second safeguard (like `password`).
+  4. Orchestrator: D-684 gets two lines: any log view applies the pupil-record field rules; the log holds parent numbers only masked, which is how D-684 reads D-608's "never logged".
+  5. Retention of left pupils' records and the log: already carried to part c (owner interview).
+- **qa: not finished** (stopped at the pause). Run it again after the fixes above, on the new head, together with a security re-check of the new grants.
+- Then: put both reports and the approver line in the PR #225 body (template headings), set part a to done here and in `PROGRESS.md` (row stays `in-progress` for parts b and c), handoff note, push, ask the owner to merge. Before merging, merge `main` again and check the D-ID is still free.
+
 ## Result
 
 Filled in on finish.
