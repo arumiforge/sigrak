@@ -16,7 +16,7 @@ Each file holds `versions[]`. A version applies from `applies_from_school_year` 
 | `homeroom_teacher_term` | UI and print term for the teacher who holds one class: "Guru kelas" for SD, "Wali kelas" for MI, SMP and MTs (D-621) | D-383 |
 | `homeroom_jtm_default` | Wali kelas JTM: 2 for SD, 6 for MI; MTs 6 and SMP `null` (to verify; the loader type becomes `number | null` in a code task) (`to_verify`, D-621); a school may change it | D-212 |
 | `external_assessments` | AN and TKA for every level; AKMI for MI and MTs still to verify. SMP/MTs profiles (`smp.json`, `mts.json`) are drafts (RS-46, D-621) with a `to_verify` list per version. AN covers final-grade murid of SD/MI, including madrasah under the Ministry of Religious Affairs (Permendikdasmen 9/2026 Pasal 5 ayat (3) huruf a, Pasal 6 ayat (1)); Kepmendikdasmen 56/2026 runs TKA and AN | §8, D-452 |
-| `calendar_source`, `data_of_record` | Provincial kaldik or Kanwil calendar; Dapodik or EMIS | D-256, D-161 |
+| `calendar_source`, `data_of_record` | Provincial kaldik or Kanwil calendar; Dapodik or EMIS; Buku Induk and file-based Dapodik sync are in v1 (D-654) | D-256, D-654 |
 
 ## Level list (`levels.json`)
 
