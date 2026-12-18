@@ -53,6 +53,10 @@ export interface VersionEntry {
   staff: string | null
   approver: string | null
   changeCount: number
+  /** The names of the settings the version changes, A–Z, at most `LABELS_SHOWN` (RS-87). */
+  labels: string[]
+  /** How many more names the version changes beyond `labels` ("dan n lainnya"). */
+  moreCount: number
   state: 'applied' | 'waiting' | 'scheduled'
   requestId: number | null
   versionId: number | null
@@ -70,6 +74,9 @@ export interface VersionHistory {
 
 /** At most this many applied versions are listed (all count for the numbers and the compare). */
 export const VERSIONS_SHOWN = 100
+
+/** Setting names shown per version; the rest is counted in `moreCount`. */
+export const LABELS_SHOWN = 3
 
 /** Rows read per resource; a school changes its own configuration far less often. */
 export const ROW_LIMIT = 5000
@@ -160,6 +167,17 @@ function whereResource(query: any, alias: string, ref: ResourceRef, kinds: Kind[
         .whereNot(`${alias}.subject_kind`, 'template')
         .orWhereNotIn(`${alias}.subject_key`, [...SCHOOL_TEMPLATE_KEYS])
     })
+}
+
+/** The distinct names of a version's rows, A–Z: the first `LABELS_SHOWN` and the count of the rest. */
+function labelsOf(t: Translate, rows: NamedRow[]) {
+  const names = [...new Set(rows.map((row) => rowLabel(t, row)))].sort((x, y) =>
+    x.localeCompare(y, 'id')
+  )
+  return {
+    labels: names.slice(0, LABELS_SHOWN),
+    moreCount: Math.max(0, names.length - LABELS_SHOWN),
+  }
 }
 
 /** A row's identity within the resource: kind, key and level (the place is the resource). */
@@ -292,6 +310,7 @@ export async function resourceHistory(
         staff: first.actor_name,
         approver: first.approver_name,
         changeCount: group.length,
+        ...labelsOf(t, group),
         state: 'applied',
         requestId,
         versionId: group.length === 1 ? Number(first.id) : null,
@@ -299,7 +318,7 @@ export async function resourceHistory(
       }
     })
 
-    const pending = await pendingVersions(client, ref, kinds)
+    const pending = await pendingVersions(client, t, ref, kinds)
 
     return {
       versions: [...pending, ...applied.slice(-VERSIONS_SHOWN).reverse()],
@@ -344,6 +363,7 @@ function restoreHrefOf(
 /** Requests not applied yet that touch the resource, newest first ("Belum berlaku"). */
 async function pendingVersions(
   client: QueryClientContract,
+  t: Translate,
   ref: ResourceRef,
   kinds: Kind[]
 ): Promise<VersionEntry[]> {
@@ -366,12 +386,34 @@ async function pendingVersions(
       'od.name as approver_name'
     )
     .count('* as items')) as PendingRow[]
+  if (rows.length === 0) return []
+  // The names of each request's open items about the resource.
+  const items = (await whereResource(client.from('setting_change_items as i'), 'i', ref, kinds)
+    .where('i.is_open', true)
+    .whereIn(
+      'i.change_request_id',
+      rows.map((row) => Number(row.change_request_id))
+    )
+    .select(
+      'i.change_request_id',
+      'i.subject_kind',
+      'i.subject_key',
+      'i.level',
+      'i.region_id',
+      'i.school_id'
+    )) as (NamedRow & { change_request_id: number | string })[]
+  const itemsOf = new Map<number, NamedRow[]>()
+  for (const item of items) {
+    const requestId = Number(item.change_request_id)
+    itemsOf.set(requestId, [...(itemsOf.get(requestId) ?? []), item])
+  }
   return rows.map((row) => ({
     number: null,
     at: iso(row.created_at),
     staff: row.proposer_name,
     approver: row.status === 'scheduled' ? row.approver_name : null,
     changeCount: Number(row.items),
+    ...labelsOf(t, itemsOf.get(Number(row.change_request_id)) ?? []),
     state: row.status === 'scheduled' ? 'scheduled' : 'waiting',
     requestId: Number(row.change_request_id),
     versionId: null,
