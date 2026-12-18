@@ -145,7 +145,9 @@ export default class SchoolsController {
 
     const data = await staffReadTransaction(async (trx) => {
       const school = await School.findOrFail(schoolId, { client: trx })
-      if (tab !== 'ringkasan') return { school, members: [], invitations: [] }
+      if (tab !== 'ringkasan') {
+        return { school, members: [], invitations: [], invitationValidDays: null }
+      }
       const members = await SchoolMembership.query({ client: trx })
         .where('school_id', school.id)
         .preload('user')
@@ -156,7 +158,13 @@ export default class SchoolsController {
         .where('school_id', school.id)
         .whereNull('accepted_at')
         .orderBy('sent_at', 'desc')
-      return { school, members, invitations }
+      // How long this school's invitation links stay valid (RS-87): read in the staff
+      // transaction, so the school's own value is visible (row-level security, D-429).
+      const invitationValidDays = await settings.get<number>('accounts.invitation_valid_days', {
+        schoolId: school.id,
+        client: trx,
+      })
+      return { school, members, invitations, invitationValidDays }
     })
 
     const header = {
@@ -209,6 +217,7 @@ export default class SchoolsController {
       inviteDefaultRole: await settings.get<'operator' | 'principal' | 'teacher'>(
         'console.school.invite_default_role'
       ),
+      invitationValidDays: data.invitationValidDays,
       members: data.members.map((member) => ({
         publicId: member.publicId,
         name: member.user.name,

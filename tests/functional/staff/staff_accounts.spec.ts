@@ -15,6 +15,7 @@ import {
   resendPasswordLink,
   revokeRole,
   setDisabled,
+  setPasswordFromLink,
   StaffChangeRefusedException,
 } from '#staff/staff_accounts'
 import { powerMatrix } from '#staff/power_matrix'
@@ -142,9 +143,95 @@ test.group('Staff | accounts, roles and guards', (group) => {
     const logs = await StaffActivityLog.query().where('subject_id', String(created.id))
     assert.sameMembers(
       logs.map((log) => log.action),
-      ['staff.create', 'staff.role_grant']
+      ['staff.create', 'staff.role_grant', 'staff.password_set']
     )
-    assert.isTrue(logs.every((log) => log.staffUserId === admin.id))
+    const own = logs.filter((log) => log.action === 'staff.password_set')
+    assert.isTrue(own.every((log) => log.staffUserId === created.id))
+    assert.isTrue(
+      logs.filter((log) => !own.includes(log)).every((log) => log.staffUserId === admin.id)
+    )
+  })
+
+  test('a password set through a link ends every open session of the account (D-678)', async ({
+    client,
+    assert,
+  }) => {
+    const { fake } = fakeMail()
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const first = await signIn(client, 'admin', member.email)
+    const second = await signIn(client, 'admin', member.email)
+    assert.equal(await statusOf(client, first, '/akun'), 200)
+    assert.equal(await statusOf(client, second, '/akun'), 200)
+
+    await resendPasswordLink(admin, member)
+    const token = tokenOf(fake.mails.queued((mail) => mail instanceof StaffInvitationMail)[0])
+    // The link page is for guests: the password is set from a signed-out browser.
+    const guest: Session = { area: 'admin', sessionId: await anySession(client) }
+    const newPassword = 'kata-sandi-baru-2026'
+    const set = await postForm(
+      client,
+      guest,
+      `/kata-sandi-baru/${token}`,
+      { password: newPassword, password_confirmation: newPassword },
+      `/kata-sandi-baru/${token}`
+    )
+    assert.equal(set.response.header('location'), '/masuk')
+    await member.refresh()
+    assert.isNotNull(member.sessionsValidAfter)
+
+    // Every open session of the account ends, like a 2FA reset (D-482).
+    for (const ended of [first, second]) {
+      const response = await get(client, ended, '/akun')
+      assert.equal(response.header('location'), '/masuk')
+      assert.equal(await statusOf(client, ended, '/akun'), 302)
+    }
+    // Other accounts' sessions stay.
+    assert.equal(await statusOf(client, adminSession, '/staf'), 200)
+
+    const log = await lastLog('staff.password_set')
+    assert.equal(log.staffUserId, member.id)
+    assert.equal(log.subjectId, String(member.id))
+    assert.deepEqual(log.changes, { from: 'link', sessions_ended: true })
+    assert.notInclude(JSON.stringify(log.serialize()), token)
+
+    // A fresh sign-in with the new password works and stays signed in.
+    const again = await signIn(client, 'admin', member.email, newPassword)
+    assert.equal(await statusOf(client, again, '/akun'), 200)
+  })
+
+  test('a sign-in that read the old password before a link-set password commits ends too (D-678)', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { fake, restore } = fakeMail()
+    cleanup(restore)
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    await resendPasswordLink(admin, member)
+    const token = tokenOf(fake.mails.queued((mail) => mail instanceof StaffInvitationMail)[0])
+
+    // The race made step by step: the sign-in's password check reads the
+    // old password, the new one is set and committed, then the sign-in
+    // opens its session, after the cut-off.
+    const verify = StaffUser.verifyCredentials
+    cleanup(() => {
+      StaffUser.verifyCredentials = verify
+    })
+    StaffUser.verifyCredentials = (async (uid: string, password: string) => {
+      const account = await verify.call(StaffUser, uid, password)
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      assert.isNotNull(await setPasswordFromLink(token, 'kata-sandi-baru-2026'))
+      return account
+    }) as typeof verify
+    const session = await signIn(client, 'admin', member.email)
+    StaffUser.verifyCredentials = verify
+
+    // The session counts from before the check, so the cut-off ends it.
+    const response = await get(client, session, '/akun')
+    assert.equal(response.header('location'), '/masuk')
   })
 
   test('roles are added with a scope and removed, logged; a scope change opens the Ringkasan', async ({

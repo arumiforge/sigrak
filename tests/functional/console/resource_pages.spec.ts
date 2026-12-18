@@ -7,10 +7,11 @@ import type { ApiClient } from '@japa/api-client'
 import { logStaffActivity } from '#accounts/activity_log'
 import { applyFromServer, propose, type ChangeInput } from '#configuration/changes'
 import { registerTestEntry, registry } from '#configuration/registry'
-import { parseCompare, resourceHistory } from '#configuration/resource_history'
+import { LABELS_SHOWN, parseCompare, resourceHistory } from '#configuration/resource_history'
 import { settings } from '#configuration/settings'
 import { staffScopeInput } from '#configuration/staff_scopes'
-import type { SettingEntry } from '#configuration/types'
+import { labelKey, type SettingEntry } from '#configuration/types'
+import { valueText } from '#configuration/version_view'
 import type School from '#models/school'
 import StaffRoleAssignment from '#models/staff_role_assignment'
 import { ACTIVITY_SUBJECTS } from '#models/staff_activity_log'
@@ -87,6 +88,13 @@ async function jsonAt(client: ApiClient, session: Session, path: string) {
 
 function atSchool(school: School) {
   return { level: 'school', schoolId: school.id } as const
+}
+
+/** A real school-level entry with a unit (`duration_days`). */
+const INVITE_DAYS = 'accounts.invitation_valid_days'
+
+function inviteDays(school: School, value: number): ChangeInput {
+  return { key: INVITE_DAYS, target: atSchool(school), value }
 }
 
 function count(school: School, value: number): ChangeInput {
@@ -695,6 +703,82 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     const secretRow = compare.rows.find((row: Props) => row.secret)
     assert.deepEqual(secretRow, { label: secretRow.label, a: null, b: null, secret: true })
     assert.notInclude(JSON.stringify(props.versions), 'fake-secret-2222')
+  })
+
+  test('Riwayat versi names the settings each version changes; values carry their units', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Nama Versi')
+    const owner = await createStaff(['owner'])
+    await applyFromServer(owner, [inviteDays(school, 12)])
+    const wide = await applyFromServer(owner, [
+      inviteDays(school, 14),
+      count(school, 5),
+      { key: SCHOOL_FLAG.key, target: atSchool(school), value: true },
+      { key: SECRET.key, target: atSchool(school), value: 'fake-secret-3333' },
+    ])
+    const last = await applyFromServer(owner, [inviteDays(school, 15)])
+    const admin = await createStaff(['admin'])
+    await loadStaffAccess(admin)
+    const waiting = await propose({ kind: 'staff', staff: admin }, [inviteDays(school, 20)])
+    assert.equal(waiting.status, 'pending_owner')
+
+    const t = (key: string, values?: Record<string, unknown>) =>
+      i18nManager.locale('id').t(key, values)
+    const label = (key: string) => t(labelKey({ key }))
+    const days = label(INVITE_DAYS)
+    const history = await resourceHistory(owner, { kind: 'school', id: school.id }, t, [1, 2])
+    assert.deepEqual(
+      history.versions.map((version) => [version.number, version.labels, version.moreCount]),
+      [
+        [null, [days], 0],
+        [3, [days], 0],
+        [
+          2,
+          [INVITE_DAYS, SCHOOL_COUNT.key, SCHOOL_FLAG.key, SECRET.key]
+            .map(label)
+            .sort((x, y) => x.localeCompare(y, 'id'))
+            .slice(0, LABELS_SHOWN),
+          1,
+        ],
+        [1, [days], 0],
+      ]
+    )
+    assert.equal(history.versions[2].requestId, wide)
+    assert.notInclude(JSON.stringify(history), 'fake-secret-3333')
+
+    // Compare shows the unit with the number.
+    const daysRow = history.compare!.rows.find((row) => row.label === days)
+    assert.include(daysRow, { a: '12 hari', b: '14 hari', secret: false })
+    // A number without a unit stays as it is; decimals read the Indonesian way.
+    const countRow = history.compare!.rows.find((row) => row.label === label(SCHOOL_COUNT.key))
+    assert.include(countRow, { b: '5' })
+    const row = { subject_kind: 'setting', subject_key: INVITE_DAYS }
+    assert.equal(valueText(t, row, 1.5), '1,5 hari')
+    assert.equal(valueText(t, row, '7'), '7')
+
+    // The log detail (and its "Pulihkan" dialog, which names `old`) reads the unit too.
+    const session = await signIn(client, 'admin', owner.email)
+    const detail = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(last)}`)
+    assert.include(detail.body.items[0], { old: '14 hari', new: '15 hari' })
+  })
+
+  test('Ringkasan reads the school own invitation days', async ({ client, assert }) => {
+    const school = await createSchool('SD Undangan Uji')
+    const other = await createSchool('SD Undangan Lain')
+    const owner = await createStaff(['owner'])
+    await applyFromServer(owner, [inviteDays(school, 12)])
+
+    const session = await signIn(client, 'admin', owner.email)
+    const own = await propsAt(client, session, `/sekolah/${school.id}`)
+    assert.equal(own.invitationValidDays, 12)
+    // A school without its own value follows the default (D-182).
+    const plain = await propsAt(client, session, `/sekolah/${other.id}`)
+    assert.equal(plain.invitationValidDays, 7)
+    // Other tabs leave the Ringkasan props out.
+    const tab = await propsAt(client, session, `/sekolah/${school.id}?tab=riwayat-versi`)
+    assert.notProperty(tab, 'invitationValidDays')
   })
 
   test('settings.view scoped to another area opens no Riwayat versi of the school', async ({

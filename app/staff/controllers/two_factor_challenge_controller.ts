@@ -6,7 +6,7 @@ import { markSignedIn } from '../staff_sessions.js'
 import {
   codeValidator,
   forgetPending,
-  pendingStaffId,
+  pendingSignIn,
   TWO_FACTOR_CHALLENGE_PATH,
 } from '../two_factor_session.js'
 
@@ -15,8 +15,10 @@ import {
  * password was right; the staff member types the 6-digit code from
  * their authenticator app and is signed in. Without a waiting sign-in
  * (none, expired, or the account changed meanwhile) it goes back to
- * /masuk. Wrong codes are throttled per account (app/staff/
- * two_factor.ts).
+ * /masuk. A sign-in whose password step came before the account's
+ * sessions were ended (a password set through a link, D-678; a 2FA
+ * reset, D-482) is dropped too, so the old password cannot finish it.
+ * Wrong codes are throttled per account (app/staff/two_factor.ts).
  */
 export default class TwoFactorChallengeController {
   async create(ctx: HttpContext) {
@@ -25,8 +27,9 @@ export default class TwoFactorChallengeController {
   }
 
   async store(ctx: HttpContext) {
-    const staff = await this.#pending(ctx)
-    if (!staff) return this.#restart(ctx)
+    const pending = await this.#pending(ctx)
+    if (!pending) return this.#restart(ctx)
+    const { staff, at } = pending
     const { code } = await ctx.request.validateUsing(codeValidator)
 
     const result = await checkCode(staff, code)
@@ -41,20 +44,30 @@ export default class TwoFactorChallengeController {
     forgetPending(ctx)
     await clearWrongCodes(staff)
     await ctx.auth.use('staff').login(staff)
-    markSignedIn(ctx)
+    // The session counts from the password step, so a cut-off saved
+    // while the code was checked still ends it.
+    markSignedIn(ctx, at)
     return ctx.response.redirect().toPath('/')
   }
 
-  /** The staff member waiting for a code, when they still may sign in with one. */
+  /**
+   * The staff member waiting for a code and when their password step
+   * began, when they still may sign in with one.
+   */
   async #pending(ctx: HttpContext) {
-    const id = await pendingStaffId(ctx)
-    if (id === null) return null
-    const staff = await StaffUser.find(id)
-    if (!staff || staff.disabledAt || !twoFactorEnabled(staff)) {
+    const pending = await pendingSignIn(ctx)
+    if (!pending) return null
+    const staff = await StaffUser.find(pending.id)
+    if (
+      !staff ||
+      staff.disabledAt ||
+      !twoFactorEnabled(staff) ||
+      (staff.sessionsValidAfter && pending.at < staff.sessionsValidAfter.toMillis())
+    ) {
       forgetPending(ctx)
       return null
     }
-    return staff
+    return { staff, at: pending.at }
   }
 
   #restart(ctx: HttpContext) {

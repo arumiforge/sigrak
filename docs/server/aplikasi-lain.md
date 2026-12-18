@@ -176,7 +176,7 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
 
    Baca baris `[!!]` dan `NEXT:` dari `networks.sh` bila muncul ([Tidak boleh di `sigrak-1`](#tidak-boleh-di-sigrak-1)).
 
-5. Jalankan ulang `sigrak-ops` supaya `glitchtip-ingest` menyala. Alias `ops` sudah membawa `compose.apps.yaml` bila berkas itu ada ([pemantauan.md](pemantauan.md) bagian 1):
+5. Jalankan ulang `sigrak-ops` supaya `glitchtip-ingest` menyala. Perintah `ops` sudah membawa `compose.backrest.yaml`, dan `compose.apps.yaml` bila berkas itu ada ([pemantauan.md](pemantauan.md#perintah-ops)):
 
    ```bash
    ops up -d --wait
@@ -236,21 +236,20 @@ Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah y
        external: true
    ```
 
-4. Jalankan ulang `sigrak-ops` dengan kedua berkas:
+4. Jalankan ulang `sigrak-ops`:
+
+   ```bash
+   ops up -d --wait
+   ```
+
+   `ops` menambahkan `compose.apps.yaml` sendiri bila berkas itu ada. Bila `type ops` masih menjawab `ops is an alias for …`, ganti dulu alias lama itu dengan fungsi `ops` ([pemantauan.md](pemantauan.md#perintah-ops)). Bentuk panjangnya, dengan `--profile backup` bila Backrest sudah menyala:
 
    ```bash
    sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+     -f /opt/apps/sigrak/src/deploy/backup/backrest/compose.backrest.yaml \
      -f /opt/apps/sigrak/ops/compose.apps.yaml \
-     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+     --env-file /opt/apps/sigrak/ops/stack.env --profile backup up -d --wait
    ```
-
-   Ubah juga alias `ops` di `~/.zshrc` supaya selalu membawa kedua berkas ([pemantauan.md](pemantauan.md) bagian 1):
-
-   ```bash
-   alias ops='sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml -f /opt/apps/sigrak/ops/compose.apps.yaml --env-file /opt/apps/sigrak/ops/stack.env'
-   ```
-
-   Lalu muat ulang pengaturan shell dengan `source ~/.zshrc`, atau buka terminal baru.
 
 5. Di GlitchTip (`https://glitchtip.sigrak.com`), buat organisasi baru khusus aplikasi itu, misalnya `Kasir`. Di organisasi itu, buat proyeknya, misalnya `kasir-server` dengan platform Laravel. Error tiap aplikasi tidak pernah dicampur dengan SIGRAK, baik dalam satu proyek maupun satu organisasi.
 6. Di proyek itu, **Settings → Alerts**: buat aturan peringatan sendiri dengan penerima **Webhook** ke Slack. Boleh ke kanal Slack lain supaya peringatan aplikasi tidak tercampur dengan SIGRAK.
@@ -290,7 +289,7 @@ Error uji harus muncul di proyek `kasir-server`. GlitchTip ada di balik Access, 
 
 > **Penting:** aplikasi lain tidak pernah bergabung ke `sigrak-ops-ingest` atau `sigrak-ops-probe`. Kedua jaringan itu milik SIGRAK dan menyambung ke database serta Redis produksi. Aplikasi lain hanya memakai `<app>-ops-ingest` miliknya ([Tidak boleh di `sigrak-1`](#tidak-boleh-di-sigrak-1)).
 
-> **Penting:** setelah `compose.apps.yaml` ada, `sigrak-ops` selalu dijalankan dengan kedua berkas (`-f` dua kali), termasuk saat pembaruan image. Bila berkas kedua lupa, `glitchtip-ingest` dibuat ulang tanpa jaringan aplikasi, dan error aplikasi lain berhenti masuk tanpa tanda apa pun.
+> **Penting:** setelah `compose.apps.yaml` ada, `sigrak-ops` selalu dijalankan dengan `ops` atau dengan bentuk panjang di langkah 4, termasuk saat pembaruan image. Bila `compose.apps.yaml` lupa, `glitchtip-ingest` dibuat ulang tanpa jaringan aplikasi, dan error aplikasi lain berhenti masuk tanpa tanda apa pun.
 
 > **Penting:** di server yang dibangun ulang (misalnya setelah [pemulihan-darurat.md](pemulihan-darurat.md)), jalankan `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps` lebih dulu, sebelum `sigrak-ops` dan sebelum aplikasi lain mana pun dinyalakan. Dengan begitu, setiap jaringan dibuat oleh skrip itu: internal dan dengan alamat tetapnya. Jaringan yang disebut di `compose.apps.yaml` atau di compose aplikasi tetapi belum ada di server membuat proyek itu gagal menyala.
 
@@ -310,8 +309,8 @@ Minta pengembang menunjukkan pengaturan itu sebelum DSN diberikan. Setelah error
 Urutannya:
 
 1. Hentikan aplikasinya, atau hapus jaringan `ops-ingest` dari compose aplikasi.
-2. Hapus namanya dari `OPS_APPS` dan blok miliknya dari `compose.apps.yaml`. Bila tidak ada aplikasi lain lagi, hapus `compose.apps.yaml` dan kembalikan alias `ops` ke satu berkas.
-3. Jalankan ulang `sigrak-ops` dengan perintah langkah 4 (atau dengan satu berkas bila `compose.apps.yaml` sudah dihapus).
+2. Hapus namanya dari `OPS_APPS` dan blok miliknya dari `compose.apps.yaml`. Bila tidak ada aplikasi lain lagi, hapus `compose.apps.yaml`. `ops` berhenti membawanya sendiri.
+3. Jalankan ulang `sigrak-ops` dengan `ops up -d --wait`.
 4. Jalankan `sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps`. Skrip tidak pernah menghapus jaringan, hanya melaporkan `[--] network kasir-production-ops-ingest belongs to an app no longer in OPS_APPS`.
 5. Hapus jaringan itu sendiri: `docker network rm kasir-production-ops-ingest`.
 

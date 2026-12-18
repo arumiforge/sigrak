@@ -109,7 +109,7 @@
       "school_question": "Apakah sekolah Anda berlangganan SIGRAK Sekolah?",
       "school_yes": "Ya, sudah",
       "school_no": "Belum, atau belum tahu",
-      "games_note": "Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini."
+      "games_note": "Guru boleh mencoba Game kelas selama {game_kelas_days} hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini."
     },
     "school": {
       "teachers_question": "Berapa guru yang akan berlangganan SIGRAK Guru?",

@@ -14,8 +14,9 @@ import { indexingAllowed } from './search_engines.js'
  * site.ts): the links into the app, whether early access is on (the
  * main call to action becomes "Daftar akses awal", D-498), the
  * canonical origin for share previews, the prices (`prices.*`, D-157,
- * D-158) and the order of the navbar and footer links (`site.menus`).
- * Nothing about the visitor: the public host has no session (D-435).
+ * D-158), the Game kelas trial length (D-651) and the order of the
+ * navbar and footer links (`site.menus`). Nothing about the visitor:
+ * the public host has no session (D-435).
  */
 const SITE_KEYS = [
   'prices.teacher',
@@ -29,6 +30,7 @@ const SITE_KEYS = [
   'locale.timezone',
   'site.shipped',
   'site.links',
+  'trial.game_kelas_teacher_days',
 ] as const
 
 /** Links that leave sigrak.com and so need no route here. */
@@ -82,6 +84,14 @@ export async function siteProps() {
       addOn: values['prices.add_on'],
       addOns: values['prices.add_ons'],
       defaultPayer: values['prices.calculator.default_payer'],
+    },
+    /**
+     * Days a teacher may try Game kelas once (`trial.game_kelas_teacher_days`,
+     * D-159, D-651); pages show it ("7 hari") instead of a written number.
+     * The school trial has no number on sigrak.com.
+     */
+    trials: {
+      gameKelasDays: values['trial.game_kelas_teacher_days'] as number,
     },
     /** Link keys by menu and group, in order (inertia/components/marketing/site_links.ts). */
     menus: values['site.menus'],

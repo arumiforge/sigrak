@@ -193,6 +193,24 @@ test.group('SSR: public site', (group) => {
     assert.notInclude(root!, 'href="/untuk-guru"')
   })
 
+  test('the Game kelas trial length comes from its setting (D-651)', async ({ client, assert }) => {
+    await setGlobalSetting('trial.game_kelas_teacher_days', 10)
+    try {
+      for (const [path, text] of [
+        ['/harga', 'Guru boleh mencoba Game kelas selama 10 hari'],
+        ['/harga/hitung', 'Guru boleh mencoba Game kelas selama 10 hari'],
+        ['/untuk-guru', 'guru boleh mencobanya selama 10 hari'],
+      ] as const) {
+        const root = (await publicRoot(client, path))!
+        assert.include(root, text, path)
+        assert.notInclude(root, '{game_kelas_days}', path)
+      }
+    } finally {
+      // The next test truncates the values; forget them here so no cached value outlives it.
+      settings.clearCache()
+    }
+  })
+
   test('Bantuan links back into the app', async ({ client, assert }) => {
     const root = (await publicRoot(client, '/bantuan'))!
     assert.include(root, 'href="http://app.sigrak.test/lupa-kata-sandi"')

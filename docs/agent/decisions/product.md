@@ -1601,8 +1601,8 @@ Contact-form messages are kept 12 months after the reply, Acara registrations 12
 Reason: enough for follow-up with schools and the next year's events, no longer than needed under UU PDP.
 
 ### D-651 — Trial lengths are console settings
-Accepted · 2026-12-14 · RS-06, RS-101, RS-81 · owner's choice (interviews 2026-12-14 and 2026-12-15) · refines D-159
-The Game kelas trial of D-159 becomes a console setting (`trial.game_kelas_teacher_days`) with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial; where they name the Game kelas trial length, they read it from the setting instead of fixed copy.
+Accepted · 2026-12-14 · RS-06, RS-101, RS-81, RS-111 · owner's choice (interviews 2026-12-14, 2026-12-15 and 2026-12-18) · refines D-159
+The Game kelas trial of D-159 becomes a console setting (`trial.game_kelas_teacher_days`) with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial; where they name the Game kelas trial length, they read it from the setting instead of fixed copy. A trial stores only its start; its end follows the current setting, so a changed default also applies to trials already running on it, and a default trial that ended within the new length opens again (owner's choice, interview 2026-12-18).
 Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
 
 ### D-654 — Buku Induk and Dapodik sync in v1
@@ -1751,3 +1751,15 @@ Accepted · 2026-12-18 · RS-123 · owner's choice (conversation 2026-12-18) · 
 - **Audit:** logged with no staff member as actor, like `staff:reset-2fa`; the link and its token never go into logs or the audit entry.
 - **Tier:** high (sign-in and access recovery).
 Reason: server access already proves the owner's control, and a mailed or once-printed link keeps the password itself out of the terminal.
+
+### D-678 — A password set through a link ends the account's other sessions
+Accepted · 2026-12-18 · RS-125 · owner's choice (interview 2026-12-18) · refines D-343, D-482, D-677
+- When a staff member sets a password through a set-password link (an invitation, the console's resend, or `staff:reset-password`), every open session of that account ends, as a 2FA reset already does (D-482). The link page opens only for signed-out visitors, so no session of the account survives; the person signs in with the new password, as before. The change is logged as `staff.password_set`, without the link or its token.
+- **Tier:** high (sign-in and sessions).
+Reason: a link is used when the old password is lost or may be known to someone else; ending the other sessions closes any session opened with it.
+
+### D-679 — The terms page states the Game kelas trial length in each published version
+Accepted · 2026-12-18 · RS-111 · owner's choice (interview 2026-12-18) · refines D-651, D-159
+- The Syarat Penggunaan text is versioned and edited by staff in the console. Its Game kelas trial length (`[lama uji coba Game kelas]` in the draft, §5.2) is written into each version when it is published, from the console setting `trial.game_kelas_teacher_days`; the app does not fill it when the page is shown.
+- When the setting changes, staff publish a new version of the terms. `/harga`, `/harga/hitung` and `/untuk-guru` read the setting directly (RS-111).
+Reason: a published legal version stays exactly as it was agreed to.

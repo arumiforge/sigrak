@@ -325,7 +325,6 @@ export async function resetTwoFactor(actor: StaffUser, targetId: number) {
       throw new TwoFactorRefusedException('last_owner')
     }
     clearSecret(target)
-    target.sessionsValidAfter = DateTime.now()
     await target.save()
     await logStaffActivity(
       actor,
@@ -335,6 +334,13 @@ export async function resetTwoFactor(actor: StaffUser, targetId: number) {
       { was_enabled: wasEnabled, sessions_ended: true },
       trx
     )
+    // The cut-off is the last write, taken inside the transaction. A
+    // sign-in counts from when its password check started
+    // (staff_sessions.ts), so one that started before the cut-off is
+    // dropped; only a sign-in started during the last write and the
+    // commit can pass (D-482).
+    target.sessionsValidAfter = DateTime.now()
+    await target.save()
   })
 }
 
@@ -348,7 +354,6 @@ export async function resetTwoFactorFromServer(target: StaffUser) {
     target.useTransaction(trx)
     const wasEnabled = twoFactorEnabled(target)
     clearSecret(target)
-    target.sessionsValidAfter = DateTime.now()
     await target.save()
     await trx.table('staff_activity_logs').insert({
       staff_user_id: null,
@@ -358,5 +363,10 @@ export async function resetTwoFactorFromServer(target: StaffUser) {
       changes: JSON.stringify({ was_enabled: wasEnabled, from: 'server', sessions_ended: true }),
       created_at: new Date(),
     })
+    // The cut-off is the last write, taken inside the transaction: a
+    // sign-in whose password check started before it is dropped; only
+    // one started during the last write and the commit can pass (D-482).
+    target.sessionsValidAfter = DateTime.now()
+    await target.save()
   })
 }

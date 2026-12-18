@@ -163,7 +163,7 @@ test.group('Configuration | settings service', (group) => {
     try {
       assert.equal(await settings.get('trial.default_days', { client: broken }), 9)
       settings.clearCache()
-      assert.equal(await settings.get('trial.default_days', { client: broken }), 7)
+      assert.equal(await settings.get('trial.default_days', { client: broken }), 30)
     } finally {
       Date.now = now
     }

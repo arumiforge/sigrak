@@ -102,7 +102,8 @@ test.group('Early access | approve and decline', (group) => {
     assert.isTrue(trial.inBeta)
     assert.isTrue(trial.active)
     assert.equal(trial.startedAt!.toMillis(), school.betaEndsAt!.toMillis())
-    assert.equal(trial.endsAt!.toMillis(), school.betaEndsAt!.plus({ days: 7 }).toMillis())
+    // The default trial length (`trial.default_days`, 30 days, D-651).
+    assert.equal(trial.endsAt!.toMillis(), school.betaEndsAt!.plus({ days: 30 }).toMillis())
 
     // The mail carries a set-password link that works and confirms the email.
     const mail = fake.mails.queued(

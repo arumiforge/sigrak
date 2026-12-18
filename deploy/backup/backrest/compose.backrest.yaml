@@ -1,9 +1,11 @@
-# Backrest additions for deploy/ops/compose.yaml (R3-05; service from R3-07). Snippet for the
-# integrator: merge into the backrest service, or add with -f to the ops project.
+# Backrest additions for deploy/ops/compose.yaml (R3-05; service from R3-07). Every start of
+# sigrak-ops adds it with -f after compose.yaml: the `ops` short command
+# (deploy/server/files/home/zshrc) and the long commands in docs/server/pemantauan.md (RS-117).
 # Config: /opt/apps/sigrak/ops/backrest/config.json from deploy/server/backup-backrest-config.sh.
+# sigrak-ops runs on the production servers only (D-497, D-508), so only production's
+# repository is mounted; a staging path here would make Docker create a staging folder there.
 services:
   backrest:
     volumes:
-      # Local restic repositories (read-write: restic writes lock files while reading).
+      # Local restic repository (read-write: restic writes lock files while reading).
       - /opt/apps/sigrak/production/backups/restic:/repos/production
-      - /opt/apps/sigrak/staging/backups/restic:/repos/staging

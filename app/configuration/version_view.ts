@@ -8,7 +8,8 @@ import { parseRolePowerKey } from './role_powers.js'
 import { parseStaffScopeKey, staffScopeNamer, type NamedScope } from './staff_scopes.js'
 import { templateNameKey } from './templates/registry.js'
 import { templateSideView } from './templates/documents.js'
-import { hasSecret, isSecretMarker, labelKey, type RowLevel } from './types.js'
+import { hasSecret, isSecretMarker, labelKey, type RowLevel, type SettingType } from './types.js'
+import { unitText } from './value_units.js'
 
 /**
  * One configuration row (a `config_versions` or `setting_change_items`
@@ -164,11 +165,21 @@ function scopeText(t: Translate, scope: NamedScope) {
   return parts.length > 0 ? parts.join(', ') : t('activity.values.scope_all')
 }
 
+/** A setting's number (or list of numbers) with its unit ("12 hari", "5 MB"); null without one. */
+function withUnits(t: Translate, type: SettingType, value: unknown): string | null {
+  if (typeof value === 'number') return unitText(t, type.kind, value)
+  if (!Array.isArray(value) || value.length === 0) return null
+  if (type.kind !== 'list' && type.kind !== 'non_empty_list') return null
+  const parts = value.map((item) => withUnits(t, type.of, item))
+  return parts.every((part) => part !== null) ? parts.join(', ') : null
+}
+
 /**
  * A value as plain text: null for none, "Ikut tingkat di atasnya" for a
  * clear, a secret's marker as "Diganti", a switch or yes/no as
- * "Aktif"/"Nonaktif", a staff scope by its places' names, any other
- * value as it is (a list or object as JSON).
+ * "Aktif"/"Nonaktif", a staff scope by its places' names, a setting's
+ * number with its unit ("12 hari", RS-87), any other value as it is (a
+ * list or object as JSON).
  */
 export function valueText(
   t: Translate,
@@ -195,6 +206,10 @@ export function valueText(
   if (shown === null || shown === undefined) return null
   if (typeof shown === 'boolean') {
     return t(shown ? 'configuration.value.on' : 'configuration.value.off')
+  }
+  if (row.subject_kind === 'setting' && registry.has(row.subject_key)) {
+    const united = withUnits(t, registry.get(row.subject_key).type, shown)
+    if (united !== null) return united
   }
   if (typeof shown === 'string' || typeof shown === 'number') return String(shown)
   return JSON.stringify(shown)

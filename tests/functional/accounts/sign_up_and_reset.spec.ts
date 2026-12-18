@@ -55,8 +55,9 @@ test.group('Accounts | self sign-up (D-459)', (group) => {
     page.assertInertiaComponent('accounts/account')
     assert.deepEqual(page.inertiaProps.memberships, [])
     assert.isTrue(page.inertiaProps.trial.active)
-    assert.equal(page.inertiaProps.trial.days, 7)
-    assert.equal(page.inertiaProps.trial.daysLeft, 7)
+    // The default length (`trial.default_days`, D-651).
+    assert.equal(page.inertiaProps.trial.days, 30)
+    assert.equal(page.inertiaProps.trial.daysLeft, 30)
     assert.isNull(page.inertiaProps.role)
 
     // A teacher without a school still reaches the app (no school rows).

@@ -45,24 +45,49 @@ Tambahkan baris dari `deploy/ops/PORTS.example` ke `/opt/apps/PORTS`, lalu nyala
 
 ```bash
 sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+  -f /opt/apps/sigrak/src/deploy/backup/backrest/compose.backrest.yaml \
   --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
 sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+  -f /opt/apps/sigrak/src/deploy/backup/backrest/compose.backrest.yaml \
   --env-file /opt/apps/sigrak/ops/stack.env ps
 ```
 
 Semua layanan harus `healthy`, kecuali `glitchtip-migrate` yang selesai dengan `Exited (0)`. Backrest baru dinyalakan setelah konfigurasi backup ada ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)), dengan tambahan `--profile backup`.
 
-Supaya perintah tidak panjang, buat alias sekali di `~/.zshrc`. Shell akun admin adalah zsh ([terminal-zsh-neovim.md](terminal-zsh-neovim.md)):
-
-```bash
-alias ops='sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml --env-file /opt/apps/sigrak/ops/stack.env'
-```
-
-Muat ulang pengaturan shell dengan `source ~/.zshrc`, atau buka terminal baru. Setelah itu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`. Alias ini sudah membawa `sudo`, jadi `sudo` tidak perlu ditulis lagi di depannya.
-
-Bila `/opt/apps/sigrak/ops/compose.apps.yaml` ada (aplikasi lain mengirim error ke GlitchTip), `sigrak-ops` selalu dijalankan dengan kedua berkas: tambahkan `-f /opt/apps/sigrak/ops/compose.apps.yaml` setelah `compose.yaml`, di perintah di atas dan di alias `ops`. Aplikasi lain di server ini, termasuk GlitchTip, Uptime Kuma, dan Netdata untuknya: [aplikasi-lain.md](aplikasi-lain.md).
+`sigrak-ops` selalu dijalankan dengan `compose.backrest.yaml` setelah `compose.yaml`, juga sebelum Backrest dinyalakan. Berkas itu memberi Backrest folder repositori backup produksi. Bila berkas itu lupa saat Backrest ikut dijalankan, Backrest dibuat ulang tanpa folder itu dan tidak bisa membuka backup lokal.
 
 Terakhir, tambahkan hostname panel di tunnel dan pastikan aplikasi Access "SIGRAK ops" sudah ada **sebelumnya** ([cloudflare-access.md](cloudflare-access.md) bagian 2 dan 3).
+
+### Perintah `ops`
+
+Supaya perintah tidak panjang, pakai perintah singkat `ops` di `~/.zshrc`. Shell akun admin adalah zsh ([terminal-zsh-neovim.md](terminal-zsh-neovim.md)). Di server yang dipasang dengan `sigrak-setup.sh` versi terbaru, `ops` sudah ada di `~/.zshrc`; periksa dengan `type ops`. Bila jawabannya `ops is an alias for …` (alias lama) atau `ops not found`, tambahkan dari prompt zsh, bukan dengan menempelkannya ke nvim:
+
+```bash
+sed -i '/^alias ops=/d' ~/.zshrc
+unalias ops 2>/dev/null
+cat >> ~/.zshrc <<'EOF'
+ops() {
+  sudo bash -c 'o=/opt/apps/sigrak/ops d=/opt/apps/sigrak/src/deploy
+    f=(-f $d/ops/compose.yaml -f $d/backup/backrest/compose.backrest.yaml)
+    [[ -e $o/compose.apps.yaml ]] && f+=(-f $o/compose.apps.yaml)
+    [[ -e $o/backrest/config.json ]] && f+=(--profile backup)
+    exec docker compose -p sigrak-ops "${f[@]}" --env-file $o/stack.env "$@"' _ "$@"
+}
+EOF
+source ~/.zshrc
+type ops      # expect: ops is a shell function from /home/<you>/.zshrc
+```
+
+Baris `sed` menghapus alias `ops` lama dari `~/.zshrc`, dan `unalias` menghapusnya dari terminal yang sedang terbuka. Alias lama harus hilang lebih dulu, karena zsh menolak membuat fungsi dengan nama alias yang masih ada. Jalankan `cat` sekali saja; bila `ops` sudah berupa fungsi, jangan tambahkan lagi.
+
+`ops` selalu menjalankan `sigrak-ops` dengan `compose.yaml` dan `compose.backrest.yaml`. Perintah ini juga menambahkan sendiri:
+
+- `/opt/apps/sigrak/ops/compose.apps.yaml`, bila berkas itu ada (aplikasi lain mengirim error ke GlitchTip, [aplikasi-lain.md](aplikasi-lain.md));
+- `--profile backup`, bila konfigurasi Backrest `/opt/apps/sigrak/ops/backrest/config.json` sudah ada (bagian 8). Dengan begitu, Backrest ikut diperbarui dan dijalankan ulang bersama layanan lain.
+
+Setelah itu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`. `ops` sudah membawa `sudo`, jadi `sudo` tidak perlu ditulis lagi di depannya. `ops` hanya untuk server produksi: VPS staging tidak menjalankan `sigrak-ops`.
+
+Bila menjalankan perintah panjang di atas setelah `compose.apps.yaml` ada, tambahkan `-f /opt/apps/sigrak/ops/compose.apps.yaml` setelah `compose.backrest.yaml`. Setelah Backrest menyala, tambahkan juga `--profile backup`. Aplikasi lain di server ini, termasuk GlitchTip, Uptime Kuma, dan Netdata untuknya: [aplikasi-lain.md](aplikasi-lain.md).
 
 ### Yang dibutuhkan dari proyek aplikasi
 
@@ -169,9 +194,13 @@ Pakai bagian **Queries** (urutkan berdasarkan *Total Time*) dan **Suggested inde
 
 Backrest adalah tampilan web untuk backup restic (D-430). Konfigurasi repositori dan jadwalnya dibuat oleh tugas backup ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) di `/opt/apps/sigrak/ops/backrest`. Pemulihan lewat Backrest selalu ke `/opt/apps/sigrak/ops/restore`, tidak pernah menimpa data yang sedang dipakai.
 
+Setelah `backup-backrest-config.sh` menulis konfigurasinya, nyalakan Backrest:
+
 ```bash
-ops --profile backup up -d --wait backrest
+ops up -d --wait backrest
 ```
+
+`ops` menambahkan `compose.backrest.yaml` dan `--profile backup` sendiri ([Perintah `ops`](#perintah-ops)). Sejak saat itu, `ops up -d` dan `ops pull` juga mencakup Backrest.
 
 ## 9. Perawatan
 

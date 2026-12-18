@@ -43,9 +43,10 @@ import {
   type SettingType,
   type SettingValue,
 } from '#configuration/types'
+import { UNIT_KINDS, unitText } from '#configuration/value_units'
 import { QUOTA_KEYS } from '#early_access/settings'
 import { quotaUsage } from '#early_access/provisioning'
-import { formatCurrency, formatNumber } from '#services/i18n/format'
+import { formatNumber } from '#services/i18n/format'
 import { hasRole, staffCan } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 
@@ -184,18 +185,6 @@ const NUMBER_MIN: Record<string, number> = {
   money_idr: 0,
 }
 
-/** Kinds with a unit after the number (`configuration.school_settings.unit.<kind>`). */
-const UNIT_KINDS = new Set([
-  'percent',
-  'duration_seconds',
-  'duration_minutes',
-  'duration_hours',
-  'duration_days',
-  'duration_months',
-  'duration_years',
-  'size_mb',
-])
-
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 const weekdayLong = new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'UTC' })
 const monthLong = new Intl.DateTimeFormat('id-ID', { month: 'long', timeZone: 'UTC' })
@@ -311,11 +300,7 @@ export function formatSettingValue(
   if (typeof value === 'number') {
     if (kind === 'weekday') return weekdayName(value)
     if (kind === 'enum') return optionLabel(lang, key, value)
-    if (kind === 'money_idr') return formatCurrency(value)
-    if (kind && UNIT_KINDS.has(kind)) {
-      return t(`configuration.school_settings.unit.${kind}`, { count: formatNumber(value) })
-    }
-    return formatNumber(value)
+    return unitText(t, kind, value) ?? formatNumber(value)
   }
   if (typeof value === 'string') {
     if (kind === 'time_of_day') return value.replace(':', '.')

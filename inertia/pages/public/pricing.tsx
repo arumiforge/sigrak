@@ -8,7 +8,13 @@ import { PageHero } from '~/components/marketing/page_hero'
 import { MoreLink } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
 import { PublicHead } from '~/components/marketing/public_head'
-import { primaryCtaKey, usePriceParams, usePrices, useSite } from '~/components/marketing/site'
+import {
+  primaryCtaKey,
+  usePriceParams,
+  usePrices,
+  useSite,
+  useTrialParams,
+} from '~/components/marketing/site'
 import type { AddOn } from '~/components/public_tools/price_quote'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
@@ -55,6 +61,7 @@ export default function Pricing() {
   const site = useSite()
   const { addOns } = usePrices()
   const prices = usePriceParams(t)
+  const trials = useTrialParams()
 
   return (
     <>
@@ -224,7 +231,7 @@ export default function Pricing() {
                   />
                 </summary>
                 <p className="pb-5 text-pretty text-muted-foreground">
-                  {t(`marketing.pricing.trial.${key}_a`)}
+                  {t(`marketing.pricing.trial.${key}_a`, trials)}
                 </p>
               </details>
             ))}

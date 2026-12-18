@@ -34,6 +34,11 @@ export type SiteProps = {
   indexable: boolean
   /** The `prices.*` settings (D-157, D-158, D-524). */
   prices: SitePrices
+  /** Trial lengths the pages name (D-651); the general trial has no number on sigrak.com. */
+  trials: {
+    /** `trial.game_kelas_teacher_days`: days a teacher may try Game kelas once (D-159). */
+    gameKelasDays: number
+  }
   /** `site.menus`: link keys by menu and group, in order. */
   menus: SiteMenusValue
   /** `site.shipped`: feature → shipped; a feature it does not name falls back to ship_status.ts. */
@@ -85,6 +90,14 @@ export function priceParams(prices: Prices, tba: string): Record<string, string>
     school: amount(prices.school),
     add_on: amount(prices.addOn),
   }
+}
+
+/**
+ * The trial lengths as the copy's placeholders (`{game_kelas_days}`), so
+ * the pages never write a fixed number of days (D-651).
+ */
+export function useTrialParams(): Record<string, number> {
+  return { game_kelas_days: useSite().trials.gameKelasDays }
 }
 
 /** `priceParams` for the current page. */

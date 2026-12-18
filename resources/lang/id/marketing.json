@@ -413,7 +413,7 @@
       "ends_q": "Apa yang terjadi bila uji coba berakhir?",
       "ends_a": "Bila Anda belum berlangganan, akun Anda tidak dihapus. Anda masih bisa melihat dan mengunduh semua data Anda. Untuk membuat dan mengubah lagi, pilih SIGRAK Guru.",
       "games_q": "Bisakah guru mencoba Game kelas?",
-      "games_a": "Bisa. Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini.",
+      "games_a": "Bisa. Guru boleh mencoba Game kelas selama {game_kelas_days} hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini.",
       "ai_q": "Apakah biaya AI ditagih SIGRAK?",
       "ai_a": "Tidak. Untuk membuat bahan ajar, Anda memakai kunci AI Gemini milik Anda sendiri, versi gratis. Pemakaian AI tidak masuk tagihan SIGRAK, dan SIGRAK tidak menjual kuota AI."
     },
@@ -461,7 +461,7 @@
         "fix": "Memperbaiki satu bagian tanpa mengulang semuanya.",
         "download": "Mengunduh PDF atau Word dengan kop sekolah.",
         "canva": "Membukanya di Canva untuk dihias.",
-        "quiz": "Menayangkan Quiz Battle di kelas atau mengunduhnya untuk dimainkan tanpa internet. Quiz Battle termasuk fitur tambahan Game kelas; guru boleh mencobanya 7 hari."
+        "quiz": "Menayangkan Quiz Battle di kelas atau mengunduhnya untuk dimainkan tanpa internet. Quiz Battle termasuk fitur tambahan Game kelas; guru boleh mencobanya selama {game_kelas_days} hari."
       },
       "classroom": {
         "headline": "Di kelas, cukup satu tangan",

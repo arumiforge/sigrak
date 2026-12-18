@@ -1,6 +1,7 @@
 # ~/.zshrc — written once by sigrak-setup.sh (ADMIN_USER) from
 # deploy/server/files/home/zshrc (docs/server/terminal-zsh-neovim.md).
-# Yours to change: sigrak-setup.sh never overwrites it.
+# Yours to change: sigrak-setup.sh never overwrites it. On the staging VPS it leaves
+# out the production-only lines (from "# production only" to "# end of short commands").
 
 # history
 HISTFILE=~/.zsh_history
@@ -25,3 +26,29 @@ alias dps='sudo docker compose ps'
 alias dlogs='sudo docker compose logs -f --tail=100'
 alias check='sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh'
 alias check-app='sudo /opt/apps/sigrak/check-app'
+alias deploy='sudo /opt/apps/sigrak/src/deploy/server/deploy.sh'
+latest-tag() {
+  sudo git -C /opt/apps/sigrak/src pull --quiet --ff-only || return
+  sudo git -C /opt/apps/sigrak/src log -1 --format='%H %s' | sed -E 's/^(.{12}).{28}/\1/'
+}
+# production only (sigrak-1, sigrak-2)
+reset-password() {
+  [[ -n $1 ]] || { echo 'usage: reset-password <email>' >&2; return 2; }
+  sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
+    -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
+    run --rm web node ace staff:reset-password --email "$1"' _ "$1"
+}
+reset-2fa() {
+  [[ -n $1 ]] || { echo 'usage: reset-2fa <email>' >&2; return 2; }
+  sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
+    -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
+    run --rm web node ace staff:reset-2fa --email "$1"' _ "$1"
+}
+ops() {
+  sudo bash -c 'o=/opt/apps/sigrak/ops d=/opt/apps/sigrak/src/deploy
+    f=(-f $d/ops/compose.yaml -f $d/backup/backrest/compose.backrest.yaml)
+    [[ -e $o/compose.apps.yaml ]] && f+=(-f $o/compose.apps.yaml)
+    [[ -e $o/backrest/config.json ]] && f+=(--profile backup)
+    exec docker compose -p sigrak-ops "${f[@]}" --env-file $o/stack.env "$@"' _ "$@"
+}
+# end of short commands

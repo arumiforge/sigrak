@@ -30,6 +30,9 @@ export default class SessionController {
     }
     const { email, password } = await ctx.request.validateUsing(emailLoginValidator)
 
+    // Taken before the password check: a sign-in that read the old
+    // password before a cut-off counts as older than it (D-678, D-482).
+    const startedAt = Date.now()
     const result = await attemptLogin(ctx, 'admin', email, 'email', ctx.i18n.t('auth.failed'), () =>
       StaffUser.verifyCredentials(email, password).catch(() => null)
     )
@@ -43,12 +46,12 @@ export default class SessionController {
 
     // With 2FA on, the password only opens the code step (R2-02, D-343).
     if (twoFactorEnabled(result.account)) {
-      rememberPending(ctx, result.account.id)
+      rememberPending(ctx, result.account.id, startedAt)
       return ctx.response.redirect().toPath(TWO_FACTOR_CHALLENGE_PATH)
     }
 
     await ctx.auth.use('staff').login(result.account)
-    markSignedIn(ctx)
+    markSignedIn(ctx, startedAt)
     return ctx.response.redirect().toPath('/')
   }
 

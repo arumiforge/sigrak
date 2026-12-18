@@ -16,13 +16,22 @@ export const TWO_FACTOR_ENROL_PATH = '/akun/verifikasi-dua-langkah'
 
 type Pending = { id: number; at: number }
 
-export function rememberPending(ctx: HttpContext, staffId: number) {
+/**
+ * `at` is when the sign-in began, taken before the password check, so
+ * the code step can drop a sign-in that read the old password before a
+ * cut-off (D-678).
+ */
+export function rememberPending(ctx: HttpContext, staffId: number, at = Date.now()) {
   ctx.session.regenerate()
-  ctx.session.put(PENDING_KEY, { id: staffId, at: Date.now() } satisfies Pending)
+  ctx.session.put(PENDING_KEY, { id: staffId, at } satisfies Pending)
 }
 
-/** The staff id waiting for a code, or null when there is none or it expired. */
-export async function pendingStaffId(ctx: HttpContext): Promise<number | null> {
+/**
+ * The sign-in waiting for a code (the staff id and when its password
+ * step began, before the password check), or null when there is none or
+ * the code step expired, counted from that start.
+ */
+export async function pendingSignIn(ctx: HttpContext): Promise<Pending | null> {
   const pending = ctx.session.get(PENDING_KEY) as Pending | undefined
   if (!pending || typeof pending.id !== 'number' || typeof pending.at !== 'number') return null
   const minutes = await settings.get<number>('security.two_factor_pending_minutes')
@@ -30,7 +39,7 @@ export async function pendingStaffId(ctx: HttpContext): Promise<number | null> {
     forgetPending(ctx)
     return null
   }
-  return pending.id
+  return { id: pending.id, at: pending.at }
 }
 
 export function forgetPending(ctx: HttpContext) {

@@ -13,6 +13,8 @@
 #   - one environment per server (D-497): sigrak-1 gets production only, a
 #     staging label gets staging only (sigrak.web.id, blue tmux bar), an unclear
 #     label stops the script;
+#   - ~/.zshrc for ADMIN_USER: production gets every short command; staging the same file
+#     without the lines from "# production only" to "# end of short commands";
 #   - the balloon blacklist (BLOCK_BALLOON, default 1, kept between runs, undone
 #     with 0), the GRUB drop-in for a built-in balloon driver, and the
 #     host-resources timer and its sampler.
@@ -137,6 +139,9 @@ check "cloudflare sync unit has CPUWeight=400" grep -qx 'CPUWeight=400' /etc/sys
 check "whitelist without schools in place (loopback only)" grep -qx '    - "127.0.0.1"' /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
 check "arumi: zsh login shell" test "$(getent passwd arumi | cut -d: -f7)" = /usr/bin/zsh
 check "arumi: .zshrc with the label" grep -q '\[sigrak-1\]' /home/arumi/.zshrc
+check "arumi: .zshrc parses (zsh -n)" zsh -n /home/arumi/.zshrc
+check "arumi: production short commands (reset-password, reset-2fa, ops)" bash -c \
+    "grep -qx 'reset-password() {' /home/arumi/.zshrc && grep -qx 'reset-2fa() {' /home/arumi/.zshrc && grep -qx 'ops() {' /home/arumi/.zshrc"
 check "Ubuntu Pro left as a manual step" grep -q 'sudo pro attach' /tmp/run1.log
 check "unused protocols and USB storage cannot load (D-514)" grep -qx 'install sctp /bin/false' /etc/modprobe.d/60-sigrak-hardening.conf
 check "no sshd in the test container: SSH drop-in skipped" test ! -e /etc/ssh/sshd_config.d/10-sigrak.conf
@@ -196,7 +201,8 @@ BACKUP_S3_PREFIX=sigrak-production
 EOF
 install -d /tmp/apps2
 printf '# ports\n' >/tmp/apps2/PORTS
-APPS_DIR=/tmp/apps2 SIGRAK_SRC=/tmp/src2 NO_SYSTEMD=1 SERVER_LABEL=sigrak-staging \
+useradd -m -s /bin/bash -u 1002 tamu
+APPS_DIR=/tmp/apps2 SIGRAK_SRC=/tmp/src2 NO_SYSTEMD=1 SERVER_LABEL=sigrak-staging ADMIN_USER=tamu \
     bash /tmp/src2/deploy/server/sigrak-setup.sh >/tmp/run4.log 2>&1 || { cat /tmp/run4.log; exit 1; }
 f=/tmp/apps2/sigrak/staging/stack.env
 check "staging label: staging only" test ! -e /tmp/apps2/sigrak/production
@@ -216,6 +222,11 @@ check "PORTS: no production line on staging" bash -c "! grep -q sigrak-productio
 check "staging: no CrowdSec folder" test ! -e /tmp/apps2/sigrak/crowdsec
 check "staging: CrowdSec skipped" grep -q 'CrowdSec: not on staging' /tmp/run4.log
 check "staging label and blue bar in tmux" bash -c "grep -q 'sigrak-staging staging' /etc/tmux.conf && grep -q 'bg=blue' /etc/tmux.conf"
+check "staging .zshrc: label, deploy, latest-tag, end marker" bash -c "grep -q '\[sigrak-staging\]' /home/tamu/.zshrc &&
+    grep -q '^alias deploy=' /home/tamu/.zshrc && grep -qx 'latest-tag() {' /home/tamu/.zshrc && grep -qx '# end of short commands' /home/tamu/.zshrc"
+check "staging .zshrc: no production-only lines (reset-password, reset-2fa, ops)" bash -c \
+    "! grep -qE '^(# production only|reset-password\\(\\)|reset-2fa\\(\\)|ops\\(\\))' /home/tamu/.zshrc"
+check "staging .zshrc parses (zsh -n)" zsh -n /home/tamu/.zshrc
 
 echo "== Taken port, standby, unclear label"
 install -d /tmp/apps3

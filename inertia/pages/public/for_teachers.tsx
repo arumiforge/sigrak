@@ -18,7 +18,7 @@ import { siteLinks } from '~/components/marketing/site_links'
 import peranGuru from '~/images/hero/peran-guru.svg?url'
 import guruDiKelas from '~/images/section/guru-di-kelas.svg?url'
 import guruNilai from '~/images/section/guru-nilai.svg?url'
-import { usePriceParams } from '~/components/marketing/site'
+import { usePriceParams, useTrialParams } from '~/components/marketing/site'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.teacher.${key}`
@@ -33,6 +33,7 @@ const k = (key: string) => `marketing.role_pages.teacher.${key}`
 export default function ForTeachers() {
   const t = useT()
   const prices = usePriceParams(t)
+  const trials = useTrialParams()
 
   return (
     <>
@@ -95,7 +96,8 @@ export default function ForTeachers() {
                 t(k('materials.download')),
                 t(k('materials.canva')),
                 <>
-                  {t(k('materials.quiz'))} <Tag tone="info">{t('marketing.site.add_on')}</Tag>
+                  {t(k('materials.quiz'), trials)}{' '}
+                  <Tag tone="info">{t('marketing.site.add_on')}</Tag>
                 </>,
               ]}
             />

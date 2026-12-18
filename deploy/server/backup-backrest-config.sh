@@ -6,11 +6,12 @@
 #   sudo backup-backrest-config.sh [--force]
 #
 # Backrest only shows and restores: the backups are made by the systemd timers
-# (backup-files.sh), so the config has repositories and no plans. For each environment
-# with a stack.env (production, staging) it adds:
-#   <env>-local    the local restic repository, mounted at /repos/<env>
-#                  (deploy/backup/backrest/compose.backrest.yaml)
-#   <env>-offsite  the off-site restic repository in S3
+# (backup-files.sh), so the config has repositories and no plans. Production only:
+# sigrak-ops runs on the production servers only (D-497, D-508), and a staging folder
+# left from an earlier layout is never read. It adds:
+#   production-local    the local restic repository, mounted at /repos/production
+#                       (deploy/backup/backrest/compose.backrest.yaml)
+#   production-offsite  the off-site restic repository in S3
 # The file holds the restic password and S3 keys: 0600, never in git. Backrest adds its
 # own keys to the file later, so an existing file is kept unless --force is given.
 # Backrest asks for a login user the first time it is opened; set one (password manager).
@@ -39,22 +40,19 @@ json_string() {
 }
 
 repos=()
-for env in production staging; do
-  [[ -r $SIGRAK_ROOT/$env/stack.env ]] || continue
-  backup_init "$env"
-  password=$(stack_value BACKUP_RESTIC_PASSWORD)
-  [[ -n $password ]] || {
-    note "$env: no BACKUP_RESTIC_PASSWORD, skipped"
-    continue
-  }
-  repos+=("{\"id\":\"$env-local\",\"uri\":\"/repos/$env\",\"password\":$(json_string "$password"),\"autoInitialize\":false,\"autoUnlock\":false}")
-  s3_env BACKUP_S3
-  if [[ -n $S3_BUCKET ]]; then
-    repos+=("{\"id\":\"$env-offsite\",\"uri\":$(json_string "s3:$S3_URL/$S3_PATH/restic"),\"password\":$(json_string "$password"),\"env\":[$(json_string "AWS_ACCESS_KEY_ID=$S3_KEY"),$(json_string "AWS_SECRET_ACCESS_KEY=$S3_KEY_SECRET"),$(json_string "AWS_DEFAULT_REGION=$S3_REGION")],\"autoInitialize\":false,\"autoUnlock\":false}")
-  fi
-  ok "$env: local and off-site repositories"
-done
-((${#repos[@]} > 0)) || die "no environment with BACKUP_RESTIC_PASSWORD under $SIGRAK_ROOT"
+env=production
+[[ -r $SIGRAK_ROOT/$env/stack.env ]] ||
+  die "no $SIGRAK_ROOT/$env/stack.env: Backrest runs on the production servers only (D-497, D-508)"
+backup_init "$env"
+password=$(stack_value BACKUP_RESTIC_PASSWORD)
+[[ -n $password ]] || die "$env: no BACKUP_RESTIC_PASSWORD in $STACK_ENV" "sudo backup-setup.sh production"
+repos+=("{\"id\":\"$env-local\",\"uri\":\"/repos/$env\",\"password\":$(json_string "$password"),\"autoInitialize\":false,\"autoUnlock\":false}")
+s3_env BACKUP_S3
+if [[ -n $S3_BUCKET ]]; then
+  repos+=("{\"id\":\"$env-offsite\",\"uri\":$(json_string "s3:$S3_URL/$S3_PATH/restic"),\"password\":$(json_string "$password"),\"env\":[$(json_string "AWS_ACCESS_KEY_ID=$S3_KEY"),$(json_string "AWS_SECRET_ACCESS_KEY=$S3_KEY_SECRET"),$(json_string "AWS_DEFAULT_REGION=$S3_REGION")],\"autoInitialize\":false,\"autoUnlock\":false}")
+fi
+ok "$env: local and off-site repositories"
+[[ -d $SIGRAK_ROOT/staging ]] && note "$SIGRAK_ROOT/staging left out: Backrest shows production only (D-497)"
 
 # Backrest needs each repository's id (guid); restic reads it from the repository.
 with_guid=()
@@ -95,4 +93,4 @@ chmod 0600 "$tmp"
 } >"$tmp"
 mv -f "$tmp" "$config"
 ok "$config written (${#with_guid[@]} repositories)"
-echo "NEXT: start backrest in the ops project (profile backup, with deploy/backup/backrest/compose.backrest.yaml), open it through SIGRAK ops and create the login user"
+echo "NEXT: ops up -d --wait backrest (docs/server/pemantauan.md section 8; profile backup and deploy/backup/backrest/compose.backrest.yaml), then open it through SIGRAK ops and create the login user"

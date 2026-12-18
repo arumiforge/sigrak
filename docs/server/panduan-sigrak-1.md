@@ -348,6 +348,8 @@ Biasanya Pemilik lain menolong dari halaman Staf di konsol, dengan **Kirim tauta
 
 Ganti `<email>` dengan email akun staf yang perlu ditolong. Setiap perintah punya bentuk singkat yang menjalankan perintah panjang yang sama, bila sudah ditambahkan di `~/.zshrc` ([terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat)).
 
+Awali setiap perintah di bawah dengan satu spasi, baik bentuk panjang maupun singkatnya, supaya email staf itu tidak tersimpan di riwayat perintah (`~/.zsh_history`). `~/.zshrc` di server memakai `HIST_IGNORE_SPACE`, jadi perintah yang diawali spasi tidak dicatat. Spasi itu hanya menjaga riwayat zsh, karena `sudo` tetap mencatat seluruh baris perintah, termasuk email setelah `--email`, di journal sistem dan `/var/log/auth.log` selama masa simpan log server.
+
 Lupa kata sandi: kirim tautan kata sandi baru.
 
 ```bash
@@ -363,8 +365,9 @@ reset-password <email>
 ```
 
 - Tautan baru dikirim ke email akun itu, dan tautan yang lama tidak berlaku lagi. Akhir yang benar: `New set-password link mailed to <email>; earlier links no longer work`.
-- Bila email server belum diatur atau gagal terkirim, perintah menulis `Mail is not set up on this server, so the link was not mailed` atau `The link could not be mailed: …`. Setelah itu tautannya muncul satu kali, dengan batas waktunya dalam WIB (biasanya 7 hari). Salin tautan itu, lalu buka sendiri atau berikan langsung kepada pemilik akun, bukan lewat grup. Setelah menyalinnya, ketik `clear` untuk membersihkan layar terminal. Jangan tempel tautan itu di tempat lain, karena tautan itu membuka halaman atur kata sandi sampai batas waktunya habis. Bila tautannya hilang, jalankan perintah ini lagi.
+- Bila email server belum diatur atau gagal terkirim, perintah menulis `Mail is not set up on this server, so the link was not mailed` atau `The link could not be mailed: …`. Setelah itu tautannya muncul satu kali, dengan batas waktunya dalam WIB (biasanya 7 hari). Salin tautan itu, lalu buka sendiri atau berikan langsung kepada pemilik akun, bukan lewat grup. Setelah menyalinnya, ketik `clear` untuk membersihkan layar terminal. Di dalam tmux, ketik `clear && tmux clear-history` di panel tempat tautan itu muncul, karena tmux masih menyimpan tautan itu di riwayat gulir panel tersebut walaupun layar sudah bersih. `tmux clear-history` hanya membersihkan panel tempat perintah itu diketik. Jangan tempel tautan itu di tempat lain, karena tautan itu membuka halaman atur kata sandi sampai batas waktunya habis. Bila tautannya hilang, jalankan perintah ini lagi.
 - Akun yang dinonaktifkan ditolak dengan `This account is disabled; enable it in the console first`, dan tidak ada yang berubah.
+- Begitu kata sandi baru disimpan lewat tautan itu, semua sesi akun itu yang masih terbuka di perangkat mana pun berakhir, jadi pemilik akun masuk lagi dengan kata sandi barunya (D-678).
 
 Kehilangan authenticator: atur ulang 2FA.
 

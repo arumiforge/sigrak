@@ -267,6 +267,16 @@ export function ContextPicker({ className }: { className?: string }) {
           <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
             <DrawerContent
               data-testid="context-picker-panel"
+              // Someone who opens the picker wants to find a place: the search field gets
+              // the focus, as in the command palette's sheet (RS-87).
+              onOpenAutoFocus={(event) => {
+                const field = (
+                  event.currentTarget as HTMLElement | null
+                )?.querySelector<HTMLInputElement>('[data-slot="command-input"]')
+                if (!field) return
+                event.preventDefault()
+                field.focus()
+              }}
               onCloseAutoFocus={(event) => {
                 event.preventDefault()
                 triggerRef.current?.focus()
