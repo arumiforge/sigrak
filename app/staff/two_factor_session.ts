@@ -21,8 +21,11 @@ export function rememberPending(ctx: HttpContext, staffId: number) {
   ctx.session.put(PENDING_KEY, { id: staffId, at: Date.now() } satisfies Pending)
 }
 
-/** The staff id waiting for a code, or null when there is none or it expired. */
-export async function pendingStaffId(ctx: HttpContext): Promise<number | null> {
+/**
+ * The sign-in waiting for a code (the staff id and when its password
+ * step passed), or null when there is none or it expired.
+ */
+export async function pendingSignIn(ctx: HttpContext): Promise<Pending | null> {
   const pending = ctx.session.get(PENDING_KEY) as Pending | undefined
   if (!pending || typeof pending.id !== 'number' || typeof pending.at !== 'number') return null
   const minutes = await settings.get<number>('security.two_factor_pending_minutes')
@@ -30,7 +33,7 @@ export async function pendingStaffId(ctx: HttpContext): Promise<number | null> {
     forgetPending(ctx)
     return null
   }
-  return pending.id
+  return { id: pending.id, at: pending.at }
 }
 
 export function forgetPending(ctx: HttpContext) {

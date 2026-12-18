@@ -6,7 +6,7 @@ import { markSignedIn } from '../staff_sessions.js'
 import {
   codeValidator,
   forgetPending,
-  pendingStaffId,
+  pendingSignIn,
   TWO_FACTOR_CHALLENGE_PATH,
 } from '../two_factor_session.js'
 
@@ -15,7 +15,9 @@ import {
  * password was right; the staff member types the 6-digit code from
  * their authenticator app and is signed in. Without a waiting sign-in
  * (none, expired, or the account changed meanwhile) it goes back to
- * /masuk. Wrong codes are throttled per account (app/staff/
+ * /masuk. A sign-in whose password step came before the account's
+ * sessions were ended (a password set through a link, D-678; a 2FA
+ * reset, D-482) is dropped too, so the old password cannot finish it. Wrong codes are throttled per account (app/staff/
  * two_factor.ts).
  */
 export default class TwoFactorChallengeController {
@@ -47,10 +49,15 @@ export default class TwoFactorChallengeController {
 
   /** The staff member waiting for a code, when they still may sign in with one. */
   async #pending(ctx: HttpContext) {
-    const id = await pendingStaffId(ctx)
-    if (id === null) return null
-    const staff = await StaffUser.find(id)
-    if (!staff || staff.disabledAt || !twoFactorEnabled(staff)) {
+    const pending = await pendingSignIn(ctx)
+    if (!pending) return null
+    const staff = await StaffUser.find(pending.id)
+    if (
+      !staff ||
+      staff.disabledAt ||
+      !twoFactorEnabled(staff) ||
+      (staff.sessionsValidAfter && pending.at < staff.sessionsValidAfter.toMillis())
+    ) {
       forgetPending(ctx)
       return null
     }

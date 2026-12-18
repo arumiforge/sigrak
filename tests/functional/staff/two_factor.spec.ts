@@ -6,6 +6,8 @@ import limiter from '@adonisjs/limiter/services/main'
 import { sessionCookieNames } from '#config/session'
 import type StaffUser from '#models/staff_user'
 import StaffActivityLog from '#models/staff_activity_log'
+import StaffInvitationMail from '#mails/staff_invitation_mail'
+import { resendPasswordLink, setPasswordFromLink } from '#staff/staff_accounts'
 import { resetTwoFactorFromServer } from '#staff/two_factor'
 import {
   PASSWORD,
@@ -16,7 +18,7 @@ import {
   submitTwoFactorCode,
   visit,
 } from '#tests/helpers'
-import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { fakeMail, inertiaPage, postForm, signIn, tokenOf, type Session } from '#tests/accounts'
 
 /** The default of `limits.staff_two_factor_failures` (D-343). */
 const WRONG_CODE_LIMIT = 5
@@ -182,6 +184,45 @@ test.group('Staff | 2FA', (group) => {
     await resetTwoFactorFromServer(staff)
     const after = await submitTwoFactorCode(client, waiting.sessionId, '123456')
     assert.equal(after.response.header('location'), '/masuk')
+  })
+
+  test('a sign-in started with the old password cannot finish after a link-set password (D-678)', async ({
+    client,
+    assert,
+  }) => {
+    const { fake, restore } = fakeMail()
+    try {
+      const admin = await createStaff(['admin'])
+      const staff = await enrolTwoFactor(await createStaff(['support']))
+      const waiting = await waitingSession(client, staff)
+
+      await resendPasswordLink(admin, staff)
+      const token = tokenOf(fake.mails.queued((mail) => mail instanceof StaffInvitationMail)[0])
+      const newPassword = 'kata-sandi-baru-2026'
+      assert.isNotNull(await setPasswordFromLink(token, newPassword))
+
+      // The right code no longer finishes the old sign-in.
+      const after = await submitTwoFactorCode(client, waiting.sessionId, currentCode(staff))
+      assert.equal(after.response.header('location'), '/masuk')
+      const session: Session = { area: 'admin', sessionId: after.sessionId }
+      const home = await get(client, session, '/peran')
+      assert.equal(home.header('location'), '/masuk')
+      const challenge = await get(client, session, '/masuk/kode')
+      assert.equal(challenge.header('location'), '/masuk')
+
+      // A fresh sign-in with the new password and a code works.
+      const { sessionId, response } = await passwordStep(client, 'admin', {
+        email: staff.email,
+        password: newPassword,
+      })
+      assert.equal(response.header('location'), '/masuk/kode')
+      const fresh = await submitTwoFactorCode(client, sessionId, currentCode(staff))
+      assert.equal(fresh.response.header('location'), '/')
+      const signedIn: Session = { area: 'admin', sessionId: fresh.sessionId }
+      assert.equal(await statusOf(client, signedIn, '/peran'), 200)
+    } finally {
+      restore()
+    }
   })
 
   test('wrong codes are throttled per account, even with the right code after', async ({
