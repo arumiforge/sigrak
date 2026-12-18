@@ -15,8 +15,10 @@
 #     --secret id=ca,src=/path/to/ca-bundle.crt ...
 #
 # Every base image and download is pinned (D-412); Renovate updates them.
+# The base is Debian slim (D-412), named with its release (trixie) so a Node
+# patch update never moves the image to another Debian release by itself.
 
-ARG NODE_IMAGE=node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392
+ARG NODE_IMAGE=node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b
 
 # ---------------------------------------------------------------------------
 # pnpm, at the version pinned in package.json (D-422)
@@ -55,7 +57,8 @@ RUN cp ../pnpm-workspace.yaml . \
 # ---------------------------------------------------------------------------
 # Typst CLI and the pinned fonts for PDFs on worker-exports (D-450): Liberation
 # 2.1.5, Noto Naskh Arabic 2.021 (not the distribution's 2.004), New Computer
-# Modern Math from typst-assets at the Typst version.
+# Modern Math from typst-assets at the Typst version. The Typst binary is the
+# static musl build: it needs no system library, so it runs on Debian as well.
 FROM ${NODE_IMAGE} AS typst
 ARG TARGETARCH
 ARG TYPST_VERSION=0.15.1
@@ -66,8 +69,12 @@ ARG NOTO_NASKH_SHA256=6c050ab9bd087d69b733c505a7576e60c528c2f33cd7b91005a5bd7da4
 ARG NEWCM_MATH_SHA256=d66ac1cc91c55c24d3636ae2df1238076debdff51841f9893fc5419cc2df3df7
 RUN --mount=type=secret,id=ca,required=false \
     set -eu \
-    && if [ -s /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi \
-    && apk add --no-cache curl xz unzip 'font-liberation~2.1.5' \
+    && if [ -s /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca CURL_CA_BUNDLE=/run/secrets/ca; fi \
+    && export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+         ca-certificates curl xz-utils unzip 'fonts-liberation=1:2.1.5-*' \
+    && rm -rf /var/lib/apt/lists/* \
     && case "${TARGETARCH:-amd64}" in \
          amd64) arch=x86_64; sum="$TYPST_SHA256_AMD64" ;; \
          arm64) arch=aarch64; sum="$TYPST_SHA256_ARM64" ;; \
@@ -92,7 +99,7 @@ RUN --mount=type=secret,id=ca,required=false \
          LiberationSans-Regular LiberationSans-Bold LiberationSans-Italic LiberationSans-BoldItalic \
          LiberationSerif-Regular LiberationSerif-Bold LiberationSerif-Italic LiberationSerif-BoldItalic \
          LiberationMono-Regular; do \
-         cp "/usr/share/fonts/liberation/${font}.ttf" /out/fonts/; \
+         cp "/usr/share/fonts/truetype/liberation/${font}.ttf" /out/fonts/; \
        done \
     && chmod 0644 /out/fonts/* \
     && /out/bin/typst --version
@@ -109,14 +116,18 @@ LABEL org.opencontainers.image.title="sigrak" \
       org.opencontainers.image.revision="${APP_REVISION}"
 
 # tini as PID 1 forwards SIGTERM to the one Node process and reaps the Typst
-# children. npm is not needed at run time and only adds findings to scans.
-# Every Alpine package is upgraded from Alpine's repository because a fix can land
-# before the pinned Node image is rebuilt: OpenSSL (CVE-2026-124709, 2026-12-01)
-# and then BusyBox (CVE-2026-140044, 2026-12-07) blocked the image scan.
-RUN --mount=type=secret,id=ca,required=false \
-    if [ -s /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi \
-    && apk upgrade --no-cache \
-    && apk add --no-cache 'tini~0.19' \
+# children; wget answers the web and exam healthcheck (bin/healthcheck). npm is
+# not needed at run time and only adds findings to scans. Every Debian package
+# is upgraded from Debian's repositories (trixie-security included) because a
+# fix can land before the pinned Node image is rebuilt. apt fetches over HTTP
+# and checks signatures, so this step needs no CA.
+RUN set -eu \
+    && export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends 'tini=0.19.*' wget \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/debconf/*-old /var/log/apt/* /var/log/dpkg.log \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
               /usr/local/bin/docker-entrypoint.sh \
     && mkdir -p /data \
@@ -147,5 +158,5 @@ ENV NODE_ENV=production \
 USER node
 EXPOSE 3333
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 CMD ["/app/bin/healthcheck"]
-ENTRYPOINT ["/sbin/tini", "-s", "--", "/app/bin/role"]
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/app/bin/role"]
 CMD ["web"]

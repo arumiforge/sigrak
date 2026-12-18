@@ -214,7 +214,7 @@ Reason: one clean start on the new stack, without old code steering the new desi
 
 ### D-412 — Version policy: latest LTS or stable, pinned exactly
 Accepted · 2026-11-27 · R0-11 · owner's choice ("setuju, pakai Node 26 dan PostgreSQL 19"; "setuju semua")
-Node 26 LTS. Always the latest LTS or stable release, never Current, odd, alpha or beta; an x.0 release only in development. Versions are pinned exactly (lock files, image tags) and updated through Renovate PRs: patches monthly, majors reviewed yearly; move to a new LTS within 6 months of its release. Checked 2026-11-27: Node 26.13 (`node:26-slim`), pgBackRest 2.60, nginx 1.30 stable (alpine), Redis 8.8 (Valkey 9 is the BSD fallback if licensing ever matters), BullMQ 6.7, Docker Engine + Compose v2 from Docker's repository; cloudflared, Typst and GlitchTip at their latest stable releases, pinned.
+Node 26 LTS. Always the latest LTS or stable release, never Current, odd, alpha or beta; an x.0 release only in development. Versions are pinned exactly (lock files, image tags) and updated through Renovate PRs: patches monthly, majors reviewed yearly; move to a new LTS within 6 months of its release. Checked 2026-11-27: Node 26.13 (`node:26-slim`), pgBackRest 2.60, nginx 1.30 stable (alpine), Redis 8.8 (Valkey 9 is the BSD fallback if licensing ever matters), BullMQ 6.7, Docker Engine + Compose v2 from Docker's repository; cloudflared, Typst and GlitchTip at their latest stable releases, pinned. The app image uses Debian slim with the release name in the tag (`node:<version>-trixie-slim`), pinned by digest, so a Node update never moves it to a new Debian release.
 Reason: longest support windows and fewer forced upgrades after launch.
 
 ### D-422 — pnpm replaces npm

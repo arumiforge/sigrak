@@ -36,6 +36,8 @@ dc ps
 
 Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`web`, `exam`, `worker-ai`, `worker-exports`, `worker-default`, `scheduler`, `migrate`, `curriculum`; `curriculum` juga mengimpor wilayah); `bin/role` di image menjalankan satu proses Node untuk peran itu dan healthcheck image (`bin/healthcheck`) memeriksanya (R3-01). Batas heap diatur dengan `NODE_MAX_OLD_SPACE_SIZE` (MB).
 
+Image aplikasi dibangun dari `Dockerfile` di atas Debian 13 (trixie) slim dengan Node 26 (D-412); tag dan digest pastinya ada di baris `NODE_IMAGE`, dan Renovate mengusulkan pembaruannya lewat PR. Isinya selain aplikasi: `tini` sebagai PID 1 (`/usr/bin/tini`), `wget` untuk healthcheck `web` dan `exam`, serta Typst CLI dengan fonta yang dikunci di `/opt/typst/fonts` (Liberation 2.1.5 dari paket Debian `fonts-liberation`, Noto Naskh Arabic 2.021, New Computer Modern Math; fonta sistem tidak dipakai, D-450). Saat build, semua paket Debian diperbarui dari repositori Debian (termasuk `trixie-security`), jadi perbaikan keamanan ikut walaupun image Node belum dibangun ulang. npm tidak ada di image. Ukurannya sekitar 187 MB saat ditarik (sekitar 904 MB setelah diurai di server).
+
 | Layanan | Tugas | Catatan |
 |---|---|---|
 | `nginx` | Pintu masuk: file statis dengan cache immutable dan kompresi, pembagian host, SSE tanpa buffering, IP asli dari `CF-Connecting-IP`, batas permintaan yang cocok untuk sekolah satu IP, batas ukuran unggahan, halaman "sedang perbaikan" | **Satu-satunya port terbuka**: `127.0.0.1:8199` (produksi), `127.0.0.1:8198` (staging); alamat tetap di jaringan `edge`, lihat [sekolah-satu-ip.md](sekolah-satu-ip.md) |
