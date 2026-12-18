@@ -10,7 +10,8 @@ import StaffUser from '#models/staff_user'
 import StaffRoleAssignment from '#models/staff_role_assignment'
 import StaffPasswordToken from '#models/staff_password_token'
 import StaffInvitationMail from '#mails/staff_invitation_mail'
-import { logStaffActivity } from '#accounts/activity_log'
+import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
+import { mailDelivery, mailerFor } from '#integrations/mail'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { byEmail } from '#models/email_lookup'
 import { settings } from '#configuration/settings'
@@ -218,18 +219,17 @@ async function issuePasswordLink(staff: StaffUser, trx: TransactionClientContrac
   return { url: areaUrl('admin', `/kata-sandi-baru/${token}`), expiresAt }
 }
 
-async function mailPasswordLink(staff: StaffUser, link: { url: string; expiresAt: DateTime }) {
-  await mail.sendLater(
-    new StaffInvitationMail(
-      {
-        email: staff.email,
-        name: staff.name,
-        url: link.url,
-        expiresAt: link.expiresAt,
-      },
-      await messageTemplates.writerFor(null)
-    )
+type PasswordLink = { url: string; expiresAt: DateTime }
+
+async function passwordLinkMail(staff: StaffUser, link: PasswordLink) {
+  return new StaffInvitationMail(
+    { email: staff.email, name: staff.name, url: link.url, expiresAt: link.expiresAt },
+    await messageTemplates.writerFor(null)
   )
+}
+
+async function mailPasswordLink(staff: StaffUser, link: PasswordLink) {
+  await mail.sendLater(await passwordLinkMail(staff, link))
 }
 
 /** The staff member a valid link belongs to, or null. */
@@ -333,6 +333,71 @@ export async function resendPasswordLink(actor: StaffUser, target: StaffUser) {
     return issued
   })
   await mailPasswordLink(target, link)
+}
+
+/**
+ * How `resetPasswordFromServer` handed the link over: mailed, or to be
+ * printed once by the command because mail is not set up (`mail_off`)
+ * or the mail server refused it (`mail_failed`, with its message).
+ */
+export type ServerPasswordLink =
+  | { delivered: 'mail' }
+  | {
+      delivered: 'printed'
+      reason: 'mail_off' | 'mail_failed'
+      error?: string
+      url: string
+      expiresAt: DateTime
+    }
+
+/** Mails a link now (not queued), or says why the command prints it instead. */
+async function deliverPasswordLink(
+  staff: StaffUser,
+  link: PasswordLink
+): Promise<ServerPasswordLink> {
+  const { sends } = await mailDelivery()
+  if (!sends) return { delivered: 'printed', reason: 'mail_off', ...link }
+  try {
+    const mailer = await mailerFor()
+    await mailer.send(await passwordLinkMail(staff, link))
+    return { delivered: 'mail' }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { delivered: 'printed', reason: 'mail_failed', error: message.slice(0, 200), ...link }
+  }
+}
+
+/**
+ * A new set-password link from the server (ace `staff:reset-password`,
+ * D-677): the way back for a Pemilik who forgot the password when no
+ * other Pemilik can sign in. Issued like `resendPasswordLink` (earlier
+ * links stop working) and sent now rather than queued, so a failure is
+ * known and the command can print the link instead. Logged without a
+ * staff member as `staff.link_server`; neither the link nor its token
+ * goes into the log. The mail goes out inside the transaction so the
+ * log can say how the link was handed over (`delivered`); both SMTP
+ * mailers time out within seconds (config/mail.ts, smtpConfigOf), so a
+ * stalled mail server ends as `mail_failed` instead of holding the row
+ * lock for minutes. Null when the account is disabled, with nothing changed.
+ */
+export async function resetPasswordFromServer(targetId: number) {
+  return db.transaction(async (trx): Promise<ServerPasswordLink | null> => {
+    const target = await StaffUser.query({ client: trx })
+      .where('id', targetId)
+      .forUpdate()
+      .firstOrFail()
+    if (target.disabledAt) return null
+    const link = await issuePasswordLink(target, trx)
+    const result = await deliverPasswordLink(target, link)
+    await logSystemActivity(
+      'staff.link_server',
+      'staff',
+      target.id,
+      { from: 'server', delivered: result.delivered },
+      trx
+    )
+    return result
+  })
 }
 
 /** The account in a transaction, locked, with its roles. */

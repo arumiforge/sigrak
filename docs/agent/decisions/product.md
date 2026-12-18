@@ -1742,3 +1742,12 @@ Accepted · 2026-12-17 · RS-88 · owner confirmed the default · fills gaps in 
 - **Darurat mail:** decided from the stored `urgent` flag; the mail lock waits at most 5 seconds. A proposal that cannot get it in time is refused with a plain "try again" message, and a mail that cannot get it is logged and not sent (the usulan stays pinned, D-592).
 - **Tier:** high (a write path, email and access checks).
 Reason: RS-77 left these gaps; each needs one safe rule, and the owner can change any of them later.
+
+### D-677 — Staff password reset from the server
+Accepted · 2026-12-18 · RS-123 · owner's choice (conversation 2026-12-18) · refines D-343, D-482
+- **Command:** `node ace staff:reset-password --email <email>`, run on the server by the owner, like `staff:reset-2fa`. It is the way back for a Pemilik who forgot the password while no other Pemilik can sign in (`staff:create-owner` refuses while an active owner exists, and only an owner may send an owner's set-password link).
+- **What it does:** issues a new set-password link the same way the console's resend does (earlier links stop working) and mails it to the account. When mail fails it prints the link once, with its expiry, so the owner can pass it on.
+- **Refuses:** unknown emails and disabled accounts, changing nothing.
+- **Audit:** logged with no staff member as actor, like `staff:reset-2fa`; the link and its token never go into logs or the audit entry.
+- **Tier:** high (sign-in and access recovery).
+Reason: server access already proves the owner's control, and a mailed or once-printed link keeps the password itself out of the terminal.

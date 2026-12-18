@@ -35,6 +35,11 @@ const mailConfig = defineConfig({
         user: env.get('SMTP_USERNAME', ''),
         pass: env.get('SMTP_PASSWORD')?.release() ?? '',
       },
+      // The same limits as the console mailer (app/integrations/mail.ts),
+      // so a stalled mail server fails a send instead of holding it.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     }),
     json: () => new JSONTransport(),
   },
