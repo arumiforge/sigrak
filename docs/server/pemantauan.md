@@ -136,20 +136,34 @@ Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Sta
 1. Buka `https://uptime.sigrak.com`, buat akun admin (hanya sekali, langsung setelah dinyalakan).
 2. **Settings → Notifications → Setup Notification**: tipe **Telegram**, isi token bot dan chat ID dari `stack.env`, centang *Default enabled* dan *Apply on all existing monitors*, lalu **Test**.
 3. **Settings → Docker Hosts → Add**: nama `server`, tipe **TCP/HTTP**, alamat `tcp://docker-proxy:2375`. Ini jalur baca-saja ke Docker: Uptime Kuma hanya bisa melihat status kontainer.
-4. Tambahkan monitor:
+4. Tambahkan monitor lewat **Add New Monitor**. Kolom Monitor di tabel adalah **Friendly Name**, kolom Tipe adalah **Monitor Type**, dan kolom Interval adalah **Heartbeat Interval**. Untuk HTTP(s) isi **URL**; untuk TCP Port isi **Hostname** dan **Port**; untuk Docker Container isi **Container Name / ID** dan **Docker Host**.
 
 | Monitor | Tipe | Alamat atau isian | Interval |
 |---|---|---|---|
 | Produksi: nginx | HTTP(s) | `http://sigrak-production-nginx-1/healthz` | 60 detik |
+| Produksi: ujian | HTTP(s) | `https://ujian.sigrak.com/healthz` | 60 detik |
 | Produksi: PostgreSQL | TCP Port | `sigrak-production-postgres-1`, port `5432` | 60 detik |
 | Produksi: PgBouncer | TCP Port | `sigrak-production-pgbouncer-1`, port `6432` | 60 detik |
 | Produksi: Redis | TCP Port | `sigrak-production-redis-1`, port `6379` | 60 detik |
-| Produksi: setiap kontainer aplikasi (`web-1`, `web-2`, …, `exam-1`, `worker-ai-1`, `worker-exports-1`, `worker-default-1`, `scheduler-1`) | Docker Container | nama kontainer `sigrak-production-<layanan>-<n>`, Docker host `server` | 60 detik |
+| Produksi: Redis cache | TCP Port | `sigrak-production-redis-cache-1`, port `6379` | 60 detik |
+| Produksi: satu monitor untuk setiap replika pekerja dan penjadwal (bawaan: `worker-ai-1`, `worker-ai-2`, `worker-exports-1`, `worker-exports-2`, `worker-default-1`, `scheduler-1`) | Docker Container | Container Name / ID `sigrak-production-<layanan>-<n>`, Docker Host `server` | 60 detik |
 | GlitchTip | HTTP(s) | `http://glitchtip-web:8000/_health/` | 300 detik |
 | Netdata | HTTP(s) | `http://netdata:19999/api/v1/info` | 300 detik |
-| GlitchTip ingest, hanya bila `OPS_APPS` dipakai | Docker Container | nama kontainer `sigrak-ops-glitchtip-ingest-1`, Docker host `server` | 300 detik |
+| GlitchTip ingest, hanya bila `OPS_APPS` dipakai | Docker Container | Container Name / ID `sigrak-ops-glitchtip-ingest-1`, Docker Host `server` | 300 detik |
 
-Di dalam jaringan nginx menjawab di port `80` (`/healthz` untuk host apa pun) dan halaman status Netdata di `8081` (`/nginx_status`, hanya dari jaringan privat Docker); PgBouncer di `6432`, PostgreSQL `5432`, Redis `6379`, sesuai `deploy/compose.yaml` dan `deploy/nginx/`. Semuanya diuji tersambung dari Uptime Kuma dan Netdata lewat `sigrak-ops-probe` pada latihan lokal R3-09. Satu monitor yang merah sebentar lalu hijau lagi tidak perlu ditindaklanjuti; yang merah terus ditangani lewat [runbook-insiden.md](runbook-insiden.md).
+**`web` tidak punya monitor per kontainer.** `Produksi: nginx` sudah memeriksanya: nginx meneruskan `/healthz` ke upstream `web`, jadi monitor itu merah bila tidak ada replika `web` yang menjawab. Monitor per kontainer tidak dipakai untuk `web` dan `exam` karena `deploy.sh` mengganti keduanya satu replika demi satu replika: replika baru dinyalakan dulu, baru replika lama dihapus. Akibatnya nomor kontainer bertambah setiap deploy (misalnya `web-33` sampai `web-36` dan `exam-9`). Monitor yang memakai nama kontainer akan merah setelah deploy berikutnya walaupun aplikasi sehat.
+
+**`Produksi: ujian` memeriksa `exam`.** Di host `ujian.` nginx meneruskan `/healthz` ke upstream `exam`, dan permintaannya lewat Cloudflare dan tunnel, sama seperti peserta ujian. Jadi monitor ini juga merah bila tunnel ke situs ujian putus. Di luar musim TKA `EXAM_REPLICAS` boleh `0` (D-392). Saat itu nginx menjawab `502` untuk `ujian.`, jadi tekan **Pause** pada monitor ini selama `exam` dimatikan, lalu **Resume** saat `exam` dinyalakan lagi.
+
+**Pekerja dan penjadwal tetap memakai monitor Docker Container.** Saat deploy, `up -d` membuat ulang kontainernya dengan nama yang sama, jadi monitornya tetap berlaku. Jumlah replika `worker-ai`, `worker-exports`, dan `worker-default` mengikuti `WORKER_AI_REPLICAS`, `WORKER_EXPORTS_REPLICAS`, dan `WORKER_DEFAULT_REPLICAS` di `stack.env` (bawaan 2, 2, dan 1). `scheduler` selalu satu. Lihat nama kontainer yang sebenarnya di server:
+
+```bash
+docker ps --format '{{.Names}}' | grep '^sigrak-production-' | sort
+```
+
+Bila jumlah replika di `stack.env` diubah, tambah atau hapus monitornya juga. Replika baru tanpa monitor tidak diawasi, dan monitor untuk replika yang sudah dihapus akan merah terus.
+
+Di dalam jaringan nginx menjawab di port `80` (`/healthz` untuk host apa pun) dan halaman status Netdata di `8081` (`/nginx_status`, hanya dari jaringan privat Docker); PgBouncer di `6432`, PostgreSQL `5432`, Redis `6379`, sesuai `deploy/compose.yaml` dan `deploy/nginx/`. Semuanya diuji tersambung dari Uptime Kuma dan Netdata lewat `sigrak-ops-probe` pada latihan lokal R3-09. `redis-cache` juga menjawab di `6379` dan juga terhubung ke `sigrak-ops-probe`. `Produksi: ujian` keluar ke internet lewat jaringan `ops` milik Uptime Kuma. Satu monitor yang merah sebentar lalu hijau lagi tidak perlu ditindaklanjuti; yang merah terus ditangani lewat [runbook-insiden.md](runbook-insiden.md).
 
 `glitchtip-ingest` meneruskan error aplikasi lain di server ini ke GlitchTip ([aplikasi-lain.md](aplikasi-lain.md) bagian 2). Monitornya baru ditambahkan saat aplikasi pertama masuk ke `OPS_APPS`. Bila kontainer itu mati, error aplikasi lain berhenti masuk tanpa tanda apa pun di GlitchTip.
 

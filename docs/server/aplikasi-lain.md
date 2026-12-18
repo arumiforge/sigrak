@@ -102,7 +102,7 @@ Bobot bukan batas atas. Bobot hanya berpengaruh saat semua core sibuk. Saat ada 
 
 Periksa bobot dan batas yang sebenarnya di `sigrak-1`:
 
-Nomor kontainer `web` dan `worker-exports` berganti setiap deploy (misalnya `sigrak-production-web-17`), jadi perintah di bawah memilih salah satu kontainer yang sedang jalan lewat namanya:
+Nomor kontainer `web` dan `exam` bertambah setiap deploy (misalnya `sigrak-production-web-17`), jadi perintah di bawah memilih salah satu kontainer yang sedang jalan lewat namanya:
 
 ```bash
 stat -fc %T /sys/fs/cgroup
