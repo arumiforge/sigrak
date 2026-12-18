@@ -1,12 +1,12 @@
 # RS-121 — Dependency updates from the Renovate dashboard (December 2026)
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542): the app image (node), Redis, PgBouncer and CrowdSec change; majors only after the owner's interview
 - **Owner:** claude/rs-121-dependency-updates
 - **Agents and skills:** `devops` (bumps, checks), `qa` (review), `sigrak-interview`, `sigrak-review`, `sigrak-server`
 - **Approver:** owner (D-541)
-- **Approving PR:** this task's PR
+- **Approving PR:** #206
 - **Depends on:** —
 - **Can run in parallel with:** any task outside `package.json`, `pnpm-lock.yaml`, `Dockerfile`, `compose.yaml`, `deploy/`, `.github/workflows/`, `renovate.json`; RS-119 changes the `Dockerfile` base and must not run at the same time
 - **Context budget:** medium (100–200K); bumps and checks go to sub-agents
@@ -42,12 +42,19 @@ Plan: non-major bumps on this branch; `renovate.json` ignores `docs/sources/**` 
 
 ## Done when
 
-- [ ] Non-major bumps in, digests pinned; `pnpm install`, lint, typecheck, test and build pass; CI green
-- [ ] Majors handled as the owner decided
-- [ ] Unused dependencies no longer watched by Renovate
-- [ ] qa review in the PR body
-- [ ] Server commands for the owner (Indonesian) in the PR and the handoff note
+- [x] Non-major bumps in, digests pinned; `pnpm install`, lint, typecheck, test and build pass; CI green
+- [x] Majors handled as the owner decided
+- [x] Unused dependencies no longer watched by Renovate
+- [x] qa review in the PR body
+- [x] Server commands for the owner (Indonesian) in the PR and the handoff note
 
 ## Result
 
-Filled in on finish.
+Done in PR #206 (qa: pass with notes at `162ed71b`; lint, typecheck, 1794/1794 tests, CI green).
+
+- **App:** npm non-major updates as listed (lock file maintenance included), pnpm 12.29.0, playwright 1.66.0 in `scripts/docs-pdf/`, node `26.15.0-alpine3.24` pinned by digest. piscina 5.4.0 broke pool shutdown (its `close()` ran a second `destroy()` and a new thread started); `app/services/cpu_pool/pool.ts` now waits on its own in-flight count and destroys Piscina once.
+- **Images:** nginx 1.31.11, redis 8.12.2 (and the 8.12 digest in `compose.yaml` and CI), pgbouncer v1.26.2-p0 (CVE fix for transaction pooling), crowdsec v1.8.3, uptime-kuma 2.5.13, portainer-ce 2.45.5, backrest v1.15.1, digest refreshes for docker-socket-proxy, pghero and the mysql template, trivy 0.77.0, actions/setup-node v7.2.0; no config changes needed.
+- **Majors:** none (D-675); `renovate.json` ignores `docs/sources/**` and turns off mysql majors (D-676).
+- **RS-119:** same `ARG NODE_IMAGE` line in the `Dockerfile` only; RS-119 starts after this merge.
+- **Follow-ups:** RS-122 (pnpm 13 setting, approval notice, extra `CpuPool` test). Owner question: nginx runs the 1.31 mainline while D-412 names the stable line (from before this task).
+- **Owner on `sigrak-1`:** commands in the PR body (D-485); after the rollout open a Portainer container console once (2.45.5 checks the origin).

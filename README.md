@@ -16,7 +16,7 @@ Each host has its own `/masuk` login page and its own routes. `GET /healthz` ans
 
 ## Local setup
 
-Requirements: Node 26 (`.nvmrc`), pnpm 12 (`npm i -g pnpm@12.23.0`; the version is pinned in `package.json`, D-422), Docker (or a local PostgreSQL ≥ 16 and Redis).
+Requirements: Node 26 (`.nvmrc`), pnpm 12 (`npm i -g pnpm@<version>`, using the version pinned in `package.json` `packageManager`, D-422), Docker (or a local PostgreSQL ≥ 16 and Redis).
 
 1. Map the local hostnames to your machine, once:
 
