@@ -19,6 +19,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
 | RS-76 | Editable templates (D-564): message templates (part a), document and PDF templates (part b), AI content templates (part c, after P5-04) | in-progress (parts a and b merged; part c waits for P5-04) | — | RS-73, RS-75 | `tasks/RS-76-editable-templates.md` |
+| RS-82 | Rename the "Global" level to "Nasional" (D-582) in everything people read; part a now (lang, design system, interaction patterns, drafts, decisions), part b (data model, developer handbook) after RS-91 part a, RS-92, RS-113 | in-progress (part a) | igi/admiring-einstein-cfevwn | RS-75 | `tasks/RS-82-national-level-name.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 
 ## Review and blocked
