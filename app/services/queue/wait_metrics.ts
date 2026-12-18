@@ -11,7 +11,7 @@ import { queue, queueSettings } from '#services/queue/queues'
  * short list per queue) and log an alert above the queue's
  * `queue.waitAlertMs` threshold (D-469: exports 60 s, others 10 s); the
  * web process reads the numbers for GET /healthz/queues. The alert
- * channel itself (Telegram, Slack) comes with R3 monitoring.
+ * channel itself (Slack) comes with R3 monitoring.
  */
 
 export const queueNames: QueueName[] = ['ai', 'exports', 'default']

@@ -279,8 +279,9 @@ services:
             DOCKER_HOST: tcp://docker-proxy:2375
             TZ: Asia/Jakarta
             # Read by health_alarm_notify.conf and the go.d collector configs (${env:...}).
-            TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-            TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+            # Not named SLACK_WEBHOOK_URL inside: alarm-notify.sh empties that name before
+            # it reads health_alarm_notify.conf.
+            SIGRAK_SLACK_WEBHOOK_URL: ${NETDATA_SLACK_WEBHOOK_URL:-}
             MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:?MONITOR_DB_PASSWORD is not set}
             PRODUCTION_REDIS_PASSWORD: ${PRODUCTION_REDIS_PASSWORD:-}
             PRODUCTION_REDIS_CACHE_PASSWORD: ${PRODUCTION_REDIS_CACHE_PASSWORD:-}

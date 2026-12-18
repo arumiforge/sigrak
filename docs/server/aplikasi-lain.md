@@ -252,7 +252,7 @@ Berkas di `/opt/apps/sigrak/ops/` hanya bisa dibaca root, jadi setiap perintah y
    ```
 
 5. Di GlitchTip (`https://glitchtip.sigrak.com`), buat organisasi baru khusus aplikasi itu, misalnya `Kasir`. Di organisasi itu, buat proyeknya, misalnya `kasir-server` dengan platform Laravel. Error tiap aplikasi tidak pernah dicampur dengan SIGRAK, baik dalam satu proyek maupun satu organisasi.
-6. Di proyek itu, **Settings → Alerts**: buat aturan peringatan sendiri dengan penerima **Webhook** ke Slack. Boleh ke kanal Slack lain supaya peringatan aplikasi tidak tercampur dengan SIGRAK.
+6. Di proyek itu, **Settings → Alerts**: buat aturan peringatan sendiri dengan penerima **General (slack-compatible) Webhook** ke Slack. Boleh ke kanal Slack lain supaya peringatan aplikasi tidak tercampur dengan SIGRAK.
 7. Di proyek itu, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti skema dengan `http` dan host dengan `glitchtip:8000`, misalnya `http://<kunci>@glitchtip:8000/<id proyek>`. Berikan DSN ini kepada pengembang aplikasi hanya setelah pembersihan data pribadi terpasang ([Data pribadi dibersihkan sebelum dikirim](#data-pribadi-dibersihkan-sebelum-dikirim)).
 
 Orang dari tim aplikasi itu hanya diundang ke organisasi aplikasinya, tidak pernah ke organisasi `SIGRAK`. Dengan begitu, mereka tidak pernah melihat error SIGRAK. Setiap akun GlitchTip, termasuk akun pemilik, wajib memasang autentikasi dua faktor (TOTP) di halaman **Profile**. Simpan kode cadangannya di password manager. Access "SIGRAK ops" saat ini hanya untuk grup pemilik ([cloudflare-access.md](cloudflare-access.md) bagian 3), jadi pemilik meneruskan error kepada tim aplikasi sampai ada keputusan lain.

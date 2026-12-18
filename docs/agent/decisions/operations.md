@@ -121,13 +121,12 @@ Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-415, D-417
 Reason: one place to see and restart containers without SSH; one policy to manage instead of seven.
 
 ### D-426 — Monitoring and alerts
-Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-403
+Accepted · 2026-11-27 · R0-14 · owner's choice; alerts to Slack only 2026-12-18, RS-132 · refines D-403
 - **Better Stack (free plan: 10 monitors, 10 heartbeats, 1 status page, 3-minute checks)** for external uptime, the status page for schools at `status.sigrak.com`, and heartbeats as the dead man's switch for backups, WAL archiving, restore drills and `check-app`. Its alerts go to Slack (the owner sets that up).
 - **Uptime Kuma** on the VPS for internal checks only (no public status page).
-- **A Telegram bot** for Uptime Kuma and Netdata alerts. It needs no server process: only outgoing HTTPS when an alert fires.
-- **GlitchTip** has no native Telegram, so it alerts to Slack by webhook.
+- **Every server alert goes to Slack, one channel per service.** Uptime Kuma, Netdata and GlitchTip each post to their own Slack channel through their own incoming webhook (`UPTIME_KUMA_SLACK_WEBHOOK_URL`, `NETDATA_SLACK_WEBHOOK_URL`, `GLITCHTIP_SLACK_WEBHOOK_URL` in the ops `stack.env`; Netdata reads its own, Uptime Kuma and GlitchTip hold a pasted copy); Better Stack picks its channel in its own Slack integration. No Telegram bot. A webhook needs no server process: only outgoing HTTPS when an alert fires.
 - **Netdata now**: local only, telemetry off, retention capped. **Prometheus + Grafana later**, when needed (about 1.5–2.5 GB RAM and 0.5–1 core on one VPS).
-Reason: an outside monitor survives a dead VPS; a heartbeat catches jobs that silently stop; one light dashboard is enough for one VPS.
+Reason: an outside monitor survives a dead VPS; a heartbeat catches jobs that silently stop; one light dashboard is enough for one VPS; alerts are read in Slack, one channel per tool, so each kind is easy to tell apart and to mute.
 
 ### D-427 — Server hardening and terminal tools
 Accepted · 2026-11-27 · R0-14 · owner's choice
