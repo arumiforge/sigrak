@@ -145,7 +145,7 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
 ```
 
 - auditd: pemakaian sudo, perubahan `/etc`, kunci SSH, dan Docker socket bulan ini cocok dengan pekerjaan yang memang dilakukan tim.
-- Cloudflare → **Security → Events**: aturan WAF dan rate limit untuk `/masuk` bekerja dan tidak memblokir sekolah.
+- Cloudflare → **Security → Events**: aturan WAF (termasuk `CrowdSec`) bekerja dan tidak memblokir atau menantang sekolah. Paket Free tidak memakai rate limit untuk `/masuk` (D-680).
 
 ## Setiap tiga bulan
 

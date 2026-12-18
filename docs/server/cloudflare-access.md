@@ -76,7 +76,7 @@ Hostname publik (`sigrak.com`, `app.`, `ujian.`) tidak dimasukkan ke Access.
 
 ## 5. WAF dan batas permintaan
 
-Paket Free memberi 5 aturan WAF dan 1 aturan batas permintaan. Ekspresinya ada di `deploy/cloudflare/security-rules.yaml`; salin ke **Security → WAF → Custom rules / Rate limiting rules → Create rule → Edit expression**.
+Paket Free memberi 5 aturan WAF dan 1 aturan batas permintaan (*rate limiting rule*). SIGRAK hanya memakai aturan WAF; aturan batas permintaan tidak dibuat (D-680). Ekspresinya ada di `deploy/cloudflare/security-rules.yaml`; salin ke **Security → WAF → Custom rules → Create rule → Edit expression**.
 
 Ingat: satu laboratorium sekolah berisi 40–300 murid keluar lewat satu IP publik (D-479). Aturan di sini tidak boleh memblokir satu kelas yang masuk bersamaan.
 
@@ -87,7 +87,7 @@ Ingat: satu laboratorium sekolah berisi 40–300 murid keluar lewat satu IP publ
    - `Blokir jalur internal`: `/healthz/queues` dan `/nginx_status` → **Block**.
    - Satu slot sisanya dibiarkan kosong untuk keadaan darurat (misalnya serangan dari satu negara atau satu jaringan).
    - Zona `sigrak.web.id` (staging) tidak butuh aturan ini: seluruhnya di belakang Access.
-2. **Rate limiting rule** `Batas masuk per IP`: `POST /masuk` di `app.` dan `admin.`, dihitung per IP, **120 permintaan per 10 detik**, tindakan **Managed Challenge** (bukan Block, D-482), lama tindakan 10 detik. Batas aplikasi sendiri 600 per menit per IP (= 100 per 10 detik, bisa diubah admin di konsol), jadi aplikasi menjawab lebih dulu dengan pesan yang ramah; Cloudflare hanya menahan banjir. Situs ujian tidak dimasukkan: batasnya dihitung per sesi ujian, dan murid tidak boleh mendapat tantangan di tengah ujian.
+2. **Rate limiting rule**: jangan buat aturan untuk `/masuk` (D-680). Di paket Free, aturan ini hanya bisa **Block** selama 10 detik dan hanya bisa memeriksa *Path* dan *Verified Bot*. Aturan itu tidak bisa dibatasi ke `POST` di `app.` dan `admin.`, jadi ikut menghitung pembukaan halaman dan situs ujian, lalu memblokir satu laboratorium sekolah. Halaman masuk sudah dilindungi batas aplikasi (600 per menit per IP, 900 per sesi ujian, bisa diubah admin di konsol), `limit_req` dan `limit_conn` di nginx, serta aturan `CrowdSec` di atas. Satu slot ini disimpan untuk jalur kirim error GlitchTip dari aplikasi di server lain ([aplikasi-lain.md](aplikasi-lain.md), D-671). Bila zona naik ke paket Pro, aturan `Batas masuk per IP` yang dicatat sebagai komentar di `security-rules.yaml` bisa dipasang.
 3. **Security → Bots**: **Bot Fight Mode mati**. Di paket Free, mode ini tidak bisa dikecualikan untuk IP sekolah dan bisa menantang satu laboratorium sekaligus. CrowdSec dan aturan di atas sudah cukup (D-427).
 4. **Security → Settings**: Security Level *Medium*, Browser Integrity Check menyala, Challenge Passage 30 menit.
 
@@ -142,7 +142,7 @@ Centang satu per satu saat memasang server baru atau memeriksa ulang:
 - [ ] Tunnel per VPS dengan semua hostname dari `tunnel-ingress.yaml` (`sigrak-1`, `sigrak-2`, dan `sigrak-staging` dengan blok `staging_ingress`); baris yang sama di `/opt/apps/PORTS`, termasuk `8197 sigrak-ops-glitchtip glitchtip.sigrak.com` (dibaca `check-app`)
 - [ ] Buka setiap hostname tertutup di jendela penyamaran: yang muncul halaman login Access, bukan aplikasinya
 - [ ] Daftar IP akun `sigrak_crowdsec`; token API khusus (izin **Account Filter Lists: Edit**, akun SIGRAK saja) di password manager dan `/opt/apps/sigrak/crowdsec/stack.env`
-- [ ] Empat custom rule WAF (`CrowdSec` paling atas, Managed Challenge) dan satu rate limiting rule `Batas masuk per IP` (Managed Challenge)
+- [ ] Empat custom rule WAF (`CrowdSec` paling atas, Managed Challenge); tidak ada rate limiting rule untuk `/masuk` (D-680)
 - [ ] Bot Fight Mode mati; Security Level *Medium*
 - [ ] Cache Rule `Aset ber-hash`, bypass staging, Smart Tiered Caching, Brotli menyala, Rocket Loader mati
 - [ ] DNS: SPF `v=spf1 -all`, DMARC `p=reject`, MX `.`, DKIM kosong
