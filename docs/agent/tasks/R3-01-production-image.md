@@ -41,8 +41,8 @@ Done 2026-11-28 on `r3/r3-01-image`.
 
 ### Image
 
-- `Dockerfile` (multi-stage, no `# syntax` line, so no frontend pull from Docker Hub): `pnpm` stage (pnpm at the `packageManager` version) → `fetch` (`pnpm fetch`, cached until the lock file changes, D-422) → `build` (offline install, `node ace build`, `pnpm install --prod --offline` in `build/`, tests and spikes dropped) → `typst` (Typst 0.15.1 musl binary, Noto Naskh Arabic 2.021, New Computer Modern Math from typst-assets v0.15.1, all sha256-checked; Liberation 2.1.5 from Alpine `font-liberation~2.1.5`) → `runtime`.
-- Base `node:26.13.1-alpine3.24@sha256:6bd9ab43…` (build arg `NODE_IMAGE`). Runtime: `tini -s` as PID 1, npm/npx removed, app files owned by root and read-only for user `node` (uid 1000), `/data` owned by `node` for the personal-data volume (`SYSTEM_DATA_PATH=/data`). Typst env: `TYPST_FONT_PATHS=/opt/typst/fonts`, system and embedded fonts ignored, `TYPST_PACKAGE_PATH=/opt/typst/packages` (empty; vendored packages such as mitex come with R4), package cache in `/tmp`.
+- `Dockerfile` (multi-stage, no `# syntax` line, so no frontend pull from Docker Hub): `pnpm` stage (pnpm at the `packageManager` version) → `fetch` (`pnpm fetch`, cached until the lock file changes, D-422) → `build` (offline install, `node ace build`, `pnpm install --prod --offline` in `build/`, tests and spikes dropped) → `typst` (Typst 0.15.1 musl binary, Noto Naskh Arabic 2.021, New Computer Modern Math from typst-assets v0.15.1, all sha256-checked; Liberation 2.1.5 from Debian `fonts-liberation`) → `runtime`.
+- Base `node:26.15.1-trixie-slim@sha256:733cc443…` (build arg `NODE_IMAGE`; Debian since RS-119, Alpine before). Runtime: `tini -s` as PID 1 (`/usr/bin/tini`), GNU `wget` for `bin/healthcheck`, npm/npx removed, app files owned by root and read-only for user `node` (uid 1000), `/data` owned by `node` for the personal-data volume (`SYSTEM_DATA_PATH=/data`). Typst env: `TYPST_FONT_PATHS=/opt/typst/fonts`, system and embedded fonts ignored, `TYPST_PACKAGE_PATH=/opt/typst/packages` (empty; vendored packages such as mitex come with R4), package cache in `/tmp`.
 - Labels `org.opencontainers.image.{title,source,licenses,version,revision}`; build args `APP_VERSION` (CalVer) and `APP_REVISION` (full commit hash) also become env for `/healthz`.
 - Proxy CA only as `--secret id=ca` (optional, `required=false`), mounted while a step downloads; proxy settings only as the predefined proxy build args. Checked: no CA, no proxy variables and no `/run/secrets` in the image or its history.
 - Local tag `r3-01-sigrak:87ec75b7b1bc`: 543 MB on disk, 122 MB compressed (Typst binary 53 MB, `node_modules` 149 MB; `vite` and its rolldown binary stay because `@adonisjs/vite` needs them at run time). A rebuild after a code change takes about a minute with warm layers.
@@ -50,7 +50,7 @@ Done 2026-11-28 on `r3/r3-01-image`.
 
 ### Role commands (for R3-03)
 
-Entrypoint `/sbin/tini -s -- /app/bin/role`, command = role (default `web`). `bin/role` sets `APP_ROLE`, `UV_THREADPOOL_SIZE` (if unset) and `NODE_OPTIONS=--max-old-space-size=…` from `NODE_MAX_OLD_SPACE_SIZE` (MB), then `exec`s one Node process.
+Entrypoint `/usr/bin/tini -s -- /app/bin/role`, command = role (default `web`). `bin/role` sets `APP_ROLE`, `UV_THREADPOOL_SIZE` (if unset) and `NODE_OPTIONS=--max-old-space-size=…` from `NODE_MAX_OLD_SPACE_SIZE` (MB), then `exec`s one Node process.
 
 | Compose `command` | Runs | Heap default (MB) | `UV_THREADPOOL_SIZE` default | Healthcheck |
 |---|---|---|---|---|
