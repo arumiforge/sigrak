@@ -45,6 +45,7 @@ From the owner in the conversation on 2026-12-19; no new interview.
 |---|---|---|---|
 | — | Who picks the model | One automatic chain for every purpose, set by Tim SIGRAK in the console; teachers do not pick a model | D-684 |
 | — | Chain order | `gemini-helium`, then `gemini-3.8-flash` when Helium's daily quota is used up, then `gemini-3.5-flash-lite` (largest daily quota) as the last fallback | D-684 |
+| R1 (2026-12-19, AskUserQuestion) | A teacher with several keys gets a daily 429 on `gemini-helium` with key A: where next | Helium on the teacher's other keys first; down to `gemini-3.8-flash` only when Helium's daily quota is used up on every key, then `gemini-3.5-flash-lite` (recommended option) | D-684 |
 | — | Other models | None: models below Gemini 3.8 Flash in capability are left out, except `gemini-3.5-flash-lite` as the last fallback; `gemini-4-hydrogen` is not used (Helium chosen) | D-684 |
 
 ## Output
