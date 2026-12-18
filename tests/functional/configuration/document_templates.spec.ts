@@ -2,12 +2,13 @@ import { test } from '@japa/runner'
 import type { Group } from '@japa/runner/core'
 import { createHash } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
-import app from '@adonisjs/core/services/app'
+import { join } from 'node:path'
 import testUtils from '@adonisjs/core/services/test_utils'
 import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import type { ApiClient } from '@japa/api-client'
+import { storagePaths } from '#config/drive'
 import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import {
@@ -258,7 +259,7 @@ function setup(group: Group) {
     documentTemplates.clearCache()
     documentTemplates.setTtl(0)
     await limiter.clear(['memory'])
-    await rm(app.makePath('tmp/test-storage/private/letterheads'), { recursive: true, force: true })
+    await rm(join(storagePaths.private, 'letterheads'), { recursive: true, force: true })
     const truncate = await testUtils.db('owner').truncate()
     await db.connection('owner').from('role_powers').delete()
     return async () => {
@@ -638,7 +639,7 @@ test.group('Document templates | change flow', (group) => {
 
     // A letterhead whose file is gone is refused at propose as missing.
     const gone = await storedLetterhead(school)
-    await rm(app.makePath('tmp/test-storage/private', gone.file.path), { force: true })
+    await rm(join(storagePaths.private, gone.file.path), { force: true })
     assert.equal(
       await refusal(() => propose(asOperator, [save(LETTERHEAD_KEY, at(school), gone)], {})),
       'letterhead_missing'
@@ -732,7 +733,7 @@ test.group('Document templates | change flow', (group) => {
       startsAt,
     })
     assert.equal(later.status, 'scheduled')
-    await rm(app.makePath('tmp/test-storage/private', letterhead.file.path), { force: true })
+    await rm(join(storagePaths.private, letterhead.file.path), { force: true })
     assert.deepEqual(await applyScheduledChanges(due), [
       { requestId: later.requestId!, status: 'failed' },
     ])
@@ -752,7 +753,7 @@ test.group('Document templates | change flow', (group) => {
       {}
     )
     assert.equal(asked.status, 'pending_principal')
-    await rm(app.makePath('tmp/test-storage/private', letterhead.file.path), { force: true })
+    await rm(join(storagePaths.private, letterhead.file.path), { force: true })
     const decided = await decideAsPrincipal(
       memberOf(school, principal.user.id, 'principal'),
       asked.requestId!,
@@ -1113,7 +1114,7 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     assert.equal(first.response.header('location'), SUMMARY)
     session = first.session
     const [firstKey] = await storedKeys()
-    const stored = await readFile(app.makePath('tmp/test-storage/private', firstKey))
+    const stored = await readFile(join(storagePaths.private, firstKey))
     // Stored without its metadata, named by the hash of the stored bytes.
     assert.deepEqual(stored, plain)
     assert.include(firstKey, createHash('sha256').update(plain).digest('hex'))
