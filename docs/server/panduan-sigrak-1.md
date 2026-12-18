@@ -342,6 +342,40 @@ Rute tunnel dibuat di Cloudflare: Zero Trust, Networks, Tunnels, tunnel `sigrak-
 
 Saat pertama masuk ke `admin.sigrak.com`, konsol meminta Anda memasang 2FA dengan aplikasi authenticator. Simpan kode cadangannya di password manager.
 
+### Pemilik lupa kata sandi atau kehilangan authenticator
+
+Biasanya Pemilik lain menolong dari halaman Staf di konsol, dengan **Kirim tautan kata sandi** atau **Atur ulang 2FA**. Dua perintah di bawah hanya untuk saat tidak ada Pemilik lain yang bisa masuk. `staff:create-owner` tidak bisa menolong di sini, karena menolak selama masih ada Pemilik yang aktif.
+
+Ganti `<email>` dengan email akun staf yang perlu ditolong.
+
+Lupa kata sandi: kirim tautan kata sandi baru.
+
+```bash
+sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
+  -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
+  run --rm web node ace staff:reset-password --email <email>'
+```
+
+- Tautan baru dikirim ke email akun itu, dan tautan yang lama tidak berlaku lagi. Akhir yang benar: `New set-password link mailed to <email>; earlier links no longer work`.
+- Bila email server belum diatur atau gagal terkirim, perintah menulis `Mail is not set up on this server, so the link was not mailed` atau `The link could not be mailed: …`. Setelah itu tautannya muncul satu kali, dengan batas waktunya dalam WIB (biasanya 7 hari). Salin tautan itu, lalu buka sendiri atau berikan langsung kepada pemilik akun, bukan lewat grup. Bila tautannya hilang, jalankan perintah ini lagi.
+- Akun yang dinonaktifkan ditolak dengan `This account is disabled; enable it in the console first`, dan tidak ada yang berubah.
+
+Kehilangan authenticator: atur ulang 2FA.
+
+```bash
+sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
+  -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
+  run --rm web node ace staff:reset-2fa --email <email>'
+```
+
+- 2FA akun itu dihapus, dan semua sesi masuknya berakhir. Saat masuk berikutnya, konsol meminta memasang 2FA lagi. Akhir yang benar: `2FA reset for <email>; they enrol again at their next sign-in`.
+- Bila akun itu belum memakai 2FA, perintah menjawab `This account has no 2FA to reset` dan tidak mengubah apa pun.
+
+Untuk kedua perintah:
+
+- email yang tidak terdaftar ditolak dengan `No staff account with that email`, dan tidak ada yang berubah.
+- setiap pemakaian tercatat di log aktivitas tanpa nama staf sebagai pelaku, karena dijalankan dari server. Tautan kata sandi tidak ikut tercatat.
+
 ## Tahap 8: email lewat konsol
 
 Sudah selesai, tetapi isian `sigrak-1` masih di `stack.env`. Pindahkan ke konsol dengan langkah di [Memindahkan email ke konsol](#memindahkan-email-ke-konsol).
