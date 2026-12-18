@@ -32,7 +32,7 @@ Catat setiap pemeriksaan bulanan, tiga bulanan, dan tahunan di proyek **"Ops"** 
 
 Tidak perlu masuk ke server bila semua hijau.
 
-1. **Baca peringatan** di Slack (Better Stack, GlitchTip) dan Telegram (Uptime Kuma, Netdata). Setiap peringatan yang belum selesai dijadikan insiden atau tugas.
+1. **Baca peringatan** di Slack (Better Stack, Uptime Kuma, Netdata, GlitchTip). Setiap peringatan yang belum selesai dijadikan insiden atau tugas.
 2. **Better Stack**: semua monitor naik, semua heartbeat hijau (backup, WAL, latihan pemulihan, `check-app`). Heartbeat yang terlambat ditangani di [runbook-insiden.md](runbook-insiden.md) bagian "Backup atau WAL terlambat".
 3. **GlitchTip**: lihat error baru sejak kemarin. Error yang mengenai banyak pengguna dibuatkan tugas untuk pengembang.
 
@@ -133,7 +133,7 @@ TLS berakhir di Cloudflare (D-414); server tidak menyimpan sertifikat sendiri.
 
 ### Pemantauan dan peringatan
 
-- Kirim notifikasi uji dari setiap alat: Better Stack, Uptime Kuma, Netdata, GlitchTip. Pastikan sampai di Slack atau Telegram.
+- Kirim notifikasi uji dari setiap alat: Better Stack, Uptime Kuma, Netdata, GlitchTip. Pastikan sampai di Slack.
 - Daftar monitor dan heartbeat di Better Stack masih sesuai dengan layanan yang berjalan (paket gratis: 10 monitor, 10 heartbeat).
 - Netdata: retensi tidak memakan disk lebih dari yang direncanakan.
 
@@ -187,7 +187,7 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
 3. **Akun dan token di layanan luar**:
     - GitHub: kolaborator repo, deploy key (`github-sigrak`; server tidak punya deploy key Fondasi, D-490), Actions secrets, token GHCR dan tanggal kedaluwarsanya;
     - Cloudflare: anggota akun dan token API (termasuk token situs catatan, D-436);
-    - Better Stack, Slack, Telegram, penyedia AI, penyedia VPS: siapa saja yang punya akses.
+    - Better Stack, Slack, penyedia AI, penyedia VPS: siapa saja yang punya akses.
 4. **Kapasitas**: bandingkan CPU, RAM, dan disk tiga bulan terakhir di Netdata dengan pembagian di [compose-and-processes.md](compose-and-processes.md). Jumlah salinan atau penyetelan PostgreSQL (pgtune, D-429) diubah lewat PR.
 5. **Aturan WAF dan CrowdSec**: masih sesuai dengan serangan yang terlihat; aturan yang tidak pernah terpakai di paket Free dipertimbangkan untuk diganti. Daftar putih IP sekolah di CrowdSec ditinjau: IP yang sudah tidak dipakai sekolahnya dihapus ([sekolah-satu-ip.md](sekolah-satu-ip.md)).
 6. **Panduan ini**: perintah di runbook dan jadwal ini masih benar. Perbaiki yang sudah berubah.

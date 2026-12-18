@@ -9,8 +9,8 @@ File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/s
 | Alat | Untuk apa | Alamat | Peringatan ke |
 |---|---|---|---|
 | GlitchTip | Error aplikasi (server dan browser), sudah dibersihkan dari data pribadi | `glitchtip.sigrak.com` (port 8197) | Slack |
-| Uptime Kuma | Pemeriksaan internal: kontainer hidup, nginx menjawab, layanan ops hidup | `uptime.sigrak.com` (8196) | Telegram |
-| Netdata | Grafik CPU, RAM, disk, kontainer, nginx, PostgreSQL, Redis secara langsung | `netdata.sigrak.com` (8195) | Telegram |
+| Uptime Kuma | Pemeriksaan internal: kontainer hidup, nginx menjawab, layanan ops hidup | `uptime.sigrak.com` (8196) | Slack |
+| Netdata | Grafik CPU, RAM, disk, kontainer, nginx, PostgreSQL, Redis secara langsung | `netdata.sigrak.com` (8195) | Slack |
 | Portainer CE | Melihat kontainer, restart, membaca log (bukan untuk deploy) | `portainer.sigrak.com` (8194) | — |
 | PgHero | Query paling lambat dan saran indeks | `pghero.sigrak.com` (8193) | — |
 | Backrest | Melihat dan memulihkan backup restic | `backrest.sigrak.com` (8192) | — |
@@ -31,14 +31,14 @@ sudo install -m 600 /opt/apps/sigrak/src/deploy/ops/stack.env.example /opt/apps/
 sudoedit /opt/apps/sigrak/ops/stack.env
 ```
 
-`networks.sh` membuat dua jaringan bersama: `sigrak-ops-ingest` (aplikasi mengirim error ke GlitchTip) dan `sigrak-ops-probe` (Netdata, PgHero, dan Uptime Kuma memeriksa nginx, PostgreSQL, dan Redis). Keduanya `internal`: tidak ada yang bisa keluar ke internet lewat jaringan ini. Layanan ops keluar lewat jaringannya sendiri (`ops`), jadi notifikasi Telegram dan Slack tetap terkirim. Aman dijalankan berulang kali.
+`networks.sh` membuat dua jaringan bersama: `sigrak-ops-ingest` (aplikasi mengirim error ke GlitchTip) dan `sigrak-ops-probe` (Netdata, PgHero, dan Uptime Kuma memeriksa nginx, PostgreSQL, dan Redis). Keduanya `internal`: tidak ada yang bisa keluar ke internet lewat jaringan ini. Layanan ops keluar lewat jaringannya sendiri (`ops`), jadi peringatan ke Slack tetap terkirim. Aman dijalankan berulang kali.
 
 Isi `stack.env`. Nilai acak dibuat dengan `openssl rand -hex 24`; jangan tampilkan di layar orang lain dan simpan salinannya di password manager:
 
 - `GLITCHTIP_SECRET_KEY`, `GLITCHTIP_DB_PASSWORD`: nilai acak baru.
 - `MONITOR_DB_PASSWORD`: salin dari `stack.env` produksi (dibuat `sigrak-setup.sh`; PostgreSQL membuat login `sigrak_monitor` dengan nilai itu di setiap deploy). Staging tidak dipantau dari sini, jadi nilai di `stack.env` staging boleh berbeda.
 - `PRODUCTION_REDIS_PASSWORD`, `PRODUCTION_REDIS_CACHE_PASSWORD`: salin dari `stack.env` produksi.
-- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SLACK_WEBHOOK_URL`: dari bagian 3.
+- `SLACK_WEBHOOK_URL`: dari bagian 3.
 - `OPS_SERVER_LABEL`: label server (`sigrak-1` untuk produksi, `sigrak-2` untuk cadangan).
 
 Tambahkan baris dari `deploy/ops/PORTS.example` ke `/opt/apps/PORTS`, lalu nyalakan:
@@ -112,29 +112,28 @@ Langkah pertama kali:
 2. Buka `https://glitchtip.sigrak.com` dan masuk. Pasang autentikasi dua faktor (TOTP) untuk akun ini di halaman **Profile**, dan simpan kode cadangannya di password manager. Lalu buat organisasi `SIGRAK`.
 3. Buat dua proyek: `sigrak-server` (platform Node) dan `sigrak-browser` (platform JavaScript).
 4. Di setiap proyek, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti bagian host dengan `glitchtip:8000` dan skema dengan `http`. Contoh bentuknya: `http://<kunci>@glitchtip:8000/1`. Tempel ke `stack.env` produksi sebagai `SENTRY_DSN` (proyek server) dan `SENTRY_BROWSER_DSN` (proyek browser), lalu jalankan ulang aplikasinya. Di `stack.env` staging keduanya dibiarkan kosong: staging tidak bisa menjangkau GlitchTip di `sigrak-1`.
-5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **Webhook** berisi `SLACK_WEBHOOK_URL`. GlitchTip tidak punya integrasi Telegram, jadi peringatannya ke Slack (D-426).
+5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **Webhook** berisi `SLACK_WEBHOOK_URL`. Ini webhook yang sama dengan Uptime Kuma dan Netdata, jadi semua peringatan server masuk ke satu kanal Slack (D-426).
 6. Undang anggota lain bila perlu lewat **Organization → Members**. Mereka tetap harus lolos Access "SIGRAK ops" lebih dulu, dan setiap akun wajib memasang autentikasi dua faktor. Orang dari aplikasi lain tidak pernah diundang ke organisasi `SIGRAK` ([aplikasi-lain.md](aplikasi-lain.md) bagian 2).
 
 Aplikasi memberi tahu lingkungan (`production` atau `staging`) dan versi CalVer (`2027.1.0`) di setiap error; bila nanti staging melapor ke sini lagi, error keduanya bisa dipisah dengan filter *environment*. Error disimpan 30 hari (`GLITCHTIP_RETENTION_DAYS`).
 
-## 3. Peringatan ke Telegram dan Slack
+## 3. Peringatan ke Slack
 
-Satu bot Telegram untuk Uptime Kuma dan Netdata (D-426). Bot hanya butuh koneksi keluar saat ada peringatan.
+Semua peringatan server masuk ke satu kanal Slack (D-426): Uptime Kuma, Netdata, dan GlitchTip lewat satu *incoming webhook*, Better Stack lewat integrasi Slack-nya sendiri. Webhook hanya butuh koneksi keluar saat ada peringatan.
 
-1. Di Telegram, buka **@BotFather** → `/newbot` → beri nama, misalnya `SIGRAK Peringatan`. Simpan token-nya di password manager dan di `TELEGRAM_BOT_TOKEN`.
-2. Buat grup Telegram untuk peringatan, masukkan bot itu, kirim satu pesan di grup.
-3. Cari ID grup: buka `https://api.telegram.org/bot<token>/getUpdates` di browser dan salin angka `chat.id` (biasanya diawali tanda minus). Isi `TELEGRAM_CHAT_ID`.
-4. Slack: buat **Incoming Webhook** untuk kanal peringatan, simpan sebagai `SLACK_WEBHOOK_URL`. Better Stack punya integrasi Slack sendiri di dasbornya.
-5. Setelah `stack.env` berubah: `ops up -d netdata` supaya Netdata membaca nilainya.
+1. Di Slack, buat kanal untuk peringatan, misalnya `#sigrak-peringatan`.
+2. Buat **Incoming Webhook** untuk kanal itu dan salin alamatnya (diawali `https://hooks.slack.com/services/`). Simpan di password manager dan di `SLACK_WEBHOOK_URL`. Kanal tujuan sudah melekat pada webhook, jadi alat lain tidak perlu diberi nama kanal.
+3. Netdata membaca `SLACK_WEBHOOK_URL` dari `stack.env`. Uptime Kuma (bagian 4) dan GlitchTip (bagian 2) diisi sekali lewat panelnya. Better Stack disambungkan ke Slack di dasbornya sendiri ([halaman-status.md](halaman-status.md)).
+4. Setelah `stack.env` berubah: `ops up -d netdata` supaya Netdata membaca nilainya.
 
-Bila token bocor: `/revoke` di BotFather atau buat ulang webhook Slack, pasang yang baru di setiap alat, lalu kirim notifikasi uji ([runbook-insiden.md](runbook-insiden.md), bagian kunci bocor).
+Bila webhook bocor: buat ulang webhook di Slack, hapus yang lama, pasang yang baru di `stack.env` (lalu `ops up -d netdata`), Uptime Kuma, dan GlitchTip, lalu kirim notifikasi uji ([runbook-insiden.md](runbook-insiden.md), bagian kunci bocor).
 
 ## 4. Uptime Kuma
 
 Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Stack (D-426).
 
 1. Buka `https://uptime.sigrak.com`, buat akun admin (hanya sekali, langsung setelah dinyalakan).
-2. **Settings → Notifications → Setup Notification**: tipe **Telegram**, isi token bot dan chat ID dari `stack.env`, centang *Default enabled* dan *Apply on all existing monitors*, lalu **Test**.
+2. **Settings → Notifications → Setup Notification**: **Notification Type** **Slack**, isi **Webhook URL** dengan `SLACK_WEBHOOK_URL` dari `stack.env`, centang **Default enabled** dan **Apply on all existing monitors**, lalu **Test**. Pesan uji harus muncul di kanal peringatan.
 3. **Settings → Docker Hosts → Add**: nama `server`, tipe **TCP/HTTP**, alamat `tcp://docker-proxy:2375`. Ini jalur baca-saja ke Docker: Uptime Kuma hanya bisa melihat status kontainer.
 4. Tambahkan monitor lewat **Add New Monitor**. Kolom Monitor di tabel adalah **Friendly Name**, kolom Tipe adalah **Monitor Type**, dan kolom Interval adalah **Heartbeat Interval**. Untuk HTTP(s) isi **URL**; untuk TCP Port isi **Hostname** dan **Port**; untuk Docker Container isi **Container Name / ID** dan **Docker Host**.
 
@@ -176,13 +175,49 @@ Yang dibaca Netdata:
 - CPU, RAM, disk, jaringan, dan setiap kontainer (dengan nama kontainernya, lewat `docker-proxy`).
 - nginx (`stub_status`), PostgreSQL (peran `sigrak_monitor`), Redis, dan `redis-cache` produksi. Pengaturannya di `deploy/ops/netdata/go.d/`. Bila aplikasi belum jalan saat Netdata menyala, Netdata mencoba lagi tiap menit.
 
-Peringatan bawaan Netdata (disk hampir penuh, RAM habis, CPU tinggi terus, PostgreSQL atau Redis tidak menjawab) dikirim ke Telegram. Uji sekali setelah memasang:
+Peringatan bawaan Netdata (disk hampir penuh, RAM habis, CPU tinggi terus, PostgreSQL atau Redis tidak menjawab) dikirim ke kanal Slack peringatan, begitu juga peringatan steal CPU (`deploy/ops/netdata/health.d/sigrak-host.conf`). Pengaturannya di `deploy/ops/netdata/health_alarm_notify.conf`. Di dalam kontainer, webhook-nya bernama `SIGRAK_SLACK_WEBHOOK_URL` (diisi dari `SLACK_WEBHOOK_URL`), karena Netdata mengosongkan nama aslinya sebelum membaca pengaturan. Uji sekali setelah memasang:
 
 ```bash
 ops exec netdata bash -c '/usr/libexec/netdata/plugins.d/alarm-notify.sh test'
 ```
 
-Tiga pesan uji (WARNING, CRITICAL, CLEAR) harus muncul di grup Telegram.
+Tiga pesan uji (WARNING, CRITICAL, CLEAR) harus muncul di kanal Slack peringatan. Bila gagal, perintah itu menulis `failed to send slack notification … with HTTP response status code <kode>`; lihat bagian 10.
+
+### Server yang sudah berjalan: pindah ke Slack
+
+Server yang dipasang sebelum semua peringatan pindah ke Slack masih punya `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di `stack.env` ops, dan Netdata belum mengirim ke Slack. Uptime Kuma sudah memakai Slack. Kerjakan sekali di `sigrak-1`, setelah perubahan ini masuk ke `main`:
+
+1. Ambil versi terbaru repo:
+
+   ```bash
+   sudo git -C /opt/apps/sigrak/src pull --ff-only
+   ```
+
+2. Isi `SLACK_WEBHOOK_URL` di `stack.env` ops dengan webhook yang sudah dipakai Uptime Kuma (salin dari password manager). Bila barisnya belum ada, tambahkan di bagian `Alerts`:
+
+   ```bash
+   sudoedit /opt/apps/sigrak/ops/stack.env
+   ```
+
+3. Buat ulang Netdata supaya membaca nilainya, lalu periksa bahwa webhook sudah sampai di kontainer (hanya awal alamatnya yang ditampilkan):
+
+   ```bash
+   ops up -d --wait netdata
+   ops exec netdata printenv SIGRAK_SLACK_WEBHOOK_URL | cut -c1-33
+   ```
+
+   Jawabannya harus `https://hooks.slack.com/services/`. Baris kosong berarti `SLACK_WEBHOOK_URL` di `stack.env` masih kosong atau salah tulis.
+
+4. Jalankan perintah uji Netdata di atas. Tiga pesan uji harus muncul di kanal Slack peringatan.
+5. Hapus baris `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` dari `stack.env` ops dengan `sudoedit /opt/apps/sigrak/ops/stack.env`. Periksa:
+
+   ```bash
+   sudo grep -c '^TELEGRAM_' /opt/apps/sigrak/ops/stack.env
+   ```
+
+   Jawabannya harus `0`. Netdata tidak perlu dibuat ulang lagi, karena nilai itu sudah tidak dibaca.
+
+6. Tidak wajib: bila bot Telegram lama tidak dipakai lagi, hapus di **@BotFather** dengan `/deletebot`, lalu hapus token-nya dari password manager.
 
 ## 6. Portainer CE
 
@@ -218,7 +253,7 @@ ops up -d --wait backrest
 
 ## 9. Perawatan
 
-- **Setiap hari**: baca peringatan di Slack dan Telegram, lihat error baru di GlitchTip ([jadwal-perawatan.md](jadwal-perawatan.md)).
+- **Setiap hari**: baca peringatan di Slack, lihat error baru di GlitchTip ([jadwal-perawatan.md](jadwal-perawatan.md)).
 - **Pembaruan**: image di `deploy/ops/compose.yaml` dipatok ke versi dan digest tertentu; Renovate membuka PR saat ada versi baru. Setelah PR digabung: `sudo git -C /opt/apps/sigrak/src pull --ff-only`, lalu `ops pull && ops up -d --wait --remove-orphans`. `--remove-orphans` menghentikan kontainer layanan yang sudah dihapus dari `compose.yaml` (misalnya `glitchtip-worker`, yang sejak GlitchTip 7 digabung ke `glitchtip-web`). Portainer selalu ikut versi stabil terbaru (D-425).
 - **Tiga bulan sekali**: kirim notifikasi uji dari setiap alat (Uptime Kuma **Test**, perintah uji Netdata di atas, aturan uji di GlitchTip) dan pastikan sampai.
 - **Data GlitchTip** ada di volume `sigrak-ops_glitchtip-postgres`. Data ini bisa dibuat ulang dari nol (error baru akan masuk lagi), jadi tidak ikut backup harian; DSN berubah bila GlitchTip dipasang ulang.
@@ -230,6 +265,6 @@ ops up -d --wait backrest
 | Panel menjawab 502 lewat Cloudflare | `ops ps`, lalu `curl -sI http://127.0.0.1:<port>/` | Restart layanannya (`ops restart <layanan>`); pastikan port di tunnel sama dengan `/opt/apps/PORTS` |
 | GlitchTip tidak menerima error baru | `ops logs --tail=100 glitchtip-web`; `SENTRY_DSN` di `stack.env` aplikasi memakai host `glitchtip:8000` | Kontainer aplikasi harus ada di jaringan `sigrak-ops-ingest` (`docker network inspect sigrak-ops-ingest`) |
 | Netdata tidak menampilkan PostgreSQL atau Redis | `ops logs netdata \| grep -i -E "postgres\|redis"` | Peran `sigrak_monitor` dan kata sandinya; kontainer database ada di `sigrak-ops-probe` |
-| Peringatan Telegram tidak datang | Perintah uji Netdata; tombol **Test** di Uptime Kuma | Token dan chat ID di `stack.env`, bot masih anggota grup |
+| Peringatan Slack tidak datang | Perintah uji Netdata; tombol **Test** di Uptime Kuma; `ops exec netdata printenv SIGRAK_SLACK_WEBHOOK_URL \| cut -c1-33` | `SLACK_WEBHOOK_URL` di `stack.env` terisi, lalu `ops up -d netdata`. Kode `403`, `404`, atau `410` dari perintah uji: webhook sudah dicabut atau kanalnya diarsipkan; buat webhook baru dan pasang di setiap alat (bagian 3) |
 | `docker compose up` gagal: `network sigrak-ops-ingest not found` | — | Jalankan `networks.sh` lagi |
 | RAM server menipis | `docker stats --no-stream` | Ops dibatasi per layanan; bila GlitchTip memakai terlalu banyak, kurangi `GRANIAN_WORKERS` di `compose.yaml` lewat PR |

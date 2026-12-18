@@ -128,7 +128,7 @@ Di kernel Ubuntu 26.04, driver `virtio_balloon` **tertanam di kernel**, bukan mo
 
 Angka pembanding diambil dari spesifikasi D-496 (`EXPECTED_VCPU=8`, `EXPECTED_RAM_GB=24`). Untuk server dengan spesifikasi lain, jalankan `sudo EXPECTED_VCPU=<n> EXPECTED_RAM_GB=<n> /opt/apps/sigrak/check-app`.
 
-Netdata juga mengirim peringatan ke Telegram dengan batas yang sama (rata-rata satu jam di atas 5 % WARNING, di atas 10 % CRITICAL; `deploy/ops/netdata/health.d/sigrak-host.conf`). Grafik **CPU → steal** di `netdata.sigrak.com` menunjukkan kapan steal naik.
+Netdata juga mengirim peringatan ke Slack dengan batas yang sama (rata-rata satu jam di atas 5 % WARNING, di atas 10 % CRITICAL; `deploy/ops/netdata/health.d/sigrak-host.conf`). Grafik **CPU → steal** di `netdata.sigrak.com` menunjukkan kapan steal naik.
 
 ## 9. Kapan menghubungi penyedia atau pindah paket
 

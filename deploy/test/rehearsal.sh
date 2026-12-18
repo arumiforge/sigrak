@@ -560,7 +560,8 @@ step_ops() {
     ok "Netdata -> nginx stub_status" || bad "Netdata -> nginx stub_status"
   dc_a exec -T web wget -q -O /dev/null -T 5 http://glitchtip:8000/_health/ &&
     ok "web -> GlitchTip (glitchtip:8000 over the internal ingest network)" || bad "web -> GlitchTip"
-  docker exec "$netdata" curl -fsS -o /dev/null --max-time 10 https://api.telegram.org/ >/dev/null 2>&1 ||
+  # Any HTTP answer from Slack's webhook host proves the way out (no -f: the bare path is a 4xx).
+  docker exec "$netdata" curl -sS -o /dev/null --max-time 10 https://hooks.slack.com/ >/dev/null 2>&1 ||
     docker exec "$netdata" sh -c 'awk "\$2 == \"00000000\"" /proc/net/route | grep -q .' &&
     ok "Netdata keeps a route out (ops network) for alerts" || bad "Netdata has no route out"
   local route

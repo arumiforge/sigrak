@@ -45,7 +45,7 @@ Done task files (P2-08, RS-29, R3-07) and the research archive keep their wordin
 
 ## Done when
 
-- [ ] No Telegram left in the ops config, the rehearsal and the guides (done task files and the research archive excepted)
+- [ ] No Telegram left in the ops config, the rehearsal and the guides (done task files, the research archive and the `pemantauan.md` migration steps for servers set up before RS-132 excepted)
 - [ ] Netdata's config sends to Slack with `SLACK_WEBHOOK_URL`; the compose file passes it
 - [ ] D-426 says all server alerts go to Slack
 - [ ] `qa` report in the PR; CI green

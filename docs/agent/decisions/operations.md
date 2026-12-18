@@ -121,13 +121,12 @@ Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-415, D-417
 Reason: one place to see and restart containers without SSH; one policy to manage instead of seven.
 
 ### D-426 — Monitoring and alerts
-Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-403
+Accepted · 2026-11-27 · R0-14 · owner's choice; alerts to Slack only 2026-12-18, RS-132 · refines D-403
 - **Better Stack (free plan: 10 monitors, 10 heartbeats, 1 status page, 3-minute checks)** for external uptime, the status page for schools at `status.sigrak.com`, and heartbeats as the dead man's switch for backups, WAL archiving, restore drills and `check-app`. Its alerts go to Slack (the owner sets that up).
 - **Uptime Kuma** on the VPS for internal checks only (no public status page).
-- **A Telegram bot** for Uptime Kuma and Netdata alerts. It needs no server process: only outgoing HTTPS when an alert fires.
-- **GlitchTip** has no native Telegram, so it alerts to Slack by webhook.
+- **Every server alert goes to Slack.** Uptime Kuma, Netdata and GlitchTip post to one Slack incoming webhook (`SLACK_WEBHOOK_URL` in the ops `stack.env`; Netdata reads it, Uptime Kuma and GlitchTip hold a pasted copy). No Telegram bot. It needs no server process: only outgoing HTTPS when an alert fires.
 - **Netdata now**: local only, telemetry off, retention capped. **Prometheus + Grafana later**, when needed (about 1.5–2.5 GB RAM and 0.5–1 core on one VPS).
-Reason: an outside monitor survives a dead VPS; a heartbeat catches jobs that silently stop; one light dashboard is enough for one VPS.
+Reason: an outside monitor survives a dead VPS; a heartbeat catches jobs that silently stop; one light dashboard is enough for one VPS; one alert channel is read in one place.
 
 ### D-427 — Server hardening and terminal tools
 Accepted · 2026-11-27 · R0-14 · owner's choice
