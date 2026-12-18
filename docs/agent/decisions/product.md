@@ -1754,6 +1754,6 @@ Reason: server access already proves the owner's control, and a mailed or once-p
 
 ### D-678 — A password set through a link ends the account's other sessions
 Accepted · 2026-12-18 · RS-125 · owner's choice (interview 2026-12-18) · refines D-343, D-482, D-677
-- When a staff member sets a password through a set-password link (an invitation, the console's resend, or `staff:reset-password`), every other open session of that account ends, as a 2FA reset already does (D-482). The session that sets the password continues or starts fresh as the flow does today.
+- When a staff member sets a password through a set-password link (an invitation, the console's resend, or `staff:reset-password`), every open session of that account ends, as a 2FA reset already does (D-482). The link page opens only for signed-out visitors, so no session of the account survives; the person signs in with the new password, as before. The change is logged as `staff.password_set`, without the link or its token.
 - **Tier:** high (sign-in and sessions).
 Reason: a link is used when the old password is lost or may be known to someone else; ending the other sessions closes any session opened with it.

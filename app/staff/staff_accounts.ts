@@ -244,7 +244,13 @@ export async function findStaffForLink(token: string): Promise<StaffUser | null>
   return row.staffUser
 }
 
-/** Sets the password from a link and spends it; null when the link is no longer valid. */
+/**
+ * Sets the password from a link and spends it; null when the link is no
+ * longer valid. Every open session of the account ends (D-678), the
+ * same way a 2FA reset ends them (D-482, app/staff/staff_sessions.ts);
+ * the link page is for guests only, so no signed-in session sets it.
+ * Logged as the staff member's own change, without the link.
+ */
 export async function setPasswordFromLink(token: string, password: string) {
   if (!TOKEN_PATTERN.test(token)) return null
   return db.transaction(async (trx) => {
@@ -258,8 +264,17 @@ export async function setPasswordFromLink(token: string, password: string) {
     const staff = await StaffUser.findOrFail(row.staffUserId, { client: trx })
     if (staff.disabledAt) return null
     staff.password = password
+    staff.sessionsValidAfter = DateTime.now()
     await staff.save()
     await row.delete()
+    await logStaffActivity(
+      staff,
+      'staff.password_set',
+      'staff',
+      staff.id,
+      { from: 'link', sessions_ended: true },
+      trx
+    )
     return staff
   })
 }

@@ -11,10 +11,14 @@ import type { InferMailers } from '@adonisjs/mail/types'
  * nothing; it is the default outside production, and tests also swap
  * in the fake mailer.
  *
- * Every mail is queued (start/mail.ts) and sent by `worker-default`.
- * While MAIL_MAILER is empty, worker-default sends with the SMTP values
- * set in the console instead (D-431, app/integrations/mail.ts); with
- * none there, the `json` default sends nothing.
+ * Mail from the app is queued (`mail.sendLater`, start/mail.ts) and
+ * sent by `worker-default`. Two sends skip the queue and go out at
+ * once from the process that asks: "Kirim email uji" in the console
+ * and `node ace staff:reset-password`, which must know whether the
+ * mail left. Both pick the mailer the way worker-default does: while
+ * MAIL_MAILER is empty, the SMTP values set in the console (D-431,
+ * app/integrations/mail.ts `mailerFor`); with none there, the `json`
+ * default sends nothing.
  */
 const mailConfig = defineConfig({
   default: env.get('MAIL_MAILER', 'json'),

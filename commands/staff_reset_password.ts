@@ -2,19 +2,25 @@ import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
 /**
+ * Mail server text fit for a terminal: every control and format
+ * character (C0, DEL, C1 such as CSI, bidi and zero-width marks)
+ * becomes a space, so no escape sequence or reordering reaches the
+ * screen; at most 200 characters.
+ */
+function printable(text = '') {
+  return text.replace(/[\p{Cc}\p{Cf}]/gu, ' ').slice(0, 200)
+}
+
+/**
  * Sends a staff member a new set-password link from the server (D-677),
  * for when nobody can do it in the console: the only Pemilik forgot the
  * password. In every other case an owner or admin uses "Kirim tautan
  * kata sandi" on the Staf page. Earlier links stop working. When mail
  * is not set up or fails, the link is printed here once, with its
- * expiry. Logged without a staff member; the link is never logged.
+ * expiry. Setting a password with it ends every open session of the
+ * account (D-678). Logged without a staff member; the link is never
+ * logged.
  */
-/** Mail server text without control characters (no terminal escapes), at most 200 characters. */
-function printable(text = '') {
-  // eslint-disable-next-line no-control-regex
-  return text.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 200)
-}
-
 export default class StaffResetPassword extends BaseCommand {
   static commandName = 'staff:reset-password'
   static description = 'Send a staff member a new link to set their password'

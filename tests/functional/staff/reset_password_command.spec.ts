@@ -83,19 +83,25 @@ test.group('Staff | staff:reset-password', (group) => {
     mailSeams.envMailer('smtp')
     const send = fake.send.bind(fake)
     fake.send = async () => {
-      throw new Error('Invalid login: 535\u001b[2J Username\nand Password not accepted')
+      throw new Error(
+        'Invalid login: 535\u001b[2J Username\nand\u009b31m Password\u202e not\u200b accepted\u0085'
+      )
     }
     const owner = await createStaff(['owner'])
     try {
       const command = await ace.exec('staff:reset-password', ['--email', owner.email])
       command.assertSucceeded()
-      command.assertLogMatches(/could not be mailed: Invalid login: 535 \[2J Username and Password/)
+      command.assertLogMatches(
+        /could not be mailed: Invalid login: 535 \[2J Username and 31m Password {2}not {2}accepted/
+      )
       const failure = command.logger
         .getLogs()
         .map((log) => log.message)
         .find((message) => message.includes('could not be mailed'))!
       assert.notInclude(failure, '\u001b', 'no terminal escapes from the mail server')
       assert.notInclude(failure, '\n', 'no line breaks from the mail server')
+      // C1 controls (CSI, NEL) and format characters (bidi, zero width) too.
+      assert.notMatch(failure, /[\p{Cc}\p{Cf}]/u)
       command.assertLogMatches(/shown only this once and works until \d{4}-\d\d-\d\d \d\d:\d\d WIB/)
       const token = printedToken(command)!
       assert.equal(await linkOwner(token), owner.id)
