@@ -1,12 +1,12 @@
 # RS-125 — Staff password link follow-ups
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** high (sign-in and sessions, D-678)
 - **Owner:** igi/eloquent-edison-loayvb
 - **Agents and skills:** `backend` (code and tests), `devops` (guide line); review `qa`, `security`; skill `sigrak-web`
 - **Approver:** owner (developer role, D-541)
-- **Approving PR:** the session PR on `igi/eloquent-edison-loayvb`
+- **Approving PR:** [#216](https://github.com/arumiforge/sigrak/pull/216)
 - **Depends on:** RS-123
 - **Can run in parallel with:** RS-87, RS-111, RS-117, RS-127
 - **Context budget:** small
@@ -31,11 +31,16 @@ Close the low notes from the RS-123 security review and apply D-678: a password 
 
 ## Done when
 
-- [ ] Control and format characters stripped, with a test
-- [ ] Other sessions end after a link-set password, with a test; the current flow otherwise unchanged
-- [ ] Comment fixes; guide line added
-- [ ] Lint, typecheck and the touched tests pass
+- [x] Control and format characters stripped, with a test
+- [x] Other sessions end after a link-set password, with a test; the current flow otherwise unchanged
+- [x] Comment fixes; guide line added
+- [x] Lint, typecheck and the touched tests pass
 
 ## Result
 
-—
+Done in [#216](https://github.com/arumiforge/sigrak/pull/216); qa and security reviewed it.
+
+- `setPasswordFromLink` in `app/staff/staff_accounts.ts` sets `sessionsValidAfter` to now in the same transaction as the password, so every open session of the account ends (the link page is guest-only, D-678). The change is logged as `staff.password_set` with `from: 'link'` and `sessions_ended: true`, without the link or token. The first set-up from an invitation does the same; harmless, since no session exists yet.
+- `staff:reset-password` strips `\p{Cc}` and `\p{Cf}` from printed mail errors; `config/mail.ts` comment fixed.
+- Guide (`panduan-sigrak-1.md`): `clear && tmux clear-history` in the pane where the link appeared, and start the reset commands with a space so the email stays out of `~/.zsh_history` (`HIST_IGNORE_SPACE`).
+- Tests: `tests/functional/staff/staff_accounts.spec.ts`, `reset_password_command.spec.ts`.

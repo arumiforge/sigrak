@@ -1,12 +1,12 @@
 # RS-127 — Short commands in the server zshrc template
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low
 - **Owner:** igi/eloquent-edison-loayvb
 - **Agents and skills:** `devops`; skill `sigrak-server`
 - **Approver:** owner (developer role, D-541)
-- **Approving PR:** the session PR on `igi/eloquent-edison-loayvb`
+- **Approving PR:** [#216](https://github.com/arumiforge/sigrak/pull/216)
 - **Depends on:** RS-126
 - **Can run in parallel with:** RS-87, RS-111, RS-125, RS-117
 - **Context budget:** small
@@ -27,9 +27,12 @@ The short commands from RS-126 (`deploy`, `latest-tag`, `reset-password`, `reset
 
 ## Done when
 
-- [ ] Template holds the block, same text as the guide; reset functions guarded to the production stack
-- [ ] `deploy/server/test/` tests that cover the template pass; `zsh -n` on the template
+- [x] Template holds the block, same text as the guide; reset functions guarded to the production stack
+- [x] `deploy/server/test/` tests that cover the template pass; `zsh -n` on the template
 
 ## Result
 
-—
+Done in [#216](https://github.com/arumiforge/sigrak/pull/216).
+
+- `deploy/server/files/home/zshrc` holds the short-commands block with the same text as `terminal-zsh-neovim.md`, including the `ops` function; `reset-password` and `reset-2fa` sit in a production-only section that `sigrak-setup.sh` strips on staging.
+- Tests: new `deploy/server/test/zshrc.test.sh` (guide and template match, `zsh -n`), `sigrak-setup.test.sh` covers the stripping.

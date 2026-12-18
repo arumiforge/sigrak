@@ -1,12 +1,12 @@
 # RS-87 — Console resource follow-ups from RS-77 part c
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low
 - **Owner:** igi/eloquent-edison-loayvb
 - **Agents and skills:** `backend` (server data), `frontend` (components); skill `sigrak-ui`, `sigrak-feedback`
 - **Approver:** owner (developer role, D-541)
-- **Approving PR:** the session PR on `igi/eloquent-edison-loayvb`
+- **Approving PR:** [#216](https://github.com/arumiforge/sigrak/pull/216)
 - **Depends on:** RS-77 part c (done)
 - **Can run in parallel with:** RS-111, RS-117, RS-125, RS-127
 - **Context budget:** small
@@ -30,10 +30,16 @@ Backend writes in *Result* the payload fields it added so frontend can read them
 
 ## Done when
 
-- [ ] All four fixed, with tests where code paths change
-- [ ] Screenshot of the version history and the phone picker at 360 and 1280 px
-- [ ] Lint, typecheck, touched tests pass
+- [x] All four fixed, with tests where code paths change
+- [x] Screenshot of the version history and the phone picker at 360 and 1280 px
+- [x] Lint, typecheck, touched tests pass
 
 ## Result
 
-—
+Done in [#216](https://github.com/arumiforge/sigrak/pull/216); qa reviewed it.
+
+- Payload: each version entry from `app/configuration/resource_history.ts` carries `labels: string[]` (up to three setting names) and `moreCount: number`. The frontend writes them with `versionChangesText()` in `inertia/lib/console_resource.ts` ("A dan B", "A, B, dan C", "A, B, C, dan 2 lainnya", EYD V).
+- Units: new `app/configuration/value_units.ts` (`unitText`), used by the settings editor and by `valueText` in `version_view.ts`, so compare and restore show "12 hari", "5 MB".
+- Ringkasan "Undang anggota" reads `invitationValidDays` inside `staffReadTransaction` in `schools_controller.ts`; read outside it, RLS hid the school's own value and the card fell back to 7. Typed `number | null`; the card shows plain text without a number when null.
+- `context_picker.tsx`: the phone sheet focuses the search field on open (`onOpenAutoFocus`).
+- Screenshots of the version history and the phone picker at 360 and 1280 px, light and dark, were checked in the session; not committed.
