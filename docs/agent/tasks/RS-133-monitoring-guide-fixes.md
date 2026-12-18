@@ -54,6 +54,10 @@ While setting up the ops panels on `sigrak-1` (2026-12-18), the owner hit five g
 - [ ] DSN scheme, Portainer limit and monthly alert test written as above
 - [ ] CI green
 
+## Next session
+
+Claimed in PR #221 (task file and PROGRESS row only). Nothing in `docs/server/` is changed yet. Call `devops` with this task file for Plan steps 1–5, then finish in PR #221.
+
 ## Result
 
 Filled in on finish.
