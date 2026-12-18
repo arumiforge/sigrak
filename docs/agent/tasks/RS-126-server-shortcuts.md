@@ -1,12 +1,12 @@
 # RS-126 — Short commands on the server
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542): server guides only; no code, script or compose change
 - **Owner:** claude/rs-126-server-shortcuts
 - **Agents and skills:** `devops` (server guides), `sigrak-server`, `bahasa-indonesia-plain`
 - **Approver:** developer (DevOps; D-541); the owner merges
-- **Approving PR:** this task's PR
+- **Approving PR:** #215
 - **Depends on:** —
 - **Can run in parallel with:** RS-125 (it edits only the `clear` line in the reset subsection of `panduan-sigrak-1.md`; this task adds a short note around the code blocks)
 - **Context budget:** small (under 100K)
@@ -40,11 +40,16 @@ Short commands (English names, D-419):
 
 ## Done when
 
-- [ ] Each short command runs exactly what the long form in the guides runs (same project, compose file, env file and working directory), checked against `deploy.sh` and the compose layout
-- [ ] The guides show both forms where the long form is documented, and say the image of a tag must be built (Actions *Image* green) before deploying it
-- [ ] Listing, changing and removing short commands is explained in Indonesian (D-419, EYD V)
-- [ ] `prettier --check` on the changed guides passes; CI green
+- [x] Each short command runs exactly what the long form in the guides runs (same project, compose file, env file and working directory), checked against `deploy.sh` and the compose layout
+- [x] The guides show both forms where the long form is documented, and say the image of a tag must be built (Actions *Image* green) before deploying it
+- [x] Listing, changing and removing short commands is explained in Indonesian (D-419, EYD V)
+- [x] `prettier --check` on the changed guides passes; CI green
 
 ## Result
 
-Filled in on finish.
+- `docs/server/terminal-zsh-neovim.md`: the `~/.zshrc` block gains `deploy` (alias for `deploy.sh`), `latest-tag` (pulls `/opt/apps/sigrak/src` and prints the 12-character image tag with the commit title), `reset-password <email>` and `reset-2fa <email>` (production only; the email goes in as a positional argument, never pasted into the command text), ending with an `# end of short commands` marker. New section "Perintah singkat": short and long forms, deploy a tag only once its *Image* run is green, how to list (`alias`, `type`, one `sed` for the block), add, change and remove them (`nvim ~/.zshrc`, `source ~/.zshrc`, `unalias`, `unfunction`). The stale R3 deploy example and the "Otomatis di R3" section are corrected.
+- `docs/server/panduan-sigrak-1.md`: short forms beside the two reset commands, `latest-tag` and the green-*Image* rule in "Memasang versi baru", short deploy and rollback, a link under "Perintah cepat".
+- `docs/server/compose-and-processes.md`: one paragraph with the short deploy, rollback and `latest-tag`.
+- Checked against `deploy.sh`, `sigrak-setup.sh` (production folder is root-only, hence `sudo bash -c`) and `image.yml` (tag = first 12 characters of the commit); the block was run in zsh with stand-in `sudo`, `docker` and git, not on a server.
+- Low tier: CI only.
+- Follow-up RS-127 (backlog): the same short commands in `deploy/server/files/home/zshrc`, so new servers get them from `sigrak-setup.sh`.
