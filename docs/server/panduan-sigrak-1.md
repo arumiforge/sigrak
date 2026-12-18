@@ -348,7 +348,7 @@ Biasanya Pemilik lain menolong dari halaman Staf di konsol, dengan **Kirim tauta
 
 Ganti `<email>` dengan email akun staf yang perlu ditolong. Setiap perintah punya bentuk singkat yang menjalankan perintah panjang yang sama, bila sudah ditambahkan di `~/.zshrc` ([terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat)).
 
-Awali setiap perintah di bawah dengan satu spasi, baik bentuk panjang maupun singkatnya, supaya email staf itu tidak tersimpan di riwayat perintah (`~/.zsh_history`). `~/.zshrc` di server memakai `HIST_IGNORE_SPACE`, jadi perintah yang diawali spasi tidak dicatat.
+Awali setiap perintah di bawah dengan satu spasi, baik bentuk panjang maupun singkatnya, supaya email staf itu tidak tersimpan di riwayat perintah (`~/.zsh_history`). `~/.zshrc` di server memakai `HIST_IGNORE_SPACE`, jadi perintah yang diawali spasi tidak dicatat. Spasi itu hanya menjaga riwayat zsh, karena `sudo` tetap mencatat seluruh baris perintah, termasuk email setelah `--email`, di journal sistem dan `/var/log/auth.log` selama masa simpan log server.
 
 Lupa kata sandi: kirim tautan kata sandi baru.
 
