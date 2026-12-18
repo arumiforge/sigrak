@@ -332,3 +332,9 @@ Reason: D-412 keeps x.0 releases out of production, and each of these needs more
 Accepted · 2026-12-18 · RS-121 · owner's choice (interview)
 `renovate.json` ignores `docs/sources/**` (owner material, kept as received, D-360), so the legacy app's `composer.json` (phpunit) is no longer watched. The `mysql` image in `deploy/server/base/templates/app.compose.yaml` is a template for other apps, not used by SIGRAK: it stays on the 8.4 LTS line, with digests and patches still proposed, majors off.
 Reason: dashboard entries for things SIGRAK does not run are noise and invite edits to owner material.
+
+### D-684 — Teacher AI model chain: Helium, then 3.8 Flash, then 3.5 Flash-Lite
+Accepted · 2026-12-19 · RS-113 · owner's choice (conversation) · within D-023, D-117, D-315
+- **One automatic chain for every purpose**, set by Tim SIGRAK in the console (`ai.purpose.<purpose>.models`); teachers never pick a model. Order: `gemini-helium`, then `gemini-3.8-flash` when Helium's daily quota on that key is used up, then `gemini-3.5-flash-lite` (largest daily quota) as the last fallback.
+- **No other model:** models below Gemini 3.8 Flash in capability are left out, except `gemini-3.5-flash-lite` as the last fallback; `gemini-4-hydrogen` is not used (Helium chosen). Auto-routed, preview, paid-only or shut-down ids never appear in code or the console.
+Reason: the owner checked Google's docs and his AI Studio Rate Limits dashboard on 2026-12-19; Helium is the strongest stable free-tier model, and the chain keeps a teacher working when one model's daily quota is spent.

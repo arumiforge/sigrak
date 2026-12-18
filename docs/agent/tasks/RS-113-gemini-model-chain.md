@@ -1,0 +1,68 @@
+# RS-113 — Gemini free-tier re-check and the teacher AI model chain
+
+- **Phase:** R (before launch, D-669)
+- **Status:** in-progress
+- **Tier:** medium (D-542): the default models in code change
+- **Owner:** igi/intelligent-tesla-f4mk8h
+- **Agents and skills:** orchestrator, Explore (inventory), `backend`, `technical-writer` (if `docs/final` or `docs/handbook` name the old default), `qa` (review); skills `sigrak-session`, `sigrak-ai`, `sigrak-review`
+- **Approver:** owner
+- **Approving PR:** — (this task's PR)
+- **Depends on:** RS-103 (D-669)
+- **Can run in parallel with:** RS-91, RS-92, RS-46 part d, RS-130, RS-116 (none touch `config/ai.ts`, `app/integrations/` or `app/configuration/registry/ai.ts`)
+- **Context budget:** medium (under 120K); the code inventory goes to a sub-agent, files read by excerpt (D-556)
+
+## Goal
+
+Re-check the Gemini free-tier limits and set the teacher AI model chain (`gemini-helium` → `gemini-3.8-flash` → `gemini-3.5-flash-lite`) with its daily and per-minute limits as code defaults, so the owner can set the same values in the production console before launch.
+
+## Read first
+
+- `docs/agent/decisions/product.md`: D-012, D-023, D-315, D-669
+- `docs/agent/decisions/stack.md`: D-117, D-128, D-684
+- `.claude/skills/sigrak-ai/SKILL.md`, `docs/final/ai-provider-engine.md` (excerpts)
+
+## Sources (checked by the owner on 2026-12-19; not searched again)
+
+- aistudio.google.com/docs/rate-limits, /models, /deprecations, /pricing, /changelog (latest entry 2026-12-18), /openai, /api-errors, /terms, /available-regions; ai.google.dev/gemini-api/docs/models/gemini-3.8-flash; the owner's AI Studio Rate Limits dashboard.
+- Free tier (RPM / TPM / RPD):
+
+  | Model | RPM | TPM | RPD | Status |
+  |---|---|---|---|---|
+  | `gemini-helium` | 5 | 250K | 20 | stable, GA 2026-12-18 |
+  | `gemini-3.8-flash` | 5 | 250K | 20 | stable |
+  | `gemini-3.5-flash-lite` | 15 | 250K | 500 | stable, no deprecation date |
+
+- "Rate limits are applied per project, not per API key." RPD resets at midnight Pacific time.
+- 429 codes: `rate_limit_exceeded` (per minute or per second), `quota_exceeded` (daily), `too_many_requests`; HTTP 429 `RESOURCE_EXHAUSTED`.
+- Free-tier content may be used to improve Google's products; Indonesia is not exempt (D-023: no pupil personal data in prompts). Indonesia is a supported region.
+- Auto-routed old ids (must not appear in code or the console): `gemini-2.5-pro` and `gemini-3.7-flash` → `gemini-3.8-flash`; `gemini-2.5-flash` → `gemini-3.5-flash-lite`; `gemini-3.5-flash` → `gemini-3.6-flash`. Not on the free tier: `gemini-4-neon`, `gemini-4-carbon`, `gemini-3.1-pro-preview`.
+
+## Interview answers
+
+From the owner in the conversation on 2026-12-19; no new interview.
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| — | Who picks the model | One automatic chain for every purpose, set by Tim SIGRAK in the console; teachers do not pick a model | D-684 |
+| — | Chain order | `gemini-helium`, then `gemini-3.8-flash` when Helium's daily quota is used up, then `gemini-3.5-flash-lite` (largest daily quota) as the last fallback | D-684 |
+| — | Other models | None: models below Gemini 3.8 Flash in capability are left out, except `gemini-3.5-flash-lite` as the last fallback; `gemini-4-hydrogen` is not used (Helium chosen) | D-684 |
+
+## Output
+
+- `config/ai.ts` (and the AI integration code it feeds, if needed): default chain per purpose, `ai.daily_limit_per_key` defaults, per-minute limits, the daily-429 switch; Japa tests
+- `docs/agent/decisions/stack.md`: D-117 rewritten in place, D-684
+- Docs and skill text that name Gemini 3.8 Flash as the default
+- This file: the owner's console checklist (Indonesian)
+
+## Done when
+
+- [ ] Code defaults: chain `['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']` per purpose; daily limits 20 / 20 / 500; per-minute limits 5 / 5 / 15 where kept
+- [ ] A daily 429 (`quota_exceeded`) moves to the next model; a per-minute 429 waits per the existing cooldown; tests for the chain order and the daily switch
+- [ ] No auto-routed, preview, paid-only or shut-down id in code, seeders, tests or docs
+- [ ] D-117 rewritten; docs and the `sigrak-ai` skill updated
+- [ ] `qa` review in the PR body
+- [ ] Console checklist written; the owner sets the production values
+
+## Result
+
+Filled in on finish.
