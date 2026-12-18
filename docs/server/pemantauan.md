@@ -112,7 +112,7 @@ Langkah pertama kali:
 2. Buka `https://glitchtip.sigrak.com` dan masuk. Pasang autentikasi dua faktor (TOTP) untuk akun ini di halaman **Profile**, dan simpan kode cadangannya di password manager. Lalu buat organisasi `SIGRAK`.
 3. Buat dua proyek: `sigrak-server` (platform Node) dan `sigrak-browser` (platform JavaScript).
 4. Di setiap proyek, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti bagian host dengan `glitchtip:8000` dan skema dengan `http`. Contoh bentuknya: `http://<kunci>@glitchtip:8000/1`. Tempel ke `stack.env` produksi sebagai `SENTRY_DSN` (proyek server) dan `SENTRY_BROWSER_DSN` (proyek browser), lalu jalankan ulang aplikasinya. Di `stack.env` staging keduanya dibiarkan kosong: staging tidak bisa menjangkau GlitchTip di `sigrak-1`.
-5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **Webhook** berisi `GLITCHTIP_SLACK_WEBHOOK_URL`, webhook kanal GlitchTip di Slack (bagian 3, D-426).
+5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **General (slack-compatible) Webhook** berisi `GLITCHTIP_SLACK_WEBHOOK_URL`, webhook kanal GlitchTip di Slack (bagian 3, D-426).
 6. Undang anggota lain bila perlu lewat **Organization → Members**. Mereka tetap harus lolos Access "SIGRAK ops" lebih dulu, dan setiap akun wajib memasang autentikasi dua faktor. Orang dari aplikasi lain tidak pernah diundang ke organisasi `SIGRAK` ([aplikasi-lain.md](aplikasi-lain.md) bagian 2).
 
 Aplikasi memberi tahu lingkungan (`production` atau `staging`) dan versi CalVer (`2027.1.0`) di setiap error; bila nanti staging melapor ke sini lagi, error keduanya bisa dipisah dengan filter *environment*. Error disimpan 30 hari (`GLITCHTIP_RETENTION_DAYS`).
@@ -194,7 +194,7 @@ Tiga pesan uji (WARNING, CRITICAL, CLEAR) harus muncul di kanal Netdata di Slack
 
 ### Server yang sudah berjalan: pindah ke Slack
 
-Server yang dipasang sebelumnya masih punya `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, dan satu `SLACK_WEBHOOK_URL` untuk Uptime Kuma dan GlitchTip di `stack.env` ops, dan Netdata belum mengirim ke Slack. Kerjakan sekali di `sigrak-1`, setelah perubahan ini masuk ke `main`:
+Server yang dipasang sebelum setiap alat punya kanal Slack sendiri masih punya `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, dan satu `SLACK_WEBHOOK_URL` untuk Uptime Kuma dan GlitchTip di `stack.env` ops, dan Netdata belum mengirim ke Slack. Kerjakan sekali di `sigrak-1`, setelah perubahan ini masuk ke `main`:
 
 1. Di Slack, buat kanal dan webhook untuk Netdata, Uptime Kuma, dan GlitchTip (bagian 3). Simpan ketiga webhook di password manager.
 2. Isi `NETDATA_SLACK_WEBHOOK_URL`, `UPTIME_KUMA_SLACK_WEBHOOK_URL`, dan `GLITCHTIP_SLACK_WEBHOOK_URL` di bagian `Alerts`. Tambahkan barisnya bila belum ada:
@@ -204,7 +204,7 @@ Server yang dipasang sebelumnya masih punya `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT
    ```
 
 3. Di Uptime Kuma, buka **Settings → Notifications**, ubah notifikasi Slack yang sudah ada: **Webhook URL** diisi webhook Uptime Kuma, lalu **Save** dan **Test**. Pesan uji harus muncul di kanal Uptime Kuma.
-4. Di GlitchTip, buka **Settings → Alerts** di setiap proyek (`sigrak-server` dan `sigrak-browser`). Ganti alamat webhook di aturan peringatannya dengan webhook GlitchTip, lalu simpan.
+4. Di GlitchTip, buka **Settings → Alerts** di setiap proyek (`sigrak-server` dan `sigrak-browser`) dan buka aturan peringatannya. Pada penerima webhook, klik **⋮ → Edit**, isi **Webhook URL** dengan webhook GlitchTip, lalu simpan aturannya dengan **Save alert**. Bila proyek belum punya aturan, buat seperti bagian 2 langkah 5, dengan penerima **General (slack-compatible) Webhook**. Uji dengan **⋮ → Send test** pada penerima itu: pesan uji harus muncul di kanal GlitchTip.
 5. Ambil versi terbaru repo:
 
    ```bash
@@ -234,7 +234,7 @@ Server yang dipasang sebelumnya masih punya `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT
 
    Jawabannya harus `0`. Netdata tidak perlu dibuat ulang lagi, karena nilai itu sudah tidak dibaca.
 
-10. Hapus webhook Slack lama yang dulu dipakai bersama oleh Uptime Kuma dan GlitchTip, dan hapus juga dari password manager.
+10. Hapus webhook Slack lama yang dulu dipakai bersama oleh Uptime Kuma dan GlitchTip, lalu hapus juga dari password manager. Sebelumnya, pastikan tidak ada aturan peringatan lain yang masih memakainya, misalnya proyek GlitchTip untuk aplikasi lain ([aplikasi-lain.md](aplikasi-lain.md) bagian 2). Bila ada, pindahkan aturan itu ke webhook-nya sendiri lebih dulu.
 11. Tidak wajib: bila bot Telegram lama tidak dipakai lagi, hapus di **@BotFather** dengan `/deletebot`, lalu hapus token-nya dari password manager.
 
 ## 6. Portainer CE
@@ -283,6 +283,6 @@ ops up -d --wait backrest
 | Panel menjawab 502 lewat Cloudflare | `ops ps`, lalu `curl -sI http://127.0.0.1:<port>/` | Restart layanannya (`ops restart <layanan>`); pastikan port di tunnel sama dengan `/opt/apps/PORTS` |
 | GlitchTip tidak menerima error baru | `ops logs --tail=100 glitchtip-web`; `SENTRY_DSN` di `stack.env` aplikasi memakai host `glitchtip:8000` | Kontainer aplikasi harus ada di jaringan `sigrak-ops-ingest` (`docker network inspect sigrak-ops-ingest`) |
 | Netdata tidak menampilkan PostgreSQL atau Redis | `ops logs netdata \| grep -i -E "postgres\|redis"` | Peran `sigrak_monitor` dan kata sandinya; kontainer database ada di `sigrak-ops-probe` |
-| Peringatan Slack tidak datang | Netdata: perintah uji dan `ops exec netdata printenv SIGRAK_SLACK_WEBHOOK_URL \| cut -c1-33`; Uptime Kuma: tombol **Test** | Netdata: `NETDATA_SLACK_WEBHOOK_URL` di `stack.env` terisi, lalu `ops up -d netdata`. Kode `403`, `404`, atau `410`: webhook alat itu sudah dicabut atau kanalnya diarsipkan; buat webhook baru untuk kanal itu dan pasang hanya di alat itu (bagian 3) |
+| Peringatan Slack tidak datang | Netdata: perintah uji dan `ops exec netdata printenv SIGRAK_SLACK_WEBHOOK_URL \| cut -c1-33`; Uptime Kuma: tombol **Test**; GlitchTip: **Settings → Alerts** di setiap proyek, alamat penerima webhook sama dengan `GLITCHTIP_SLACK_WEBHOOK_URL` (**⋮ → Send test**) | Netdata: `NETDATA_SLACK_WEBHOOK_URL` di `stack.env` terisi, lalu `ops up -d netdata`. GlitchTip: alamat yang berbeda diganti lewat **⋮ → Edit**. Kode `403`, `404`, atau `410`: webhook alat itu sudah dicabut atau kanalnya diarsipkan; buat webhook baru untuk kanal itu dan pasang hanya di alat itu (bagian 3) |
 | `docker compose up` gagal: `network sigrak-ops-ingest not found` | — | Jalankan `networks.sh` lagi |
 | RAM server menipis | `docker stats --no-stream` | Ops dibatasi per layanan; bila GlitchTip memakai terlalu banyak, kurangi `GRANIAN_WORKERS` di `compose.yaml` lewat PR |
