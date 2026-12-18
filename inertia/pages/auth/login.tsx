@@ -7,7 +7,10 @@ import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 
 type Props = {
-  /** email: app. and admin.; exam_card: ujian. */
+  /**
+   * email: app. (email or username, field `login`) and admin. (email,
+   * field `email`); exam_card: ujian. (username).
+   */
   kind: 'email' | 'exam_card'
   /** Cloudflare Turnstile while it is on (app. and admin., D-502); absent on ujian. */
   turnstile?: { siteKey: string } | null
@@ -58,7 +61,19 @@ export default function Login({ kind, turnstile = null }: Props) {
       >
         {({ errors, processing }) => (
           <>
-            {kind === 'email' ? (
+            {kind === 'exam_card' ? (
+              <TextField
+                label={t('auth.fields.username')}
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                autoFocus
+                error={errors.username}
+              />
+            ) : area === 'admin' ? (
               <TextField
                 label={t('auth.fields.email')}
                 name="email"
@@ -70,16 +85,18 @@ export default function Login({ kind, turnstile = null }: Props) {
                 error={errors.email}
               />
             ) : (
+              // School accounts sign in with an email or a username (D-681).
               <TextField
-                label={t('auth.fields.username')}
-                name="username"
+                label={t('auth.fields.login')}
+                name="login"
                 type="text"
                 autoComplete="username"
                 autoCapitalize="none"
+                autoCorrect="off"
                 spellCheck={false}
                 required
                 autoFocus
-                error={errors.username}
+                error={errors.login}
               />
             )}
             <TextField

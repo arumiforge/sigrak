@@ -38,6 +38,9 @@ The code survey found no school-role power matrix (the RS-74 matrix covers staff
 - **Creating accounts (operator, Guru page; console, school page):** the three ways, each offered only when the school's `accounts.creation_methods` allows it. Username way: name, username (suggested by an endpoint, availability checked), optional email; the app generates the initial password (about 10 characters from an unambiguous alphabet), returned once in a flash to the creating page, never logged or stored in plain text; membership active at once; an optional email gets the existing confirmation mail. WhatsApp way: name and number; an invitation row with channel `whatsapp`; the page shows a `wa.me` link with a prefilled Indonesian message and a "Salin tautan" fallback; resend makes a new token. Accepting a WhatsApp invitation: the person picks a username (suggested) and a password.
 - **Resets:** the operator resets the password of an account whose every membership is in this school and holds no principal or operator role; the result is a new initial password (shown once) or a new WhatsApp set-password link; all sessions of that account end; logged. Other accounts (principal, operator, several schools) are reset by Tim SIGRAK from the console with the same two results. Email reset mails go only to verified emails, with the same answer either way (D-183).
 - **Settings (`registry/schools_users.ts`):** `accounts.creation_methods` (list of `email_invitation`, `whatsapp_link`, `username_password`; default all three; global and school; operator); `security.session_minutes.app` default 480 (D-612); new `security.session_max_days.app` default 7 (absolute, Pemilik-only, enforced from the sign-in time stored in the session); `security.password.require_letter_and_digit` applies to staff only (school accounts have no composition rule, D-612); new `security.password.block_common` default true (Pemilik-only) with a bundled list of common passwords including Indonesian ones (licence noted in the file header).
+- **Ending other sessions:** each session keeps a stamp of the password it signed in with (`app/accounts/user_sessions.ts`), so any password change (first sign-in, Akun, reset link, operator reset) ends the account's other sessions without a schema change; sessions from before this change take the stamp on their next request.
+- **Email reset mails** go to a verified email, or to an account without a username (self-sign-up teachers confirm their email through the reset link, D-469).
+- **Common passwords:** SecLists 10k list (MIT) plus Indonesian entries in `app/accounts/data/common_passwords.txt`.
 - **Rate limits:** username suggestion and availability per account; account creation and resets per account; WhatsApp acceptance under the invitation throttle.
 
 ## File ownership
@@ -75,6 +78,24 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 | R2 | Does the console use the three ways too? | Yes, and the school's allowed-ways setting applies | D-681 |
 | R2 | Guru piket: fixed role or daily duty schedule? | Fixed role; a duty schedule may come later | D-682 |
 | R2 | Who gives Guru piket, Wakil kepala and Guru BK? | The operator; logged, the principal is notified | D-682, D-182 |
+
+## Next session
+
+Paused on 2026-12-19 at the owner's request (usage limit); nothing is lost, all work is on the branch `igi/optimistic-clarke-ofobeu` and PR #224. Main was merged into the branch once (D-683 went to RS-46; D-681 and D-682 are ours).
+
+Done in part a:
+- Interview (two rounds) and D-681, D-682; D-182 and D-183 rewritten in place.
+- Migrations (username, nullable email, `password_change_required`, invitation `channel`, `whatsapp`, `name`) with tests.
+- Backend step 1: sign-in by email or username (field `login`), first-sign-in change at `/akun/kata-sandi-awal` (page props `{ name, username }`), password stamp per session ends other sessions on any password change, sessions 480 min idle and `security.session_max_days.app` 7 days, `security.password.block_common` with the bundled list, letter-and-digit rule for staff only, setting `accounts.creation_methods` declared. Full test run was 1827/1828 before a fix to `tests/unit/configuration.spec.ts` (that file then passed); re-run the full suite.
+- Frontend step 1, **stopped before its checks**: `login.tsx` (school field `login`), new `inertia/pages/auth/first_password.tsx`, keys in `auth.json`. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, check the page against `sigrak-ui`/`sigrak-feedback`, and take screenshots of `/masuk` and `/akun/kata-sandi-awal` at 360 and 1280 px.
+
+Left in part a, in this order:
+1. **Backend step 2** (had not changed any file when stopped): username account creation and WhatsApp invitation links by the operator (teachers) and the console (any role), username suggestion and availability, initial password flashed once, `accounts.creation_methods` enforced, WhatsApp acceptance (person picks username, number cleared), operator and console resets (operator only for accounts whose every membership is in the school and holds no principal or operator role), log and throttle the first-sign-in change, per-account rate limits, page props with `email`/`username` nullable (step 1 sends `''` for a null email on Akun, Guru, console school and console Pengguna), Japa tests. The brief is the "Creating accounts", "Resets" and "Rate limits" bullets above; keep it off `auth.json` and `inertia/pages/auth/*` if a frontend agent runs in parallel.
+2. **Frontend step 2:** Guru page (three ways, initial password shown once with copy/print, `wa.me` link and "Salin tautan", reset dialog), invitation page for WhatsApp links (username suggestion), console school page, null email and username on Akun and console Pengguna; screenshots.
+3. **Docs (`technical-writer`):** `docs/drafts/settings-inventory.md` rows (`accounts.creation_methods`, `security.session_max_days.app`, `security.password.block_common`, app session 480, letter-and-digit staff only), `THIRD_PARTY_NOTICES.md` (SecLists, MIT), `docs/final/data-model.md` accounts rows (username, nullable email, invitation channel).
+4. Full checks, then `qa` and `security` reviews as separate agents (`sigrak-review`), reports in the PR body; then finish part a and start part b in a new session.
+
+Known: the down migration `1766592000001` fails if users without an email exist (forward-only, D-085; acceptable).
 
 ## Result
 
