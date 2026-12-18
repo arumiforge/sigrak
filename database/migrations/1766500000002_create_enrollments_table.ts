@@ -13,12 +13,14 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
  * - `ended_on` is always a real date: the last day of the class's
  *   school year when written, moved earlier when the pupil leaves or
  *   changes class. `started_on <= ended_on`.
- * - Both dates lie inside the class's school year: a trigger checks
- *   every insert and every change of class or dates, and the reverse
- *   triggers on `academic_years` (dates) and `classes` (year) refuse a
- *   change that would leave an uncancelled enrolment outside its year.
- *   All raise `check_violation` with the constraint name
- *   `enrollments_school_year_check`.
+ * - Both dates of an uncancelled enrolment lie inside the class's
+ *   school year: an AFTER trigger checks every insert and every change
+ *   of school, class, dates or cancellation (so un-cancelling is
+ *   checked too), and the reverse triggers on `academic_years` (dates)
+ *   and `classes` (year) refuse a change that would leave an
+ *   uncancelled enrolment outside its year. All raise `check_violation`
+ *   with the constraint name `enrollments_school_year_check` and a
+ *   message without dates or ids.
  * - No overlap per pupil while uncancelled: an exclusion constraint on
  *   the date range (btree_gist), so a pupil is in at most one class on
  *   any date, even with two requests at the same time.
@@ -99,8 +101,16 @@ export default class extends BaseSchema {
       WHERE (cancelled_at IS NULL)
     `)
 
-    // Dates inside the class's school year. SECURITY DEFINER so the
-    // check reads the year whatever the caller's row-level security.
+    // Dates inside the class's school year, for every uncancelled
+    // enrolment. SECURITY DEFINER so the check reads the year whatever
+    // the caller's row-level security; an AFTER trigger, so it runs only
+    // once the row has passed the RLS WITH CHECK and the composite
+    // foreign keys (RI triggers sort before it), and never reads another
+    // school's class or year. FOR SHARE on the class and year rows waits
+    // for, and then sees, a concurrent change of the year's dates or the
+    // class's year, so neither can slip past (the reverse triggers check
+    // the other order). The message names no dates: the app maps the
+    // error by its constraint name.
     this.schema.raw(`
       CREATE FUNCTION enrollments_inside_school_year() RETURNS trigger
       LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
@@ -109,23 +119,25 @@ export default class extends BaseSchema {
         year_start date;
         year_end date;
       BEGIN
+        IF NEW.cancelled_at IS NOT NULL THEN
+          RETURN NULL;
+        END IF;
         SELECT y.starts_on, y.ends_on INTO year_start, year_end
           FROM classes c JOIN academic_years y ON y.id = c.academic_year_id
-         WHERE c.id = NEW.class_id AND c.school_id = NEW.school_id;
-        -- A missing class, or one of another school, is left to the
-        -- foreign key (and tells nothing about that school's year).
+         WHERE c.id = NEW.class_id AND c.school_id = NEW.school_id
+           FOR SHARE OF c, y;
         IF FOUND AND (NEW.started_on < year_start OR NEW.ended_on > year_end) THEN
-          RAISE EXCEPTION 'enrollment dates % to % lie outside the school year % to %',
-            NEW.started_on, NEW.ended_on, year_start, year_end
+          RAISE EXCEPTION 'enrollment dates lie outside the class''s school year'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'enrollments_school_year_check';
         END IF;
-        RETURN NEW;
+        RETURN NULL;
       END
       $$
     `)
     this.schema.raw(`
       CREATE TRIGGER enrollments_school_year_check
-        BEFORE INSERT OR UPDATE OF class_id, started_on, ended_on ON enrollments
+        AFTER INSERT OR UPDATE OF school_id, class_id, started_on, ended_on, cancelled_at
+        ON enrollments
         FOR EACH ROW EXECUTE FUNCTION enrollments_inside_school_year()
     `)
 
@@ -141,7 +153,7 @@ export default class extends BaseSchema {
            WHERE c.academic_year_id = NEW.id AND e.cancelled_at IS NULL
              AND (e.started_on < NEW.starts_on OR e.ended_on > NEW.ends_on)
         ) THEN
-          RAISE EXCEPTION 'school year % would leave enrolments outside its dates', NEW.id
+          RAISE EXCEPTION 'the change would leave enrolments outside their school year'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'enrollments_school_year_check';
         END IF;
         RETURN NEW;
@@ -165,7 +177,7 @@ export default class extends BaseSchema {
            WHERE e.class_id = NEW.id AND e.cancelled_at IS NULL
              AND (e.started_on < y.starts_on OR e.ended_on > y.ends_on)
         ) THEN
-          RAISE EXCEPTION 'class % would leave enrolments outside its school year', NEW.id
+          RAISE EXCEPTION 'the change would leave enrolments outside their school year'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'enrollments_school_year_check';
         END IF;
         RETURN NEW;

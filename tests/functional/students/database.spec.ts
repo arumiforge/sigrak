@@ -2,11 +2,12 @@ import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import testUtils from '@adonisjs/core/services/test_utils'
 import type School from '#models/school'
 import { assertRlsHides, asSchool, createTwoSchools } from '#tests/tenancy'
 import { SchoolContext } from '#tenancy/school_context'
-import { staffTransaction } from '#tenancy/tenant_transaction'
+import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * Database walls of the pupil tables (RS-91 part a, D-681): RLS between
@@ -116,10 +117,42 @@ async function assertDbError(
   assert.fail(`expected database error ${code}${constraint ? ` (${constraint})` : ''}`)
 }
 
+/** The error a statement ends with, or `null` when it succeeds. */
+function outcome(work: PromiseLike<unknown>): Promise<unknown> {
+  return Promise.resolve(work).then(
+    () => null,
+    (error: unknown) => error
+  )
+}
+
+/** Waits until another session of this database waits for a row lock. */
+async function untilSomeoneWaitsForALock() {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    const result = await owner().rawQuery(
+      `SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()`
+    )
+    if (result.rows[0].waiting > 0) return
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  throw new Error('no statement waits for a lock')
+}
+
+/**
+ * Whether an error tells anything of the seeded 2026/2027 year (its
+ * first or last day). The error's message starts with the statement
+ * itself, so a plain date pattern would match the statement's own dates.
+ */
+function namesSeededYear(error: { message?: string; detail?: string }) {
+  const text = `${error.message ?? ''} ${error.detail ?? ''}`
+  return text.includes('2026-07-01') || text.includes('2027-06-30')
+}
+
 const CHECK = '23514'
 const EXCLUSION = '23P01'
 const UNIQUE = '23505'
 const FOREIGN_KEY = '23503'
+const RESTRICT = '23001'
 const PRIVILEGE = '42501'
 const RLS_CHECK = '42501'
 
@@ -208,6 +241,44 @@ test.group('Students | row-level security', (group) => {
       otherRows.enrollments,
     ])
     assert.equal(deleted.rowCount, 0)
+  })
+
+  test('an enrolment written for another school gets only the RLS error, never that school’s year', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const own = await seedSchool(a.school)
+    const other = await seedSchool(b.school)
+    const insertAsA = (schoolId: number, studentId: number, classId: number) =>
+      asApp(
+        a.school,
+        `INSERT INTO enrollments (public_id, school_id, student_id, class_id, started_on, ended_on, created_at, updated_at)
+         VALUES (?, ?, ?, ?, '2026-06-01', '2027-08-31', now(), now())`,
+        [randomUUID(), schoolId, studentId, classId]
+      )
+
+    // School B's id, pupil and class, with dates outside B's year: the
+    // policy refuses before anything reads B's class or year.
+    const refused = await outcome(insertAsA(b.school.id, other.studentId, other.classId))
+    const rlsError = refused as { code?: string; message?: string; detail?: string }
+    assert.equal(rlsError?.code, RLS_CHECK, rlsError?.message)
+    assert.match(rlsError.message ?? '', /row-level security/)
+    assert.isFalse(namesSeededYear(rlsError), rlsError.message)
+
+    // Its own school id with B's class: only the foreign key answers.
+    const unknownClass = await outcome(insertAsA(a.school.id, own.studentId, other.classId))
+    const fkError = unknownClass as { code?: string; constraint?: string; message?: string }
+    assert.equal(fkError?.code, FOREIGN_KEY, fkError?.message)
+    assert.equal(fkError.constraint, 'enrollments_class_school_foreign')
+    assert.isFalse(namesSeededYear(unknownClass as { message?: string }), fkError.message)
+
+    // Its own class with dates outside its own year: the year check,
+    // whose message names no dates either.
+    const outside = await outcome(insertAsA(a.school.id, own.studentId, own.classId))
+    const yearError = outside as { code?: string; constraint?: string; message?: string }
+    assert.equal(yearError?.code, CHECK, yearError?.message)
+    assert.equal(yearError.constraint, 'enrollments_school_year_check')
+    assert.isFalse(namesSeededYear(yearError), yearError.message)
   })
 })
 
@@ -331,6 +402,80 @@ test.group('Students | enrolment invariants', (group) => {
     // A cancelled enrolment counts as never existing and blocks nothing.
     await owner().from('enrollments').where('id', id).update({ cancelled_at: now() })
     await asApp(school, `UPDATE academic_years SET ends_on = '2027-06-15' WHERE id = ?`, [yearId])
+  })
+
+  test('un-cancelling an enrolment checks its year again', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const { school, yearId, classId, studentId } = await seedSchool(a.school)
+    const id = await insert('enrollments', enrollmentRow(school, studentId, classId))
+
+    // Cancelled, the enrolment no longer holds the year's end in place.
+    await asApp(school, `UPDATE enrollments SET cancelled_at = now() WHERE id = ?`, [id])
+    await asApp(school, `UPDATE academic_years SET ends_on = '2027-06-15' WHERE id = ?`, [yearId])
+    // Still cancelled, it may be stamped again.
+    await asApp(school, `UPDATE enrollments SET cancelled_at = now() WHERE id = ?`, [id])
+
+    // Brought back, it would end after its year: refused.
+    await assertDbError(
+      assert,
+      asApp(school, `UPDATE enrollments SET cancelled_at = NULL WHERE id = ?`, [id]),
+      CHECK,
+      'enrollments_school_year_check'
+    )
+    await assertDbError(
+      assert,
+      owner().from('enrollments').where('id', id).update({ cancelled_at: null }),
+      CHECK,
+      'enrollments_school_year_check'
+    )
+
+    // Moved inside the year first, it comes back.
+    await asApp(
+      school,
+      `UPDATE enrollments SET cancelled_at = NULL, ended_on = '2027-06-15' WHERE id = ?`,
+      [id]
+    )
+  })
+
+  test('a year shrinking at the same time as an enrolment is written cannot slip past', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const { school, yearId, classId, studentId } = await seedSchool(a.school)
+    const shrinkYear = (client: QueryClientContract) =>
+      client.from('academic_years').where('id', yearId).update({ ends_on: '2027-06-15' })
+
+    // Enrolment first: the check holds the year row, so the shrink waits
+    // for the commit and then sees the enrolment.
+    const writing = await owner().transaction()
+    try {
+      await writing.table('enrollments').insert(enrollmentRow(school, studentId, classId))
+      const shrink = outcome(shrinkYear(owner()))
+      await untilSomeoneWaitsForALock()
+      await writing.commit()
+      const error = (await shrink) as { code?: string; constraint?: string; message?: string }
+      assert.equal(error?.code, CHECK, error?.message)
+      assert.equal(error.constraint, 'enrollments_school_year_check')
+    } finally {
+      if (!writing.isCompleted) await writing.rollback()
+    }
+    await owner().from('enrollments').delete()
+
+    // Shrink first: the enrolment's check waits for it and reads the new end.
+    const shrinking = await owner().transaction()
+    try {
+      await shrinkYear(shrinking)
+      const write = outcome(insert('enrollments', enrollmentRow(school, studentId, classId)))
+      await untilSomeoneWaitsForALock()
+      await shrinking.commit()
+      const error = (await write) as { code?: string; constraint?: string; message?: string }
+      assert.equal(error?.code, CHECK, error?.message)
+      assert.equal(error.constraint, 'enrollments_school_year_check')
+    } finally {
+      if (!shrinking.isCompleted) await shrinking.rollback()
+    }
+    const [{ total }] = await owner().from('enrollments').count('* as total')
+    assert.equal(Number(total), 0)
   })
 })
 
@@ -507,6 +652,143 @@ test.group('Students | keys and composite foreign keys', (group) => {
       UNIQUE,
       'student_custom_fields_school_label_unique'
     )
+  })
+})
+
+test.group('Students | deleting', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  test('a deleted pupil takes its rows along; a class with enrolments stays', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const { school, classId, studentId } = await seedSchool(a.school)
+    await insert('enrollments', enrollmentRow(school, studentId, classId))
+    const fieldId = await insert('student_custom_fields', {
+      public_id: randomUUID(),
+      school_id: school.id,
+      label: 'Hobi',
+      kind: 'text',
+      position: 0,
+      created_at: now(),
+      updated_at: now(),
+    })
+    await insert('student_custom_values', {
+      school_id: school.id,
+      student_id: studentId,
+      field_id: fieldId,
+      value: 'Membaca',
+      created_at: now(),
+      updated_at: now(),
+    })
+    await insert('student_photos', {
+      school_id: school.id,
+      student_id: studentId,
+      storage_key: `pupil_photo/${randomUUID()}.webp`,
+      uploaded_at: now(),
+    })
+    await insert('student_data_logs', {
+      school_id: school.id,
+      student_id: studentId,
+      action: 'student.created',
+      subject_type: 'student',
+      subject_id: studentId,
+    })
+
+    // A class with enrolments cannot be deleted (RESTRICT).
+    await assertDbError(
+      assert,
+      asApp(school, `DELETE FROM classes WHERE id = ?`, [classId]),
+      RESTRICT,
+      'enrollments_class_school_foreign'
+    )
+
+    // The pupil goes with every row of its own, the change log included,
+    // although the app role may not delete log rows itself.
+    const deleted = await asApp(school, `DELETE FROM students WHERE id = ?`, [studentId])
+    assert.equal(deleted.rowCount, 1)
+    for (const table of [
+      'enrollments',
+      'student_custom_values',
+      'student_photos',
+      'student_data_logs',
+    ]) {
+      const [{ total }] = await owner()
+        .from(table)
+        .where('student_id', studentId)
+        .count('* as total')
+      assert.equal(Number(total), 0, table)
+    }
+    // The field and the class stay; the class can go now.
+    assert.lengthOf(await owner().from('student_custom_fields').where('id', fieldId), 1)
+    const classDeleted = await asApp(school, `DELETE FROM classes WHERE id = ?`, [classId])
+    assert.equal(classDeleted.rowCount, 1)
+  })
+})
+
+test.group('Students | read-only staff', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  test('support reads pupils without religion, parent number, address or birth date', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const studentId = await createStudent(a.school, {
+      religion: 'islam',
+      parent_whatsapp: '+6281234567890',
+      address: 'Jalan Mawar 1',
+      birth_date: '2016-05-04',
+      parent_name: 'Ibu Uji',
+    })
+
+    const granted = await owner().rawQuery(
+      `SELECT column_name FROM information_schema.column_privileges
+        WHERE table_schema = 'public' AND table_name = 'students'
+          AND grantee = 'sigrak_staff_readonly' AND privilege_type = 'SELECT'
+        ORDER BY column_name`
+    )
+    assert.deepEqual(
+      granted.rows.map((row: { column_name: string }) => row.column_name),
+      [
+        'created_at',
+        'gender',
+        'id',
+        'name',
+        'nis',
+        'nisn',
+        'parent_name',
+        'public_id',
+        'school_id',
+        'updated_at',
+      ]
+    )
+
+    const visible = await staffReadTransaction((trx) =>
+      trx.rawQuery(
+        `SELECT id, public_id, school_id, name, nisn, nis, gender, parent_name, created_at, updated_at
+           FROM students`
+      )
+    )
+    assert.deepEqual(
+      visible.rows.map((row: { id: number }) => Number(row.id)),
+      [studentId]
+    )
+    for (const column of ['religion', 'parent_whatsapp', 'address', 'birth_date', '*']) {
+      await assertDbError(
+        assert,
+        staffReadTransaction((trx) => trx.rawQuery(`SELECT ${column} FROM students`)),
+        PRIVILEGE
+      )
+    }
+
+    // The school and full staff still read every column.
+    const ownView = await asApp(a.school, `SELECT religion, parent_whatsapp FROM students`)
+    assert.deepEqual(ownView.rows, [{ religion: 'islam', parent_whatsapp: '+6281234567890' }])
+    const staffView = await staffTransaction((trx) =>
+      trx.rawQuery(`SELECT religion, address, birth_date FROM students`)
+    )
+    assert.equal(staffView.rows[0].religion, 'islam')
+    assert.equal(staffView.rows[0].address, 'Jalan Mawar 1')
   })
 })
 

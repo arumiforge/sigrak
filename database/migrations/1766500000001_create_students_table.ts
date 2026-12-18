@@ -1,5 +1,26 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { STAFF_READ_ROLE } from '../../app/tenancy/database_roles.js'
 import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
+
+/**
+ * Columns the read-only staff role (support, D-469) may read. Religion
+ * (D-036), the parent's number (D-608), the address and the birth date
+ * stay out of its reach. Column grants are a snapshot: a later column
+ * it may read needs its own `GRANT SELECT (<column>) ON students TO
+ * sigrak_staff_readonly`.
+ */
+const STUDENT_STAFF_READ_COLUMNS = [
+  'id',
+  'public_id',
+  'school_id',
+  'name',
+  'nisn',
+  'nis',
+  'gender',
+  'parent_name',
+  'created_at',
+  'updated_at',
+] as const
 
 /**
  * Pupils of a school (data model: School year, classes, students;
@@ -20,7 +41,9 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
  *   and logs can point at a pupil of their own school only (composite
  *   foreign keys).
  *
- * School-owned, so RLS applies (D-398).
+ * School-owned, so RLS applies (D-398). The read-only staff role reads
+ * only `STUDENT_STAFF_READ_COLUMNS` (column grants, as on
+ * `setting_values`); the app and full staff roles read every column.
  */
 export default class extends BaseSchema {
   protected tableName = 'students'
@@ -82,6 +105,11 @@ export default class extends BaseSchema {
     for (const sql of schoolRls(this.tableName)) {
       this.schema.raw(sql)
     }
+
+    this.schema.raw(`REVOKE SELECT ON students FROM ${STAFF_READ_ROLE}`)
+    this.schema.raw(
+      `GRANT SELECT (${STUDENT_STAFF_READ_COLUMNS.join(', ')}) ON students TO ${STAFF_READ_ROLE}`
+    )
   }
 
   async down() {
