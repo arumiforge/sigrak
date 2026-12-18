@@ -97,6 +97,18 @@ Pemilik mengerjakan ini sendiri di konsol produksi, **setelah PR ini di-deploy**
 4. Di **Konsol → Model AI**, tekan **Uji** pada tiap tujuan dengan kunci Tim SIGRAK. Semua harus menjawab.
 5. Beri tahu agen setelah selesai. Agen lalu menandai RS-113 selesai.
 
+## Next session
+
+Paused on 2026-12-19 because of the owner's usage limit; everything is pushed on `igi/intelligent-tesla-f4mk8h` (PR #227). Do not re-read what is marked done.
+
+- **Done:** claim; D-684 (chain and switching order, owner's answer in the interview table); D-117 rewritten, D-128 aligned; console checklist; `sigrak-ai` skill; docs (`docs/final/ai-provider-engine.md`, `research-digest.md`, `developer-handbook.md` §7.2 and §7.3, `docs/drafts/settings-inventory.md`, the three `docs/pdf/src/` mirrors and their PDFs); demo and staging seeders (`database/demo/console_demo.ts`, `database/staging/console.ts`, `database/staging/exams_ai.ts`).
+- **Backend, work in progress, unverified** (last commit `feat(ai): RS-113 … work in progress, unverified`; the `backend` agent was stopped mid-way, before its own checks): `config/ai.ts` and `app/configuration/registry/ai.ts` defaults done; `gemini_provider.ts` reads `quota_exceeded` from ErrorInfo `reason`/`metadata`; `ai_gateway.ts` and `key_selector.ts` daily switch (D-684 order) and new tests in `tests/functional/ai_gateway.spec.ts` and `tests/unit/gemini_provider.spec.ts` drafted.
+- **Left:**
+  1. Call `backend` with this task file: review its own WIP diff (`git diff origin/main -- app config tests`), finish the D-684 switching (keys on the same model first, then the next model; keys excluded only for a daily limit eligible again on the next model; a pre-skipped key costs no attempt; per-minute 429 never changes the model; `max_attempts_per_step` unchanged), check `app/integrations/ai_models.ts` and `tests/functional/configuration/system_entries.spec.ts` (literal `gemini-3.8-flash`), then `pnpm typecheck`, `pnpm lint` and the tests. Postgres is not running in a fresh container: start `sigrak_test` per `docs/agent/cloud-environment.md`. Also run `tests/functional/staging/staging_seed.spec.ts` (seeders changed, not run yet).
+  2. `qa` review (medium tier) with only the diff, this task file and D-012, D-023, D-117, D-315, D-669, D-684; its report goes in the PR body.
+  3. Finish: tick *Done when*, fill *Result*; status `review` while the owner's console check (checklist above) is open, else `done`; PROGRESS row and handoff note.
+- **Not in scope, noted:** no OpenAI-compatible teacher adapter exists, so there is no 429 mapping to fix there; per-minute limits are not kept per model in code, so none were added.
+
 ## Result
 
 Filled in on finish.
