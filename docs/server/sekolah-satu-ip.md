@@ -14,7 +14,7 @@ Panduan ini menjelaskan cara server membaca IP asli pengguna dan cara menyetel s
 | Aplikasi: lupa kata sandi | IP, lalu akun | 30 per menit per IP; 3 email per 15 menit per akun | kotak surat tidak dibanjiri |
 | nginx `limit_req` | IP asli | `/masuk`: 10/detik, `burst=300` | rem banjir sebelum aplikasi |
 | nginx `limit_conn` | IP asli | 1.000 koneksi | satu IP tidak menghabiskan semua koneksi |
-| Cloudflare rate limit | IP | `POST /masuk` di atas batas aplikasi, dengan Managed Challenge | serangan besar berhenti di tepi Cloudflare; manusia masih bisa lewat |
+| Cloudflare rate limit | — | tidak dipakai untuk `/masuk` di paket Free (D-680) | di paket Free aturan ini hanya bisa Block dan akan memblokir satu sekolah |
 | CrowdSec | IP | hanya pola serangan (pemindaian, file sensitif, eksploit) | lalu lintas wajar tidak pernah memicu blokir |
 | Daftar IP sekolah di konsol | IP atau rentang | diisi Support, Teknis, atau Admin, dengan alasan dan tanggal berakhir | IP sekolah yang terdaftar tidak pernah diblokir CrowdSec |
 
@@ -24,7 +24,7 @@ Prinsipnya: **batas per orang selalu memakai akun** (atau sesi ujian); batas yan
 
 Dua batas aplikasi di atas (600 per menit per IP dan 900 per menit per sesi ujian) adalah nilai awal (D-479). Admin dan pemilik mengubahnya di konsol: **Pengaturan → Batas masuk dari satu IP** (`admin.sigrak.com/pengaturan`), dengan angka 60 sampai 20.000 (D-482). Setiap perubahan dicatat di Log aktivitas dengan nilai lama dan barunya. Setiap proses `web` dan `exam` membaca nilai ini ulang paling lama setiap 30 detik, jadi tidak perlu restart.
 
-Bila batas aplikasi dinaikkan, periksa juga batas nginx (bagian 2) dan Cloudflare (bagian 3): keduanya harus tetap di atas batas aplikasi, supaya pengguna melihat pesan ramah dari aplikasi lebih dulu.
+Bila batas aplikasi dinaikkan, periksa juga batas nginx (bagian 2): batas itu harus tetap di atas batas aplikasi, supaya pengguna melihat pesan ramah dari aplikasi lebih dulu.
 
 ## 1. IP asli: Cloudflare → nginx → aplikasi
 
@@ -144,23 +144,17 @@ Catatan:
 
 ## 3. Cloudflare: rate limit dan WAF
 
-Paket Free hanya punya sedikit aturan, jadi aturan dipakai di tempat serangan datang: `/masuk` dulu (D-427).
+Paket Free memberi 5 aturan WAF dan 1 aturan rate limit. Aturan WAF-nya ada di [cloudflare-access.md](cloudflare-access.md) bagian 5 dan `deploy/cloudflare/security-rules.yaml`.
 
-**Aturan rate limit** (Security → WAF → Rate limiting rules):
+**Tidak ada aturan rate limit untuk `/masuk`** (D-680). Di paket Free, aturan rate limit hanya bisa **Block** selama 10 detik dan hanya bisa memeriksa *Path* dan *Verified Bot*. Aturan itu tidak bisa dibatasi ke `POST` di `app.` dan `admin.`, jadi ikut menghitung pembukaan halaman masuk dan situs `ujian.`. Satu laboratorium yang masuk bersamaan akan terblokir, padahal D-479 dan D-482 melarang hal itu.
 
-| Isian | Nilai |
-|---|---|
-| Nama | `Batas masuk per IP` |
-| Ekspresi | `(http.request.method eq "POST" and http.request.uri.path eq "/masuk" and http.host in {"app.sigrak.com" "admin.sigrak.com"})` |
-| Dihitung per | IP |
-| Batas | 120 permintaan per 10 detik (≈ 720 per menit, di atas batas aplikasi 600 per menit) |
-| Tindakan | **Managed Challenge** (bukan Block), 10 detik |
+Yang melindungi halaman masuk:
 
-Nilai yang terpasang dicatat di `deploy/cloudflare/security-rules.yaml`. `ujian.` sengaja tidak dimasukkan: batasnya dihitung per sesi ujian, dan murid tidak boleh mendapat tantangan di tengah ujian.
+- batas aplikasi (600 per menit per IP, 900 per menit per sesi ujian, diatur admin di konsol), yang menjawab dengan pesan yang ramah;
+- `limit_req` dan `limit_conn` di nginx (bagian 2);
+- CrowdSec (bagian 4) dengan aturan WAF `CrowdSec` di Cloudflare. Tindakannya **Managed Challenge**, bukan Block, sehingga guru atau murid yang IP-nya keliru diblokir cukup mencentang kotak lalu bisa masuk.
 
-Batas Cloudflare sengaja di atas batas aplikasi: dalam pemakaian wajar aplikasi yang lebih dulu menahan, dengan pesan yang jelas. Cloudflare hanya bekerja saat ada banjir yang jauh melebihi satu lab.
-
-Tindakannya **Managed Challenge**, bukan Block (D-482). Bot berhenti di tantangan, sedangkan guru atau murid di sekolah yang kebetulan melewati batas cukup menunggu sebentar atau mencentang kotak lalu bisa masuk, tidak terkunci. Bila batas aplikasi di konsol dinaikkan di atas 720 per menit, naikkan juga batas aturan ini (di file dan di dasbor).
+Satu slot rate limit disimpan untuk jalur kirim error GlitchTip dari aplikasi di server lain (D-671). Bila zona naik ke paket Pro, aturan `Batas masuk per IP` bisa dipasang: `POST /masuk` di `app.` dan `admin.`, dihitung per IP, 120 permintaan per 10 detik, tindakan Managed Challenge. Isinya dicatat sebagai komentar di `security-rules.yaml`.
 
 **Pengaturan yang bisa memblokir satu sekolah**, periksa sebelum musim ujian:
 

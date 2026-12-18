@@ -345,6 +345,6 @@ Reason: on an 8-vCPU server, CPU limits on user-facing services leave idle cores
 Accepted · 2026-12-18 · RS-128 · owner's choice (interview 2026-12-18) · refines D-427, D-479, D-482
 - **No rate limiting rule for `/masuk`** while the zone is on the Free plan. There a rate limiting rule can only Block (for 10 seconds) and can match only the fields Path and Verified Bot, so it cannot keep to POST on `app.` and `admin.`: a `/masuk` rule would also count page loads and the exam site `ujian.`, and would block a whole school lab behind one IP (D-479).
 - **Sign-in is protected by:** the app's own limits (600 per minute per IP, 900 per exam session, admin settings, D-482), nginx `limit_req`/`limit_conn`, and CrowdSec with its WAF custom rule `CrowdSec` (Managed Challenge, which custom rules allow on Free, D-427). The four WAF custom rules stay as they are.
-- **The one rate limiting slot stays free** for the GlitchTip ingest paths of a remote app (D-673): those paths are unique, so a path-only Block rule fits there.
+- **The one rate limiting slot stays free** for the GlitchTip ingest paths of a remote app (D-671): those paths are unique, so a path-only Block rule fits there.
 - **On Pro or higher** the original rule comes back: POST `/masuk` on `app.` and `admin.`, per IP, 120 per 10 seconds, Managed Challenge.
 Reason: on the Free plan the only rule possible would hard-block schools and exams, which D-479 and D-482 forbid; the app already answers first with a friendly message.

@@ -17,7 +17,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 |---|---|---|---|---|---|
 | **Ubuntu Pro (gratis untuk 5 mesin)** | Livepatch (patch kernel tanpa reboot) dan ESM (patch keamanan paket universe) | Server jarang perlu reboot untuk patch kernel; lebih banyak paket yang ditambal | gratis / S | Sangat disarankan | ✅ Ya, gratis untuk pribadi, di produksi dan cadangan; token hanya di pengelola kata sandi (D-424) |
 | **CrowdSec + daftar IP Cloudflare** | Membaca log nginx, mengenali penyerang (scan, brute force), lalu menantang mereka **di Cloudflare** lewat daftar IP `sigrak_crowdsec` dan satu aturan WAF (D-487) | Pengganti fail2ban: blokir berdasar IP asli dari Cloudflare, tetap aman walaupun VPS kini punya IPv4 publik (D-496) | gratis / M | Disarankan | ✅ Ya (D-427) |
-| **Aturan WAF dan rate limit Cloudflare** | Membatasi permintaan ke `/masuk`, API, unggahan langsung di tepi Cloudflare | Serangan berhenti sebelum sampai VPS | gratis (paket Free punya batas aturan) / S | Sangat disarankan | ✅ Ya, `/masuk` dulu (D-427) |
+| **Aturan WAF dan rate limit Cloudflare** | Menahan pemindaian, metode asing, jalur internal, dan IP yang diblokir CrowdSec di tepi Cloudflare | Serangan berhenti sebelum sampai VPS | gratis (paket Free punya batas aturan) / S | Sangat disarankan | ✅ Ya, aturan WAF (D-427). Rate limit untuk `/masuk` tidak dipakai di paket Free karena hanya bisa Block dan akan memblokir sekolah; baru dipasang bila naik ke Pro (D-680) |
 | **Lynis** | Audit keamanan server, memberi skor dan saran | Pemeriksaan rutin tiap 3 bulan, hasil dibandingkan | gratis / S | Disarankan | ✅ Ya, tiap 3 bulan (D-427) |
 | **auditd** | Mencatat siapa menjalankan perintah penting (sudo, ubah file sistem) | Jejak bila terjadi insiden; selaras dengan "satu orang satu akun" | gratis / S | Disarankan | ✅ Ya, aturan terfokus: sudo, `/etc`, kunci SSH, socket Docker (D-427) |
 | **needrestart** | Memberi tahu layanan mana yang perlu di-restart setelah update | Patch benar-benar aktif, bukan hanya terpasang | gratis / S | Disarankan | ✅ Ya; cek dulu apakah bawaan Ubuntu 26.04 (D-427) |
@@ -113,7 +113,7 @@ Kecil, aman, memudahkan kerja harian. Bisa dipasang sekaligus oleh `sigrak-setup
 ## Saran urutan bila ingin mulai dari yang paling penting
 
 1. **Sebelum peluncuran**:
-   - Ubuntu Pro, WAF dan rate limit Cloudflare, branch protection.
+   - Ubuntu Pro, aturan WAF Cloudflare, branch protection.
    - Renovate, Trivy, gitleaks.
    - PgBouncer, penyetelan PostgreSQL, Cache Rules Cloudflare.
    - Pemantau dari luar, Healthchecks.io, peringatan Telegram.
