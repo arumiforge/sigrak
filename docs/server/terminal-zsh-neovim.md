@@ -67,7 +67,7 @@ reset-2fa() {
 
 Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan `[sigrak-staging]` untuk VPS staging. Di VPS staging, lewati `reset-password` dan `reset-2fa`, karena keduanya memakai folder produksi.
 
-Di server yang sudah berjalan, `~/.zshrc` sudah ada dan tidak pernah ditimpa `sigrak-setup.sh`. Tambahkan baris yang belum ada dengan tangan di bawah `# short commands`, lalu jalankan `source ~/.zshrc` ([Perintah singkat](#perintah-singkat)).
+Di server yang sudah berjalan, `~/.zshrc` sudah ada dan tidak pernah ditimpa `sigrak-setup.sh`. Tambahkan perintah yang belum ada dari prompt zsh, bukan dengan menempelkannya ke nvim ([Menambah perintah singkat](#menambah-perintah-singkat)).
 
 `HIST_IGNORE_SPACE`: perintah yang diawali spasi tidak disimpan di riwayat. Pakai ini bila suatu saat terpaksa mengetik sesuatu yang sensitif.
 
@@ -117,7 +117,7 @@ Deploy dan pekerjaan panjang selalu di dalam tmux ([terminal-safety.md](terminal
 
 ## Perintah singkat
 
-Perintah di antara `# short commands` dan `# end of short commands` menjalankan perintah panjang yang sama persis dengan yang tertulis di panduan, hanya lebih pendek diketik. Semuanya sudah membawa `sudo`, jadi jangan tulis `sudo` lagi di depannya. Alias `ops` dari [pemantauan.md](pemantauan.md) juga ditaruh di blok ini.
+Perintah di blok `# short commands`, dan yang kemudian ditambahkan di akhir `~/.zshrc`, menjalankan perintah panjang yang sama persis dengan yang tertulis di panduan, hanya lebih pendek diketik. Semuanya sudah membawa `sudo`, jadi jangan tulis `sudo` lagi di depannya. Alias `ops` dari [pemantauan.md](pemantauan.md) juga ditaruh di `~/.zshrc`.
 
 | Perintah singkat | Sama dengan | Panduan |
 |---|---|---|
@@ -135,23 +135,61 @@ Perintah di antara `# short commands` dan `# end of short commands` menjalankan 
 ### Melihat semua perintah singkat
 
 ```bash
-alias                    # every alias: dps, dlogs, check, check-app, deploy, ops
-type reset-password      # what one short command runs
-sed -n '/^# short commands/,/^# end of short commands/p' ~/.zshrc   # the whole block
+alias                                        # every alias: dps, dlogs, check, check-app, deploy, ops
+grep -E '^(alias |[a-z0-9-]+\(\))' ~/.zshrc    # every alias and function in the file
+which reset-password                         # what one short command runs
 ```
 
-`alias` hanya menampilkan alias. `latest-tag`, `reset-password`, dan `reset-2fa` adalah fungsi, karena menerima email atau menjalankan dua langkah. Isi fungsi terlihat dengan `type <nama>`. Perintah `sed` menampilkan seluruh blok, alias dan fungsi sekaligus.
+`alias` hanya menampilkan alias. `latest-tag`, `reset-password`, dan `reset-2fa` adalah fungsi, karena menerima email atau menjalankan dua langkah. Perintah `grep` menampilkan baris pertama setiap alias dan fungsi di seluruh `~/.zshrc`, termasuk yang ditambahkan di akhir file, jadi tidak bergantung pada penanda `# end of short commands`. Isi lengkap satu perintah terlihat dengan `which <nama>`.
 
-### Menambah, mengubah, atau menghapus
+### Menambah perintah singkat
+
+Ketik atau tempel di prompt zsh, bukan di nvim. Contoh ini menambahkan empat perintah dari blok di atas ke server yang `~/.zshrc`-nya masih berisi `dps`, `dlogs`, `check`, dan `check-app` saja:
+
+```bash
+cat >> ~/.zshrc <<'EOF'
+alias deploy='sudo /opt/apps/sigrak/src/deploy/server/deploy.sh'
+latest-tag() {
+  sudo git -C /opt/apps/sigrak/src pull --quiet --ff-only || return
+  sudo git -C /opt/apps/sigrak/src log -1 --format='%H %s' | sed -E 's/^(.{12}).{28}/\1/'
+}
+# production only (sigrak-1, sigrak-2)
+reset-password() {
+  [[ -n $1 ]] || { echo 'usage: reset-password <email>' >&2; return 2; }
+  sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
+    -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
+    run --rm web node ace staff:reset-password --email "$1"' _ "$1"
+}
+reset-2fa() {
+  [[ -n $1 ]] || { echo 'usage: reset-2fa <email>' >&2; return 2; }
+  sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
+    -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
+    run --rm web node ace staff:reset-2fa --email "$1"' _ "$1"
+}
+EOF
+source ~/.zshrc
+type reset-password      # expect: reset-password is a shell function from /home/<you>/.zshrc
+```
+
+- Semua baris di antara `cat` dan `EOF` ditambahkan apa adanya ke akhir `~/.zshrc`. Karena `'EOF'` diberi tanda kutip, `$1` dan `\` tidak diubah oleh shell.
+- `EOF` penutup harus sendirian di barisnya, tanpa spasi di depan.
+- Jalankan sekali saja. Bila dijalankan dua kali, barisnya tertulis dua kali.
+- Sebelum menambah, pastikan namanya belum dipakai: `type <nama>` harus menjawab `<nama> not found`. Lewati perintah yang sudah ada.
+- Untuk perintah lain, ganti isi di antara `cat` dan `EOF`.
+- Baris baru berada di akhir file, di luar blok `# short commands`. Itu tidak apa-apa: perintah `grep` di atas tetap menemukannya.
+
+Bila tempelan ke nvim sudah merusak `~/.zshrc` (baris yang tiba-tiba diawali `#`), hapus dulu semua baris hasil tempelan itu di nvim: kursor di baris pertama, tekan `V`, turun ke baris terakhir, tekan `d`, lalu `:wq`. Setelah itu, tambahkan lagi dengan cara di atas.
+
+### Mengubah atau menghapus
 
 1. Buka `~/.zshrc` dengan `nvim ~/.zshrc`. File ini milik akun Anda, jadi tanpa `sudo`.
-2. Ubah baris di antara `# short commands` dan `# end of short commands`:
+2. Ubah barisnya:
    - mengganti nama: ubah nama sebelum `=` (alias) atau sebelum `()` (fungsi);
    - mengubah isi: ubah teks di dalam tanda kutip (alias) atau di antara `{` dan `}` (fungsi);
    - menghapus: hapus barisnya; untuk fungsi, dari baris nama sampai `}`.
 3. Simpan, lalu muat ulang dengan `source ~/.zshrc`.
 
-Sebelum memakai nama baru, pastikan nama itu belum dipakai: `type <nama>` harus menjawab `<nama> not found`.
+Untuk perubahan yang lebih dari beberapa kata, hapus perintah lama di nvim, lalu tambahkan versi barunya dengan `cat >> ~/.zshrc`. Bila tetap ingin menempel di nvim, ketik `:set paste` sebelum menempel dan `:set nopaste` sesudahnya. Tanpa itu, nvim menambah indentasi dan meneruskan `#` dari baris komentar ke baris-baris berikutnya; periksa bahwa tidak ada baris yang tiba-tiba diawali `#`.
 
 `source ~/.zshrc` tidak menghapus perintah yang barisnya sudah dihapus atau namanya sudah diganti. Perintah lama itu tetap ada sampai terminal ditutup. Untuk menghapusnya dari terminal yang sedang terbuka, pakai `unalias <nama>` untuk alias atau `unfunction <nama>` untuk fungsi.
 
@@ -159,4 +197,4 @@ Setiap server punya `~/.zshrc` sendiri, jadi ubah di setiap server yang memakain
 
 ## Otomatis dari sigrak-setup.sh
 
-`sigrak-setup.sh` dengan `ADMIN_USER=<nama akun>` memasang paket di atas dan menulis `~/.zshrc` serta `init.lua` untuk akun admin, dengan label server yang benar. File itu hanya ditulis bila belum ada, dan perintah singkatnya baru `dps`, `dlogs`, `check`, dan `check-app`. Perintah singkat lain ditambahkan dengan tangan ([Perintah singkat](#perintah-singkat)).
+`sigrak-setup.sh` dengan `ADMIN_USER=<nama akun>` memasang paket di atas dan menulis `~/.zshrc` serta `init.lua` untuk akun admin, dengan label server yang benar. File itu hanya ditulis bila belum ada, dan perintah singkatnya baru `dps`, `dlogs`, `check`, dan `check-app`. Perintah singkat lain ditambahkan dari prompt zsh ([Menambah perintah singkat](#menambah-perintah-singkat)).
