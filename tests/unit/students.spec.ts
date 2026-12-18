@@ -17,6 +17,7 @@ test.group('Students | rule errors', () => {
       [{ code: '23P01', constraint: 'enrollments_no_overlap' }, 'overlap'],
       [{ code: '23514', constraint: 'enrollments_school_year_check' }, 'outside_school_year'],
       [{ code: '23514', constraint: 'enrollments_dates_check' }, 'ends_before_start'],
+      [{ code: '23001', constraint: 'enrollments_class_school_foreign' }, 'class_has_enrollments'],
     ] as const
     for (const [error, reason] of cases) {
       const mapped = enrollmentDbError(error)
@@ -26,12 +27,18 @@ test.group('Students | rule errors', () => {
     }
     for (const error of [
       { code: '23505', constraint: 'enrollments_no_overlap' },
+      { code: '23503', constraint: 'enrollments_class_school_foreign' },
       { code: '23514', constraint: 'students_nisn_check' },
       new Error('boom'),
       null,
     ]) {
       assert.strictEqual(enrollmentDbError(error), error)
     }
+    const classDelete = enrollmentDbError({
+      code: '23001',
+      constraint: 'enrollments_class_school_foreign',
+    }) as StudentRuleError
+    assert.isNull(classDelete.field)
   })
 })
 
@@ -61,6 +68,41 @@ test.group('Students | change log masking', () => {
       maskChanges({ a: { b: { c: 'x +62812345678901 y' } }, whatsapp: '+6281234567890' })
     )
     assert.notMatch(masked, /\+62\d{8,}/)
+  })
+
+  test('free text: every written form normalizeWhatsApp accepts is masked', ({ assert }) => {
+    const cases: [string, string][] = [
+      ['WA ayah 081234567890.', 'WA ayah 0812-****-7890.'],
+      ['WA ayah 0812-3456-7890', 'WA ayah 0812-****-7890'],
+      ['WA ayah 0812 3456 7890', 'WA ayah 0812-****-7890'],
+      ['WA ayah 0812.3456.7890', 'WA ayah 0812-****-7890'],
+      ['WA ayah (0812) 3456-7890', 'WA ayah 0812-****-7890'],
+      ['nomor 6281234567890 aktif', 'nomor 0812-****-7890 aktif'],
+      ['nomor 62 812-3456-7890 aktif', 'nomor 0812-****-7890 aktif'],
+      ['nomor +62 812 3456 7890 aktif', 'nomor 0812-****-7890 aktif'],
+      ['nomor +62-812-3456-7890', 'nomor 0812-****-7890'],
+      ['ibu: 085711112222, ayah: 0812-3456-789', 'ibu: 0857-****-2222, ayah: 0812-***-6789'],
+      ['0857 1111 2222', '0857-****-2222'],
+    ]
+    for (const [input, expected] of cases) {
+      assert.equal(maskChanges({ note: input }).note, expected, input)
+    }
+  })
+
+  test('free text: dates, NISN, NIK and other numbers stay as written', ({ assert }) => {
+    for (const text of [
+      'Masuk 2026-08-12, keluar 2026-09-01.',
+      'Tanggal 08-12-2026 dan 08.12.2026',
+      'NISN 0012345678',
+      'NIK 6271012345678901',
+      'NIK 3578081234567890',
+      'Kelas 8, nilai 85, ranking 3 dari 28',
+      'Nomor 0812345 terlalu pendek',
+      'Nomor 08123456789012345 terlalu panjang',
+      'Telepon rumah 021-5551234',
+    ]) {
+      assert.equal(maskChanges({ note: text }).note, text, text)
+    }
   })
 })
 

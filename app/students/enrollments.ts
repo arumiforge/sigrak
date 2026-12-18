@@ -13,17 +13,26 @@ import { enrollmentDbError, StudentRuleError } from './errors.js'
  * top of what the database enforces (no overlap per pupil while
  * uncancelled, dates in order and inside the class's school year).
  *
+ * **Tenancy only.** These services check nothing but the tenant: row-level
+ * security and the tenant transaction keep them inside the context's
+ * school. They do not check rights, class scope or ownership. A route
+ * must resolve the `public_id`s it receives to rows of its school and
+ * check the right and the class scope (attendance design §11.1, D-614)
+ * before it calls them with the internal ids.
+ *
  * - **On the roll on date T** = an uncancelled enrolment covers T; the
  *   class and grade on T come from it.
  * - **Enrol:** `endedOn` defaults to the last day of the class's school
  *   year. Backdating is allowed (the recount of the dates it touches
  *   comes with RS-94).
  * - **Move class:** the old enrolment ends the day before the new one
- *   starts, in one transaction; the history in the old class stays.
+ *   starts, in one transaction; the history in the old class stays. An
+ *   enrolment that already ended with a reason is not moved.
  * - **End:** a reason and a date; a leaving reason never takes a date
- *   after today.
+ *   after today; `promoted` and `retained` end only on the year's last day.
  * - **"Salah input":** cancels every enrolment of the pupil, which then
- *   counts as never enrolled (D-304, D-614).
+ *   counts as never enrolled (D-304, D-614); refused while one of them
+ *   lies in a closed school year.
  *
  * Every write runs in the tenant transaction of the context's school
  * (SET LOCAL, D-429), or joins the open one, and writes a
@@ -222,7 +231,8 @@ export function enrol(input: EnrolInput): Promise<Enrollment> {
  * Moves the pupil to another class from `startsOn`: the enrolment that
  * covers `startsOn` ends the day before with `moved_class`, and a new
  * one starts in the new class, ending with its school year. One
- * transaction, so either both happen or neither.
+ * transaction, so either both happen or neither. Refused with
+ * `already_ended` when that enrolment already ended with a reason.
  */
 export function moveClass(input: MoveInput): Promise<{ ended: Enrollment; started: Enrollment }> {
   return tenantTransaction(async () => {
@@ -231,6 +241,10 @@ export function moveClass(input: MoveInput): Promise<{ ended: Enrollment; starte
       .preload('schoolClass', (query) => query.preload('academicYear'))
       .first()
     if (!current) throw new StudentRuleError('not_on_roll', 'startsOn')
+    // An enrolment that already ended with a reason (the pupil left, or the
+    // year's promotion was recorded) is not moved: the move would put the
+    // pupil back on the roll after the end date.
+    if (current.endReason !== null) throw new StudentRuleError('already_ended', 'startsOn')
     if (current.classId === input.classId) throw new StudentRuleError('same_class', 'classId')
     if (current.schoolClass.academicYear.isClosed) {
       throw new StudentRuleError('closed_year', 'startsOn')
@@ -263,8 +277,9 @@ export function moveClass(input: MoveInput): Promise<{ ended: Enrollment; starte
  * Ends the enrolment that covers `endedOn` on that day, with a reason
  * and an optional note. A leaving reason (`LEAVING_REASONS`) never takes
  * a date after today and is refused while a later enrolment of the
- * pupil stands. `promoted` and `retained` mark how a year ended and may
- * carry the year's last day ahead of time.
+ * pupil stands. `promoted` and `retained` mark how a year ended: they
+ * end only on the last day of the class's school year (`not_year_end`
+ * otherwise) and may be recorded ahead of time.
  */
 export function endEnrollment(input: EndInput): Promise<Enrollment> {
   return tenantTransaction(async () => {
@@ -283,6 +298,9 @@ export function endEnrollment(input: EndInput): Promise<Enrollment> {
     if (!current) throw new StudentRuleError('not_on_roll', 'endedOn')
     if (current.schoolClass.academicYear.isClosed) {
       throw new StudentRuleError('closed_year', 'endedOn')
+    }
+    if (!leaving && iso(input.endedOn) !== iso(current.schoolClass.academicYear.endsOn)) {
+      throw new StudentRuleError('not_year_end', 'endedOn')
     }
     if (leaving) {
       const later = await Enrollment.query()
@@ -306,7 +324,9 @@ export function endEnrollment(input: EndInput): Promise<Enrollment> {
  * "Salah input" (D-304, D-614): cancels every uncancelled enrolment of
  * the pupil, as the context's user, so the pupil drops out of every
  * roll and recap. The record itself stays (deleting it is a separate
- * action). Closed years included: the pupil never existed there either.
+ * action). Refused with `closed_year` while any of those enrolments lies
+ * in a closed school year (D-318): a closed year's rolls and recaps stay
+ * as they were, so nothing is cancelled.
  */
 export function cancelAllEnrollments(
   studentId: number,
@@ -319,7 +339,11 @@ export function cancelAllEnrollments(
       .whereNull('cancelled_at')
       .orderBy('started_on', 'asc')
       .forUpdate()
+      .preload('schoolClass', (query) => query.preload('academicYear'))
     if (rows.length === 0) throw new StudentRuleError('nothing_to_cancel')
+    if (rows.some((row) => row.schoolClass.academicYear.isClosed)) {
+      throw new StudentRuleError('closed_year')
+    }
 
     const cancelledAt = DateTime.now()
     const cancelledBy = SchoolContext.current()?.userId ?? null

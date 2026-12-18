@@ -28,21 +28,30 @@ import {
   moveClass,
   placementOn,
 } from '../../../app/students/enrollments.js'
-import { assertCustomFieldRoom, customFieldRoom } from '../../../app/students/custom_fields.js'
-import { StudentRuleError, type StudentRuleReason } from '../../../app/students/errors.js'
+import {
+  assertCustomFieldRoom,
+  customFieldRoom,
+  withCustomFieldRoom,
+} from '../../../app/students/custom_fields.js'
+import {
+  enrollmentDbError,
+  StudentRuleError,
+  type StudentRuleReason,
+} from '../../../app/students/errors.js'
+import SchoolClass from '../../../app/school_year/models/school_class.js'
 
 /**
  * The enrolment service and the pupil models (RS-91 part a, D-684):
  * on the roll on a date, enrol with the year's end as default, moving
  * class in one transaction, ending with a reason, "Salah input",
  * backdating, the change log with masked parent numbers, and the
- * custom column cap. The database walls themselves are tested in
- * database.spec.ts.
+ * custom column cap and its per-school lock. The database walls
+ * themselves are tested in database.spec.ts.
  */
 
 const owner = () => db.connection('owner')
 
-/** The July–June school year that holds today, and the one after it. */
+/** The July–June school year that holds today, the one before and the one after it. */
 function yearsAroundToday() {
   const now = today()
   const startYear = now.month >= 7 ? now.year : now.year - 1
@@ -52,7 +61,7 @@ function yearsAroundToday() {
     endsOn: DateTime.fromObject({ year: from + 1, month: 6, day: 30 }),
     name: `${from}/${from + 1}`,
   })
-  return { current: year(startYear), next: year(startYear + 1) }
+  return { previous: year(startYear - 1), current: year(startYear), next: year(startYear + 1) }
 }
 
 async function insertYear(school: School, dates: ReturnType<typeof yearsAroundToday>['current']) {
@@ -335,17 +344,16 @@ test.group('Students | enrolments', (group) => {
     const s = await seedSchoolA()
     const first = s.years.current.startsOn
     const original = await s.as(() =>
-      enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first })
-    )
-    // Budi's 4A enrolment ends early, and a later one in 4A follows: a move into 4B
-    // that would run over the later one fails after the old enrolment was ended.
-    await s.as(() =>
-      endEnrollment({
+      enrol({
         studentId: s.budi.id,
+        classId: s.classA,
+        startedOn: first,
         endedOn: first.plus({ days: 60 }),
-        reason: 'promoted',
       })
     )
+    // Budi's 4A enrolment was entered with an early end (no reason), and a later
+    // one in 4A follows: a move into 4B that would run over the later one fails
+    // after the old enrolment was ended.
     await s.as(() =>
       enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first.plus({ days: 90 }) })
     )
@@ -359,12 +367,43 @@ test.group('Students | enrolments', (group) => {
     )
     const fresh = await s.as(() => Enrollment.findOrFail(original.id))
     assert.equal(fresh.endedOn.toISODate(), first.plus({ days: 60 }).toISODate())
-    assert.equal(fresh.endReason, 'promoted')
-    assert.deepEqual(await actionsOf(s.budi.id), [
-      'enrollment.created',
-      'enrollment.ended',
-      'enrollment.created',
-    ])
+    assert.isNull(fresh.endReason)
+    assert.deepEqual(await actionsOf(s.budi.id), ['enrollment.created', 'enrollment.created'])
+  })
+
+  test('a pupil who left is not put back on the roll by a move', async ({ assert }) => {
+    const s = await seedSchoolA()
+    const first = s.years.current.startsOn
+    const now = today()
+    const original = await s.as(() =>
+      enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first })
+    )
+    await s.as(() => endEnrollment({ studentId: s.budi.id, endedOn: now, reason: 'left' }))
+
+    // The enrolment that covers the left day ended with a reason: no move from it.
+    await assertRule(
+      assert,
+      s.as(() => moveClass({ studentId: s.budi.id, classId: s.classB, startsOn: now })),
+      'already_ended'
+    )
+    // Nor from a day before the leaving date, which the move would extend past it.
+    if (now > first.plus({ days: 1 })) {
+      await assertRule(
+        assert,
+        s.as(() =>
+          moveClass({ studentId: s.budi.id, classId: s.classB, startsOn: now.minus({ days: 1 }) })
+        ),
+        'already_ended'
+      )
+    }
+    const fresh = await s.as(() => Enrollment.findOrFail(original.id))
+    assert.equal(fresh.endedOn.toISODate(), now.toISODate())
+    assert.equal(fresh.endReason, 'left')
+    await s.as(async () => {
+      assert.lengthOf(await enrollmentsOf(s.budi.id), 1)
+      assert.isFalse(await isOnRoll(s.budi.id, now.plus({ days: 1 })))
+    })
+    assert.deepEqual(await actionsOf(s.budi.id), ['enrollment.created', 'enrollment.ended'])
   })
 
   test('ending with a reason: leaving is never dated after today', async ({ assert }) => {
@@ -414,6 +453,38 @@ test.group('Students | enrolments', (group) => {
       )
       assert.equal(back.classId, s.classB)
     }
+  })
+
+  test('promoted and retained end only on the last day of the school year', async ({ assert }) => {
+    const s = await seedSchoolA()
+    const first = s.years.current.startsOn
+    const endsOn = s.years.current.endsOn
+    await s.as(async () => {
+      await enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first })
+      await enrol({ studentId: s.sari.id, classId: s.classA, startedOn: first })
+    })
+
+    for (const reason of ['promoted', 'retained'] as const) {
+      for (const endedOn of [first.plus({ days: 30 }), endsOn.minus({ days: 1 })]) {
+        await assertRule(
+          assert,
+          s.as(() => endEnrollment({ studentId: s.budi.id, endedOn, reason })),
+          'not_year_end'
+        )
+      }
+    }
+    assert.deepEqual(await actionsOf(s.budi.id), ['enrollment.created'])
+
+    const retained = await s.as(() =>
+      endEnrollment({ studentId: s.budi.id, endedOn: endsOn, reason: 'retained' })
+    )
+    assert.equal(retained.endedOn.toISODate(), endsOn.toISODate())
+    assert.equal(retained.endReason, 'retained')
+    const promoted = await s.as(() =>
+      endEnrollment({ studentId: s.sari.id, endedOn: endsOn, reason: 'promoted' })
+    )
+    assert.equal(promoted.endReason, 'promoted')
+    assert.deepEqual(await actionsOf(s.budi.id), ['enrollment.created', 'enrollment.ended'])
   })
 
   test('leaving is refused while a later enrolment stands; promotion may end ahead', async ({
@@ -489,6 +560,66 @@ test.group('Students | enrolments', (group) => {
       assert,
       s.as(() => cancelAllEnrollments(s.sari.id)),
       'nothing_to_cancel'
+    )
+  })
+
+  test('"Salah input" is refused while one of the enrolments is in a closed year', async ({
+    assert,
+  }) => {
+    const s = await seedSchoolA()
+    const previousYearId = await insertYear(s.school, s.years.previous)
+    const previousClass = await insertClass(s.school, previousYearId, '3A', 3)
+    await s.as(async () => {
+      await enrol({
+        studentId: s.budi.id,
+        classId: previousClass,
+        startedOn: s.years.previous.startsOn,
+      })
+      await enrol({ studentId: s.budi.id, classId: s.classA, startedOn: s.years.current.startsOn })
+    })
+    await owner()
+      .from('academic_years')
+      .where('id', previousYearId)
+      .update({ closed_at: new Date() })
+
+    await assertRule(
+      assert,
+      s.as(() => cancelAllEnrollments(s.budi.id)),
+      'closed_year'
+    )
+    // Nothing was cancelled, in the open year either.
+    await s.as(async () => {
+      assert.lengthOf(await enrollmentsOf(s.budi.id), 2)
+      assert.isTrue(await isOnRoll(s.budi.id, s.years.previous.startsOn))
+      assert.isTrue(await isOnRoll(s.budi.id, s.years.current.startsOn))
+    })
+    const cancelled = await owner()
+      .from('enrollments')
+      .whereNotNull('cancelled_at')
+      .count('* as total')
+    assert.equal(Number(cancelled[0].total), 0)
+    assert.deepEqual(await actionsOf(s.budi.id), ['enrollment.created', 'enrollment.created'])
+  })
+
+  test('deleting a class with enrolments maps to class_has_enrollments', async ({ assert }) => {
+    const s = await seedSchoolA()
+    await s.as(() =>
+      enrol({ studentId: s.budi.id, classId: s.classA, startedOn: s.years.current.startsOn })
+    )
+    try {
+      await s.as(() => SchoolClass.query().where('id', s.classA).delete())
+      assert.fail('the class with enrolments was deleted')
+    } catch (error) {
+      const mapped = enrollmentDbError(error)
+      assert.instanceOf(mapped, StudentRuleError, String(error))
+      assert.equal((mapped as StudentRuleError).reason, 'class_has_enrollments')
+    }
+    // A class without enrolments still goes.
+    await s.as(() => SchoolClass.query().where('id', s.classB).delete())
+    const left = await owner().from('classes').whereIn('id', [s.classA, s.classB]).select('id')
+    assert.deepEqual(
+      left.map((row) => Number(row.id)),
+      [s.classA]
     )
   })
 
@@ -624,9 +755,16 @@ test.group('Students | models and change log', (group) => {
 
 test.group('Students | custom column room', (group) => {
   group.each.setup(async () => {
-    await testUtils.db('owner').truncate()
+    // truncate() empties the tables in the cleanup it returns.
+    const truncate = await testUtils.db('owner').truncate()
+    // A cap a test set globally must not reach the next one.
+    await owner()
+      .from('setting_values')
+      .where({ key: 'students.custom_columns.max', level: 'global' })
+      .delete()
     settings.clearCache()
     features.clearCache()
+    return truncate
   })
 
   async function addFields(school: School, count: number) {
@@ -691,5 +829,54 @@ test.group('Students | custom column room', (group) => {
     const otherSchool = await asSchool(b.school, () => customFieldRoom())
     assert.isTrue(otherSchool.enabled)
     await setFeatureTarget('features.student_custom_columns', 'school', null, { ref: a.school.id })
+  })
+
+  test('two adds at once for one school never pass the cap together', async ({ assert }) => {
+    const { a, b } = await createTwoSchools()
+    await addFields(a.school, 4)
+    await addFields(b.school, 4)
+
+    // Each add holds its transaction open after the insert, so without the
+    // per-school lock both would count 4 and both would insert.
+    const add = (school: School, label: string) =>
+      asSchool(school, () =>
+        withCustomFieldRoom(async (room) => {
+          const field = await StudentCustomField.create({
+            label,
+            kind: 'text',
+            choices: null,
+            position: room.used,
+            archivedAt: null,
+          })
+          await new Promise((resolve) => setTimeout(resolve, 200))
+          return field
+        })
+      )
+    const results = await Promise.allSettled([
+      add(a.school, 'Kolom A1'),
+      add(a.school, 'Kolom A2'),
+      add(b.school, 'Kolom B1'),
+    ])
+
+    const [first, second, other] = results
+    const forA = [first, second]
+    assert.lengthOf(
+      forA.filter((result) => result.status === 'fulfilled'),
+      1
+    )
+    const refused = forA.find((result) => result.status === 'rejected')
+    assert.instanceOf(refused?.reason, StudentRuleError, String(refused?.reason))
+    assert.equal((refused?.reason as StudentRuleError).reason, 'custom_columns_full')
+    // The other school's add is not held back by school A's lock.
+    assert.equal(other.status, 'fulfilled')
+
+    const counts = await owner()
+      .from('student_custom_fields')
+      .whereNull('archived_at')
+      .groupBy('school_id')
+      .select('school_id')
+      .count('* as total')
+    for (const row of counts) assert.equal(Number(row.total), 5)
+    assert.lengthOf(counts, 2)
   })
 })

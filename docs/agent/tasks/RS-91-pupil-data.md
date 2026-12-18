@@ -41,6 +41,8 @@ Parts b and c each need their own session; c may split again (draft flow vs cust
 - Part c: retention of left pupils' records and of `student_data_logs` (UU PDP, web baseline §3) is an owner choice: `sigrak-interview` and a D- entry before part c closes.
 - `features.student_photos` is switched by staff only (feature switches have no school-side changer yet); the principal switching it at school level (design §12.3) needs a feature-switch change, a follow-up task when part c starts.
 - Part b may need NIS as an import matching key (no unique index yet).
+- Lang keys in `resources/lang/id/students.json` for every `students.errors.*` reason of `app/students/errors.ts` (part b creates the file); `deleteClass` in `app/school_year/classes.ts` still passes the raw 23001 error up: map it with `class_has_enrollments` when the pupil screens land.
+- Part c calls `withCustomFieldRoom()` around the field insert or un-archive (it holds the per-school lock).
 
 ## Output (part a)
 
