@@ -60,9 +60,45 @@ jobs:
       TYPST_PACKAGE_CACHE_PATH: /tmp/typst-packages
 
     steps:
+      # Depth 2 brings the PR merge commit's first parent (the base branch head), so the
+      # scope step can list what the PR changes without the API or a new action.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
+
+      # A PR whose diff holds only *.md files runs install and the format check only
+      # (RS-124); any other file, every push to main, and any doubt run the job in full.
+      # On pull_request HEAD is the merge commit: HEAD^1 is the base, HEAD^2 the PR head.
+      - name: Change scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -u
+          full=true
+          if [ "$EVENT" = pull_request ] && git rev-parse -q --verify 'HEAD^2' >/dev/null \
+            && git diff --name-only --no-renames -z 'HEAD^1' HEAD >"$RUNNER_TEMP/changed"; then
+            count=0
+            other=0
+            while IFS= read -r -d '' file; do
+              count=$((count + 1))
+              case "$file" in
+                *.md) ;;
+                *) other=$((other + 1)) ;;
+              esac
+            done <"$RUNNER_TEMP/changed"
+            if [ "$count" -gt 0 ] && [ "$other" -eq 0 ]; then
+              full=false
+            fi
+            echo "Changed files: ${count}, not Markdown: ${other}"
+          fi
+          echo "full=${full}" >>"$GITHUB_OUTPUT"
+          if [ "$full" = true ]; then
+            echo "Full run"
+          else
+            echo "::notice::Markdown-only PR: install and format check only"
+          fi
 
       # pnpm version comes from "packageManager" in package.json (D-422)
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -76,25 +112,30 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Prepare environment
+        if: steps.scope.outputs.full != 'false'
         run: |
           cp .env.example .env
           node ace generate:key
 
       - name: Lint
+        if: steps.scope.outputs.full != 'false'
         run: pnpm lint
 
       - name: Format check
         run: pnpm format:check
 
       - name: Typecheck
+        if: steps.scope.outputs.full != 'false'
         run: pnpm typecheck
 
       - name: Dependency audit (production, high and critical)
+        if: steps.scope.outputs.full != 'false'
         run: pnpm audit:prod
 
       # The document compile tests run the Typst CLI (D-586): the release and sha256 the
       # Dockerfile's typst stage pins, and the Liberation fonts (the image copies 2.1.5).
       - name: Typst CLI and fonts
+        if: steps.scope.outputs.full != 'false'
         env:
           TYPST_VERSION: 0.15.1
           TYPST_SHA256: a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
@@ -123,9 +164,11 @@ jobs:
           done
 
       - name: Tests (Japa, PostgreSQL 18 + Redis)
+        if: steps.scope.outputs.full != 'false'
         run: pnpm test
 
       - name: Build
+        if: steps.scope.outputs.full != 'false'
         run: pnpm build
 
   secrets:
