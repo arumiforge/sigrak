@@ -108,7 +108,7 @@ const queueConfig = {
    * of a job. A start that waited longer than this is logged as a
    * queue-wait alert, and /healthz/queues reports the queue as "slow".
    * Exports may wait longer than AI steps and mail (D-469). The alert
-   * channel itself (Telegram, Slack) comes with R3 monitoring.
+   * channel itself (Slack) comes with R3 monitoring.
    */
   waitAlertMs: {
     ai: waitAlertMs,

@@ -175,13 +175,13 @@ Yang dibaca Netdata:
 - CPU, RAM, disk, jaringan, dan setiap kontainer (dengan nama kontainernya, lewat `docker-proxy`).
 - nginx (`stub_status`), PostgreSQL (peran `sigrak_monitor`), Redis, dan `redis-cache` produksi. Pengaturannya di `deploy/ops/netdata/go.d/`. Bila aplikasi belum jalan saat Netdata menyala, Netdata mencoba lagi tiap menit.
 
-Peringatan bawaan Netdata (disk hampir penuh, RAM habis, CPU tinggi terus, PostgreSQL atau Redis tidak menjawab) dikirim ke kanal Slack peringatan, begitu juga peringatan steal CPU (`deploy/ops/netdata/health.d/sigrak-host.conf`). Pengaturannya di `deploy/ops/netdata/health_alarm_notify.conf`. Di dalam kontainer, webhook-nya bernama `SIGRAK_SLACK_WEBHOOK_URL` (diisi dari `SLACK_WEBHOOK_URL`), karena Netdata mengosongkan nama aslinya sebelum membaca pengaturan. Uji sekali setelah memasang:
+Peringatan bawaan Netdata (disk hampir penuh, RAM habis, CPU tinggi terus, PostgreSQL atau Redis tidak menjawab) dikirim ke kanal peringatan di Slack, begitu juga peringatan steal CPU (`deploy/ops/netdata/health.d/sigrak-host.conf`). Pengaturannya di `deploy/ops/netdata/health_alarm_notify.conf`. Di dalam kontainer, webhook-nya bernama `SIGRAK_SLACK_WEBHOOK_URL` (diisi dari `SLACK_WEBHOOK_URL`), karena Netdata mengosongkan nama aslinya sebelum membaca pengaturan. Uji sekali setelah memasang:
 
 ```bash
 ops exec netdata bash -c '/usr/libexec/netdata/plugins.d/alarm-notify.sh test'
 ```
 
-Tiga pesan uji (WARNING, CRITICAL, CLEAR) harus muncul di kanal Slack peringatan. Bila gagal, perintah itu menulis `failed to send slack notification … with HTTP response status code <kode>`; lihat bagian 10.
+Tiga pesan uji (WARNING, CRITICAL, CLEAR) harus muncul di kanal peringatan di Slack. Bila gagal, perintah itu menulis `failed to send slack notification … with HTTP response status code <kode>`; lihat bagian 10. Bila perintah itu menulis `# OK` tetapi tidak ada pesan di Slack, webhook di dalam kontainer kosong. Periksa dengan perintah `printenv` di langkah 3 bagian berikut.
 
 ### Server yang sudah berjalan: pindah ke Slack
 
@@ -199,6 +199,8 @@ Server yang dipasang sebelum semua peringatan pindah ke Slack masih punya `TELEG
    sudoedit /opt/apps/sigrak/ops/stack.env
    ```
 
+   Bila aturan peringatan di GlitchTip masih memakai webhook Slack lain, ganti dengan webhook yang sama ini (bagian 2).
+
 3. Buat ulang Netdata supaya membaca nilainya, lalu periksa bahwa webhook sudah sampai di kontainer (hanya awal alamatnya yang ditampilkan):
 
    ```bash
@@ -208,7 +210,7 @@ Server yang dipasang sebelum semua peringatan pindah ke Slack masih punya `TELEG
 
    Jawabannya harus `https://hooks.slack.com/services/`. Baris kosong berarti `SLACK_WEBHOOK_URL` di `stack.env` masih kosong atau salah tulis.
 
-4. Jalankan perintah uji Netdata di atas. Tiga pesan uji harus muncul di kanal Slack peringatan.
+4. Jalankan perintah uji Netdata di atas. Tiga pesan uji harus muncul di kanal peringatan di Slack.
 5. Hapus baris `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` dari `stack.env` ops dengan `sudoedit /opt/apps/sigrak/ops/stack.env`. Periksa:
 
    ```bash

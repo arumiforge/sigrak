@@ -1,12 +1,12 @@
 # RS-132 — All server alerts to Slack, no Telegram
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542): changes the Netdata notify config, the ops compose env and the rehearsal check within D-426; no app code, no production change by agents (the owner applies it on `sigrak-1`)
 - **Owner:** igi/festive-cerf-lyr5wy
 - **Agents and skills:** `devops` (ops config, rehearsal, server guides), `technical-writer` (developer handbook and its Indonesian PDF), `qa` (review), `sigrak-server`, `bahasa-indonesia-plain`
 - **Approver:** developer (DevOps; D-541); the owner merges
-- **Approving PR:** — (this task's PR)
+- **Approving PR:** #220 (the owner's merge approves it)
 - **Depends on:** —
 - **Can run in parallel with:** any task outside the files under *Output*
 - **Context budget:** small (under 100K)
@@ -42,14 +42,30 @@ Done task files (P2-08, RS-29, R3-07) and the research archive keep their wordin
 - `docs/server/pemantauan.md`, `runbook-insiden.md`, `jadwal-perawatan.md`, `uji-kekuatan-server.md`, `rekomendasi-tambahan.md`
 - `docs/final/developer-handbook.md`, `docs/pdf/src/developer-handbook.md`, `docs/pdf/developer-handbook.pdf`
 - `docs/agent/decisions/operations.md`, `docs/agent/context-details.md`, `docs/handbook/index.html`
+- `app/services/queue/wait_metrics.ts`, `config/queue.ts` (comments only, found by `qa`)
 
 ## Done when
 
-- [ ] No Telegram left in the ops config, the rehearsal and the guides (done task files, the research archive and the `pemantauan.md` migration steps for servers set up before RS-132 excepted)
-- [ ] Netdata's config sends to Slack with `SLACK_WEBHOOK_URL`; the compose file passes it
-- [ ] D-426 says all server alerts go to Slack
-- [ ] `qa` report in the PR; CI green
+- [x] No Telegram left in the ops config, the rehearsal and the guides (done task files, the research archive and the `pemantauan.md` migration steps for servers set up before RS-132 excepted)
+- [x] Netdata's config sends to Slack with `SLACK_WEBHOOK_URL`; the compose file passes it
+- [x] D-426 says all server alerts go to Slack
+- [x] `qa` report in the PR; CI green
 
 ## Result
 
-Filled in on finish.
+- **Netdata to Slack:** `health_alarm_notify.conf` sends to Slack with recipient `#`, which posts to the webhook's own channel. Compose passes `SLACK_WEBHOOK_URL` from the ops `stack.env` into the container as `SIGRAK_SLACK_WEBHOOK_URL`, because `alarm-notify.sh` (Netdata v2.13.0) empties `SLACK_WEBHOOK_URL` before it reads the override.
+  - Found while testing: the old Telegram config never sent anything, for the same reason.
+  - Tested in the pinned image by `devops` and again by `qa`: alerts went to a fake webhook through the new name.
+- **Other config:** `stack.env.example` has no Telegram block. `rehearsal.sh` checks the way out to `hooks.slack.com`.
+- **Guides:**
+  - All guides say Slack for Uptime Kuma (notification type **Slack**) and Netdata.
+  - `pemantauan.md` has "Server yang sudah berjalan: pindah ke Slack", with the owner steps for `sigrak-1`.
+- **Decisions and docs:**
+  - D-426: every server alert goes to Slack.
+  - `context-details.md`, the owner's handbook and the developer handbook with its PDF are updated to match.
+- **Owner on `sigrak-1`:** follow "Server yang sudah berjalan: pindah ke Slack" in `pemantauan.md`:
+  1. pull the repo;
+  2. fill `SLACK_WEBHOOK_URL`;
+  3. `ops up -d --wait netdata`;
+  4. run the test;
+  5. delete the `TELEGRAM_*` lines.
