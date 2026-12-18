@@ -1,12 +1,12 @@
 # RS-131 — Uptime Kuma monitors that survive a rolling deploy
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542): the monitoring guide only; no app code, no compose or script change
 - **Owner:** igi/festive-cerf-lyr5wy
 - **Agents and skills:** `devops` (server guides), `sigrak-server`, `bahasa-indonesia-plain`
 - **Approver:** developer (DevOps; D-541); the owner merges
-- **Approving PR:** — (set when the PR opens)
+- **Approving PR:** #219 (the owner's merge approves it)
 - **Depends on:** RS-129 (merged)
 - **Can run in parallel with:** any task outside `docs/server/pemantauan.md` and `docs/server/aplikasi-lain.md`
 - **Context budget:** small (under 60K)
@@ -34,10 +34,13 @@ Fix the table and its prose:
 
 ## Done when
 
-- [ ] No monitor in the guide names a `web` or `exam` container
-- [ ] The exam site and `redis-cache` have monitors; workers and the scheduler keep Docker Container monitors
-- [ ] CI green
+- [x] No monitor in the guide names a `web` or `exam` container
+- [x] The exam site and `redis-cache` have monitors; workers and the scheduler keep Docker Container monitors
+- [x] CI green
 
 ## Result
 
-Filled in on finish.
+- `pemantauan.md` section 4: `web` has no per-container monitor (`Produksi: nginx` covers it); new `Produksi: ujian` (HTTP(s) `https://ujian.sigrak.com/healthz`, 60 s, paused while `EXAM_REPLICAS=0` outside TKA, D-392) and `Produksi: Redis cache` (TCP `sigrak-production-redis-cache-1:6379`); Docker Container monitors only for worker and scheduler replicas, with the `docker ps` listing and the rule to add or remove a monitor when a replica count changes. Uptime Kuma field names are given as the UI shows them.
+- `aplikasi-lain.md` line 105: the numbers that grow on deploy are `web` and `exam`, not `worker-exports` (`deploy.sh` rolls only those two; the rest get `up -d`, which keeps names).
+- Not verified live: that Cloudflare's Browser Integrity Check lets Uptime Kuma's request to `ujian.` through; the first run of the monitor shows it.
+- **Owner on `sigrak-1`:** add the monitors as in the table (no `web-…` or `exam-…` monitors).
