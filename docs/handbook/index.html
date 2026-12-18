@@ -526,7 +526,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Peran:</strong> wewenang tiap peran disimpan sebagai data dan diubah di halaman "Peran". Tombol "Kembalikan ke matriks awal" mengusulkan susunan awal lagi.</li>
       <li><strong>Anda tidak bisa terkunci:</strong> kolom Pemilik tetap di kode. Anda memegang semua wewenang kecuali mencatat pembayaran. Selalu ada paling sedikit satu Pemilik aktif yang memakai 2FA.</li>
       <li><strong>Hanya Pemilik</strong> yang memberi atau mencabut peran Pemilik, menonaktifkan akun Pemilik, mengirim tautan kata sandinya, atau mereset 2FA-nya (D-579).</li>
-      <li><strong>Lupa kata sandi atau kehilangan authenticator:</strong> jalankan perintah di server, <code>staff:reset-password</code> untuk tautan kata sandi baru atau <code>staff:reset-2fa</code> untuk 2FA. Langkahnya ada di panduan server sigrak-1 (D-677).</li>
+      <li><strong>Lupa kata sandi atau kehilangan authenticator:</strong> jalankan perintah di server, <code>staff:reset-password</code> untuk tautan kata sandi baru atau <code>staff:reset-2fa</code> untuk 2FA. Langkahnya ada di panduan server sigrak-1 (D-677). Setelah kata sandi diatur lewat tautan, semua sesi akun itu berakhir, termasuk login 2FA yang belum selesai (D-678).</li>
       <li><strong>Usulan:</strong> Admin boleh mengusulkan perubahan wewenang dan cakupan; semuanya menunggu persetujuan Anda. Tidak ada yang bisa mengubah peran atau cakupannya sendiri, termasuk Anda. Hanya Pemilik yang mengubah peran di akun Pemilik.</li>
       <li><strong>Cakupan staf</strong> (wilayah, sekolah, jenjang, bidang) kini lewat Ringkasan perubahan dan persetujuan Anda, lengkap dengan riwayat dan pemulihan. Memberi dan mencabut peran tetap langsung dan dicatat.</li>
       <li><strong>Jenjang untuk cakupan</strong> adalah pengaturan, bawaan SD dan MI. SMP dan MTs Anda tambahkan saat peluncurannya.</li>
@@ -581,10 +581,10 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Buku Induk, uji coba, dan ujian di hari libur (D-654, D-651, D-574)</h3><ul class="clean small">
       <li><strong>Buku Induk:</strong> Buku Induk, sinkronisasi Dapodik lewat berkas, serta riwayat kenaikan gaji berkala (KGB) dan kepangkatan masuk v1 sebagai fitur tambahan (D-158). Fitur ini dibangun di R5, tepat setelah tugas data murid RS-91, mengikuti rancangan P4-01.</li>
       <li><strong>Wali kelas</strong> boleh melihat halaman Buku Induk murid kelasnya sendiri, tanpa NIK dan tanpa bisa mengubahnya. SIGRAK memakai tata letak Buku Induk sendiri karena tidak ada dinas yang mewajibkan format tertentu.</li>
-      <li><strong>Uji coba Game kelas:</strong> lamanya diatur di konsol, bawaan 7 hari, sekali untuk setiap guru.</li>
-      <li><strong>Uji coba sekolah:</strong> lamanya saat sekolah mendaftar diatur di konsol (<code>trial.default_days</code>), bawaan 30 hari. Halaman publik tidak menyebut angka pasti.</li>
+      <li><strong>Uji coba Game kelas:</strong> lamanya diatur di konsol, bawaan 7 hari, sekali untuk setiap guru. Halaman Harga dan Untuk guru membaca angka itu langsung. Syarat Penggunaan tidak: staf menuliskannya di setiap versi, jadi bila angkanya diubah, terbitkan versi baru Syarat Penggunaan (D-679).</li>
+      <li><strong>Uji coba sekolah:</strong> lamanya saat sekolah mendaftar diatur di konsol (<code>trial.default_days</code>), bawaan 30 hari. Halaman publik tidak menyebut angka pasti. Aplikasi hanya menyimpan tanggal mulai, jadi angka bawaan yang diubah juga berlaku untuk masa coba yang sedang berjalan, dan masa coba bawaan yang berakhir dalam panjang baru itu terbuka lagi (D-651).</li>
       <li><strong>Ujian di hari libur nasional:</strong> secara bawaan SIGRAK memberi peringatan. Pengaturan <code>calendar.exam_on_national_holiday</code> bisa membuatnya menolak.</li>
-      <li><strong>Status:</strong> Anda putuskan pada wawancara 14 Desember 2026.</li></ul></div>
+      <li><strong>Status:</strong> Anda putuskan pada wawancara 14 dan 18 Desember 2026.</li></ul></div>
   </div>
 </div></section>
 
