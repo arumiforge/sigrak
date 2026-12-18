@@ -19,7 +19,7 @@ Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-61
 
 - `docs/drafts/attendance-design.md` §1, §3, §9, §12.2–12.3 (rows naming RS-91)
 - `docs/agent/tasks/RS-90-attendance-design.md` (Result)
-- `docs/agent/decisions/product.md`: D-304, D-613, D-614, D-608, D-036; `stack.md`: D-615, D-681, D-398, D-429; `process.md`: D-542
+- `docs/agent/decisions/product.md`: D-304, D-613, D-614, D-608, D-036; `stack.md`: D-615, D-684, D-398, D-429; `process.md`: D-542
 - `docs/final/data-model.md` § School year, classes, students
 - Patterns: `database/migrations/1764340000001_create_academic_years_table.ts`, `…0002_create_classes_table.ts`, `app/tenancy/rls.ts`
 
@@ -36,8 +36,8 @@ Parts b and c each need their own session; c may split again (draft flow vs cust
 ### Carried into parts b and c (from the part a reviews)
 
 - Routes resolve `public_id` and check the right and class scope (design §11.1, the D-614 wali kelas history setting) before calling `app/students/enrollments.ts`, which checks tenancy only.
-- Explicit presenters for pupils; never `serialize()` or a raw preload: parent number masked in lists (D-608), religion only for class teachers, operator and principal and never for supervisors or support (D-036), address never outside the school (D-681).
-- Part c: deleting a pupil writes a log row without personal data before the cascade and deletes the photo file (D-681); `movement_id` gets a composite FK `(movement_id, school_id)` to the draft table; adding a custom field takes a per-school lock so two adds cannot pass the cap together.
+- Explicit presenters for pupils; never `serialize()` or a raw preload: parent number masked in lists (D-608), religion only for class teachers, operator and principal and never for supervisors or support (D-036), address never outside the school (D-684).
+- Part c: deleting a pupil writes a log row without personal data before the cascade and deletes the photo file (D-684); `movement_id` gets a composite FK `(movement_id, school_id)` to the draft table; adding a custom field takes a per-school lock so two adds cannot pass the cap together.
 - Part c: retention of left pupils' records and of `student_data_logs` (UU PDP, web baseline §3) is an owner choice: `sigrak-interview` and a D- entry before part c closes.
 - `features.student_photos` is switched by staff only (feature switches have no school-side changer yet); the principal switching it at school level (design §12.3) needs a feature-switch change, a follow-up task when part c starts.
 - Part b may need NIS as an import matching key (no unique index yet).
@@ -55,7 +55,7 @@ Parts b and c each need their own session; c may split again (draft flow vs cust
 
 ## Done when (part a)
 
-- [x] D-681 recorded before code
+- [x] D-684 recorded before code
 - [ ] Six tables with `school_id`, composite FKs and `schoolRls()`; the RLS coverage test lists them
 - [ ] Enrolment exclusion (no overlap per pupil while uncancelled) and dates inside the class's school year enforced in the database
 - [ ] `student_data_logs` append-only for the app role

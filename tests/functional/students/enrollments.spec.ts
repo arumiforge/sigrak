@@ -32,7 +32,7 @@ import { assertCustomFieldRoom, customFieldRoom } from '../../../app/students/cu
 import { StudentRuleError, type StudentRuleReason } from '../../../app/students/errors.js'
 
 /**
- * The enrolment service and the pupil models (RS-91 part a, D-681):
+ * The enrolment service and the pupil models (RS-91 part a, D-684):
  * on the roll on a date, enrol with the year's end as default, moving
  * class in one transaction, ending with a reason, "Salah input",
  * backdating, the change log with masked parent numbers, and the

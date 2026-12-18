@@ -6,7 +6,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { StudentRuleError } from './errors.js'
 
 /**
- * Room for custom columns on pupil records (D-614, D-681): the switch
+ * Room for custom columns on pupil records (D-614, D-684): the switch
  * `features.student_custom_columns` and the cap
  * `students.custom_columns.max` (registry `students.ts`), both read for
  * the context's school. Archived fields do not count. The field editor

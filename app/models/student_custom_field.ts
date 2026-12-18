@@ -11,7 +11,7 @@ export const CUSTOM_FIELD_KINDS = ['text', 'number', 'date', 'choice'] as const
 export type CustomFieldKind = (typeof CUSTOM_FIELD_KINDS)[number]
 
 /**
- * A column a school adds to its pupil records (D-614, D-681). The label
+ * A column a school adds to its pupil records (D-614, D-684). The label
  * is unique per school among unarchived fields, ignoring case; the
  * number of unarchived fields is capped by `students.custom_columns.max`
  * (`app/students/custom_fields.ts`). `choices` is a JSON array for

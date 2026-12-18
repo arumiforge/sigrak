@@ -3,7 +3,7 @@ import { APP_ROLE, STAFF_ROLE } from '../../app/tenancy/database_roles.js'
 import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 
 /**
- * Change log of pupil data (attendance design §9; D-681): pupil data
+ * Change log of pupil data (attendance design §9; D-684): pupil data
  * and enrolment changes, custom column changes, photo upload and
  * deletion, written in the same transaction as the change.
  *

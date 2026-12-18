@@ -573,3 +573,10 @@ Accepted · 2026-12-17 · RS-46 part c · owner's choice (interview)
 - The structure row "Seni, Budaya, dan Prakarya" of SMP (Permendikdasmen 13/2025 Tabel 6–7) and MTs (KMA 1503/2025 Tabel 6–8) stays two subjects in `subjects.json` sharing that row's allocation: `SB` (Seni Musik, Seni Rupa, Seni Tari, Seni Teater) and `PKY` "Prakarya" (Budi Daya, Kerajinan, Rekayasa, Pengolahan). A pupil takes one of the eight branches (D-458); no shared code.
 - `SB` is named per level: "Seni dan Budaya" in SD and MI, "Seni, Budaya, dan Prakarya" in SMP and MTs (the same name for both).
 Reason: the part b TP/ATP files already use `SB` and `PKY`, so no data is recoded; the SMP/MTs name follows the regulation's row.
+
+### D-683 — Handling the SMP/MTs data pre-check
+Accepted · 2026-12-19 · RS-46 part d · agent decision within D-447, D-452, D-547, D-619; reports in `docs/drafts/data-precheck/` (index in its `README.md`)
+- The D-447 pre-check of the SMP/MTs draft data (six reports, 0 high, 15 medium, 59 low flags) closes RS-46. Every SMP/MTs set stays `draft` and `offered` stays false until RS-134 is done (D-618, D-619).
+- RS-134 handles the flags as RS-61 did for SD/MI: the owner first decides the open points listed in the RS-46 task file *Result* (SB name next to PKY, KKA `cocurricular` at SMP/MTs, content outside Fase D, IPA-E2/IPS-E2 links, safety and consent notes, spelling rule for religious terms, profile sources); then a data task applies the correction flags; then Tim Validasi SIGRAK approves (D-547).
+- Until the owner decides otherwise, D-452 applies to SMP/MTs as to SD/MI: the decree CP text is the reference, and content outside Fase D stays in the data marked `outside_cp` with the reason.
+Reason: the same review path for both levels keeps human review to the flagged items and leaves product choices to the owner.

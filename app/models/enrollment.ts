@@ -23,7 +23,7 @@ export type EndReason = (typeof END_REASONS)[number]
 
 /**
  * A pupil in a class from `startedOn` to `endedOn`, both days included
- * (D-615, D-681). `endedOn` is always a date: the last day of the
+ * (D-615, D-684). `endedOn` is always a date: the last day of the
  * class's school year unless the pupil left or moved earlier. A
  * cancelled enrolment ("Salah input") counts as never existing. The
  * database keeps one uncancelled enrolment per pupil and date and both

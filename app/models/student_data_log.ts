@@ -17,7 +17,7 @@ export const DATA_LOG_SUBJECTS = [
 export type DataLogSubject = (typeof DATA_LOG_SUBJECTS)[number]
 
 /**
- * One change of pupil data (D-681), written in the same transaction as
+ * One change of pupil data (D-684), written in the same transaction as
  * the change by `app/students/data_log.ts`, which masks parent numbers.
  * Append-only: the app role cannot update or delete these rows.
  * `groupId` ties the rows of one bulk action (an import).

@@ -3,7 +3,7 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 
 /**
  * Dated enrolments: which class a pupil is in, from which day to which
- * day (attendance design §3; D-614, D-615, D-681). Replaces the old
+ * day (attendance design §3; D-614, D-615, D-684). Replaces the old
  * `status` design of the data model.
  *
  * - Pupil and class of the same school: composite foreign keys on

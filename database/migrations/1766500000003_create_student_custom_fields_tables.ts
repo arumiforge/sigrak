@@ -3,7 +3,7 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 
 /**
  * Custom pupil columns a school adds itself (attendance design §3;
- * D-614, D-681).
+ * D-614, D-684).
  *
  * `student_custom_fields`:
  * - `kind` ∈ {`text`,`number`,`date`,`choice`}; `choices` is a JSON

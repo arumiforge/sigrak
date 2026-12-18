@@ -1,5 +1,5 @@
 /**
- * A pupil-data rule a change broke (RS-91, D-681). `reason` is stable
+ * A pupil-data rule a change broke (RS-91, D-684). `reason` is stable
  * for callers and tests; `key` is the lang key the message will use
  * (`students.errors.<reason>`, added with the screens in parts b and c);
  * `field` is the form field the message belongs to, or null for a

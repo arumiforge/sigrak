@@ -17,7 +17,7 @@ export const RELIGIONS = ['islam', 'kristen', 'katolik', 'hindu', 'buddha', 'kho
 export type Religion = (typeof RELIGIONS)[number]
 
 /**
- * A pupil of a school (D-681): a record, never an account. No status:
+ * A pupil of a school (D-684): a record, never an account. No status:
  * whether the pupil is on the roll on a date comes from the dated
  * enrolments (`app/students/enrollments.ts`). `nisn` is a field, never a
  * key. `parentWhatsapp` is stored as `+628…`, masked in lists and in the

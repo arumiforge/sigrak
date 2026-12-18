@@ -24,7 +24,7 @@ const STUDENT_STAFF_READ_COLUMNS = [
 
 /**
  * Pupils of a school (data model: School year, classes, students;
- * attendance design §3; D-613, D-614, D-681).
+ * attendance design §3; D-613, D-614, D-684).
  *
  * - **A record, never an account.** No status column: whether a pupil
  *   is on the roll on a date comes from `enrollments`.
