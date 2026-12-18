@@ -299,7 +299,7 @@ Help categories stay in code (R5, see "Moved elsewhere"); the help switch is `fe
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
 | `ai.team_keys` | app/integrations/store.ts:57-75 | list(object(provider, label, secret, base_url)) | [] | global | no | `ai_models.manage` | Pemilik | D-482; per-provider cap dropped (R3) | RS-73 |
-| `ai.purpose.<purpose>.models` (demo, document_long, document_short, game_content, repair) | config/ai.ts:20-43; `ai_purpose_models` table | non_empty_list(model_name) | [gemini-3.8-flash] | global | no | `ai_models.manage` | Pemilik | D-117, D-315, D-482; cap of 5 dropped (D-568) | RS-73 |
+| `ai.purpose.<purpose>.models` (demo, document_long, document_short, game_content, repair) | config/ai.ts `starting()`, `purposes`; `ai_purpose_models` table | non_empty_list(model_name) | [gemini-helium, gemini-3.8-flash, gemini-3.5-flash-lite] | global | no | `ai_models.manage` | Pemilik | D-117, D-315, D-482, D-684: one chain for every purpose; cap of 5 dropped (D-568) | RS-73 |
 | `ai.purpose.<purpose>.timeout_seconds` | config/ai.ts:38-42 (ms); app/services/ai/ai_gateway.ts:73 | duration_seconds | demo 90, document_long 180, document_short 90, game_content 90, repair 90 | global | no | `ai_models.manage` | Pemilik | R13: the queue lock derives from it in code | RS-73 |
 | `ai.gateway.max_attempts_per_step` | config/ai.ts:47, 4; ai_gateway.ts:111 | positive_count | 4 | global | no | `ai_models.manage` | Pemilik | ai-provider-engine.md:166 | RS-73 |
 | `ai.gateway.step_budget_minutes` | config/ai.ts:48, 5 min | duration_minutes | 5 | global | no | `ai_models.manage` | Pemilik | ai-provider-engine.md:166 | RS-73 |
@@ -307,7 +307,7 @@ Help categories stay in code (R5, see "Moved elsewhere"); the help switch is `fe
 | `ai.gateway.default_cooldown_seconds` | config/ai.ts:52, 60 s | duration_seconds | 60 | global | no | `ai_models.manage` | Pemilik | D-128 | RS-73 |
 | `ai.circuit_breaker.failure_threshold` | config/ai.ts:60, 5; app/services/ai/key_selector.ts:82 | positive_count | 5 | global | no | `ai_models.manage` | Pemilik | D-119 | RS-73 |
 | `ai.circuit_breaker.open_minutes` | config/ai.ts:61, 5 min | duration_minutes | 5 | global | no | `ai_models.manage` | Pemilik | D-119 | RS-73 |
-| `ai.daily_limit_per_key` | config/ai.ts:69-71 `{gemini-3.8-flash: 20}`; key_selector.ts:122 | object(model_name → positive_count) | {gemini-3.8-flash: 20} | global | no | `ai_models.manage` | Pemilik | D-117, D-128; provider free-tier fact, re-check at build; a model without an entry is uncounted | RS-73 |
+| `ai.daily_limit_per_key` | app/configuration/registry/ai.ts `AI_DAILY_LIMIT_KEY`; app/services/ai/key_selector.ts `dailyLimitOf()` | object(model_name → positive_count) | {gemini-helium: 20, gemini-3.8-flash: 20, gemini-3.5-flash-lite: 500} | global | no | `ai_models.manage` | Pemilik | D-117, D-128, D-684; provider free-tier fact, checked 2026-12-19, re-check before launch; a model without an entry is uncounted | RS-73 |
 | `ai.max_active_generations_per_user` | config/ai.ts:74, 2 | positive_count | 2 | global | no | `ai_models.manage` | Pemilik | ai-provider-engine.md:141 | RS-73 |
 | `chatbot.base_url` | app/integrations/chatbot.ts:21, empty | text | empty | global | no | `integrations.manage` | Pemilik | D-393; R5 chatbot may reshape to a provider list | RS-73 |
 | `chatbot.model` | app/integrations/chatbot.ts:21, empty | text | empty | global | no | `integrations.manage` | Pemilik | D-393 | RS-73 |
@@ -580,7 +580,7 @@ These ship with "no cap" (null) or the code value at build (R15).
 |---|---|---|
 | `ai.quota.per_teacher_month` | null | Own Gemini keys (D-023) |
 | `ai.quota.per_school_month` | null | |
-| `ai.daily_limit_per_key` | 20 for gemini-3.8-flash | Re-check the provider free tier (D-128) |
+| `ai.daily_limit_per_key` | 20 for gemini-helium, 20 for gemini-3.8-flash, 500 for gemini-3.5-flash-lite | Re-check the provider free tier (D-128, D-684) |
 | `ai.document_long.meetings_per_step` | code value at build | |
 | `chatbot.quota.per_plan` | null | D-393 |
 | `chatbot.monthly_budget_cap` | null | ownerOnly; spend on the owner's keys |

@@ -146,8 +146,8 @@ The Gemini error is classified once in `GeminiProvider`, and the gateway acts on
 
 | Signal | Class | Retry same key | Fail over | Key state change | Teacher sees |
 |---|---|---|---|---|---|
-| 429, per-minute limit | `rate_limited` | Once, if the suggested retry delay is ≤ 20 s | Yes (otherwise) | Cool down (key, model) for the retry delay, else 60 s | Nothing, unless every key fails |
-| 429, per-day limit | `rate_limited_daily` | No | Yes | Cool down (key, model) until next midnight Pacific | Key page: "Kuota harian project … habis sampai pukul …" |
+| 429, per-minute limit | `rate_limited` | Once, if the suggested retry delay is ≤ 20 s | Yes (otherwise), to another key on the same model; never to another model | Cool down (key, model) for the retry delay, else 60 s | Nothing, unless every key fails |
+| 429, per-day limit | `rate_limited_daily` | No | Yes, to the next usable key on the same model; to the next model in the chain once every usable key has spent that model's daily quota (D-684) | Cool down (key, model) until next midnight Pacific | Key page: "Kuota harian project … habis sampai pukul …" |
 | 400 `INVALID_ARGUMENT` | `bad_request` | No | **No** (another key will not fix a bad request) | None | "Belum berhasil dibuat. Tim Sigrak sudah diberi tahu." Error reported to the team |
 | 400 `FAILED_PRECONDITION` (billing, free tier unavailable in region) | `project_unavailable` | No | Yes | `invalid` | Key page explains, with a link to AI Studio |
 | 401 / 403 `PERMISSION_DENIED` (bad, leaked, or blocked key; restricted project) | `key_invalid` | No | Yes | `invalid` | Notification: "Kunci AI '…' tidak bisa dipakai lagi" |
@@ -160,7 +160,7 @@ The Gemini error is classified once in `GeminiProvider`, and the gateway acts on
 
 To verify against real responses during implementation:
 
-- How to tell per-minute from per-day 429s. The plan is to read the quota id in the error details (`QuotaFailure`) and the suggested delay (`RetryInfo.retryDelay`).
+- How to tell per-minute from per-day 429s. Google's error doc lists three codes under HTTP 429 `RESOURCE_EXHAUSTED`: `quota_exceeded` (daily), and `rate_limit_exceeded` or `too_many_requests` (per minute or per second). SIGRAK treats a 429 whose quota id in the error details (`QuotaFailure`) names a per-day limit, or whose code is `quota_exceeded`, as daily; any other 429 is per minute and uses the suggested delay (`RetryInfo.retryDelay`). What is left is to confirm this against a real response.
 - The exact status names for `generateContent`.
 
 **Budgets.** At most 4 attempts per step across all keys, and at most 5 minutes per step. When the budget is spent, the step fails with the most useful message seen. For example, if every key is cooling down, the message names the earliest time to retry.
@@ -189,10 +189,41 @@ Gemini's `generateContent` has no idempotency key. A call that times out on our 
 
 ## Models and requests
 
-- Each **purpose** (for example `document_long`, `document_short`, `game_content`, `repair`) has an active model and an ordered fallback list. Templates name a purpose, never a model. An admin sets these per purpose (not per template) in the console and they are stored in the database; the app config holds only the starting values. Every change is logged (D-315, amends D-117). The console's test button calls the model with a Tim SIGRAK key, never a teacher's key. The default is **Gemini 3.8 Flash** (text-out; free tier 5 RPM, 250k TPM, 20 RPD per project, AI Studio 2026-10-31; D-117). Limits are re-checked at build time and when Google changes them.
+- Each **purpose** (for example `document_long`, `document_short`, `game_content`, `repair`) has an active model and an ordered fallback list. Templates name a purpose, never a model. An admin sets these per purpose (not per template) in the console and they are stored in the database; the app config holds only the starting values. Every change is logged (D-315, amends D-117). The console's test button calls the model with a Tim SIGRAK key, never a teacher's key. The model chain and its limits are below.
 - Structured output: `responseMimeType: application/json` with the template's output schema in the JSON-schema field the current API version supports.
 - Do not send `temperature`, `top_p`, or `top_k` (see Key facts).
 - Teacher notes and curriculum text go inside clearly delimited data blocks. Instructions come only from the template. Output is accepted only through schema validation. These are the prompt-injection guards.
+
+### Model chain and free-tier limits
+
+Every purpose uses one automatic chain of stable text-out models, set by Tim SIGRAK in the console; teachers never pick a model (D-117, D-684):
+
+1. `gemini-helium` (Gemini Helium) first.
+2. `gemini-3.8-flash` (Gemini 3.8 Flash) when Helium's daily quota is used up.
+3. `gemini-3.5-flash-lite` (Gemini 3.5 Flash-Lite), the last fallback, with the largest daily quota.
+
+**Switching rule.**
+
+- The gateway walks the chain one model at a time. On each model it picks keys by the key-selection rules above.
+- A daily limit on a key (a per-day 429, or the key's `ai.daily_limit_per_key` count reached) moves to the teacher's next usable key on the same model.
+- Only when the model's daily quota is used up on every usable key does the step move to the next model, and every key is tried again there.
+- A per-minute 429 follows its row in the error table (same-key retry or a cooldown and another key) and never changes the model.
+
+**Free-tier limits**, checked on 2026-12-19 in Google's AI Studio docs and the AI Studio Rate Limits dashboard. They apply per Google Cloud project and per model, and RPD resets at midnight Pacific.
+
+| Model | RPM | TPM | RPD |
+|---|---|---|---|
+| `gemini-helium` | 5 | 250K | 20 |
+| `gemini-3.8-flash` | 5 | 250K | 20 |
+| `gemini-3.5-flash-lite` | 15 | 250K | 500 |
+
+**Settings** (console, D-315):
+
+- `ai.purpose.<purpose>.models`: the chain; default `[gemini-helium, gemini-3.8-flash, gemini-3.5-flash-lite]` for every purpose.
+- `ai.daily_limit_per_key`: requests per key per model per day (D-128); default `{gemini-helium: 20, gemini-3.8-flash: 20, gemini-3.5-flash-lite: 500}`.
+- Per-minute limits are not configured per model in code. A per-minute 429 is handled by the error classification and the cooldown.
+
+Only stable models go into the chain. Ids that Google routes to another model, and preview, paid-only, or shut-down ids, never appear in code or the console (D-023, D-684). The limits are re-checked before launch and whenever Google changes them.
 
 ## Queues and progress
 
@@ -236,7 +267,7 @@ Retention (D-118): detailed rows for 1 month, monthly aggregates kept.
 
 ## Open questions
 
-- [ ] Confirm the 429 detail fields that separate per-minute from per-day limits, using real responses.
+- [ ] Confirm against a real response the 429 fields that separate per-minute from per-day limits. Google's error doc lists `quota_exceeded` (daily) and `rate_limit_exceeded` or `too_many_requests` (per minute) under 429 `RESOURCE_EXHAUSTED`, and SIGRAK already treats a per-day quota id or `quota_exceeded` as daily.
 - [x] Usage-log retention: 1 month (D-118).
 - [x] Backup (*cadangan*) keys: yes, used only when every normal key is unavailable (D-119).
-- [x] Default model Gemini 3.8 Flash with its free-tier limits (D-117); re-check at build time.
+- [x] Model chain `gemini-helium` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` with its free-tier limits (D-117, D-684); checked 2026-12-19, re-checked before launch.

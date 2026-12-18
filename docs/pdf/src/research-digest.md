@@ -1,6 +1,6 @@
 # Ringkasan Riset
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/research-digest.md</code> pada 28 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/research-digest.md</code> pada 19 Desember 2026.</p>
 
 - **Status:** final (permintaan pemilik 2026-11-09, D-362)
 - **Terakhir diperbarui:** 2026-11-28 (KKA dan kepanduan, D-452; sebelumnya: aturan Bahasa Inggris D-410; temuan yang hanya menyangkut stack sebelumnya dihapus, D-407)
@@ -280,7 +280,7 @@ Halaman vendor dicek 2026-11-09 (P4-16). Rincian: `lkpd-exploration.md` §9. Kep
 | Temuan | Sumber, dicek | Tingkat | Keputusan, repo |
 |---|---|---|---|
 | Batas kuota berlaku **per project Google Cloud, per model** (RPM, TPM, RPD), bukan per kunci; kuota harian direset tengah malam waktu Pasifik (pukul 14.00 atau 15.00 WIB) | [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), 2026-10-30 | resmi | D-023, `docs/final/ai-provider-engine.md` |
-| Model bawaan Gemini 3.8 Flash: paket gratis 5 RPM, 250 ribu TPM, 20 RPD per project | AI Studio, 2026-10-31 | resmi | D-117 (cek ulang saat build) |
+| Rantai model `gemini-helium` → `gemini-3.8-flash` → `gemini-3.5-flash-lite`, semuanya stabil; paket gratis (RPM / TPM / RPD) per project per model: 5 / 250 ribu / 20, 5 / 250 ribu / 20, 15 / 250 ribu / 500 | [Rate limits AI Studio](https://aistudio.google.com/docs/rate-limits), [model](https://aistudio.google.com/docs/models), dasbor Rate Limits AI Studio, 2026-12-19 | resmi | D-117, D-684 (cek ulang sebelum peluncuran) |
 | Pengguna "will not attempt to circumvent" batas: rotasi banyak project bisa dianggap mengakali batas | [Ketentuan Gemini API](https://ai.google.dev/gemini-api/terms), [Ketentuan Google APIs](https://developers.google.com/terms) | resmi | D-023: risiko ditanggung guru, persetujuan disimpan |
 | Pengguna harus berusia 18+; dilarang dipakai di layanan yang "directed towards or likely to be accessed by" anak di bawah 18 tahun (ketentuan berlaku 2026-03-23) | Ketentuan Gemini API, 2026-11-09 | resmi | D-124: murid tidak pernah memicu AI; tidak ada chatbot murid |
 | Paket tak berbayar: Google boleh memakai prompt dan hasilnya, dan peninjau manusia bisa membacanya; jangan kirim data sensitif atau pribadi | Ketentuan Gemini API | resmi | D-023, D-036, D-347 (nama dibaca di perangkat) |
@@ -288,7 +288,7 @@ Halaman vendor dicek 2026-11-09 (P4-16). Rincian: `lkpd-exploration.md` §9. Kep
 | SDK AI resmi yang dievaluasi untuk stack sebelumnya (Sep 2026) dirancang untuk satu kunci per penyedia; SIGRAK butuh kunci berbeda per panggilan | dokumentasi vendor, 2026-10-30 | resmi | D-116: klien tipis buatan sendiri |
 | UU 27/2022 (PDP) Pasal 25: data anak butuh penanganan khusus dan persetujuan orang tua | undang-undang | resmi | Hanya tujuan pihak ketiga tanpa login; tanpa data murid ke AI |
 | PP 17/2025 ("PP Tunas"): tingkatan usia dan pemeriksaan usia untuk platform digital, berlaku sejak Mar 2026 | berita | sekunder | Mendukung kebijakan tanpa akun murid (D-010) |
-| Kolom rincian galat 429 yang membedakan batas per menit dan per hari | — | belum terverifikasi | Terbuka; v1 memakai penghitung harian (D-128) |
+| Kode 429 `RESOURCE_EXHAUSTED`: `quota_exceeded` (harian), `rate_limit_exceeded` dan `too_many_requests` (per menit atau per detik); letaknya di respons sungguhan belum terlihat | [Galat API](https://aistudio.google.com/docs/api-errors), 2026-12-19 | resmi; respons sungguhan belum terverifikasi | Terbuka sampai respons sungguhan memastikannya; v1 juga memakai penghitung harian (D-128) |
 
 ## 14. Infrastruktur dan hosting
 

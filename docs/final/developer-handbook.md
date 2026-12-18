@@ -955,7 +955,12 @@ Read more: [`data-model.md`](data-model.md), [`docs/drafts/legacy-upgrade-01.md`
 
 ### 7.3 Free tier and models
 
-The default model is Gemini 3.8 Flash; its free-tier limits when checked were 5 requests per minute, 250,000 tokens per minute, and 20 requests per day per project (D-117). Templates name a **purpose** (for example `document_long`, `repair`), never a model. The app config holds the starting purpose-to-model map; an admin sets the active model and an ordered fallback list per purpose in the console, logged (D-315). No `temperature`, `top_p`, or `top_k` is sent. Generations use as few calls as possible: no background pings, no automatic regeneration, stable models only.
+Every purpose uses one automatic model chain, set by Tim SIGRAK in the console: `gemini-helium` first, then `gemini-3.8-flash`, then `gemini-3.5-flash-lite` as the last fallback (D-117, D-684). Teachers never pick a model. A daily limit on a key moves to the teacher's next key on the same model; the step moves to the next model only when that model's daily quota is used up on every usable key. A per-minute 429 waits out its cooldown and never changes the model. Free-tier limits, checked on 2026-12-19, apply per project and per model:
+
+- Helium and 3.8 Flash: 5 requests per minute, 250,000 tokens per minute, and 20 requests per day.
+- 3.5 Flash-Lite: 15 requests per minute, 250,000 tokens per minute, and 500 requests per day.
+
+Templates name a **purpose** (for example `document_long`, `repair`), never a model. The app config holds the starting purpose-to-model map; an admin sets the active model and an ordered fallback list per purpose in the console, logged (D-315). No `temperature`, `top_p`, or `top_k` is sent. Generations use as few calls as possible: no background pings, no automatic regeneration, stable models only.
 
 ### 7.4 Where student-related AI is allowed
 
