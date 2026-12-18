@@ -2,13 +2,16 @@ import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
 /**
- * Mail server text fit for a terminal: every control and format
- * character (C0, DEL, C1 such as CSI, bidi and zero-width marks)
- * becomes a space, so no escape sequence or reordering reaches the
- * screen; at most 200 characters.
+ * Mail server text fit for a terminal: every control, format and
+ * line or paragraph separator character (C0, DEL, C1 such as CSI, bidi
+ * and zero-width marks, U+2028, U+2029) becomes a space, so no escape
+ * sequence, reordering or line break reaches the screen; at most 200
+ * code points, so no surrogate pair is split.
  */
 function printable(text = '') {
-  return text.replace(/[\p{Cc}\p{Cf}]/gu, ' ').slice(0, 200)
+  return Array.from(text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' '))
+    .slice(0, 200)
+    .join('')
 }
 
 /**

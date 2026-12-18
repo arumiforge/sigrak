@@ -84,7 +84,7 @@ test.group('Staff | staff:reset-password', (group) => {
     const send = fake.send.bind(fake)
     fake.send = async () => {
       throw new Error(
-        'Invalid login: 535\u001b[2J Username\nand\u009b31m Password\u202e not\u200b accepted\u0085'
+        'Invalid login: 535\u001b[2J Username\nand\u009b31m Password\u202e not\u200b accepted\u0085\u2028try\u2029again'
       )
     }
     const owner = await createStaff(['owner'])
@@ -92,7 +92,7 @@ test.group('Staff | staff:reset-password', (group) => {
       const command = await ace.exec('staff:reset-password', ['--email', owner.email])
       command.assertSucceeded()
       command.assertLogMatches(
-        /could not be mailed: Invalid login: 535 \[2J Username and 31m Password {2}not {2}accepted/
+        /could not be mailed: Invalid login: 535 \[2J Username and 31m Password {2}not {2}accepted {2}try again/
       )
       const failure = command.logger
         .getLogs()
@@ -100,8 +100,9 @@ test.group('Staff | staff:reset-password', (group) => {
         .find((message) => message.includes('could not be mailed'))!
       assert.notInclude(failure, '\u001b', 'no terminal escapes from the mail server')
       assert.notInclude(failure, '\n', 'no line breaks from the mail server')
-      // C1 controls (CSI, NEL) and format characters (bidi, zero width) too.
-      assert.notMatch(failure, /[\p{Cc}\p{Cf}]/u)
+      // C1 controls (CSI, NEL), format characters (bidi, zero width) and
+      // line and paragraph separators (U+2028, U+2029) too.
+      assert.notMatch(failure, /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u)
       command.assertLogMatches(/shown only this once and works until \d{4}-\d\d-\d\d \d\d:\d\d WIB/)
       const token = printedToken(command)!
       assert.equal(await linkOwner(token), owner.id)

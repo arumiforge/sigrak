@@ -264,7 +264,6 @@ export async function setPasswordFromLink(token: string, password: string) {
     const staff = await StaffUser.findOrFail(row.staffUserId, { client: trx })
     if (staff.disabledAt) return null
     staff.password = password
-    staff.sessionsValidAfter = DateTime.now()
     await staff.save()
     await row.delete()
     await logStaffActivity(
@@ -275,6 +274,11 @@ export async function setPasswordFromLink(token: string, password: string) {
       { from: 'link', sessions_ended: true },
       trx
     )
+    // The cut-off is the last write, taken once the new password is
+    // hashed and the link spent, so a sign-in with the old password in
+    // between does not outlive it.
+    staff.sessionsValidAfter = DateTime.now()
+    await staff.save()
     return staff
   })
 }
