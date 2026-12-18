@@ -17,11 +17,17 @@
 #        /opt/apps/sigrak/ops/compose.apps.yaml
 #      then, in sudoedit /opt/apps/sigrak/ops/compose.apps.yaml, replace "example" with the
 #      app's name: one network block and one entry under glitchtip-ingest per app
-#   4. start sigrak-ops with both files, from now on always both (without the second file,
-#      glitchtip-ingest is recreated without the app networks):
+#   4. start sigrak-ops again with the `ops` shell function (docs/server/pemantauan.md,
+#      "Perintah `ops`"), which adds this file once it exists, next to
+#      deploy/backup/backrest/compose.backrest.yaml (without this file, glitchtip-ingest is
+#      recreated without the app networks):
+#        ops up -d --wait
+#      Its long form, from now on always with this file:
 #        sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
-#          -f /opt/apps/sigrak/ops/compose.apps.yaml \
+#          -f /opt/apps/sigrak/src/deploy/backup/backrest/compose.backrest.yaml \
+#          -f /opt/apps/sigrak/ops/compose.apps.yaml [--profile backup] \
 #          --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+#      ([--profile backup] once /opt/apps/sigrak/ops/backrest/config.json exists.)
 #      Paths in compose.yaml stay relative to deploy/ops/ (the first file's folder).
 #   5. sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps   # no [!!] lines
 #

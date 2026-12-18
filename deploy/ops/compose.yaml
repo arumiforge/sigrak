@@ -5,15 +5,18 @@
 # the kernel takes memory back from these before the app's services.
 #
 #   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh      # shared networks (idempotent)
-#   sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
-#     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+#   ops up -d --wait
 #
-# Other apps on this server (D-671): once /opt/apps/sigrak/ops/compose.apps.yaml exists
-# (template compose.apps.example.yaml), every start of this project names both files, or
-# glitchtip-ingest is recreated without the apps' networks:
-#   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh --apps
+# Start this project with the `ops` shell function (docs/server/pemantauan.md, "Perintah
+# `ops`"), never with this file alone. It always adds
+# deploy/backup/backrest/compose.backrest.yaml (without it, Backrest is recreated without
+# the local restic repository folder), /opt/apps/sigrak/ops/compose.apps.yaml once it exists
+# (other apps, D-671, template compose.apps.example.yaml; without it, glitchtip-ingest is
+# recreated without the apps' networks; run networks.sh --apps first) and --profile backup
+# once /opt/apps/sigrak/ops/backrest/config.json exists. Its long form:
 #   sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
-#     -f /opt/apps/sigrak/ops/compose.apps.yaml \
+#     -f /opt/apps/sigrak/src/deploy/backup/backrest/compose.backrest.yaml \
+#     [-f /opt/apps/sigrak/ops/compose.apps.yaml] [--profile backup] \
 #     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
 #
 # Rules kept here (docs/fondasi/app-contract.md): every published port on 127.0.0.1 only, taken from
