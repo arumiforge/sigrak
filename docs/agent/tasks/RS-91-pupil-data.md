@@ -1,0 +1,57 @@
+# RS-91 — Pupil data for attendance
+
+- **Phase:** R (Spensada series, after RS-90)
+- **Status:** in-progress (part a)
+- **Tier:** high (D-542): personal data of children, RLS, migrations
+- **Owner:** igi/charming-curie-d3yn6n (part a)
+- **Agents and skills:** orchestrator; `database` (migrations, RLS, DB tests), `backend` (models, registry settings, enrolment service, tests); reviewers `qa` and `security` (D-542); skills `sigrak-session`, `sigrak-web` (personal data, NISN, phone), `sigrak-review` (D-540)
+- **Approver:** developer (database, backend, security, D-541); the owner merges
+- **Approving PR:** the part's PR (part a: this session's PR)
+- **Depends on:** RS-90 (`docs/drafts/attendance-design.md` §3, §9, §12), RS-73…RS-77 (settings registry, feature switches), RS-45 (Profil Jenjang)
+- **Can run in parallel with:** RS-92 (owns `app/configuration/registry/schools_users.ts`), RS-46 part d, RS-130
+- **Context budget:** large overall, split into parts a, b, c (D-556); part a medium (100–200K) with the build in sub-agents
+
+## Goal
+
+Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-614, D-615): tables with RLS, Excel import that adds and updates, leaving through the D-304 draft, "Salah input", custom columns, parent WhatsApp number and photos behind a switch.
+
+## Read first
+
+- `docs/drafts/attendance-design.md` §1, §3, §9, §12.2–12.3 (rows naming RS-91)
+- `docs/agent/tasks/RS-90-attendance-design.md` (Result)
+- `docs/agent/decisions/product.md`: D-304, D-613, D-614, D-608, D-036; `stack.md`: D-615, D-681, D-398, D-429; `process.md`: D-542
+- `docs/final/data-model.md` § School year, classes, students
+- Patterns: `database/migrations/1764340000001_create_academic_years_table.ts`, `…0002_create_classes_table.ts`, `app/tenancy/rls.ts`
+
+## Parts
+
+| Part | Scope | Status |
+|---|---|---|
+| a | Migrations with RLS (`students`, `enrollments`, `student_custom_fields`, `student_custom_values`, `student_photos`, `student_data_logs`), models, enrolment invariants, registry settings in `app/configuration/registry/students.ts`, `data-model.md` rows for students and enrollments, tests | in-progress |
+| b | Excel import that adds and updates pupils (D-150, D-614): template with Indonesian headings, validation report, NISN and phone rules, `student_data_logs` with `group_id`; routes `start/routes/students.ts`, lang `resources/lang/id/students.json`; pupil list and detail pages | todo |
+| c | Leaving and entering through the D-304 draft with effective date and recount from it, "Salah input", custom column editor (cap per school, sensitive-word check), parent WhatsApp number masked (D-608), photos behind `features.student_photos` (private disk, metadata stripped, deleted on leaving, D-613) | todo |
+
+Parts b and c each need their own session; c may split again (draft flow vs custom columns and photos).
+
+## Output (part a)
+
+- `database/migrations/<ts>_create_students_table.ts`, `…_create_enrollments_table.ts`, `…_create_student_custom_fields_tables.ts`, `…_create_student_photos_table.ts`, `…_create_student_data_logs_table.ts`
+- `app/models/student.ts`, `enrollment.ts`, `student_custom_field.ts`, `student_custom_value.ts`, `student_photo.ts`, `student_data_log.ts`
+- `app/students/` (enrolment rules service)
+- `app/configuration/registry/students.ts` and its one-line import in the registry index
+- `docs/final/data-model.md`: only the `students` and `enrollments` rows (plus new rows for the RS-91 tables under them)
+- Japa tests under `tests/`
+
+## Done when (part a)
+
+- [ ] D-681 recorded before code
+- [ ] Six tables with `school_id`, composite FKs and `schoolRls()`; the RLS coverage test lists them
+- [ ] Enrolment exclusion (no overlap per pupil while uncancelled) and dates inside the class's school year enforced in the database
+- [ ] `student_data_logs` append-only for the app role
+- [ ] Models and enrolment service with tests (on the roll on a date, moving class, cancel for "Salah input", backdating)
+- [ ] Registry entries `students.custom_columns.max`, `features.student_photos`, `features.student_custom_columns` (§12)
+- [ ] `pnpm test`, lint and typecheck pass; `qa` and `security` reports in the PR
+
+## Result
+
+Filled in on finish.

@@ -332,3 +332,12 @@ Reason: D-412 keeps x.0 releases out of production, and each of these needs more
 Accepted · 2026-12-18 · RS-121 · owner's choice (interview)
 `renovate.json` ignores `docs/sources/**` (owner material, kept as received, D-360), so the legacy app's `composer.json` (phpunit) is no longer watched. The `mysql` image in `deploy/server/base/templates/app.compose.yaml` is a template for other apps, not used by SIGRAK: it stays on the 8.4 LTS line, with digests and patches still proposed, majors off.
 Reason: dashboard entries for things SIGRAK does not run are noise and invite edits to owner material.
+
+### D-681 — Pupil tables: students, dated enrolments, custom columns, photos, change log
+Accepted · 2026-12-19 · RS-91 · developer's choice, from D-613…D-615, D-608, D-036
+- **`students`** as in `data-model.md` plus `nis`, `parent_name`, `parent_whatsapp` (`+628…`, D-608) and `address`; `school_id` with `schoolRls()` and a `public_id`; NISN unique per school among non-null values (partial unique index), never a key; no status column.
+- **`enrollments`** per D-615: composite FKs to `students(id, school_id)` and `classes(id, school_id)`, `started_on`, `ended_on` NOT NULL, `end_reason`, `end_note`, `cancelled_at`/`cancelled_by`, `movement_id` nullable (the D-304 draft table comes with part c). No overlap per pupil while uncancelled (`EXCLUDE USING gist`, btree_gist); `started_on <= ended_on`; a trigger refuses dates outside the class's school year. The enrolment service holds the rules on top: on the roll on a date, moving class ends the old enrolment the day before, "Salah input" cancels all of the pupil's enrolments.
+- **Custom columns:** `student_custom_fields` and `student_custom_values` (unique per pupil and field), both with `school_id`; the cap is the setting `students.custom_columns.max`, checked in the service, not the database.
+- **`student_photos`:** one row per pupil, storage key only; the table exists whatever the switch says; `features.student_photos` gates upload and display.
+- **`student_data_logs`:** append-only (the app role has no UPDATE or DELETE), `group_id` for bulk actions, parent numbers masked in `changes`.
+Reason: D-615's enrolment model with the same tenancy walls as every school table; rules that cross tables stay in the database where a wrong write would corrupt recaps.
