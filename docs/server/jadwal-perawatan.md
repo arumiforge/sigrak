@@ -133,7 +133,7 @@ TLS berakhir di Cloudflare (D-414); server tidak menyimpan sertifikat sendiri.
 
 ### Pemantauan dan peringatan
 
-- Kirim notifikasi uji dari setiap alat: Better Stack, Uptime Kuma, Netdata, GlitchTip. Pastikan sampai di Slack.
+- Kirim notifikasi uji dari setiap alat dan pastikan sampai di Slack: Better Stack ([halaman-status.md](halaman-status.md)), Uptime Kuma (tombol **Test**), Netdata (perintah uji), dan GlitchTip (**⋮ → Send test** pada penerima webhook). Caranya di [pemantauan.md](pemantauan.md#9-perawatan).
 - Daftar monitor dan heartbeat di Better Stack masih sesuai dengan layanan yang berjalan (paket gratis: 10 monitor, 10 heartbeat).
 - Netdata: retensi tidak memakan disk lebih dari yang direncanakan.
 

@@ -61,13 +61,7 @@ Done task files (P2-08, RS-29, R3-07) and the research archive keep their wordin
 - **Other config:** `rehearsal.sh` checks the way out to `hooks.slack.com`.
 - **Guides:**
   - All guides say Slack for Uptime Kuma (notification type **Slack**) and Netdata.
-  - `pemantauan.md` has "Server yang sudah berjalan: pindah ke Slack", with the owner steps for `sigrak-1`.
 - **Decisions and docs:**
   - D-426: every server alert goes to Slack, one channel and webhook per service.
   - `context-details.md`, the owner's handbook and the developer handbook with its PDF are updated to match.
-- **Owner on `sigrak-1`:** follow "Server yang sudah berjalan: pindah ke Slack" in `pemantauan.md`:
-  1. pull the repo;
-  2. make the three channels and webhooks and fill the three variables;
-  3. move Uptime Kuma's Slack notification and GlitchTip's alert rules to their own webhooks;
-  4. `ops up -d --wait netdata` and run the test;
-  5. delete the `TELEGRAM_*` and old `SLACK_WEBHOOK_URL` lines.
+- **Owner on `sigrak-1`:** done (2026-12-19): three channels and webhooks, old Telegram and shared Slack settings, bot and webhook deleted; the migration steps were then removed from `pemantauan.md` (RS-133).
