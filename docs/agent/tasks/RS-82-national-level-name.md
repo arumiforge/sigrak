@@ -23,7 +23,7 @@ The top configuration level is called "Nasional" in everything people read (D-58
 ## Output
 
 **Part a (this session):**
-- `resources/lang/id/setting_packages.json`: `level.global` → "Nasional" (the only visible "Global" in `resources/lang/id` and `inertia/`; the rest are identifiers and comments)
+- `resources/lang/id/setting_packages.json`: `scope.global` → "Nasional" (the only visible "Global" in `resources/lang/id` and `inertia/`; the rest are identifiers and comments)
 - `docs/final/design-system.md`, `docs/final/interaction-patterns.md` (context picker), their sources `docs/pdf/src/design-system.md`, `docs/pdf/src/interaction-patterns.md` and PDFs rebuilt with `scripts/docs-pdf/`
 - `docs/drafts/configuration-model.md`, `docs/drafts/admin-panel.md`
 - `docs/agent/decisions/product.md`, `docs/agent/decisions/operations.md`: line-level edits where "Global" names the level (D-582 itself keeps "It was \"Global\"", D-433)
@@ -33,10 +33,10 @@ The top configuration level is called "Nasional" in everything people read (D-58
 
 ## Done when
 
-- [ ] No visible "Global" level name left in `resources/lang/id` and `inertia/` text
-- [ ] Part a docs say "Nasional" (Indonesian) or "national level" (English); PDFs rebuilt and checked
-- [ ] Translations unit test passes; CI green
-- [ ] Part b written as *Next session*
+- [x] No visible "Global" level name left in `resources/lang/id` and `inertia/` text
+- [x] Part a docs say "Nasional" (Indonesian) or "national level" (English); PDFs rebuilt and checked
+- [x] Translations unit test passes; CI green
+- [x] Part b written as *Next session*
 
 ## Next session
 
@@ -44,4 +44,11 @@ Part b, after RS-91 part a, RS-92 and RS-113 are merged (they change the same fi
 
 ## Result
 
-Filled in on finish.
+Part a, approving PR [arumiforge/sigrak#229](https://github.com/arumiforge/sigrak/pull/229); the task stays `in-progress` for part b.
+
+- `resources/lang/id/setting_packages.json` `scope.global` → "Nasional"; no other lang value or JSX text showed the level as "Global" (the other `global` keys already said "Nasional" or "Semua sekolah"). `console.json` was not opened (RS-84).
+- `docs/final/design-system.md` (marker table row "Nasional", fixed link to `admin-panel.md` §5), `docs/final/interaction-patterns.md` ("Ikut Nasional", "the national level"), their `docs/pdf/src/` sources ("Nasional", "tingkat nasional") and both PDFs rebuilt; `check.cjs` passes.
+- `docs/drafts/configuration-model.md` (13 lines) and `docs/drafts/admin-panel.md` (1 line) say "national level"; URL and code values (`?konteks=global`, `level: 'global'`) stay.
+- `docs/agent/decisions/product.md` (D-565, D-568, D-569, D-573, D-576, D-577, D-580, D-581) and `operations.md` (D-575): line-level edits to "national level"; D-582 keeps "It was \"Global\"".
+- `docs/server/`, `docs/handbook/`: no mention of the level.
+- Translations unit test: 13 of 13 pass.
