@@ -37,7 +37,7 @@ Opened with `Mod+K` anywhere in the app and the console (and the search button i
 | Cari | Pupils, classes, documents, staff, Kabar, calendar entries | Server search endpoint, scoped by tenant and permission; debounced 150 ms |
 | Terakhir dibuka | The last 8 records and pages this user opened, from the palette or normal navigation (D-506) | Stored per user on the server (`recent_items`, per school on app.); the user can clear it |
 | Bantuan | Minta bantuan and Pintasan keyboard; Panduan articles and "Tanya asisten" (hands the query to the chatbot, D-393) join when those features exist (D-506) | Help index |
-| Pengaturan (admin.) | Settings by label, key, synonym or group: "masa uji coba" opens that setting in the editor, field highlighted, in the current context; the row shows its group and where the value comes from ("Ikut Global") (D-565) | Configuration registry, filtered by the staff member's powers and scope |
+| Pengaturan (admin.) | Settings by label, key, synonym or group: "masa uji coba" opens that setting in the editor, field highlighted, in the current context; the row shows its group and where the value comes from ("Ikut Nasional") (D-565) | Configuration registry, filtered by the staff member's powers and scope |
 | Tindakan (admin.) | Actions the staff member holds: Matikan fitur…, Ganti konteks…, Buat paket pengaturan, Buka Persetujuan (D-565) | Action registry, filtered by powers and scope |
 | Perintah halaman | Actions of the current page (Ekspor, Pilih semua, Ubah tampilan) | Registered by the page while it is open |
 
@@ -54,7 +54,7 @@ The staff console adds four ways to find a place and to see where you are (D-565
 - **"Semua layanan":** a button at the top of the sidebar and a palette command. It opens a wide panel (desktop) or a full-height sheet (phone) with the search field focused, then every service the staff member may open in group columns, each with its icon box, name and one-line description. The search also matches the palette keywords. `Esc` closes.
 - **Favourites:** a star on each service in "Semua layanan" ("Sematkan ke favorit" / "Lepas dari favorit"). Pinned services show under "Favorit" in the sidebar, in the order the person drags them; with the keyboard, "Naikkan" and "Turunkan" in the item's menu. Stored per person in `user_settings` (D-569). Empty: "Sematkan layanan yang sering Anda buka dari Semua layanan."
 - **Breadcrumbs:** group › service › record › tab under the top bar; on phones only the parent link ("‹ Sakelar fitur").
-- **Context picker:** in the top bar, always showing the active context (Global, a region or a school) with icon, colour marker and full name ([design system](design-system.md#category-hues)). Every page follows it; a page without levels shows "Sama untuk semua konteks". The context is part of the URL (`?konteks=wilayah-3319`, `?konteks=sekolah-…`), so links and the back button keep it, and the last one is remembered per person (D-569). Changing context with unsaved edits asks first.
+- **Context picker:** in the top bar, always showing the active context (the national level, a region or a school) with icon, colour marker and full name ([design system](design-system.md#category-hues)). Every page follows it; a page without levels shows "Sama untuk semua konteks". The context is part of the URL (`?konteks=wilayah-3319`, `?konteks=sekolah-…`), so links and the back button keep it, and the last one is remembered per person (D-569). Changing context with unsaved edits asks first.
 
 ## Keyboard shortcuts
 
