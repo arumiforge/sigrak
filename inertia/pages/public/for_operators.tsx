@@ -21,7 +21,7 @@ const k = (key: string) => `marketing.role_pages.operator.${key}`
  * untuk-operator.md). The start-of-year work (school year, classes,
  * invitations, timetable, calendar) is slice 1 and has shipped; pupil
  * transfers and the school inventory carry "Segera hadir". Dapodik sync
- * and Buku Induk are named only in the "Segera hadir" note (D-161).
+ * and Buku Induk are named only in the "Segera hadir" note.
  */
 export default function ForOperators() {
   const t = useT()
@@ -92,6 +92,8 @@ export default function ForOperators() {
         />
       </Band>
 
+      {/* Buku Induk and Dapodik sync are in v1 (D-654) but not built yet: the
+          note stays until P4-01 ships, then it goes and the page names them. */}
       <section aria-label={t('marketing.site.soon')} className="px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           <NoteBox icon="sparkles" title={t('marketing.site.soon')}>

@@ -5,7 +5,7 @@ import { Icon, type IconName } from '~/components/icon'
 import { Tag } from '~/components/marketing/parts'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
-import { usePrices, useSite } from '~/components/marketing/site'
+import { usePrices, useSite, useTrialParams } from '~/components/marketing/site'
 import { Eyebrow } from '~/components/patterns/eyebrow'
 import { IconBox } from '~/components/patterns/icon_box'
 import type { CategoryTone } from '~/components/patterns/icon_box_tones'
@@ -369,6 +369,7 @@ function TeacherPanel({
   onChange: (subscribed: boolean) => void
 }) {
   const t = useT()
+  const trials = useTrialParams()
   const name = useId()
   const options = [
     { value: true, label: t('marketing_tools.calculator.teacher.school_yes') },
@@ -410,7 +411,7 @@ function TeacherPanel({
       </fieldset>
       <p className="flex gap-3 rounded-2xl bg-muted p-4 text-sm text-pretty">
         <IconBox icon="game" tone="category-2" size="sm" />
-        {t('marketing_tools.calculator.teacher.games_note')}
+        {t('marketing_tools.calculator.teacher.games_note', trials)}
       </p>
     </div>
   )
