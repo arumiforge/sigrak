@@ -1751,3 +1751,9 @@ Accepted · 2026-12-18 · RS-123 · owner's choice (conversation 2026-12-18) · 
 - **Audit:** logged with no staff member as actor, like `staff:reset-2fa`; the link and its token never go into logs or the audit entry.
 - **Tier:** high (sign-in and access recovery).
 Reason: server access already proves the owner's control, and a mailed or once-printed link keeps the password itself out of the terminal.
+
+### D-678 — A password set through a link ends the account's other sessions
+Accepted · 2026-12-18 · RS-125 · owner's choice (interview 2026-12-18) · refines D-343, D-482, D-677
+- When a staff member sets a password through a set-password link (an invitation, the console's resend, or `staff:reset-password`), every other open session of that account ends, as a 2FA reset already does (D-482). The session that sets the password continues or starts fresh as the flow does today.
+- **Tier:** high (sign-in and sessions).
+Reason: a link is used when the old password is lost or may be known to someone else; ending the other sessions closes any session opened with it.
