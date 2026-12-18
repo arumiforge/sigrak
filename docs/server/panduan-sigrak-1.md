@@ -346,7 +346,7 @@ Saat pertama masuk ke `admin.sigrak.com`, konsol meminta Anda memasang 2FA denga
 
 Biasanya Pemilik lain menolong dari halaman Staf di konsol, dengan **Kirim tautan kata sandi** atau **Atur ulang 2FA**. Dua perintah di bawah hanya untuk saat tidak ada Pemilik lain yang bisa masuk. `staff:create-owner` tidak bisa menolong di sini, karena menolak selama masih ada Pemilik yang aktif.
 
-Ganti `<email>` dengan email akun staf yang perlu ditolong.
+Ganti `<email>` dengan email akun staf yang perlu ditolong. Setiap perintah punya bentuk singkat yang menjalankan perintah panjang yang sama, bila sudah ditambahkan di `~/.zshrc` ([terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat)).
 
 Lupa kata sandi: kirim tautan kata sandi baru.
 
@@ -354,6 +354,12 @@ Lupa kata sandi: kirim tautan kata sandi baru.
 sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
   -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
   run --rm web node ace staff:reset-password --email <email>'
+```
+
+Bentuk singkatnya:
+
+```bash
+reset-password <email>
 ```
 
 - Tautan baru dikirim ke email akun itu, dan tautan yang lama tidak berlaku lagi. Akhir yang benar: `New set-password link mailed to <email>; earlier links no longer work`.
@@ -366,6 +372,12 @@ Kehilangan authenticator: atur ulang 2FA.
 sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
   -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
   run --rm web node ace staff:reset-2fa --email <email>'
+```
+
+Bentuk singkatnya:
+
+```bash
+reset-2fa <email>
 ```
 
 - 2FA akun itu dihapus, dan semua sesi masuknya berakhir. Saat masuk berikutnya, konsol meminta memasang 2FA lagi. Akhir yang benar: `2FA reset for <email>; they enrol again at their next sign-in`.
@@ -505,13 +517,21 @@ sudo git -C /opt/apps/sigrak/src pull --ff-only
 sudo git -C /opt/apps/sigrak/src log -1 --format='%h %s' --abbrev=12
 ```
 
-Tag juga terlihat di GitHub: tab Actions, run Image teratas untuk `main`.
+Bentuk singkat kedua perintah itu adalah `latest-tag` ([terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat)). Hasilnya satu baris, yaitu tag 12 karakter lalu judul commit.
+
+Tag juga terlihat di GitHub: tab Actions, run Image teratas untuk `main`. Deploy tag itu hanya bila run Image untuk commit itu sudah hijau.
 
 Ketiga, deploy di dalam tmux. Keluarannya ikut disimpan ke file:
 
 ```bash
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag> \
   2>&1 | tee ~/deploy-$(date +%F-%H%M).txt
+```
+
+Bentuk singkatnya:
+
+```bash
+deploy production <tag> 2>&1 | tee ~/deploy-$(date +%F-%H%M).txt
 ```
 
 Keempat, pastikan `revision` di `/healthz` sama dengan tag baru:
@@ -529,6 +549,8 @@ Tidak setiap merge perlu di-deploy. Merge yang hanya mengubah dokumen atau skrip
 ```bash
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback
 ```
+
+Bentuk singkatnya: `deploy production --rollback`.
 
 Rollback tidak memundurkan migrasi database. Bila skema harus mundur, pulihkan dari backup (`backup-dan-pemulihan.md`).
 
@@ -650,3 +672,5 @@ Jangan pernah menempel nilai-nilai ini di chat, di git, atau di tiket.
 | Latihan pemulihan | `sudo /opt/apps/sigrak/production/deploy/server/restore-drill.sh production` |
 | Lapisan SIGRAK | `sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh` |
 | Audit Lynis | `sudo systemctl start sigrak-lynis.service` |
+
+Bentuk singkat untuk `check`, `check-app`, deploy, rollback, tag terbaru, dan atur ulang kata sandi atau 2FA staf: [terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat).

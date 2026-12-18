@@ -139,6 +139,8 @@ sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback
 
 Setiap merge ke `main` membangun image, memindainya dengan Trivy, lalu menaruhnya di GHCR; ringkasan run *Image* di tab Actions menampilkan tag 12 karakter dan dua perintah deploy. Rilis CalVer: Actions → *Release* → *Run workflow* (centang *dry run* untuk melihat versi dan catatannya dulu); image rilis juga diberi tag versi, tetapi `deploy.sh` tetap memakai tag 12 karakter.
 
+Dengan perintah singkat di akun admin ([terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat)), ketiga perintah di atas menjadi `deploy staging <tag>`, `deploy production <tag>`, dan `deploy production --rollback`. `latest-tag` mengambil perubahan repo di `/opt/apps/sigrak/src`, lalu menampilkan tag commit `main` terbaru. Deploy sebuah tag hanya setelah run *Image* untuk commit itu hijau; sebelum itu image-nya belum ada di GHCR.
+
 Sebelum deploy pertama: `git -C /opt/apps/sigrak/src fetch` harus berhasil (deploy key baca-saja), `docker login ghcr.io` sudah dilakukan, dan `stack.env` sudah lengkap, termasuk blok `BACKUP_*` (compose menolak jalan tanpa itu). Segera setelah deploy pertama, jalankan `backup-setup.sh` ([backup-dan-pemulihan.md](backup-dan-pemulihan.md) bagian "Pemasangan pertama"): sampai *stanza* pgBackRest dibuat, WAL menunggu di `pg_wal` dan `check-app` menandainya.
 
 Langkah `deploy.sh <env> <tag>`:
