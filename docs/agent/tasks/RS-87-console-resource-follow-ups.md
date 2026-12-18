@@ -41,5 +41,5 @@ Done in [#216](https://github.com/arumiforge/sigrak/pull/216); qa reviewed it.
 - Payload: each version entry from `app/configuration/resource_history.ts` carries `labels: string[]` (up to three setting names) and `moreCount: number`. The frontend writes them with `versionChangesText()` in `inertia/lib/console_resource.ts` ("A dan B", "A, B, dan C", "A, B, C, dan 2 lainnya", EYD V).
 - Units: new `app/configuration/value_units.ts` (`unitText`), used by the settings editor and by `valueText` in `version_view.ts`, so compare and restore show "12 hari", "5 MB".
 - Ringkasan "Undang anggota" reads `invitationValidDays` inside `staffReadTransaction` in `schools_controller.ts`; read outside it, RLS hid the school's own value and the card fell back to 7. Typed `number | null`; the card shows plain text without a number when null.
-- `context_picker.tsx`: the phone sheet focuses the search field on open (`onOpenAutoFocus`).
+- `context_picker.tsx`: the phone sheet focuses the search field on open (`onOpenAutoFocus`). No test for it: the repository has no DOM test setup (no jsdom or browser suite), so it was checked by hand in the session.
 - Screenshots of the version history and the phone picker at 360 and 1280 px, light and dark, were checked in the session; not committed.
