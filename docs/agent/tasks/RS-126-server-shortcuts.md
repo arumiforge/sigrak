@@ -51,5 +51,6 @@ Short commands (English names, D-419):
 - `docs/server/panduan-sigrak-1.md`: short forms beside the two reset commands, `latest-tag` and the green-*Image* rule in "Memasang versi baru", short deploy and rollback, a link under "Perintah cepat".
 - `docs/server/compose-and-processes.md`: one paragraph with the short deploy, rollback and `latest-tag`.
 - Checked against `deploy.sh`, `sigrak-setup.sh` (production folder is root-only, hence `sudo bash -c`) and `image.yml` (tag = first 12 characters of the commit); the block was run in zsh with stand-in `sudo`, `docker` and git, not on a server.
+- After the owner's first try on `sigrak-1` (pasting into nvim over Bitvise commented out the reset functions), the guide adds short commands with `cat >> ~/.zshrc <<'EOF'` at the zsh prompt, lists them with `grep -E '^(alias |[a-z0-9-]+\(\))' ~/.zshrc`, and says how to repair a damaged paste.
 - Low tier: CI only.
 - Follow-up RS-127 (backlog): the same short commands in `deploy/server/files/home/zshrc`, so new servers get them from `sigrak-setup.sh`.
