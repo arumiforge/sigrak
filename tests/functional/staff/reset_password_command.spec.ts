@@ -35,7 +35,7 @@ async function linkOwner(token: string) {
 
 async function serverLogs(staffId: number) {
   return StaffActivityLog.query()
-    .where('action', 'staff.link_resend')
+    .where('action', 'staff.link_server')
     .where('subject_id', String(staffId))
     .orderBy('id', 'asc')
 }
@@ -83,13 +83,19 @@ test.group('Staff | staff:reset-password', (group) => {
     mailSeams.envMailer('smtp')
     const send = fake.send.bind(fake)
     fake.send = async () => {
-      throw new Error('Invalid login: 535 Username and Password not accepted')
+      throw new Error('Invalid login: 535\u001b[2J Username\nand Password not accepted')
     }
     const owner = await createStaff(['owner'])
     try {
       const command = await ace.exec('staff:reset-password', ['--email', owner.email])
       command.assertSucceeded()
-      command.assertLogMatches(/could not be mailed: Invalid login: 535/)
+      command.assertLogMatches(/could not be mailed: Invalid login: 535 \[2J Username and Password/)
+      const failure = command.logger
+        .getLogs()
+        .map((log) => log.message)
+        .find((message) => message.includes('could not be mailed'))!
+      assert.notInclude(failure, '\u001b', 'no terminal escapes from the mail server')
+      assert.notInclude(failure, '\n', 'no line breaks from the mail server')
       command.assertLogMatches(/shown only this once and works until \d{4}-\d\d-\d\d \d\d:\d\d WIB/)
       const token = printedToken(command)!
       assert.equal(await linkOwner(token), owner.id)
@@ -106,15 +112,33 @@ test.group('Staff | staff:reset-password', (group) => {
     }
   })
 
-  test('prints the link when mail is not set up on the server', async ({ assert }) => {
+  test('prints the link when mail is not set up on the server; the old one stops working', async ({
+    assert,
+  }) => {
     const { fake } = fakeMail()
     mailSeams.envMailer('json')
     const owner = await createStaff(['owner'])
+    const admin = await createStaff(['owner'])
+    await resendPasswordLink(admin, owner)
+    const old = tokenOf(fake.mails.queued((mail) => mail instanceof StaffInvitationMail)[0])
+    assert.equal(await linkOwner(old), owner.id)
+
     const command = await ace.exec('staff:reset-password', ['--email', owner.email])
     command.assertSucceeded()
     command.assertLogMatches(/Mail is not set up on this server/)
-    assert.equal(await linkOwner(printedToken(command)!), owner.id)
+    const token = printedToken(command)!
+    assert.equal(await linkOwner(token), owner.id)
+    assert.isNull(await findStaffForLink(old), 'the earlier link no longer works')
     assert.lengthOf(fake.mails.sent(), 0)
+
+    const logs = await serverLogs(owner.id)
+    assert.lengthOf(logs, 1)
+    const entry = logs[0]
+    assert.isNull(entry.staffUserId)
+    assert.deepEqual(entry.changes, { from: 'server', delivered: 'printed' })
+    const saved = JSON.stringify(entry.serialize())
+    assert.notInclude(saved, token)
+    assert.notInclude(saved, '/kata-sandi-baru/')
   })
 
   test('refuses an unknown email and changes nothing', async ({ assert }) => {

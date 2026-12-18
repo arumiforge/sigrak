@@ -10,7 +10,7 @@ import StaffUser from '#models/staff_user'
 import StaffRoleAssignment from '#models/staff_role_assignment'
 import StaffPasswordToken from '#models/staff_password_token'
 import StaffInvitationMail from '#mails/staff_invitation_mail'
-import { logStaffActivity } from '#accounts/activity_log'
+import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
 import { mailDelivery, mailerFor } from '#integrations/mail'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { byEmail } from '#models/email_lookup'
@@ -373,9 +373,12 @@ async function deliverPasswordLink(
  * other Pemilik can sign in. Issued like `resendPasswordLink` (earlier
  * links stop working) and sent now rather than queued, so a failure is
  * known and the command can print the link instead. Logged without a
- * staff member; neither the link nor its token goes into the log.
- * The mail goes out inside the transaction so the log can say how the
- * link was handed over (`delivered`). Null when the account is disabled, with nothing changed.
+ * staff member as `staff.link_server`; neither the link nor its token
+ * goes into the log. The mail goes out inside the transaction so the
+ * log can say how the link was handed over (`delivered`); both SMTP
+ * mailers time out within seconds (config/mail.ts, smtpConfigOf), so a
+ * stalled mail server ends as `mail_failed` instead of holding the row
+ * lock for minutes. Null when the account is disabled, with nothing changed.
  */
 export async function resetPasswordFromServer(targetId: number) {
   return db.transaction(async (trx): Promise<ServerPasswordLink | null> => {
@@ -386,14 +389,13 @@ export async function resetPasswordFromServer(targetId: number) {
     if (target.disabledAt) return null
     const link = await issuePasswordLink(target, trx)
     const result = await deliverPasswordLink(target, link)
-    await trx.table('staff_activity_logs').insert({
-      staff_user_id: null,
-      action: 'staff.link_resend',
-      subject_type: 'staff',
-      subject_id: String(target.id),
-      changes: JSON.stringify({ from: 'server', delivered: result.delivered }),
-      created_at: new Date(),
-    })
+    await logSystemActivity(
+      'staff.link_server',
+      'staff',
+      target.id,
+      { from: 'server', delivered: result.delivered },
+      trx
+    )
     return result
   })
 }

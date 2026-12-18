@@ -9,6 +9,12 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  * is not set up or fails, the link is printed here once, with its
  * expiry. Logged without a staff member; the link is never logged.
  */
+/** Mail server text without control characters (no terminal escapes), at most 200 characters. */
+function printable(text = '') {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 200)
+}
+
 export default class StaffResetPassword extends BaseCommand {
   static commandName = 'staff:reset-password'
   static description = 'Send a staff member a new link to set their password'
@@ -49,7 +55,7 @@ export default class StaffResetPassword extends BaseCommand {
     this.logger.warning(
       result.reason === 'mail_off'
         ? 'Mail is not set up on this server, so the link was not mailed'
-        : `The link could not be mailed: ${result.error}`
+        : `The link could not be mailed: ${printable(result.error)}`
     )
     this.logger.info(
       `Give this link to ${staff.email} yourself. It is shown only this once and works until ${result.expiresAt.setZone('Asia/Jakarta').toFormat('yyyy-MM-dd HH:mm')} WIB:`
