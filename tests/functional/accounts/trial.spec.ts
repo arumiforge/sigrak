@@ -350,8 +350,9 @@ test.group('Accounts | trial lengths are settings (D-651)', (group) => {
     await setGlobalSetting('trial.game_kelas_teacher_days', 10)
     const after = await siteProps()
     assert.deepEqual(after.trials, { gameKelasDays: 10 })
-    // The pages that name it: Harga, Untuk guru and Syarat penggunaan.
-    for (const path of ['/harga', '/untuk-guru', '/syarat-penggunaan']) {
+    // Harga and Untuk guru read it from the prop; Syarat penggunaan does not, since staff
+    // write it into each published version of the terms (D-679).
+    for (const path of ['/harga', '/untuk-guru']) {
       const response = await visitPublic(client, path).withInertia()
       response.assertStatus(200)
       const props = response.inertiaProps as { site: { trials: { gameKelasDays: number } } }
