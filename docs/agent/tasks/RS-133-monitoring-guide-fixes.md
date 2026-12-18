@@ -1,12 +1,12 @@
 # RS-133 — Monitoring guide fixes from the `sigrak-1` setup
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542): server guides only; no config, script or app change
 - **Owner:** igi/festive-cerf-lyr5wy
 - **Agents and skills:** `devops` (server guides), `sigrak-server`, `bahasa-indonesia-plain`
 - **Approver:** developer (DevOps; D-541); the owner merges
-- **Approving PR:** — (this task's PR)
+- **Approving PR:** #221
 - **Depends on:** RS-132 (merged)
 - **Can run in parallel with:** any task outside `docs/server/pemantauan.md` and `docs/server/jadwal-perawatan.md`
 - **Context budget:** small (under 60K)
@@ -50,14 +50,20 @@ While setting up the ops panels on `sigrak-1` (2026-12-18), the owner hit five g
 
 ## Done when
 
-- [ ] No `ops exec … | …` without `-T`, and no `printenv` check, in `pemantauan.md`
-- [ ] DSN scheme, Portainer limit and monthly alert test written as above
+- [x] No `ops exec … | …` without `-T`, and no `printenv` check, in `pemantauan.md`
+- [x] DSN scheme, Portainer limit and monthly alert test written as above
 - [ ] CI green
-
-## Next session
-
-Claimed in PR #221 (task file and PROGRESS row only). Nothing in `docs/server/` is changed yet. Call `devops` with this task file for Plan steps 1–5, then finish in PR #221.
 
 ## Result
 
-Filled in on finish.
+Done in PR #221 (devops; tier low, CI only).
+
+- `pemantauan.md`:
+  - §1: both DSNs use `http` and `glitchtip:8000`; `https` fails with `ERR_SSL_WRONG_VERSION_NUMBER`.
+  - §2: after a DSN change, redeploy with the running tag (`restart` does not re-read `stack.env`).
+  - §5: `ops exec -T` on the Netdata test; optional webhook check by `docker inspect` (prefix only). The RS-132 migration subsection is deleted: the owner finished it on `sigrak-1` (2026-12-19), and no other server ran the ops stack before RS-132.
+  - §6: Portainer admin within 5 minutes; on a timeout, `ops restart portainer` and a fresh token from `ops logs --since 2m`.
+  - §9: alert test monthly; GlitchTip with **⋮ → Send test**.
+  - §10: GlitchTip row (app log line, DSN scheme, redeploy with the same tag) and Slack row (`docker inspect`).
+- `jadwal-perawatan.md` "Pemantauan dan peringatan" names the test per tool; the monthly row already agreed.
+- RS-132 task file and `PROGRESS.md` no longer point to the deleted subsection.
