@@ -306,7 +306,7 @@ test.group('Staff | 2FA', (group) => {
       area: 'admin',
       sessionId: response.cookie(sessionCookieNames.admin)?.value ?? sessionId,
     }
-    const home = await get(client, session, '/peran')
+    const home = await get(client, session, '/akun')
     assert.equal(home.header('location'), '/masuk')
   })
 

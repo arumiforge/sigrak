@@ -28,7 +28,8 @@ export function rememberPending(ctx: HttpContext, staffId: number, at = Date.now
 
 /**
  * The sign-in waiting for a code (the staff id and when its password
- * step passed), or null when there is none or it expired.
+ * step began, before the password check), or null when there is none or
+ * the code step expired, counted from that start.
  */
 export async function pendingSignIn(ctx: HttpContext): Promise<Pending | null> {
   const pending = ctx.session.get(PENDING_KEY) as Pending | undefined
