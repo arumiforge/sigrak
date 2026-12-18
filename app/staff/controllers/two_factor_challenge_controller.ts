@@ -17,8 +17,8 @@ import {
  * (none, expired, or the account changed meanwhile) it goes back to
  * /masuk. A sign-in whose password step came before the account's
  * sessions were ended (a password set through a link, D-678; a 2FA
- * reset, D-482) is dropped too, so the old password cannot finish it. Wrong codes are throttled per account (app/staff/
- * two_factor.ts).
+ * reset, D-482) is dropped too, so the old password cannot finish it.
+ * Wrong codes are throttled per account (app/staff/two_factor.ts).
  */
 export default class TwoFactorChallengeController {
   async create(ctx: HttpContext) {

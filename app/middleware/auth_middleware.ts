@@ -14,8 +14,9 @@ import { sessionStillValid } from '#staff/staff_sessions'
  * On admin. it also loads the staff member's roles and scopes once for
  * the request (app/staff/access.ts), signs out an account that was
  * disabled while its session was open or whose sessions were ended by a
- * 2FA reset or a password set through a link (D-482, D-678), and sends an owner or admin without 2FA to the
- * enrolment page before any other page (R2-02).
+ * 2FA reset or a password set through a link (D-482, D-678), and sends
+ * an owner or admin without 2FA to the enrolment page before any other
+ * page (R2-02).
  */
 export default class AuthMiddleware {
   redirectTo = '/masuk'
