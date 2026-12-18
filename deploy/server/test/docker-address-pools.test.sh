@@ -120,6 +120,7 @@ run_setup s1 FAKE_RUNNING=3 FAKE_LIVE_POOLS=null
 [[ -z "$calls" ]] && ok "no reload or restart" || bad "systemctl: ${calls}"
 has "$out" "the running Docker does not use them yet" "sees the running Docker without the pools"
 has "$out" "RESTART_DOCKER=1" "prints the restart command again"
+has "$out" "SERVER_NAME=sigrak-1 DOMAIN=<domain> bash" "a placeholder when DOMAIN is not set"
 
 echo "== RESTART_DOCKER=1 in the maintenance window"
 run_setup s1 FAKE_RUNNING=3 FAKE_LIVE_POOLS=null RESTART_DOCKER=1
@@ -132,6 +133,11 @@ run_setup s1 FAKE_RUNNING=3 FAKE_LIVE_POOLS="$LIVE_OK" RESTART_DOCKER=1
 [[ -z "$calls" ]] && ok "no restart once Docker uses the pools" || bad "systemctl: ${calls}"
 has "$out" "daemon.json already has live-restore, log limits and the address pools" "says all is in place"
 hasnt "$out" "WARNING" "no warning"
+
+echo "== Docker also reports an IPv6 pool: only the IPv4 pools count"
+run_setup s1 FAKE_RUNNING=3 FAKE_LIVE_POOLS='[{"Base":"172.24.0.0/14","Size":24},{"Base":"fd00:d0c::/48","Size":64}]' RESTART_DOCKER=1
+[[ -z "$calls" ]] && ok "no restart because of an IPv6 pool" || bad "systemctl: ${calls}"
+has "$out" "daemon.json already has live-restore, log limits and the address pools" "says all is in place"
 
 echo "== Docker that does not report its pools: a changed file counts, nothing else"
 run_setup s1 FAKE_RUNNING=3
@@ -212,6 +218,7 @@ run_check() {
         head_() { printf "\n== %s\n" "$*"; }
         have() { [ "$1" != snap ] && command -v "$1" >/dev/null 2>&1; }
         pkg_installed() { [ "$1" = docker-ce ]; }
+        MARKER="$STATE/.server-setup" APPS_ROOT=/opt/apps DOMAIN="${DOMAIN:-}"
         . "'"${tmp}/check-section.sh"'"
     ' 2>&1)"
     code=$?
@@ -232,7 +239,7 @@ mkdir -p "${tmp}/c1"
 jq -n '[
   {Id:"n1",Name:"bridge",Labels:{},IPAM:{Config:[{Subnet:"172.17.0.0/16"}]}},
   {Id:"n2",Name:"host",Labels:{},IPAM:{Config:[]}},
-  {Id:"n3",Name:"milklife-produksi_milklife",Labels:{},IPAM:{Config:[{Subnet:"10.201.0.0/24"}]}},
+  {Id:"n3",Name:"kasir-production_default",Labels:{},IPAM:{Config:[{Subnet:"10.201.0.0/24"}]}},
   {Id:"n4",Name:"sigrak-ops-ingest",Labels:null,IPAM:{Config:[{Subnet:"172.31.252.0/24"}]}},
   {Id:"n5",Name:"sigrak-ops-probe",Labels:{},IPAM:{Config:[{Subnet:"172.31.253.0/24"}]}},
   {Id:"n6",Name:"sigrak-ops_upstream",Labels:{},IPAM:{Config:[{Subnet:"172.31.249.0/29"}]}},
@@ -249,6 +256,13 @@ hasnt "$out" "does not use daemon.json's address pools" "running Docker uses the
 echo "== check.sh: file written, Docker not restarted yet"
 run_check c1 "$(jq -c '. + {"default-address-pools": [{"base":"172.24.0.0/14","size":24}]}' <<<"$SIGRAK1")" FAKE_LIVE_POOLS=null
 has "$out" "[--] The running Docker does not use daemon.json's address pools yet" "asks for the restart"
+has "$out" "sudo RESTART_DOCKER=1 SERVER_NAME=<name> DOMAIN=<domain> bash /opt/apps/sigrak/src/deploy/server/base/setup.sh" "placeholders without the setup.sh marker"
+printf 'version=2\nserver=sigrak-1\ndomain=example.sch.id\n' >"${tmp}/c1/.server-setup"
+run_check c1 "$(jq -c '. + {"default-address-pools": [{"base":"172.24.0.0/14","size":24}]}' <<<"$SIGRAK1")" FAKE_LIVE_POOLS=null
+has "$out" "sudo RESTART_DOCKER=1 SERVER_NAME=sigrak-1 DOMAIN=example.sch.id bash /opt/apps/sigrak/src/deploy/server/base/setup.sh" "full command from the setup.sh marker"
+rm -f "${tmp}/c1/.server-setup"
+run_check c1 "$(jq -c '. + {"default-address-pools": [{"base":"172.24.0.0/14","size":24}]}' <<<"$SIGRAK1")" FAKE_LIVE_POOLS='[{"Base":"172.24.0.0/14","Size":24},{"Base":"fd00:d0c::/48","Size":64}]'
+hasnt "$out" "does not use daemon.json's address pools" "an extra IPv6 pool in docker info is ignored"
 
 echo "== check.sh: no pools yet (sigrak-1 today)"
 run_check c1 "$SIGRAK1" FAKE_LIVE_POOLS=null
@@ -271,6 +285,7 @@ jq -n '[
   {Id:"n2",Name:"lain_net",Labels:{},IPAM:{Config:[{Subnet:"172.31.240.0/24"}]}},
   {Id:"n3",Name:"sigrak-ops_ops",Labels:{},IPAM:{Config:[{Subnet:"172.31.0.0/16"}]}},
   {Id:"n4",Name:"palsu-ops-ingest",Labels:{},IPAM:{Config:[{Subnet:"172.31.231.0/24"}]}},
+  {Id:"n8",Name:"jauh-ops-ingest",Labels:{"org.arumistudios.network":"ops-ingest"},IPAM:{Config:[{Subnet:"172.31.245.0/24"}]}},
   {Id:"n5",Name:"sigrak-production_edge",Labels:{},IPAM:{Config:[{Subnet:"172.31.250.0/24"}]}},
   {Id:"n6",Name:"dekat",Labels:{},IPAM:{Config:[{Subnet:"172.31.254.0/24"},{Subnet:"172.31.229.0/24"}]}},
   {Id:"n7",Name:"baru",Labels:{},IPAM:{Config:[{Subnet:"172.24.3.0/24"}]}}
@@ -281,6 +296,7 @@ has "$out" "docker compose down, then docker compose up -d" "says how to recreat
 has "$out" "[!!] Network lain_net (172.31.240.0/24)" "another app's /24 inside the range flagged"
 has "$out" "[!!] Network sigrak-ops_ops (172.31.0.0/16)" "a SIGRAK network that took a /16 flagged"
 has "$out" "[!!] Network palsu-ops-ingest (172.31.231.0/24)" "an -ops-ingest network without networks.sh's label flagged"
+has "$out" "[!!] Network jauh-ops-ingest (172.31.245.0/24)" "a labelled -ops-ingest network outside 172.31.230-239 flagged"
 hasnt "$out" "sigrak-production_edge" "SIGRAK's edge network not flagged"
 hasnt "$out" "Network dekat" "neighbours of the range not flagged"
 hasnt "$out" "Network baru" "a network from the new pool not flagged"

@@ -83,6 +83,8 @@ docker_public_ports() {
 # sigrak-ops_upstream (172.31.249.0/29) and the apps' <app>-ops-ingest (172.31.230-239,
 # deploy/ops/networks.sh). Docker's address pools must stay clear of that range.
 SIGRAK_POOLS='[{"base":"172.24.0.0/14","size":24}]'
+# jq: the IPv4 pools of a list as [{"base","size"}], from daemon.json's or `docker info`'s keys.
+IPV4_POOLS='[.[]? | {base: (.base // .Base), size: (.size // .Size)} | select((.base // "") | contains(":") | not)]'
 # ip4_range <a.b.c.d/n>: prints "<first> <last>" address as integers; fails for IPv6 or bad input.
 ip4_range() {
     local ip="${1%/*}" bits="${1#*/}" a b c d o n size
@@ -99,6 +101,7 @@ ip4_range() {
 }
 read -r RESERVED_FIRST _ < <(ip4_range 172.31.230.0/24)
 read -r _ RESERVED_LAST < <(ip4_range 172.31.253.0/24)
+read -r _ APPS_LAST < <(ip4_range 172.31.239.0/24)
 # covers_reserved <cidr>: true when the subnet shares any address with 172.31.230-253.0/24.
 covers_reserved() {
     local first last
@@ -106,12 +109,18 @@ covers_reserved() {
     [ "$first" -le "$RESERVED_LAST" ] && [ "$last" -ge "$RESERVED_FIRST" ]
 }
 # sigrak_fixed_net <name> <network label> <cidr>: one of SIGRAK's own fixed-subnet networks, i.e.
-# named sigrak-* (or <app>-ops-ingest with networks.sh's label) and wholly inside the range.
+# named sigrak-* and wholly inside the range, or <app>-ops-ingest with networks.sh's label and
+# wholly inside networks.sh's 172.31.230-239.0/24.
 sigrak_fixed_net() {
     local first last
     case "$1" in
         sigrak-*) ;;
-        *-ops-ingest) [ "$2" = ops-ingest ] || return 1 ;;
+        *-ops-ingest)
+            # An app's network from networks.sh: only in its range 172.31.230-239.0/24.
+            [ "$2" = ops-ingest ] || return 1
+            read -r first last < <(ip4_range "$3") || return 1
+            [ "$first" -ge "$RESERVED_FIRST" ] && [ "$last" -le "$APPS_LAST" ]
+            return ;;
         *) return 1 ;;
     esac
     read -r first last < <(ip4_range "$3") || return 1
@@ -236,9 +245,12 @@ case "$DOCKER_SRC" in
             if [ "$DOCKER_UP" = 1 ]; then
                 # The pools the running Docker started with; empty when this Docker does not report them.
                 live="$( { docker info --format '{{json .DefaultAddressPools}}' 2>/dev/null || true; } \
-                    | jq -c '[.[]? | {base: .Base, size: .Size}]' 2>/dev/null)"
-                if [ -n "$live" ] && [ "$live" != "${pools:-[]}" ]; then
-                    todo "The running Docker does not use daemon.json's address pools yet. In a maintenance window: sudo RESTART_DOCKER=1 bash setup.sh (or: sudo systemctl restart docker), then check-app."
+                    | jq -c "$IPV4_POOLS" 2>/dev/null)"
+                if [ -n "$live" ] && [ "$live" != "$(jq -c "$IPV4_POOLS" <<< "${pools:-[]}" 2>/dev/null)" ]; then
+                    # The same command setup.sh prints: an empty DOMAIN would drop Cockpit's origin.
+                    rs_server="$(sed -n 's/^server=//p' "$MARKER" 2>/dev/null | tail -n 1)"
+                    rs_domain="${DOMAIN:-$(sed -n 's/^domain=//p' "$MARKER" 2>/dev/null | tail -n 1)}"
+                    todo "The running Docker does not use daemon.json's address pools yet. In a maintenance window: sudo RESTART_DOCKER=1 SERVER_NAME=${rs_server:-<name>} DOMAIN=${rs_domain:-<domain>} bash $APPS_ROOT/sigrak/src/deploy/server/base/setup.sh (or: sudo systemctl restart docker), then check-app."
                 fi
             fi
         fi

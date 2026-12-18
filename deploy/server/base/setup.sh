@@ -250,13 +250,14 @@ if [ "$DOCKER_OK" = 1 ]; then
     # Do Docker's settings wait for a restart? Yes when the file changed; also when it did not
     # change but the running Docker reports other address pools (`docker info` shows the pools
     # the daemon started with; a reload does not change them). Empty LIVE_POOLS = cannot tell
-    # (a client without the field): then only a changed file counts.
+    # (a client without the field): then only a changed file counts. Only the IPv4 pools are
+    # compared, so an IPv6 pool Docker may report as well does not ask for a restart every run.
     DOCKER_ACTIVE=0
     LIVE_POOLS=""
     if systemctl is-active --quiet docker 2>/dev/null; then
         DOCKER_ACTIVE=1
         LIVE_POOLS="$( { docker info --format '{{json .DefaultAddressPools}}' 2>/dev/null || true; } \
-            | jq -c '[.[]? | {base: .Base, size: .Size}]' 2>/dev/null || true)"
+            | jq -c '[.[]? | {base: .Base, size: .Size} | select((.base // "") | contains(":") | not)]' 2>/dev/null || true)"
     fi
     PENDING=0
     if [ "$DJ_CHANGED" = 1 ]; then
@@ -272,7 +273,7 @@ if [ "$DOCKER_OK" = 1 ]; then
     fi
     if [ "$PENDING" = 1 ]; then
         running="$( { docker ps -q 2>/dev/null || true; } | wc -l)"
-        rerun="sudo RESTART_DOCKER=1 SERVER_NAME=$SERVER_NAME${DOMAIN:+ DOMAIN=$DOMAIN} bash $(readlink -f "${BASH_SOURCE[0]}")"
+        rerun="sudo RESTART_DOCKER=1 SERVER_NAME=$SERVER_NAME DOMAIN=${DOMAIN:-<domain>} bash $(readlink -f "${BASH_SOURCE[0]}")"
         if [ "$DOCKER_ACTIVE" = 0 ]; then
             say "$what; Docker starts below."
         elif [ "$running" -eq 0 ]; then
