@@ -20,14 +20,15 @@ A Pemilik who forgot the password while no other Pemilik can sign in has no way 
 - `docs/agent/decisions/product.md`: D-677, D-343, D-482 (the *Staff 2FA* line)
 - `commands/staff_reset_two_factor.ts` (the pattern), `commands/staff_create_owner.ts`
 - `app/staff/staff_accounts.ts`: `issuePasswordLink`, `mailPasswordLink`, `resendPasswordLink`
-- `docs/server/backup-dan-pemulihan.md`: the `staff:reset-2fa` section
+- `docs/server/panduan-sigrak-1.md`: Tahap 7 (`staff:create-owner`, first sign-in and 2FA)
 
 ## Output
 
 - `commands/staff_reset_password.ts`: `node ace staff:reset-password --email <email>`
 - `app/staff/staff_accounts.ts`: only if a small exported helper is needed (no change to what console actions allow)
 - `tests/`: Japa tests for the command
-- `docs/server/backup-dan-pemulihan.md`: the command beside `staff:reset-2fa`, in Indonesian (D-419)
+- `docs/server/panduan-sigrak-1.md`: a subsection in Tahap 7 with `staff:reset-password` and `staff:reset-2fa`, in Indonesian (D-419); no server guide documented `staff:reset-2fa` before
+- `docs/handbook/index.html`: one line in the staff section on the two server commands (D-677)
 
 ## Done when
 
