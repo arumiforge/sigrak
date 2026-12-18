@@ -41,6 +41,7 @@ Close the low notes from the RS-123 security review and apply D-678: a password 
 Done in [#216](https://github.com/arumiforge/sigrak/pull/216); qa and security reviewed it.
 
 - `setPasswordFromLink` in `app/staff/staff_accounts.ts` sets `sessionsValidAfter` to now in the same transaction as the password, so every open session of the account ends (the link page is guest-only, D-678). The change is logged as `staff.password_set` with `from: 'link'` and `sessions_ended: true`, without the link or token. The first set-up from an invitation does the same; harmless, since no session exists yet.
+- A 2FA sign-in started with the old password is dropped at the code step when it began before `sessionsValidAfter` (`two_factor_challenge_controller.ts`, test in `two_factor.spec.ts`), so it cannot open a fresh session either.
 - `staff:reset-password` strips `\p{Cc}` and `\p{Cf}` from printed mail errors; `config/mail.ts` comment fixed.
-- Guide (`panduan-sigrak-1.md`): `clear && tmux clear-history` in the pane where the link appeared, and start the reset commands with a space so the email stays out of `~/.zsh_history` (`HIST_IGNORE_SPACE`).
-- Tests: `tests/functional/staff/staff_accounts.spec.ts`, `reset_password_command.spec.ts`.
+- Guide (`panduan-sigrak-1.md`): `clear && tmux clear-history` in the pane where the link appeared, and start the reset commands with a space so the email stays out of `~/.zsh_history` (`HIST_IGNORE_SPACE`); the sudo log still records it.
+- Tests: `tests/functional/staff/staff_accounts.spec.ts`, `reset_password_command.spec.ts`, `two_factor.spec.ts`.
