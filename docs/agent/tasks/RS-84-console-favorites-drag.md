@@ -38,6 +38,13 @@ Only these files (other sessions own the rest; `inertia/lib/navigation.ts`, `pac
 - [ ] Tests for the reorder and the failed-save rollback; lint, typecheck, tests and build pass.
 - [ ] Screenshots at 360 and 1280 px, light and dark, in the PR; `qa` review in the PR body.
 
+## Next session
+
+Paused on 2026-12-19 for the usage limit; the work so far is committed on `igi/charming-volta-unizjo` (PR #228, claim and CI green).
+- **Done (WIP commit, not yet reviewed):** `console_favorites.tsx`, `console_nav_parts.tsx` (sortable Favorit group, `sortable` prop), `console_layout.tsx` (no `contextLine`, `CONTEXT_FILL` import gone), `console.json` (drag texts), new `tests/unit/console_favorites_drag.spec.ts`. `pnpm typecheck` and eslint on these files pass.
+- **Not done:** run the unit suites (`console_favorites_drag`, `console_favorites_state`, `console_favorites`, translation tests) and `pnpm build`; check the Done-when list against the code (handle on hover and focus, reduced motion, announcements, failed-save rollback after a drag, icon rail and phone sheet with menu actions only); screenshots 360 and 1280 px, light and dark (the earlier screenshot script lived in the lost scratchpad: log in as a console staff user with 2FA on a local dev server and seed 3+ favourites); then the `qa` review, PR body and finish.
+- Frontend agent next: give it the task file and this section only.
+
 ## Result
 
 Filled in on finish.
