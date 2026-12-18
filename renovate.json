@@ -23,7 +23,8 @@
     "**/test/**",
     "**/tests/**",
     "**/__fixtures__/**",
-    "spikes/**"
+    "spikes/**",
+    "docs/sources/**"
   ],
   "docker-compose": {
     "managerFilePatterns": ["/(^|/)(?:docker-)?compose[^/]*\\.ya?ml$/", "/^deploy/.+\\.ya?ml$/"]
@@ -74,6 +75,13 @@
       "description": "postgres images (GlitchTip's own database in deploy/ops): a PostgreSQL major needs a dump and restore, so it is a planned upgrade (D-499, docs/drafts/postgres-major-upgrade.md), never a version PR; minors and digests still come",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "mysql is only in the template for other apps on the server (deploy/server/base/templates/app.compose.yaml), not run by SIGRAK: it stays on the 8.4 LTS line, digests and patches still come, majors off (D-676)",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mysql"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     },
