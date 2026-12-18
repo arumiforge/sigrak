@@ -98,8 +98,8 @@ async function seedSettings(ctx: SeedContext) {
         value: school.trialDays,
       })),
   ])
-  await setPurposeModels(owner, 'document_short', ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
-  await setPurposeModels(owner, 'document_long', ['gemini-2.5-pro', 'gemini-2.5-flash'])
+  await setPurposeModels(owner, 'document_short', ['gemini-3.8-flash', 'gemini-3.5-flash-lite'])
+  await setPurposeModels(owner, 'document_long', ['gemini-helium', 'gemini-3.8-flash'])
   await addTeamKey(owner, {
     provider: 'gemini',
     label: 'Gemini uji staging (contoh, tidak aktif)',

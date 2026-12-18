@@ -66,10 +66,9 @@ From the owner in the conversation on 2026-12-19; no new interview.
 
 ## Daftar periksa konsol (pemilik, produksi)
 
-Pemilik mengisi nilai ini sendiri di konsol produksi. Agen tidak masuk ke mana pun dan tidak mengubah nilai produksi.
+Pemilik mengerjakan ini sendiri di konsol produksi, **setelah PR ini di-deploy** (nilai bawaan baru ikut rilis). Agen tidak masuk ke mana pun dan tidak mengubah nilai produksi.
 
-1. Buka **Konsol → Model AI**. Untuk setiap tujuan berikut, isi daftar model persis dengan urutan ini:
-   `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`.
+1. Buka **Konsol → Model AI**. Setiap tujuan harus memakai daftar model persis dengan urutan ini:
 
    | Pengaturan | Nilai |
    |---|---|
@@ -79,8 +78,8 @@ Pemilik mengisi nilai ini sendiri di konsol produksi. Agen tidak masuk ke mana p
    | `ai.purpose.game_content.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
    | `ai.purpose.repair.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
 
-   Jika daftar di konsol sudah sama dengan nilai bawaan, konsol tidak menyimpan baris baru. Itu wajar.
-2. Buka **Konsol → Pengaturan**, cari `ai.daily_limit_per_key`, lalu isi tiga baris:
+   Nilai ini adalah nilai bawaan. Jika suatu tujuan menampilkan daftar lain (pernah diubah di konsol), ganti dengan daftar di atas lewat **Ringkasan perubahan**. Konsol lalu menghapus nilai simpanan itu dan memakai nilai bawaan. Itu wajar.
+2. Buka **Konsol → Pengaturan**, cari `ai.daily_limit_per_key`. Kolom ini hanya bisa dilihat di editor (daftar objek, D-589). Pastikan isinya tiga baris berikut:
 
    | Model | Batas per kunci per hari |
    |---|---|
@@ -88,13 +87,14 @@ Pemilik mengisi nilai ini sendiri di konsol produksi. Agen tidak masuk ke mana p
    | `gemini-3.8-flash` | 20 |
    | `gemini-3.5-flash-lite` | 500 |
 
+   Jika isinya lain, berarti ada nilai simpanan lama. Jangan diubah sendiri; beri tahu agen agar dibuatkan tugas untuk menghapus nilai simpanan itu.
 3. Periksa bahwa tidak ada baris konsol (model per tujuan, batas harian, uji model) yang memuat:
    - id yang dialihkan otomatis oleh Google: `gemini-2.5-pro`, `gemini-3.7-flash`, `gemini-2.5-flash`, `gemini-3.5-flash` (tanpa `-lite`);
    - id pratinjau (berisi `preview` atau `exp`), misalnya `gemini-3.1-pro-preview`;
    - id yang hanya untuk paket berbayar: `gemini-4-neon`, `gemini-4-carbon`;
    - id yang tidak dipakai: `gemini-4-hydrogen`;
    - id yang sudah dihentikan Google (lihat halaman *deprecations* AI Studio).
-4. Tekan **Uji** pada tiap model dengan kunci Tim SIGRAK. Ketiganya harus menjawab.
+4. Di **Konsol → Model AI**, tekan **Uji** pada tiap tujuan dengan kunci Tim SIGRAK. Semua harus menjawab.
 5. Beri tahu agen setelah selesai. Agen lalu menandai RS-113 selesai.
 
 ## Result
