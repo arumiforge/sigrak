@@ -15,6 +15,7 @@ import {
   resendPasswordLink,
   revokeRole,
   setDisabled,
+  setPasswordFromLink,
   StaffChangeRefusedException,
 } from '#staff/staff_accounts'
 import { powerMatrix } from '#staff/power_matrix'
@@ -198,6 +199,39 @@ test.group('Staff | accounts, roles and guards', (group) => {
     // A fresh sign-in with the new password works and stays signed in.
     const again = await signIn(client, 'admin', member.email, newPassword)
     assert.equal(await statusOf(client, again, '/akun'), 200)
+  })
+
+  test('a sign-in that read the old password before a link-set password commits ends too (D-678)', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { fake, restore } = fakeMail()
+    cleanup(restore)
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    await resendPasswordLink(admin, member)
+    const token = tokenOf(fake.mails.queued((mail) => mail instanceof StaffInvitationMail)[0])
+
+    // The race made step by step: the sign-in's password check reads the
+    // old password, the new one is set and committed, then the sign-in
+    // opens its session, after the cut-off.
+    const verify = StaffUser.verifyCredentials
+    cleanup(() => {
+      StaffUser.verifyCredentials = verify
+    })
+    StaffUser.verifyCredentials = (async (uid: string, password: string) => {
+      const account = await verify.call(StaffUser, uid, password)
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      assert.isNotNull(await setPasswordFromLink(token, 'kata-sandi-baru-2026'))
+      return account
+    }) as typeof verify
+    const session = await signIn(client, 'admin', member.email)
+    StaffUser.verifyCredentials = verify
+
+    // The session counts from before the check, so the cut-off ends it.
+    const response = await get(client, session, '/akun')
+    assert.equal(response.header('location'), '/masuk')
   })
 
   test('roles are added with a scope and removed, logged; a scope change opens the Ringkasan', async ({

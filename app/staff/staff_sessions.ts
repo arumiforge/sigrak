@@ -11,9 +11,14 @@ import type StaffUser from '#models/staff_user'
  */
 const SIGNED_IN_KEY = 'staff_signed_in_at'
 
-/** Call right after `auth.use('staff').login(...)`. */
-export function markSignedIn(ctx: HttpContext) {
-  ctx.session.put(SIGNED_IN_KEY, Date.now())
+/**
+ * Call right after `auth.use('staff').login(...)`. `at` is when the
+ * sign-in began, taken before the password check: a sign-in that read
+ * the old password before a cut-off then counts as older than it,
+ * however long the check took.
+ */
+export function markSignedIn(ctx: HttpContext, at = Date.now()) {
+  ctx.session.put(SIGNED_IN_KEY, at)
 }
 
 /** Whether this request's session is still valid for the staff member. */

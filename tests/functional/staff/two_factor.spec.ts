@@ -3,8 +3,9 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import encryption from '@adonisjs/core/services/encryption'
 import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
+import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
-import type StaffUser from '#models/staff_user'
+import StaffUser from '#models/staff_user'
 import StaffActivityLog from '#models/staff_activity_log'
 import StaffInvitationMail from '#mails/staff_invitation_mail'
 import { resendPasswordLink, setPasswordFromLink } from '#staff/staff_accounts'
@@ -70,6 +71,16 @@ async function waitingSession(client: Client, staff: StaffUser): Promise<Session
 async function codeError(client: Client, session: Session, path = '/masuk/kode') {
   const page = await inertiaPage(client, session, path)
   return (page.inertiaProps.errors as Record<string, string> | undefined)?.code
+}
+
+/** Lets the clock move on, so a cut-off taken next is later than anything before. */
+const nextMillisecond = () => new Promise((resolve) => setTimeout(resolve, 2))
+
+/** A set-password link for the staff member, as the console's resend mails it. */
+async function linkToken(staff: StaffUser, fake: ReturnType<typeof fakeMail>['fake']) {
+  const admin = await createStaff(['admin'])
+  await resendPasswordLink(admin, staff)
+  return tokenOf(fake.mails.queued((mail) => mail instanceof StaffInvitationMail)[0])
 }
 
 async function lastLog(action: string) {
@@ -223,6 +234,80 @@ test.group('Staff | 2FA', (group) => {
     } finally {
       restore()
     }
+  })
+
+  test('a password step that read the old password before a link-set password commits cannot finish (D-678)', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { fake, restore } = fakeMail()
+    cleanup(restore)
+    const staff = await enrolTwoFactor(await createStaff(['support']))
+    const token = await linkToken(staff, fake)
+
+    // The password check reads the old password, then the new one is set
+    // and committed before the code step is remembered.
+    const verify = StaffUser.verifyCredentials
+    cleanup(() => {
+      StaffUser.verifyCredentials = verify
+    })
+    StaffUser.verifyCredentials = (async (uid: string, password: string) => {
+      const account = await verify.call(StaffUser, uid, password)
+      await nextMillisecond()
+      assert.isNotNull(await setPasswordFromLink(token, 'kata-sandi-baru-2026'))
+      return account
+    }) as typeof verify
+    const waiting = await waitingSession(client, staff)
+    StaffUser.verifyCredentials = verify
+
+    const after = await submitTwoFactorCode(client, waiting.sessionId, currentCode(staff))
+    assert.equal(after.response.header('location'), '/masuk')
+  })
+
+  test('a code step that read the account before a link-set password commits opens no lasting session (D-678)', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { fake, restore } = fakeMail()
+    cleanup(restore)
+    const staff = await enrolTwoFactor(await createStaff(['support']))
+    const token = await linkToken(staff, fake)
+    const waiting = await waitingSession(client, staff)
+    const page = await get(client, waiting, '/masuk/kode')
+    const sessionId = page.cookie(sessionCookieNames.admin)?.value ?? waiting.sessionId
+    const code = currentCode(staff)
+
+    // The code step reads the account, then the new password is set and
+    // committed, then the session opens, after the cut-off.
+    const find = StaffUser.find
+    cleanup(() => {
+      StaffUser.find = find
+    })
+    StaffUser.find = (async (...args: Parameters<typeof find>) => {
+      StaffUser.find = find
+      const account = await find.apply(StaffUser, args)
+      await nextMillisecond()
+      assert.isNotNull(await setPasswordFromLink(token, 'kata-sandi-baru-2026'))
+      return account
+    }) as typeof find
+    const response = await client
+      .post('/masuk/kode')
+      .header('host', hosts.admin)
+      .header('x-csrf-token', page.cookie('XSRF-TOKEN')?.value ?? '')
+      .withCookie(sessionCookieNames.admin, sessionId)
+      .form({ code })
+      .redirects(0)
+    assert.equal(response.header('location'), '/')
+
+    // The session counts from the password step, so the cut-off ends it.
+    const session: Session = {
+      area: 'admin',
+      sessionId: response.cookie(sessionCookieNames.admin)?.value ?? sessionId,
+    }
+    const home = await get(client, session, '/peran')
+    assert.equal(home.header('location'), '/masuk')
   })
 
   test('wrong codes are throttled per account, even with the right code after', async ({

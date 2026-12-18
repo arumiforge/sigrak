@@ -27,8 +27,9 @@ export default class TwoFactorChallengeController {
   }
 
   async store(ctx: HttpContext) {
-    const staff = await this.#pending(ctx)
-    if (!staff) return this.#restart(ctx)
+    const pending = await this.#pending(ctx)
+    if (!pending) return this.#restart(ctx)
+    const { staff, at } = pending
     const { code } = await ctx.request.validateUsing(codeValidator)
 
     const result = await checkCode(staff, code)
@@ -43,11 +44,16 @@ export default class TwoFactorChallengeController {
     forgetPending(ctx)
     await clearWrongCodes(staff)
     await ctx.auth.use('staff').login(staff)
-    markSignedIn(ctx)
+    // The session counts from the password step, so a cut-off saved
+    // while the code was checked still ends it.
+    markSignedIn(ctx, at)
     return ctx.response.redirect().toPath('/')
   }
 
-  /** The staff member waiting for a code, when they still may sign in with one. */
+  /**
+   * The staff member waiting for a code and when their password step
+   * began, when they still may sign in with one.
+   */
   async #pending(ctx: HttpContext) {
     const pending = await pendingSignIn(ctx)
     if (!pending) return null
@@ -61,7 +67,7 @@ export default class TwoFactorChallengeController {
       forgetPending(ctx)
       return null
     }
-    return staff
+    return { staff, at: pending.at }
   }
 
   #restart(ctx: HttpContext) {

@@ -16,9 +16,14 @@ export const TWO_FACTOR_ENROL_PATH = '/akun/verifikasi-dua-langkah'
 
 type Pending = { id: number; at: number }
 
-export function rememberPending(ctx: HttpContext, staffId: number) {
+/**
+ * `at` is when the sign-in began, taken before the password check, so
+ * the code step can drop a sign-in that read the old password before a
+ * cut-off (D-678).
+ */
+export function rememberPending(ctx: HttpContext, staffId: number, at = Date.now()) {
   ctx.session.regenerate()
-  ctx.session.put(PENDING_KEY, { id: staffId, at: Date.now() } satisfies Pending)
+  ctx.session.put(PENDING_KEY, { id: staffId, at } satisfies Pending)
 }
 
 /**

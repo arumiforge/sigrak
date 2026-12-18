@@ -274,9 +274,11 @@ export async function setPasswordFromLink(token: string, password: string) {
       { from: 'link', sessions_ended: true },
       trx
     )
-    // The cut-off is the last write, taken once the new password is
-    // hashed and the link spent, so a sign-in with the old password in
-    // between does not outlive it.
+    // The cut-off is the last write, taken inside the transaction. A
+    // sign-in counts from when its password check started
+    // (staff_sessions.ts), so one that started before the cut-off is
+    // dropped; only a sign-in started during the last write and the
+    // commit can still read the old password and pass.
     staff.sessionsValidAfter = DateTime.now()
     await staff.save()
     return staff
