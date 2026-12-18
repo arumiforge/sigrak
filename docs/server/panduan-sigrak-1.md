@@ -357,7 +357,7 @@ sudo bash -c 'cd /opt/apps/sigrak/production && docker compose \
 ```
 
 - Tautan baru dikirim ke email akun itu, dan tautan yang lama tidak berlaku lagi. Akhir yang benar: `New set-password link mailed to <email>; earlier links no longer work`.
-- Bila email server belum diatur atau gagal terkirim, perintah menulis `Mail is not set up on this server, so the link was not mailed` atau `The link could not be mailed: …`. Setelah itu tautannya muncul satu kali, dengan batas waktunya dalam WIB (biasanya 7 hari). Salin tautan itu, lalu buka sendiri atau berikan langsung kepada pemilik akun, bukan lewat grup. Bila tautannya hilang, jalankan perintah ini lagi.
+- Bila email server belum diatur atau gagal terkirim, perintah menulis `Mail is not set up on this server, so the link was not mailed` atau `The link could not be mailed: …`. Setelah itu tautannya muncul satu kali, dengan batas waktunya dalam WIB (biasanya 7 hari). Salin tautan itu, lalu buka sendiri atau berikan langsung kepada pemilik akun, bukan lewat grup. Setelah menyalinnya, ketik `clear` untuk membersihkan layar terminal. Jangan tempel tautan itu di tempat lain, karena tautan itu membuka halaman atur kata sandi sampai batas waktunya habis. Bila tautannya hilang, jalankan perintah ini lagi.
 - Akun yang dinonaktifkan ditolak dengan `This account is disabled; enable it in the console first`, dan tidak ada yang berubah.
 
 Kehilangan authenticator: atur ulang 2FA.
