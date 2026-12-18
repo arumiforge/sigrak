@@ -239,8 +239,9 @@ test.group('Console resource: Riwayat versi', () => {
     // The Indonesian copy of resources/lang/id/console_resource.json.
     const copy: Record<string, string> = {
       'console_resource.versions.changes': '{count} perubahan',
-      'console_resource.versions.names_and': '{names} dan {last}',
-      'console_resource.versions.names_more': '{names} dan {count} lainnya',
+      'console_resource.versions.names_and': '{first} dan {last}',
+      'console_resource.versions.names_list': '{names}, dan {last}',
+      'console_resource.versions.names_more': '{names}, dan {count} lainnya',
     }
     const t: Translate = (key, values = {}) =>
       copy[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]))
@@ -249,8 +250,9 @@ test.group('Console resource: Riwayat versi', () => {
 
     assert.equal(text(['A']), 'A')
     assert.equal(text(['A', 'B']), 'A dan B')
-    assert.equal(text(['A', 'B', 'C']), 'A, B dan C')
-    assert.equal(text(['A', 'B', 'C'], 2), 'A, B, C dan 2 lainnya')
+    assert.equal(text(['A', 'B', 'C']), 'A, B, dan C')
+    assert.equal(text(['A', 'B', 'C', 'D']), 'A, B, C, dan D')
+    assert.equal(text(['A', 'B', 'C'], 2), 'A, B, C, dan 2 lainnya')
     assert.equal(text([], 0, 4), '4 perubahan')
   })
 

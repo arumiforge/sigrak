@@ -416,9 +416,10 @@ function versionOf(raw: unknown): Version | null {
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
 /**
- * What a version changes, by name: "A", "A dan B", "A, B dan C", or
- * "A, B, C dan 2 lainnya"; only the count ("2 perubahan") when no
- * names came with it.
+ * What a version changes, by name: "A", "A dan B", "A, B, dan C", or
+ * "A, B, C, dan 2 lainnya" (EYD V: a list of three or more takes a
+ * comma before "dan"); only the count ("2 perubahan") when no names
+ * came with it.
  */
 export function versionChangesText(
   version: Pick<Version, 'labels' | 'moreCount' | 'changeCount'>,
@@ -432,7 +433,10 @@ export function versionChangesText(
     return t('console_resource.versions.names_more', { names: labels.join(', '), count: moreCount })
   }
   if (labels.length === 1) return labels[0]
-  return t('console_resource.versions.names_and', {
+  if (labels.length === 2) {
+    return t('console_resource.versions.names_and', { first: labels[0], last: labels[1] })
+  }
+  return t('console_resource.versions.names_list', {
     names: labels.slice(0, -1).join(', '),
     last: labels[labels.length - 1],
   })
