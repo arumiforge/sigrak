@@ -635,6 +635,7 @@ const LABEL_PROPER_NAMES = [
   'Simulasi TKA',
   'Paket Soal TKA',
   'Quiz Battle',
+  'Game kelas',
   'Berkas Administrasi',
   'Tim SIGRAK',
   'Coba AI',

@@ -194,8 +194,8 @@ export const businessEntries: SettingEntry[] = [
   {
     key: 'trial.default_days',
     type: { kind: 'duration_days' },
-    // D-160: one week, made a setting by D-459.
-    default: 7,
+    // D-651: 30 days, one cycle of lesson plans and assessment (a setting since D-459).
+    default: 30,
     // The school level holds a school's own trial length (was `schools.trial_days`).
     levels: ['global', 'school'],
     lockable: false,
@@ -226,6 +226,20 @@ export const businessEntries: SettingEntry[] = [
     levels: ['global'],
     lockable: false,
     changeBy: { staff: 'trials.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'business',
+  },
+  {
+    key: 'trial.game_kelas_teacher_days',
+    type: { kind: 'duration_days' },
+    // D-159, D-651: how long a teacher may try Game kelas, once, without the
+    // school's add-on. sigrak.com shows it (`siteProps().trials.gameKelasDays`).
+    default: 7,
+    levels: ['global'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
     ownerOnly: false,
     schoolApproval: 'none',
     preview: 'none',

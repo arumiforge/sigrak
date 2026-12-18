@@ -11,6 +11,10 @@
     "extend_default_days": {
       "label": "Isian awal tambah hari",
       "help": "Jumlah hari yang langsung terisi di formulir Tambah hari masa coba."
+    },
+    "game_kelas_teacher_days": {
+      "label": "Lama masa coba Game kelas",
+      "help": "Jumlah hari guru boleh mencoba Game kelas satu kali walaupun sekolahnya belum menyalakan fitur ini. Angka ini tampil di sigrak.com."
     }
   },
   "early_access": {

@@ -13,9 +13,19 @@ import {
   trialOf,
   trialStatus,
 } from '#accounts/trial'
+import { registry } from '#configuration/registry'
+import { settings } from '#configuration/settings'
+import { defaultOf } from '#configuration/types'
+import { siteProps } from '#publishing/site'
 import { createSchool } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, memberUser, postForm, signIn } from '#tests/accounts'
-import { confirmChange, postSetting, staffChangesApplyDirectly } from '#tests/settings'
+import { visitPublic } from '#tests/publishing'
+import {
+  confirmChange,
+  postSetting,
+  setGlobalSetting,
+  staffChangesApplyDirectly,
+} from '#tests/settings'
 
 /** A school's own trial length: the school level of `trial.default_days` (D-571). */
 async function schoolTrialDays(schoolId: number) {
@@ -139,7 +149,8 @@ test.group('Accounts | trial changes from the console', (group) => {
   }) => {
     const school = await createSchool('SD Diperpanjang')
     const other = await createSchool('SD Lain')
-    const running = await started(await memberUser(school))
+    // Two days left of the default length, so the 7-day extension is the later end.
+    const running = await started(await memberUser(school), (await defaultTrialDays()) - 2)
     const endedLongAgo = await started(await memberUser(school), 300)
     const own = await started(await memberUser(school))
     own.trialDays = 60
@@ -271,7 +282,7 @@ test.group('Accounts | trial changes from the console', (group) => {
     const supportSession = await signIn(client, 'admin', support.email)
     const refused = await postSetting(client, supportSession, 'trial.default_days', 14)
     assert.equal(refused.response.status(), 403)
-    assert.equal(await defaultTrialDays(), 7)
+    assert.equal(await defaultTrialDays(), 30)
 
     const school = await createSchool('SD Uji')
     const teacher = await started(await memberUser(school))
@@ -290,7 +301,7 @@ test.group('Accounts | trial changes from the console', (group) => {
       .from('staff_activity_logs')
       .where('action', 'setting_change.applied')
       .firstOrFail()
-    assert.deepEqual(log.changes.changes, { 'trial.default_days @ global': [7, 14] })
+    assert.deepEqual(log.changes.changes, { 'trial.default_days @ global': [30, 14] })
   })
 
   test('support may read trials but not change them', async ({ client, assert }) => {
@@ -311,5 +322,40 @@ test.group('Accounts | trial changes from the console', (group) => {
     )
     assert.equal(response.status(), 403)
     assert.isNull(await schoolTrialDays(school.id))
+  })
+})
+
+test.group('Accounts | trial lengths are settings (D-651)', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(() => settings.clearCache())
+
+  test('the school trial defaults to 30 days, the Game kelas trial to 7', async ({ assert }) => {
+    assert.equal(defaultOf(registry.get('trial.default_days')), 30)
+    assert.equal(defaultOf(registry.get('trial.game_kelas_teacher_days')), 7)
+    assert.equal(await defaultTrialDays(), 30)
+    assert.equal(await settings.get<number>('trial.game_kelas_teacher_days'), 7)
+    // Global only, changed in the console under `settings.manage` like the other trial lengths.
+    const entry = registry.get('trial.game_kelas_teacher_days')
+    assert.deepEqual(entry.levels, ['global'])
+    assert.deepEqual(entry.changeBy, { staff: 'settings.manage' })
+  })
+
+  test('sigrak.com reads the Game kelas trial length from the setting', async ({
+    client,
+    assert,
+  }) => {
+    const before = await siteProps()
+    assert.deepEqual(before.trials, { gameKelasDays: 7 })
+
+    await setGlobalSetting('trial.game_kelas_teacher_days', 10)
+    const after = await siteProps()
+    assert.deepEqual(after.trials, { gameKelasDays: 10 })
+    // The pages that name it: Harga, Untuk guru and Syarat penggunaan.
+    for (const path of ['/harga', '/untuk-guru', '/syarat-penggunaan']) {
+      const response = await visitPublic(client, path).withInertia()
+      response.assertStatus(200)
+      const props = response.inertiaProps as { site: { trials: { gameKelasDays: number } } }
+      assert.equal(props.site.trials.gameKelasDays, 10, path)
+    }
   })
 })
