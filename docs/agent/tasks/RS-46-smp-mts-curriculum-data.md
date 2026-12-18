@@ -1,9 +1,9 @@
 # RS-46 — SMP/MTs curriculum data (draft)
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part a done in #147, part b in #186, part c in #197; part d next)
+- **Status:** in-progress (part a done in #147, part b in #186, part c in #197; part d in progress)
 - **Tier:** high (curriculum data, D-542)
-- **Owner:** — (free for part d)
+- **Owner:** igi/confident-fermi-6o65ds (part d)
 - **Agents and skills:** orchestrator, business-analyst (extraction and D-447 pre-check), qa and security (review); skills `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review` (D-540)
 - **Approver:** owner for the profiles; Tim Validasi SIGRAK for curriculum data (D-541, D-547)
 - **Approving PR:** one PR per part; part a: #147; part b: #186; part c: #197
@@ -37,7 +37,7 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 | a | `docs/data/profiles/smp.json`, `mts.json`; CP phase D (general, religion SMP, PAI/Arabic MTs); SMP structure and JP; MTs allocation from KMA 1503 | done (#147) |
 | b | TP/ATP `SIGRAK-SMP-2026-R1`, `SIGRAK-MTS-2026-R1` | done (#186) |
 | c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | done (#197) |
-| d | D-447 pre-check of parts a–c (business-analyst), flags in `docs/drafts/data-precheck/` | todo |
+| d | D-447 pre-check of parts a–c (business-analyst), flags in `docs/drafts/data-precheck/` | in-progress |
 
 ## Read first
 
