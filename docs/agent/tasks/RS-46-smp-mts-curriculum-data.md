@@ -142,7 +142,7 @@ Reviews: qa pass with notes, security pass, data pre-check of the diff pass with
 
 **Part c (#197):** `subjects.json` now 26 subjects for SD, MI, SMP and MTs: new `IPA`, `IPS`, `INF`, `PKY` (SMP and MTs); the six religions add SMP; QH, AA, FIK, SKI, BAR add MTs; PP, BIN, MTK, PJOK, SB, BIG, KKA cover all four levels (KKA grades 5–9); SB `level_names` "Seni, Budaya, dan Prakarya" for SMP/MTs (D-670); aliases for the structure and allocation keys. `kerangka-tka-smp.json` (draft): Bahasa Indonesia (3 competencies, 11 sub-competencies, text rules) and Matematika (4 elements, 10 sub-elements, 24 scope items, 3 cognitive levels), duration, score range and categories, sample metadata only; the decree gives no item count or content split, so those fields of the SD file are left out (noted in the file); printed quirks in `source_quirks`. Reviews: qa pass with notes, security pass with notes, data pre-check of the diff pass with notes (4 low flags); fixes in the PR, the rest in *Follow-ups*.
 
-**Part d (#222):** six business-analyst pre-checks run in parallel (D-447, D-442), reports in `docs/drafts/data-precheck/` with an index row each in its `README.md`. 0 high, 15 medium and 59 low flags; no data file changed.
+**Part d (#222):** six business-analyst pre-checks run in parallel (D-447, D-442), reports in `docs/drafts/data-precheck/` with an index row each in its `README.md`. 0 high, 15 medium and 59 low flags; no data file changed. Handling recorded in D-681.
 
 | Report | Data set | High | Medium | Low |
 |---|---|---|---|---|
