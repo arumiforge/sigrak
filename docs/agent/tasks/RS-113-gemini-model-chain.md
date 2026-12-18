@@ -64,6 +64,39 @@ From the owner in the conversation on 2026-12-19; no new interview.
 - [ ] `qa` review in the PR body
 - [ ] Console checklist written; the owner sets the production values
 
+## Daftar periksa konsol (pemilik, produksi)
+
+Pemilik mengisi nilai ini sendiri di konsol produksi. Agen tidak masuk ke mana pun dan tidak mengubah nilai produksi.
+
+1. Buka **Konsol → Model AI**. Untuk setiap tujuan berikut, isi daftar model persis dengan urutan ini:
+   `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`.
+
+   | Pengaturan | Nilai |
+   |---|---|
+   | `ai.purpose.demo.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
+   | `ai.purpose.document_long.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
+   | `ai.purpose.document_short.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
+   | `ai.purpose.game_content.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
+   | `ai.purpose.repair.models` | `["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]` |
+
+   Jika daftar di konsol sudah sama dengan nilai bawaan, konsol tidak menyimpan baris baru. Itu wajar.
+2. Buka **Konsol → Pengaturan**, cari `ai.daily_limit_per_key`, lalu isi tiga baris:
+
+   | Model | Batas per kunci per hari |
+   |---|---|
+   | `gemini-helium` | 20 |
+   | `gemini-3.8-flash` | 20 |
+   | `gemini-3.5-flash-lite` | 500 |
+
+3. Periksa bahwa tidak ada baris konsol (model per tujuan, batas harian, uji model) yang memuat:
+   - id yang dialihkan otomatis oleh Google: `gemini-2.5-pro`, `gemini-3.7-flash`, `gemini-2.5-flash`, `gemini-3.5-flash` (tanpa `-lite`);
+   - id pratinjau (berisi `preview` atau `exp`), misalnya `gemini-3.1-pro-preview`;
+   - id yang hanya untuk paket berbayar: `gemini-4-neon`, `gemini-4-carbon`;
+   - id yang tidak dipakai: `gemini-4-hydrogen`;
+   - id yang sudah dihentikan Google (lihat halaman *deprecations* AI Studio).
+4. Tekan **Uji** pada tiap model dengan kunci Tim SIGRAK. Ketiganya harus menjawab.
+5. Beri tahu agen setelah selesai. Agen lalu menandai RS-113 selesai.
+
 ## Result
 
 Filled in on finish.

@@ -89,8 +89,8 @@ SIGRAK uses its own `AIProvider` interface with a Gemini adapter. Education logi
 Reason: owner approved.
 
 ### D-117 — Default model and free-tier limits
-Accepted · 2026-10-31 · within D-023
-The starting model for generation is Gemini 3.8 Flash (text-out), as listed in AI Studio on 2026-10-31; the active model and fallbacks per purpose are set in the console (D-315). Its free-tier limits are 5 requests per minute, 250,000 tokens per minute, and 20 requests per day, per Google Cloud project. The limits are re-checked in AI Studio when Google changes them. Key selection and cooldowns use these limits.
+Accepted · 2026-10-31 · within D-023 · re-checked 2026-12-19 (RS-113)
+The starting model for generation is Gemini Helium (`gemini-helium`), followed by the chain of D-684 (`gemini-3.8-flash`, then `gemini-3.5-flash-lite`); the active model and fallbacks per purpose are set in the console (D-315). Free-tier limits per Google Cloud project and per model (RPM / TPM / RPD): `gemini-helium` 5 / 250,000 / 20, `gemini-3.8-flash` 5 / 250,000 / 20, `gemini-3.5-flash-lite` 15 / 250,000 / 500; requests per day reset at midnight Pacific. `ai.daily_limit_per_key` defaults to those daily numbers; per-minute limits are handled by the 429 cooldown, not a per-model setting. Re-checked in AI Studio's docs and the owner's Rate Limits dashboard on 2026-12-19; checked again whenever Google changes them.
 Reason: owner's choice from AI Studio.
 
 ### D-118 — Usage-log retention: one month
@@ -105,7 +105,7 @@ Reason: answers the data-model question with the existing tables.
 
 ### D-128 — Daily AI usage counter per key
 Accepted · 2026-10-31 · P2-04 · builds on D-117, D-119
-Detailed 429 handling is not built yet. Instead, SIGRAK counts each key's AI requests per model per day in Redis, and the count resets at midnight Pacific (14:00 or 15:00 WIB). The limit comes from `config/ai.php` (20 per day for the default model).
+Next to the 429 handling (D-684), SIGRAK counts each key's AI requests per model per day in Redis, and the count resets at midnight Pacific (14:00 or 15:00 WIB). The limit per model comes from `ai.daily_limit_per_key` (D-117).
 - *Kunci AI Saya* and the wizard show what is left today and warn early: use another key (D-023) or wait for the reset.
 - A key at its limit is skipped until the reset. Backup keys come last.
 - The counter counts requests, because one RPM can take several calls. The UI shows an estimate ("sekitar N RPM lagi hari ini").
