@@ -49,4 +49,3 @@ PDF generation: translate the final markdown into Indonesian in `docs/pdf/src/<n
 - At about 200K, if more than a small step remains: commit, push, write *Next session* in the task file and give the owner the starter prompt from [`session-prompt.md`](session-prompt.md).
 - Read by excerpt (`grep -n`, line ranges); never read large files or PDFs whole in the main session.
 - Give sub-agents a task file path, not a long prompt.
-
