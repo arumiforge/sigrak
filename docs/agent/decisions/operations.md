@@ -340,3 +340,11 @@ Accepted · 2026-12-17 · RS-114 · owner's choice (conversation and interview 2
 - **SIGRAK's background services** (worker-default, worker-exports, worker-ai, scheduler): keep their CPU limits and get twice the weight of a container without a setting (`cpu_shares: 2450`, `cpu.weight` 200), so they yield to users but still come before other apps. `migrate`, a one-off during a deploy, keeps the user-facing weight.
 - **So "later" never becomes "never":** jobs with a deadline (reminders, notifications, exam processing) run on a queue apart from bulk work; the wait in each queue is watched with an alert; every job has a timeout and retries. RS-118 checks this in the code and fills the gaps, and reviews the numbers after the R3-10 load test.
 Reason: on an 8-vCPU server, CPU limits on user-facing services leave idle cores unused, while batch work may wait without users noticing.
+
+### D-680 — No Cloudflare rate limit for sign-in on the Free plan
+Accepted · 2026-12-18 · RS-128 · owner's choice (interview 2026-12-18) · refines D-427, D-479, D-482
+- **No rate limiting rule for `/masuk`** while the zone is on the Free plan. There a rate limiting rule can only Block (for 10 seconds) and can match only the fields Path and Verified Bot, so it cannot keep to POST on `app.` and `admin.`: a `/masuk` rule would also count page loads and the exam site `ujian.`, and would block a whole school lab behind one IP (D-479).
+- **Sign-in is protected by:** the app's own limits (600 per minute per IP, 900 per exam session, admin settings, D-482), nginx `limit_req`/`limit_conn`, and CrowdSec with its WAF custom rule `CrowdSec` (Managed Challenge, which custom rules allow on Free, D-427). The four WAF custom rules stay as they are.
+- **The one rate limiting slot stays free** for the GlitchTip ingest paths of a remote app (D-673): those paths are unique, so a path-only Block rule fits there.
+- **On Pro or higher** the original rule comes back: POST `/masuk` on `app.` and `admin.`, per IP, 120 per 10 seconds, Managed Challenge.
+Reason: on the Free plan the only rule possible would hard-block schools and exams, which D-479 and D-482 forbid; the app already answers first with a friendly message.
