@@ -35,8 +35,8 @@ const STUDENT_STAFF_READ_COLUMNS = [
  *   (not recorded yet).
  * - `parent_whatsapp` stored as `+628…` (web baseline §5 phone rule,
  *   `app/accounts/phone.ts`); masked in lists, never logged (D-608).
- * - `address`: free text; shown at desa level at most outside the
- *   school (D-437).
+ * - `address`: free text; never shown outside the school (D-684). A
+ *   desa region code may come later with Dapodik (P4-01).
  * - `(id, school_id)` is unique so enrolments, custom values, photos
  *   and logs can point at a pupil of their own school only (composite
  *   foreign keys).
