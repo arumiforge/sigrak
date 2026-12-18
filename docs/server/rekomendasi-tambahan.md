@@ -69,7 +69,7 @@ Setelah aktif, GitHub menolak push yang berisi rahasia yang dikenalnya dan menam
 | **Prometheus + Grafana + exporter** | Metrik lengkap dan dasbor jangka panjang | Lebih kuat dari Netdata, tetapi butuh RAM dan perawatan | gratis / M–L | Opsional (setelah ramai) | ⏳ Nanti, bila perlu (D-426) |
 | **Dozzle** | Melihat log kontainer lewat browser (read-only) | Membaca log tanpa SSH; ditaruh di belakang Access | gratis / S | Disarankan | ✗ Tidak; log dibaca di Portainer (D-425) |
 | **Loki** | Menyimpan dan mencari log terpusat | Berguna bila server bertambah; untuk satu VPS, Dozzle + log Docker cukup | gratis / M | Opsional | ☐ Belum dibahas |
-| **Peringatan ke Slack** | Semua peringatan (pemantau, backup, GlitchTip) masuk ke satu kanal | Cepat terbaca di HP | gratis / S | Sangat disarankan | ✅ Semua ke Slack: Uptime Kuma, Netdata, dan GlitchTip lewat satu webhook, Better Stack lewat integrasinya sendiri (D-426) |
+| **Peringatan ke Slack** | Semua peringatan (pemantau, backup, GlitchTip) masuk ke Slack | Cepat terbaca di HP | gratis / S | Sangat disarankan | ✅ Semua ke Slack, satu kanal dan webhook untuk setiap alat: Uptime Kuma, Netdata, GlitchTip; Better Stack lewat integrasinya sendiri (D-426) |
 | **Laporan CSP ke GlitchTip** | Browser melapor bila ada skrip asing yang diblokir | Deteksi dini XSS atau ekstensi nakal | gratis / S | Disarankan | ✅ Ya; pengembang menambah alamat laporan setelah stack `sigrak-ops` dengan GlitchTip berjalan di sigrak-1 (D-653) |
 
 ## 5. Backup dan pemulihan

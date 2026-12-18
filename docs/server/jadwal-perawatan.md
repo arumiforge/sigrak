@@ -32,7 +32,7 @@ Catat setiap pemeriksaan bulanan, tiga bulanan, dan tahunan di proyek **"Ops"** 
 
 Tidak perlu masuk ke server bila semua hijau.
 
-1. **Baca peringatan** di Slack (Better Stack, Uptime Kuma, Netdata, GlitchTip). Setiap peringatan yang belum selesai dijadikan insiden atau tugas.
+1. **Baca peringatan** di kanal Slack setiap alat (Better Stack, Uptime Kuma, Netdata, GlitchTip). Setiap peringatan yang belum selesai dijadikan insiden atau tugas.
 2. **Better Stack**: semua monitor naik, semua heartbeat hijau (backup, WAL, latihan pemulihan, `check-app`). Heartbeat yang terlambat ditangani di [runbook-insiden.md](runbook-insiden.md) bagian "Backup atau WAL terlambat".
 3. **GlitchTip**: lihat error baru sejak kemarin. Error yang mengenai banyak pengguna dibuatkan tugas untuk pengembang.
 
