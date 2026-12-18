@@ -1757,3 +1757,9 @@ Accepted · 2026-12-18 · RS-125 · owner's choice (interview 2026-12-18) · ref
 - When a staff member sets a password through a set-password link (an invitation, the console's resend, or `staff:reset-password`), every open session of that account ends, as a 2FA reset already does (D-482). The link page opens only for signed-out visitors, so no session of the account survives; the person signs in with the new password, as before. The change is logged as `staff.password_set`, without the link or its token.
 - **Tier:** high (sign-in and sessions).
 Reason: a link is used when the old password is lost or may be known to someone else; ending the other sessions closes any session opened with it.
+
+### D-679 — The terms page states the Game kelas trial length in each published version
+Accepted · 2026-12-18 · RS-111 · owner's choice (interview 2026-12-18) · refines D-651, D-159
+- The Syarat Penggunaan text is versioned and edited by staff in the console. Its Game kelas trial length (`[lama uji coba Game kelas]` in the draft, §5.2) is written into each version when it is published, from the console setting `trial.game_kelas_teacher_days`; the app does not fill it when the page is shown.
+- When the setting changes, staff publish a new version of the terms. `/harga`, `/harga/hitung` and `/untuk-guru` read the setting directly (RS-111).
+Reason: a published legal version stays exactly as it was agreed to.
