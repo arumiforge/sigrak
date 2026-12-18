@@ -25,7 +25,7 @@ Isi `~/.zshrc`:
 HISTFILE=~/.zsh_history
 HISTSIZE=5000
 SAVEHIST=5000
-setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS SHARE_HISTORY
+setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS SHARE_HISTORY INTERACTIVE_COMMENTS
 
 # plugins from Ubuntu packages
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
@@ -77,6 +77,17 @@ Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan 
 Di server yang sudah berjalan, `~/.zshrc` sudah ada dan tidak pernah ditimpa `sigrak-setup.sh`. Tambahkan perintah yang belum ada dari prompt zsh, bukan dengan menempelkannya ke nvim ([Menambah perintah singkat](#menambah-perintah-singkat)).
 
 `HIST_IGNORE_SPACE`: perintah yang diawali spasi tidak disimpan di riwayat. Pakai ini bila suatu saat terpaksa mengetik sesuatu yang sensitif.
+
+`INTERACTIVE_COMMENTS`: teks setelah `#` di baris perintah dianggap keterangan, sama seperti di bash. Banyak perintah di panduan diberi keterangan di akhir baris, misalnya `free -h   # memory`. Tanpa pilihan ini, zsh membaca keterangan itu sebagai bagian dari perintah. Perintahnya gagal, dan `<` atau `>` di keterangan bisa dibaca sebagai pengalihan berkas, misalnya `zsh: no such file or directory: you`.
+
+Di server yang `~/.zshrc`-nya dibuat sebelum `INTERACTIVE_COMMENTS` ada di blok di atas, nyalakan pilihan ini dari prompt zsh:
+
+```bash
+grep -qiE '^[^#]*interactive_?comments' ~/.zshrc || echo 'setopt INTERACTIVE_COMMENTS' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Baris pertama hanya menambahkan `setopt INTERACTIVE_COMMENTS` di akhir `~/.zshrc` bila belum ada, jadi aman dijalankan lebih dari sekali. Periksa dengan `setopt | grep interactivecomments`: jawabannya `interactivecomments`. Lakukan di setiap server, karena setiap server punya `~/.zshrc` sendiri.
 
 Konfigurasi Neovim minimal, `~/.config/nvim/init.lua`:
 
@@ -176,8 +187,10 @@ reset-2fa() {
 }
 EOF
 source ~/.zshrc
-type reset-password      # expect: reset-password is a shell function from /home/<you>/.zshrc
+type reset-password
 ```
+
+`type reset-password` harus menjawab `reset-password is a shell function from /home/<akun Anda>/.zshrc`.
 
 - Semua baris di antara `cat` dan `EOF` ditambahkan apa adanya ke akhir `~/.zshrc`. Karena `'EOF'` diberi tanda kutip, `$1` dan `\` tidak diubah oleh shell.
 - `EOF` penutup harus sendirian di barisnya, tanpa spasi di depan.
@@ -207,4 +220,4 @@ Setiap server punya `~/.zshrc` sendiri, jadi ubah di setiap server yang memakain
 
 `sigrak-setup.sh` dengan `ADMIN_USER=<nama akun>` memasang paket di atas dan menulis `~/.zshrc` serta `init.lua` untuk akun admin, dengan label server yang benar. Isi `~/.zshrc` sama dengan blok di [Pasang](#pasang-sekali-dari-akun-admin), termasuk semua perintah singkat. Di VPS staging, baris dari `# production only` sampai sebelum `# end of short commands` tidak ikut ditulis.
 
-File itu hanya ditulis bila belum ada, jadi server yang sudah berjalan tidak ikut berubah. Di server itu, tambahkan perintah yang belum ada dari prompt zsh ([Menambah perintah singkat](#menambah-perintah-singkat); `ops`: [pemantauan.md](pemantauan.md#perintah-ops)).
+File itu hanya ditulis bila belum ada, jadi server yang sudah berjalan tidak ikut berubah. Di server itu, tambahkan perintah yang belum ada dari prompt zsh ([Menambah perintah singkat](#menambah-perintah-singkat); `ops`: [pemantauan.md](pemantauan.md#perintah-ops)), dan nyalakan `INTERACTIVE_COMMENTS` seperti di [Pasang](#pasang-sekali-dari-akun-admin).

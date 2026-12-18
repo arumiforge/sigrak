@@ -7,7 +7,7 @@
 HISTFILE=~/.zsh_history
 HISTSIZE=5000
 SAVEHIST=5000
-setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS SHARE_HISTORY
+setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS SHARE_HISTORY INTERACTIVE_COMMENTS
 
 # plugins from Ubuntu packages
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh

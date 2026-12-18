@@ -369,13 +369,27 @@ Saat ini belum ada aplikasi seperti ini, jadi belum ada bypass yang dibuka. Kerj
    ```
 
    Cara lain, rute tunnel khusus ke `glitchtip-ingest` yang memang hanya meneruskan `POST` ke dua jalur itu, perlu perubahan repo lebih dulu. Minta pengembang menyiapkannya bila cara ini yang dipilih.
-6. Batasi juga jumlah permintaan ke dua jalur itu, pada hari yang sama. Paket Free hanya punya satu aturan batas permintaan, dan aturan itu sudah dipakai `Batas masuk per IP` ([cloudflare-access.md](cloudflare-access.md) bagian 5). Jadi, buka aturan itu di **Security → WAF → Rate limiting rules → Edit expression**, lalu tambahkan bagian ini di akhir ekspresinya. Angka dan tindakannya tidak diubah:
+6. Pada hari yang sama, batasi juga jumlah kiriman ke dua jalur itu dengan aturan batas permintaan baru. Paket Free hanya punya satu aturan batas permintaan, dan slot itu memang disimpan untuk ini karena `/masuk` tidak memakainya (D-680, [cloudflare-access.md](cloudflare-access.md) bagian 5). Buka **Security → WAF → Rate limiting rules → Create rule**, beri nama `Batas kirim error`, pilih **Edit expression**, lalu tempel ekspresi ini:
 
    ```
-   or (http.request.method eq "POST" and http.host eq "glitchtip.sigrak.com" and (http.request.uri.path eq "/api/<id proyek>/envelope/" or http.request.uri.path eq "/api/<id proyek>/store/"))
+   (http.request.uri.path eq "/api/<id proyek>/envelope/" or http.request.uri.path eq "/api/<id proyek>/store/")
    ```
 
-   Hitungannya tetap per IP: 120 permintaan per 10 detik. Server aplikasi mengirim dari IP-nya sendiri, jadi hitungannya tidak bercampur dengan murid sekolah yang masuk ke SIGRAK. Bila server aplikasi melewati batas itu, kirimannya ditahan selama 10 detik. Minta pengembang mencatat kedua perubahan ini di `deploy/cloudflare/security-rules.yaml`.
+   Isi bagian lainnya:
+
+   - **Characteristics**: IP (satu-satunya pilihan di paket Free).
+   - **Requests**: `100`, **Period**: 10 detik.
+   - **Action**: **Block**, **Duration**: 10 detik.
+
+   Di paket Free, aturan ini hanya bisa memeriksa jalur, tidak bisa memeriksa host atau metode. Untuk jalur kirim error, itu cukup:
+
+   - Jalur `/api/<id proyek>/…` hanya dipakai proyek GlitchTip aplikasi itu. Halaman SIGRAK dan situs ujian tidak memakai jalur itu, jadi murid sekolah tidak pernah ikut terhitung.
+   - Permintaan selain `POST` dan jalur lain di bawah kedua jalur itu sudah ditolak aturan di langkah 5.
+   - Hitungannya per IP. Server aplikasi mengirim dari IP-nya sendiri, jadi hanya kiriman server itu yang dihitung.
+
+   100 permintaan per 10 detik sama dengan 10 per detik, batas yang juga dipakai proxy GlitchTip untuk aplikasi di `sigrak-1` (D-671). Bila server aplikasi melewatinya, misalnya karena error berulang tanpa henti, kirimannya ditolak selama 10 detik. Yang hilang hanya error aplikasi itu sendiri.
+
+   Bila aturan `Batas kirim error` sudah ada untuk aplikasi lain, jangan buat aturan baru. Buka aturan itu, lalu tambahkan dua jalur aplikasi ini di akhir ekspresinya dengan `or`. Minta pengembang mencatat perubahan di langkah 5 dan 6 di `deploy/cloudflare/security-rules.yaml`.
 7. Berikan DSN asli dari GlitchTip kepada pengembang, tanpa mengganti host, setelah pembersihan data pribadi terpasang ([Data pribadi dibersihkan sebelum dikirim](#data-pribadi-dibersihkan-sebelum-dikirim)): `https://<kunci>@glitchtip.sigrak.com/<id proyek>`.
 8. Uji dari VPS aplikasi dengan `php artisan sentry:test`. Lalu buka `https://glitchtip.sigrak.com/` dari jendela samaran: halaman login Access harus tetap muncul. Permintaan selain `POST` ke jalur kirim error harus ditolak dengan `403`:
 
@@ -383,7 +397,7 @@ Saat ini belum ada aplikasi seperti ini, jadi belum ada bypass yang dibuka. Kerj
    curl -s -o /dev/null -w '%{http_code}\n' https://glitchtip.sigrak.com/api/<id proyek>/envelope/
    ```
 
-   Keesokan harinya, lihat **Security → Events**: aturan WAF dan aturan batas permintaan tidak boleh menahan kiriman biasa.
+   Keesokan harinya, lihat **Security → Events**: aturan `Blokir jalur internal` dan `Batas kirim error` tidak boleh menahan kiriman biasa.
 9. Di Uptime Kuma, buat grup aplikasi dan monitor **HTTP(s)** ke URL publiknya. Kontainer di VPS lain tidak bisa dilihat dari `sigrak-1`.
 
-Setiap aplikasi di VPS lain mendapat aplikasi Access bypass sendiri untuk nomor proyeknya, dan jalurnya ditambahkan ke aturan `Blokir jalur internal` dan aturan batas permintaan yang sama. Saat aplikasi berhenti, hapus aplikasi Access itu dan jalurnya di kedua aturan pada hari yang sama.
+Setiap aplikasi di VPS lain mendapat aplikasi Access bypass sendiri untuk nomor proyeknya, dan jalurnya ditambahkan ke aturan `Blokir jalur internal` dan `Batas kirim error` yang sudah ada. Saat aplikasi berhenti, hapus aplikasi Access itu dan jalurnya di kedua aturan pada hari yang sama. Bila itu aplikasi terakhir di VPS lain, hapus aturan `Batas kirim error` seluruhnya.

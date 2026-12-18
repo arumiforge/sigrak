@@ -1,4 +1,4 @@
-# WAF custom rules for sigrak.com (D-427, D-479, D-482, D-680), Free plan: 5 custom rules,
+# WAF custom rules for sigrak.com (D-427, D-479, D-482, D-671, D-680), Free plan: 5 custom rules,
 # 1 rate limiting rule. Paste each expression into Security -> WAF -> <tab> -> Create rule ->
 # Edit expression. Order matters: top first.
 # Schools share one public IP (D-479): nothing here may block a lab signing in together. Sign-in
@@ -66,6 +66,23 @@ rate_limiting_rules: []
   # only Path and Verified Bot, so a /masuk rule would also count page loads and ujian., and
   # would block a whole school lab. The one slot stays free for the GlitchTip ingest paths of a
   # remote app (D-671): unique paths, so a path-only Block rule fits there.
+  # When the first app on another VPS sends errors to glitchtip.sigrak.com (docs/server/aplikasi-lain.md
+  # section 6, step 6), add the rule below with that GlitchTip project's ID in place of <id>. A later
+  # remote app adds its two paths to the same expression with "or"; the rule goes when the last one
+  # stops. Path only, because the Free plan matches nothing else: these paths are unique to the
+  # app's GlitchTip project (SIGRAK's pages, ujian. and schools never ask for them), non-POST and
+  # deeper paths are already blocked by the addition to "Blokir jalur internal" (step 5), and the
+  # app server sends from its own IP, so the per-IP count is that server's alone. 100 per 10 s is the
+  # 10 per second the glitchtip-ingest proxy allows apps on sigrak-1 (D-671).
+  # - name: Batas kirim error
+  #   expression: >-
+  #     (http.request.uri.path eq "/api/<id>/envelope/" or
+  #      http.request.uri.path eq "/api/<id>/store/")
+  #   characteristics: [ip.src]
+  #   period: 10s
+  #   requests_per_period: 100
+  #   action: block
+  #   mitigation_timeout: 10s
   # On Pro or higher, add back:
   # - name: Batas masuk per IP
   #   expression: >-

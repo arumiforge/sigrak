@@ -225,10 +225,10 @@ Daftar ini ditinjau tiga bulan sekali bersama aturan WAF ([jadwal-perawatan.md](
 ```bash
 cs decisions list --ip 203.0.113.10
 cs decisions delete --ip 203.0.113.10
-sudo systemctl start sigrak-crowdsec-cloudflare-sync.service   # remove it from the Cloudflare list now, not in a minute
+sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
 ```
 
-Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
+Perintah terakhir langsung menghapus IP itu dari daftar Cloudflare, tanpa menunggu satu menit. Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
 
 ## 5. Uji beban: 300 murid dari satu IP
 
@@ -260,12 +260,22 @@ Semua file ada di `deploy/nginx/`:
 
 **Header keamanan.** CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`, dan `Permissions-Policy` untuk halaman aplikasi dibuat oleh aplikasi (`config/shield.ts`). nginx tidak menambah header itu ke jawaban aplikasi, supaya tidak ada nilai ganda; nginx hanya memasang header sendiri di halaman yang ia buat (halaman perbaikan, 502, 429).
 
-**Halaman perbaikan.** Dinyalakan dengan satu file penanda, tanpa reload:
+**Halaman perbaikan.** Dinyalakan dengan satu file penanda, tanpa reload. Sekali saja, buat foldernya dengan mode yang bisa dibaca nginx:
 
 ```bash
-sudo install -d -m 0755 /opt/apps/sigrak/production/flags   # once; nginx must be able to read it
-sudo touch /opt/apps/sigrak/production/flags/maintenance      # on: every page shows the maintenance page (503)
-sudo rm /opt/apps/sigrak/production/flags/maintenance         # off
+sudo install -d -m 0755 /opt/apps/sigrak/production/flags
+```
+
+Menyalakan halaman perbaikan (semua halaman menampilkannya dengan kode 503):
+
+```bash
+sudo touch /opt/apps/sigrak/production/flags/maintenance
+```
+
+Mematikannya:
+
+```bash
+sudo rm /opt/apps/sigrak/production/flags/maintenance
 ```
 
 Selama penanda ada, semua permintaan mendapat halaman "SIGRAK sedang diperbaiki" dengan kode 503 dan `Retry-After: 300`, kecuali `/healthz`, supaya pemantauan tetap melihat keadaan aplikasi. Folder harus bisa dibaca nginx (mode `0755`); bila folder `0700`, penanda tidak terbaca dan halaman perbaikan tidak muncul.
