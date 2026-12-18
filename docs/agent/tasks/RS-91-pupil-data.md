@@ -33,18 +33,29 @@ Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-61
 
 Parts b and c each need their own session; c may split again (draft flow vs custom columns and photos).
 
+### Carried into parts b and c (from the part a reviews)
+
+- Routes resolve `public_id` and check the right and class scope (design §11.1, the D-614 wali kelas history setting) before calling `app/students/enrollments.ts`, which checks tenancy only.
+- Explicit presenters for pupils; never `serialize()` or a raw preload: parent number masked in lists (D-608), religion only for class teachers, operator and principal and never for supervisors or support (D-036), address never outside the school (D-681).
+- Part c: deleting a pupil writes a log row without personal data before the cascade and deletes the photo file (D-681); `movement_id` gets a composite FK `(movement_id, school_id)` to the draft table; adding a custom field takes a per-school lock so two adds cannot pass the cap together.
+- Part c: retention of left pupils' records and of `student_data_logs` (UU PDP, web baseline §3) is an owner choice: `sigrak-interview` and a D- entry before part c closes.
+- `features.student_photos` is switched by staff only (feature switches have no school-side changer yet); the principal switching it at school level (design §12.3) needs a feature-switch change, a follow-up task when part c starts.
+- Part b may need NIS as an import matching key (no unique index yet).
+
 ## Output (part a)
 
 - `database/migrations/<ts>_create_students_table.ts`, `…_create_enrollments_table.ts`, `…_create_student_custom_fields_tables.ts`, `…_create_student_photos_table.ts`, `…_create_student_data_logs_table.ts`
 - `app/models/student.ts`, `enrollment.ts`, `student_custom_field.ts`, `student_custom_value.ts`, `student_photo.ts`, `student_data_log.ts`
 - `app/students/` (enrolment rules service)
-- `app/configuration/registry/students.ts` and its one-line import in the registry index
+- `app/configuration/registry/students.ts` and its one-line import in `app/configuration/registry.ts`; `resources/lang/id/setting_labels/students.json`
+- Feature switches `features.student_photos`, `features.student_custom_columns` in `app/configuration/features/entries.ts` and `resources/lang/id/features.json` (count in `tests/functional/configuration/feature_console.spec.ts` now reads the entries)
+- `database/schema.ts` (regenerated), `database/schema_rules.ts`, `tests/rls_tables.ts`
 - `docs/final/data-model.md`: only the `students` and `enrollments` rows (plus new rows for the RS-91 tables under them)
 - Japa tests under `tests/`
 
 ## Done when (part a)
 
-- [ ] D-681 recorded before code
+- [x] D-681 recorded before code
 - [ ] Six tables with `school_id`, composite FKs and `schoolRls()`; the RLS coverage test lists them
 - [ ] Enrolment exclusion (no overlap per pupil while uncancelled) and dates inside the class's school year enforced in the database
 - [ ] `student_data_logs` append-only for the app role
