@@ -11,6 +11,9 @@ import AiCredential from '#models/ai_credential'
 
 const store = () => redis.connection('ai')
 
+/** `daily`: until Pacific midnight after a daily 429; `short`: a per-minute wait. */
+export type CooldownKind = 'daily' | 'short'
+
 /** The daily limit of a model (`ai.daily_limit_per_key`); undefined when it is not counted. */
 async function dailyLimitOf(model: string): Promise<number | undefined> {
   const limits = await settings.get<DailyLimit[]>(AI_DAILY_LIMIT_KEY)
@@ -30,9 +33,16 @@ function dailyKey(credentialId: number, model: string) {
  * usable again, when that is known (the teacher is told to retry then).
  */
 export class NoUsableKeyError extends Error {
+  /**
+   * `dailyOnly`: every key left out on this model is out for its daily
+   * quota (a daily 429 or the `ai.daily_limit_per_key` count), none for a
+   * per-minute cooldown or an open circuit, so the gateway may move to
+   * the next model of the chain (D-684).
+   */
   constructor(
     readonly reason: 'no_keys' | 'all_unavailable',
-    readonly availableAt: DateTime | null
+    readonly availableAt: DateTime | null,
+    readonly dailyOnly = false
   ) {
     super(reason === 'no_keys' ? 'The user has no active AI key' : 'Every AI key is unavailable')
     this.name = 'NoUsableKeyError'
@@ -48,16 +58,46 @@ export const keyHealth = {
     return DateTime.now().setZone(PACIFIC).plus({ days: 1 }).startOf('day')
   },
 
-  async coolDown(credentialId: number, model: string, until: DateTime) {
+  /**
+   * Cools a (key, model) down until `until`. A `daily` cooldown (a daily
+   * 429, until Pacific midnight) is marked as such, so the gateway can
+   * tell a spent daily quota from a per-minute wait (D-684).
+   */
+  async coolDown(credentialId: number, model: string, until: DateTime, kind: CooldownKind = 'short') {
     const ms = Math.ceil(until.diffNow().as('milliseconds'))
     if (ms > 0) {
-      await store().set(`cooldown:${credentialId}:${model}`, until.toISO()!, 'PX', ms)
+      await store().set(`cooldown:${credentialId}:${model}`, kind, 'PX', ms)
     }
   },
 
   async cooldownUntil(credentialId: number, model: string): Promise<DateTime | null> {
-    const ms = await store().pttl(`cooldown:${credentialId}:${model}`)
-    return ms > 0 ? DateTime.now().plus({ milliseconds: ms }) : null
+    const cooldown = await this.cooldown(credentialId, model)
+    return cooldown?.until ?? null
+  },
+
+  /** The cooldown of a (key, model) and its kind, or null. */
+  async cooldown(
+    credentialId: number,
+    model: string
+  ): Promise<{ until: DateTime; kind: CooldownKind } | null> {
+    const key = `cooldown:${credentialId}:${model}`
+    const [kind, ms] = await Promise.all([store().get(key), store().pttl(key)])
+    if (ms <= 0) return null
+    return {
+      until: DateTime.now().plus({ milliseconds: ms }),
+      kind: kind === 'daily' ? 'daily' : 'short',
+    }
+  },
+
+  /**
+   * Whether a key's daily quota on a model is spent: a daily cooldown, or
+   * its count for today at the model's `ai.daily_limit_per_key`.
+   */
+  async dailySpent(credentialId: number, model: string): Promise<boolean> {
+    const cooldown = await this.cooldown(credentialId, model)
+    if (cooldown?.kind === 'daily') return true
+    const limit = await dailyLimitOf(model)
+    return limit !== undefined && (await this.dailyCount(credentialId, model)) >= limit
   },
 
   /** Counts one request of a key on a model for today (Pacific). */
@@ -136,18 +176,29 @@ export class KeySelector {
     const later = (time: DateTime) => {
       if (!availableAt || time < availableAt) availableAt = time
     }
+    // Keys out for their daily quota on this model, and keys out for a
+    // while only (a per-minute cooldown or an open circuit).
+    let dailyOut = 0
+    let waiting = 0
 
     for (const credential of credentials) {
-      const cooldown = await keyHealth.cooldownUntil(credential.id, model)
+      const cooldown = await keyHealth.cooldown(credential.id, model)
       const circuit = credential.circuitOpenUntil
       const overDailyLimit =
         limit !== undefined && (await keyHealth.dailyCount(credential.id, model)) >= limit
 
       // A key excluded for this step still tells when it is usable again.
-      if (cooldown) later(cooldown)
-      else if (circuit && circuit > now) later(circuit)
-      else if (overDailyLimit) later(keyHealth.nextPacificMidnight())
-      else if (!options.excluded?.has(credential.id)) usable.push(credential)
+      if (cooldown) {
+        later(cooldown.until)
+        if (cooldown.kind === 'daily') dailyOut++
+        else waiting++
+      } else if (circuit && circuit > now) {
+        later(circuit)
+        waiting++
+      } else if (overDailyLimit) {
+        later(keyHealth.nextPacificMidnight())
+        dailyOut++
+      } else if (!options.excluded?.has(credential.id)) usable.push(credential)
     }
 
     const pinned = usable.find((credential) => credential.id === options.pinnedId)
@@ -158,7 +209,7 @@ export class KeySelector {
     const normal = usable.filter((credential) => !credential.isBackup)
     const pool = normal.length > 0 ? normal : usable
     if (pool.length === 0) {
-      throw new NoUsableKeyError('all_unavailable', availableAt)
+      throw new NoUsableKeyError('all_unavailable', availableAt, dailyOut > 0 && waiting === 0)
     }
 
     const turn = await store().incr(`rr:${userId}`)

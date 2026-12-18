@@ -102,20 +102,39 @@ export class AIGateway {
     let attempts = 0
     let lastFailure: AIErrorClass | null = null
     let sameKeyRetries = 0
+    // The earliest time any (key, model) of the chain is usable again.
+    let availableAt: DateTime | null = null
 
+    /**
+     * A key for the current model. When every key is out for its daily
+     * quota on this model, the next model of the chain is tried, with
+     * every key allowed again there except those excluded from the step
+     * for another reason (D-684). Moving costs no attempt.
+     */
     const select = async (pinnedId: number | null) => {
-      try {
-        return await this.selector.select(call.userId, purpose.models[modelIndex], {
-          pinnedId,
-          excluded,
-        })
-      } catch (error) {
-        if (!(error instanceof NoUsableKeyError)) throw error
-        if (error.reason === 'no_keys') throw new AIGatewayError('no_keys', null, attempts)
-        if (error.availableAt || !lastFailure) {
-          throw new AIGatewayError('no_usable_key', error.availableAt, attempts)
+      for (;;) {
+        try {
+          return await this.selector.select(call.userId, purpose.models[modelIndex], {
+            pinnedId,
+            excluded,
+          })
+        } catch (error) {
+          if (!(error instanceof NoUsableKeyError)) throw error
+          if (error.reason === 'no_keys') throw new AIGatewayError('no_keys', null, attempts)
+          if (error.availableAt && (!availableAt || error.availableAt < availableAt)) {
+            availableAt = error.availableAt
+          }
+          if (error.dailyOnly && modelIndex + 1 < purpose.models.length) {
+            modelIndex++
+            sameKeyRetries = 0
+            pinnedId = call.pinnedCredentialId ?? null
+            continue
+          }
+          if (availableAt || !lastFailure) {
+            throw new AIGatewayError('no_usable_key', availableAt, attempts)
+          }
+          throw new AIGatewayError(lastFailure, null, attempts)
         }
-        throw new AIGatewayError(lastFailure, null, attempts)
       }
     }
 
@@ -129,6 +148,14 @@ export class AIGateway {
 
     while (attempts < gateway.maxAttemptsPerStep && Date.now() < deadline) {
       throwIfCancelled(call.signal)
+      // A same-key retry, or a model change on `model_unavailable`, may
+      // meet a key whose daily quota on this model is spent: another key
+      // or model is chosen without spending an attempt.
+      if (await keyHealth.dailySpent(credential.id, purpose.models[modelIndex])) {
+        sameKeyRetries = 0
+        credential = await select(null)
+        continue
+      }
       attempts++
       const model = purpose.models[modelIndex]
       const started = Date.now()
@@ -180,6 +207,7 @@ export class AIGateway {
 
         switch (errorClass) {
           case 'rate_limited': {
+            // A per-minute limit: wait or cool down; it never changes the model (D-684).
             const delay = details.retryAfterMs
             if (
               delay !== undefined &&
@@ -199,8 +227,18 @@ export class AIGateway {
             break
           }
           case 'rate_limited_daily':
-            await keyHealth.coolDown(credential.id, model, keyHealth.nextPacificMidnight())
-            await failOver()
+            // The key's quota on this model is spent until Pacific midnight:
+            // the teacher's next key on the same model, then the next model
+            // (D-684). Not excluded from the step, so the key is tried again
+            // on the next model.
+            await keyHealth.coolDown(
+              credential.id,
+              model,
+              keyHealth.nextPacificMidnight(),
+              'daily'
+            )
+            sameKeyRetries = 0
+            credential = await select(null)
             break
           case 'key_invalid':
           case 'project_unavailable':

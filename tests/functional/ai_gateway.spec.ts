@@ -2,6 +2,9 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import redis from '@adonisjs/redis/services/main'
 import { DateTime } from 'luxon'
+import { DEFAULT_MODEL_CHAIN } from '#config/ai'
+import { AI_DAILY_LIMIT_KEY, aiEntries } from '#configuration/registry/ai'
+import { settings } from '#configuration/settings'
 import AiCredential from '#models/ai_credential'
 import AiUsageLog from '#models/ai_usage_log'
 import { AIGateway, AIGatewayError } from '#services/ai/ai_gateway'
@@ -275,5 +278,197 @@ test.group('AI gateway', (group) => {
     const error = await new AIGateway(FakeProvider.sequence([])).run(call).catch((caught) => caught)
 
     assert.equal(error.failure, 'no_keys')
+  })
+})
+
+const CHAIN = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
+
+const daily: FakeOutcome = { kind: 'error', errorClass: 'rate_limited_daily', httpStatus: 429 }
+
+const nextPacificMidnight = () =>
+  DateTime.now().setZone('America/Los_Angeles').plus({ days: 1 }).startOf('day').toMillis()
+
+/** Which key called which model, in order. */
+function trail(provider: FakeProvider) {
+  return provider.calls.map((entry) => [entry.credentialId, entry.model] as const)
+}
+
+/**
+ * The model chain (D-684): a daily limit moves to the next key on the
+ * same model first, and to the next model only when every key is out
+ * for its daily quota on this one; a per-minute 429 never changes the
+ * model.
+ */
+test.group('AI gateway | model chain', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(async () => {
+    await redis.connection('ai').flushdb()
+  })
+  group.each.setup(() => setGlobalSetting('ai.purpose.demo.timeout_seconds', 0.1))
+  group.each.setup(() => setGlobalSetting('ai.purpose.demo.models', CHAIN))
+  group.each.setup(() =>
+    overrideConfig({
+      'ai.gateway.transientBackoffMs': [5, 10],
+      'ai.gateway.jitterMs': 0,
+    })
+  )
+  // Leave no chain or limit in the process cache for the next group.
+  group.each.teardown(async () => {
+    await testUtils.db('owner').truncate()
+    settings.clearCache()
+  })
+
+  test('the default chain and daily limits are Helium, 3.8 Flash, 3.5 Flash-Lite', ({ assert }) => {
+    assert.deepEqual(DEFAULT_MODEL_CHAIN, CHAIN)
+    const limits = aiEntries.find((entry) => entry.key === AI_DAILY_LIMIT_KEY)!
+    assert.deepEqual(limits.default, [
+      { model: 'gemini-helium', limit: 20 },
+      { model: 'gemini-3.8-flash', limit: 20 },
+      { model: 'gemini-3.5-flash-lite', limit: 500 },
+    ])
+  })
+
+  test('with one key, a daily 429 moves down the chain model by model', async ({ assert }) => {
+    const { keys, call } = await setup(1)
+    const provider = FakeProvider.sequence([daily, daily])
+
+    const result = await new AIGateway(provider).run(call)
+
+    const [key] = keys.map((entry) => entry.id)
+    assert.deepEqual(trail(provider), [
+      [key, 'gemini-helium'],
+      [key, 'gemini-3.8-flash'],
+      [key, 'gemini-3.5-flash-lite'],
+    ])
+    assert.equal(result.attempts, 3)
+  })
+
+  test('a daily 429 tries the next key on the same model before the next model', async ({
+    assert,
+  }) => {
+    const { keys, call } = await setup(2)
+    const provider = FakeProvider.sequence([daily, daily])
+
+    const result = await new AIGateway(provider).run(call)
+
+    const [a, b] = keys.map((entry) => entry.id)
+    // Key A is allowed again on the next model.
+    assert.deepEqual(trail(provider), [
+      [a, 'gemini-helium'],
+      [b, 'gemini-helium'],
+      [a, 'gemini-3.8-flash'],
+    ])
+    assert.equal(result.credentialId, a)
+  })
+
+  test('a pinned key out for the day hands over to the other keys on its model first', async ({
+    assert,
+  }) => {
+    const { keys, call } = await setup(2)
+    const [a, b] = keys.map((entry) => entry.id)
+    const provider = FakeProvider.sequence([daily, daily])
+
+    const result = await new AIGateway(provider).run({ ...call, pinnedCredentialId: b })
+
+    assert.deepEqual(trail(provider), [
+      [b, 'gemini-helium'],
+      [a, 'gemini-helium'],
+      [b, 'gemini-3.8-flash'],
+    ])
+    assert.equal(result.credentialId, b)
+  })
+
+  test('a key excluded for another reason stays excluded on the next model', async ({ assert }) => {
+    const { keys, call } = await setup(2)
+    const provider = FakeProvider.sequence([{ kind: 'empty' }, daily])
+
+    const result = await new AIGateway(provider).run(call)
+
+    const [a, b] = keys.map((entry) => entry.id)
+    assert.deepEqual(trail(provider), [
+      [a, 'gemini-helium'],
+      [b, 'gemini-helium'],
+      [b, 'gemini-3.8-flash'],
+    ])
+    assert.equal(result.credentialId, b)
+  })
+
+  test('a per-minute 429 waits and never changes the model', async ({ assert }) => {
+    const { keys, call } = await setup(2)
+    const [a, b] = keys.map((entry) => entry.id)
+    // A short suggested delay: once more on the same key and model.
+    const retried = FakeProvider.sequence([rateLimited(20)])
+    const first = await new AIGateway(retried).run(call)
+    assert.deepEqual(trail(retried), [
+      [a, 'gemini-helium'],
+      [a, 'gemini-helium'],
+    ])
+    assert.equal(first.credentialId, a)
+
+    // Key A cools down for 30 s and key B is out for the day on Helium:
+    // Helium is not spent on every key, so the step waits for key A.
+    const provider = FakeProvider.sequence([rateLimited(30_000), daily])
+    const error = await new AIGateway(provider)
+      .run({ ...call, pinnedCredentialId: a })
+      .catch((caught) => caught)
+
+    assert.deepEqual(trail(provider), [
+      [a, 'gemini-helium'],
+      [b, 'gemini-helium'],
+    ])
+    assert.instanceOf(error, AIGatewayError)
+    assert.equal(error.failure, 'no_usable_key')
+    assert.closeTo(error.availableAt.diffNow().as('seconds'), 30, 2)
+  })
+
+  test('a key at its daily count is skipped without an attempt', async ({ assert }) => {
+    await setGlobalSetting('ai.daily_limit_per_key', [
+      { model: 'gemini-helium', limit: 1 },
+      { model: 'gemini-3.8-flash', limit: 1 },
+    ])
+    const { keys, call } = await setup(1)
+    const [key] = keys.map((entry) => entry.id)
+    await keyHealth.countRequest(key, 'gemini-helium')
+
+    const result = await new AIGateway(FakeProvider.sequence([daily])).run(call)
+
+    // Helium is skipped at its count, 3.8 Flash answers a daily 429, Flash-Lite answers.
+    assert.equal(result.attempts, 2)
+    assert.deepEqual(await outcomeNames(call.userId), ['rate_limited_daily', 'success'])
+    assert.equal(await keyHealth.dailyCount(key, 'gemini-helium'), 1)
+  })
+
+  test('a same-key retry stops at the daily count and moves on without an attempt', async ({
+    assert,
+  }) => {
+    await setGlobalSetting('ai.daily_limit_per_key', [{ model: 'gemini-helium', limit: 1 }])
+    const { keys, call } = await setup(1)
+    const [key] = keys.map((entry) => entry.id)
+    const transient: FakeOutcome = { kind: 'error', errorClass: 'transient', httpStatus: 503 }
+    const provider = FakeProvider.sequence([transient])
+
+    const result = await new AIGateway(provider).run(call)
+
+    assert.deepEqual(trail(provider), [
+      [key, 'gemini-helium'],
+      [key, 'gemini-3.8-flash'],
+    ])
+    assert.equal(result.attempts, 2)
+  })
+
+  test('when the last model is spent too, the failure names the reset time', async ({ assert }) => {
+    const { call } = await setup(1)
+    const provider = FakeProvider.sequence([daily, daily, daily])
+
+    const error = await new AIGateway(provider).run(call).catch((caught) => caught)
+
+    assert.instanceOf(error, AIGatewayError)
+    assert.equal(error.failure, 'no_usable_key')
+    assert.equal(error.attempts, 3)
+    assert.deepEqual(
+      provider.calls.map((entry) => entry.model),
+      CHAIN
+    )
+    assert.closeTo(error.availableAt.toMillis(), nextPacificMidnight(), 1_000)
   })
 })

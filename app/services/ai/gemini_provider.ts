@@ -12,7 +12,13 @@ type GeminiErrorBody = {
     code?: number
     status?: string
     message?: string
-    details?: { '@type'?: string; retryDelay?: string; violations?: { quotaId?: string }[] }[]
+    details?: {
+      '@type'?: string
+      retryDelay?: string
+      violations?: { quotaId?: string }[]
+      reason?: string
+      metadata?: Record<string, unknown>
+    }[]
   }
 }
 
@@ -40,10 +46,25 @@ function parseDelay(value: string | undefined): number | undefined {
 }
 
 /**
+ * The codes a 429 body names (Google's API errors page: `quota_exceeded`
+ * per day, `rate_limit_exceeded` per minute or second,
+ * `too_many_requests`): an ErrorInfo `reason` or a `metadata` value,
+ * lower-cased.
+ */
+function errorCodes(details: NonNullable<NonNullable<GeminiErrorBody['error']>['details']>) {
+  return details.flatMap((detail) =>
+    [detail.reason, ...Object.values(detail.metadata ?? {})]
+      .filter((value): value is string => typeof value === 'string')
+      .map((value) => value.toLowerCase())
+  )
+}
+
+/**
  * Maps an HTTP error of generateContent to an error class
  * (ai-provider-engine.md, Error handling). A 429 is per day when one of
- * its quota ids names a per-day limit; still to be confirmed against
- * real responses (open question in the engine doc).
+ * its quota ids names a per-day limit, or when it names the code
+ * `quota_exceeded`; any other 429 is a per-minute limit. Still to be
+ * confirmed against real responses (open question in the engine doc).
  */
 export function classifyGeminiError(
   status: number,
@@ -55,7 +76,8 @@ export function classifyGeminiError(
   if (status === 429) {
     const quotaIds = details.flatMap((detail) => detail.violations ?? []).map((v) => v.quotaId ?? '')
     const retryAfterMs = parseDelay(details.find((detail) => detail.retryDelay)?.retryDelay)
-    const daily = quotaIds.some((id) => /per ?day/i.test(id))
+    const daily =
+      quotaIds.some((id) => /per ?day/i.test(id)) || errorCodes(details).includes('quota_exceeded')
     return { errorClass: daily ? 'rate_limited_daily' : 'rate_limited', retryAfterMs }
   }
   if (status === 400) {
