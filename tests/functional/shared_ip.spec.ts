@@ -161,7 +161,7 @@ test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
     await inBatches(LAB, 30, async (index) => {
       // Every sign-in carries its own session cookie; the client keeps no jar.
       const { response } = await signIn(client, 'app', {
-        email: users[index].email,
+        email: users[index].email!,
         password: PASSWORD,
       })
       locations[index] = response.header('location')

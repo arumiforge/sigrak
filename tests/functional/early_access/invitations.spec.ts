@@ -686,7 +686,7 @@ test.group('Early access | home school region after joining a school (D-504)', (
     })
     const operator = await memberUser(elsewhere, 'operator')
     const operatorSession = await signIn(client, 'app', operator.email)
-    await postForm(client, operatorSession, '/guru/undangan', { email: teacher.email }, '/guru')
+    await postForm(client, operatorSession, '/guru/undangan', { email: teacher.email! }, '/guru')
     const schoolToken = tokenOf(fake.mails.queued().at(-1)!)
     const visitor = await guest(client)
     const { response } = await postForm(client, visitor, `/undangan/${schoolToken}`, {

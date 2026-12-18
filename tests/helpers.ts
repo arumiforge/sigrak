@@ -87,7 +87,13 @@ export async function createSchool(name: string) {
   })
 }
 
-export async function createTeacher(school: School) {
+/**
+ * A school user made with an email. `users.email` is optional since
+ * username accounts (RS-92); fixtures that sign in by email use this.
+ */
+export type EmailUser = User & { email: string }
+
+export async function createTeacher(school: School): Promise<EmailUser> {
   const user = await User.create({
     name: 'Guru Uji',
     email: `guru-${unique()}@uji.test`,
@@ -104,7 +110,7 @@ export async function createTeacher(school: School) {
     },
     { connection: 'owner' }
   )
-  return user
+  return user as EmailUser
 }
 
 export type TestScope = {

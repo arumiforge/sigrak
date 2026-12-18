@@ -316,7 +316,7 @@ test.group('Early access | Turnstile on instant sign-up (D-504)', (group) => {
       password: PASSWORD,
       nip: null,
     })
-    await postForm(client, operator, '/guru/undangan', { email: existing.email }, '/guru')
+    await postForm(client, operator, '/guru/undangan', { email: existing.email! }, '/guru')
     const signInToken = tokenOf(fake.mails.queued().at(-1)!)
 
     turnstileOn()

@@ -976,16 +976,18 @@ export class IntegrationSettingSchema extends BaseModel {
 }
 
 export class InvitationSchema extends BaseModel {
-  static $columns = ['acceptedAt', 'acceptedUserId', 'createdAt', 'email', 'expiresAt', 'id', 'invitedBy', 'invitedByStaffId', 'publicId', 'role', 'schoolId', 'sendCount', 'sentAt', 'tokenHash', 'updatedAt'] as const
+  static $columns = ['acceptedAt', 'acceptedUserId', 'channel', 'createdAt', 'email', 'expiresAt', 'id', 'invitedBy', 'invitedByStaffId', 'name', 'publicId', 'role', 'schoolId', 'sendCount', 'sentAt', 'tokenHash', 'updatedAt', 'whatsapp'] as const
   $columns = InvitationSchema.$columns
   @column.dateTime()
   declare acceptedAt: DateTime | null
   @column()
   declare acceptedUserId: number | null
+  @column()
+  declare channel: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
-  declare email: string
+  declare email: string | null
   @column.dateTime()
   declare expiresAt: DateTime
   @column({ isPrimary: true })
@@ -994,6 +996,8 @@ export class InvitationSchema extends BaseModel {
   declare invitedBy: number | null
   @column()
   declare invitedByStaffId: number | null
+  @column()
+  declare name: string | null
   @column()
   declare publicId: string
   @column()
@@ -1008,6 +1012,8 @@ export class InvitationSchema extends BaseModel {
   declare tokenHash: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare whatsapp: string | null
 }
 
 export class IpAllowlistEntrySchema extends BaseModel {
@@ -2440,7 +2446,7 @@ export class UserSettingSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['betaEndsAt', 'betaStartedAt', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastActiveAt', 'name', 'nip', 'password', 'trialDays', 'trialStartedAt', 'updatedAt'] as const
+  static $columns = ['betaEndsAt', 'betaStartedAt', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastActiveAt', 'name', 'nip', 'password', 'passwordChangeRequired', 'trialDays', 'trialStartedAt', 'updatedAt', 'username'] as const
   $columns = UserSchema.$columns
   @column.dateTime()
   declare betaEndsAt: DateTime | null
@@ -2449,7 +2455,7 @@ export class UserSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
-  declare email: string
+  declare email: string | null
   @column.dateTime()
   declare emailVerifiedAt: DateTime | null
   @column({ isPrimary: true })
@@ -2463,9 +2469,13 @@ export class UserSchema extends BaseModel {
   @column({ serializeAs: null })
   declare password: string
   @column()
+  declare passwordChangeRequired: boolean
+  @column()
   declare trialDays: number | null
   @column.dateTime()
   declare trialStartedAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare username: string | null
 }
