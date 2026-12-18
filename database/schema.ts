@@ -609,6 +609,39 @@ export class EmailConfirmationTokenSchema extends BaseModel {
   declare userId: number
 }
 
+export class EnrollmentSchema extends BaseModel {
+  static $columns = ['cancelledAt', 'cancelledBy', 'classId', 'createdAt', 'endNote', 'endReason', 'endedOn', 'id', 'movementId', 'publicId', 'schoolId', 'startedOn', 'studentId', 'updatedAt'] as const
+  $columns = EnrollmentSchema.$columns
+  @column.dateTime()
+  declare cancelledAt: DateTime | null
+  @column()
+  declare cancelledBy: number | null
+  @column()
+  declare classId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endNote: string | null
+  @column()
+  declare endReason: string | null
+  @column.date()
+  declare endedOn: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare movementId: number | null
+  @column()
+  declare publicId: string
+  @column()
+  declare schoolId: number
+  @column.date()
+  declare startedOn: DateTime
+  @column()
+  declare studentId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class EventSchema extends BaseModel {
   static $columns = ['archivedAt', 'archivedByStaffId', 'body', 'createdAt', 'createdByStaffId', 'endsAt', 'id', 'onlineUrl', 'place', 'publishedAt', 'registrationUrl', 'slug', 'startsAt', 'status', 'summary', 'title', 'updatedAt', 'updatedByStaffId'] as const
   $columns = EventSchema.$columns
@@ -2011,6 +2044,125 @@ export class StorySchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare updatedByStaffId: number | null
+}
+
+export class StudentCustomFieldSchema extends BaseModel {
+  static $columns = ['archivedAt', 'choices', 'createdAt', 'id', 'kind', 'label', 'position', 'publicId', 'schoolId', 'updatedAt'] as const
+  $columns = StudentCustomFieldSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
+  @column()
+  declare choices: string[] | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare label: string
+  @column()
+  declare position: number
+  @column()
+  declare publicId: string
+  @column()
+  declare schoolId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class StudentCustomValueSchema extends BaseModel {
+  static $columns = ['createdAt', 'fieldId', 'id', 'schoolId', 'studentId', 'updatedAt', 'value'] as const
+  $columns = StudentCustomValueSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fieldId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare schoolId: number
+  @column()
+  declare studentId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare value: string
+}
+
+export class StudentDataLogSchema extends BaseModel {
+  static $columns = ['action', 'actorUserId', 'changes', 'createdAt', 'groupId', 'id', 'schoolId', 'studentId', 'subjectId', 'subjectType'] as const
+  $columns = StudentDataLogSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorUserId: number | null
+  @column()
+  declare changes: Record<string, unknown>
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare groupId: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare schoolId: number
+  @column()
+  declare studentId: number | null
+  @column()
+  declare subjectId: number | null
+  @column()
+  declare subjectType: string
+}
+
+export class StudentPhotoSchema extends BaseModel {
+  static $columns = ['id', 'schoolId', 'storageKey', 'studentId', 'uploadedAt', 'uploadedBy'] as const
+  $columns = StudentPhotoSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare schoolId: number
+  @column()
+  declare storageKey: string
+  @column()
+  declare studentId: number
+  @column.dateTime()
+  declare uploadedAt: DateTime
+  @column()
+  declare uploadedBy: number | null
+}
+
+export class StudentSchema extends BaseModel {
+  static $columns = ['address', 'birthDate', 'createdAt', 'gender', 'id', 'name', 'nis', 'nisn', 'parentName', 'parentWhatsapp', 'publicId', 'religion', 'schoolId', 'updatedAt'] as const
+  $columns = StudentSchema.$columns
+  @column()
+  declare address: string | null
+  @column.date()
+  declare birthDate: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare gender: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare nis: string | null
+  @column()
+  declare nisn: string | null
+  @column()
+  declare parentName: string | null
+  @column()
+  declare parentWhatsapp: string | null
+  @column()
+  declare publicId: string
+  @column()
+  declare religion: string | null
+  @column()
+  declare schoolId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class SubjectAllocationSchema extends BaseModel {

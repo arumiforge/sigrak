@@ -55,5 +55,16 @@ export default {
         state: { tsType: `'on' | 'off'`, decorators: [{ name: '@column' }] },
       },
     },
+    // Custom pupil columns (RS-91): the value is plain text, not the settings JSON above.
+    student_custom_values: {
+      columns: {
+        value: { tsType: 'string', decorators: [{ name: '@column' }] },
+      },
+    },
+    student_custom_fields: {
+      columns: {
+        choices: { tsType: 'string[]', decorators: [{ name: '@column' }] },
+      },
+    },
   },
 } satisfies SchemaRules
