@@ -4,6 +4,8 @@
 # SIGRAK's checkout (no Fondasi checkout on the server), doc links point to docs/fondasi/ and
 # docs/server/. Updates from Fondasi come in only as reviewed copies (docs/agent/fondasi-check.md).
 # SIGRAK: reports whether SSH is open on a public IPv4 or closed and reached only through the tunnel (D-496).
+# SIGRAK: shows Docker's address pools and flags a pool or network that covers SIGRAK's fixed subnets
+# 172.31.230-253.0/24 (D-681).
 #
 # Server check: where is this server on the way to running apps, and what is the next command?
 # Read-only: it changes nothing, so it is safe on any server, fresh or busy (Fondasi F-002).
@@ -74,6 +76,54 @@ docker_public_ports() {
             case "$host" in 127.*|'[::1]'*|'::1'*) ;; *) printf '%s %s\n' "$name" "$host" ;; esac
         done
     done | sort -u
+}
+
+# SIGRAK (D-681): SIGRAK's fixed subnets lie in 172.31.230.0/24 to 172.31.253.0/24: the edge
+# networks (EDGE_SUBNET, 172.31.250/251), sigrak-ops-ingest and -probe (172.31.252/253),
+# sigrak-ops_upstream (172.31.249.0/29) and the apps' <app>-ops-ingest (172.31.230-239,
+# deploy/ops/networks.sh). Docker's address pools must stay clear of that range.
+SIGRAK_POOLS='[{"base":"172.24.0.0/14","size":24}]'
+# ip4_range <a.b.c.d/n>: prints "<first> <last>" address as integers; fails for IPv6 or bad input.
+ip4_range() {
+    local ip="${1%/*}" bits="${1#*/}" a b c d o n size
+    [[ "$1" == */* && "$bits" =~ ^[0-9]+$ ]] && [ "$bits" -le 32 ] || return 1
+    IFS=. read -r a b c d o <<< "$ip"
+    for n in "$a" "$b" "$c" "$d"; do
+        [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -le 255 ] || return 1
+    done
+    [ -z "$o" ] || return 1
+    n=$(( (a << 24) + (b << 16) + (c << 8) + d ))
+    size=$(( 1 << (32 - bits) ))
+    n=$(( n - n % size ))
+    printf '%s %s\n' "$n" "$(( n + size - 1 ))"
+}
+read -r RESERVED_FIRST _ < <(ip4_range 172.31.230.0/24)
+read -r _ RESERVED_LAST < <(ip4_range 172.31.253.0/24)
+# covers_reserved <cidr>: true when the subnet shares any address with 172.31.230-253.0/24.
+covers_reserved() {
+    local first last
+    read -r first last < <(ip4_range "$1") || return 1
+    [ "$first" -le "$RESERVED_LAST" ] && [ "$last" -ge "$RESERVED_FIRST" ]
+}
+# sigrak_fixed_net <name> <network label> <cidr>: one of SIGRAK's own fixed-subnet networks, i.e.
+# named sigrak-* (or <app>-ops-ingest with networks.sh's label) and wholly inside the range.
+sigrak_fixed_net() {
+    local first last
+    case "$1" in
+        sigrak-*) ;;
+        *-ops-ingest) [ "$2" = ops-ingest ] || return 1 ;;
+        *) return 1 ;;
+    esac
+    read -r first last < <(ip4_range "$3") || return 1
+    [ "$first" -ge "$RESERVED_FIRST" ] && [ "$last" -le "$RESERVED_LAST" ]
+}
+# Every network as "<name>|<org.arumistudios.network label>|<subnet> <subnet>...".
+docker_networks() {
+    local ids
+    ids="$(docker network ls -q 2>/dev/null)" || return 0
+    [ -n "$ids" ] || return 0
+    # shellcheck disable=SC2086 # one argument per network ID
+    docker network inspect $ids 2>/dev/null | jq -r '.[] | "\(.Name)|\(.Labels["org.arumistudios.network"] // "")|\([.IPAM.Config[]?.Subnet // empty] | join(" "))"' 2>/dev/null
 }
 
 http_code() {
@@ -162,7 +212,35 @@ case "$DOCKER_SRC" in
                 todo "daemon.json: live-restore off (setup.sh adds it without restarting running containers)."
             fi
         else
-            todo "No /etc/docker/daemon.json yet (setup.sh writes live-restore and log limits)."
+            todo "No /etc/docker/daemon.json yet (setup.sh writes live-restore, log limits and address pools)."
+        fi
+        # SIGRAK (D-681): the address pools Docker takes networks without a fixed subnet from.
+        if [ -f /etc/docker/daemon.json ] && have jq && jq -e . /etc/docker/daemon.json >/dev/null 2>&1; then
+            pools="$(jq -c '[."default-address-pools"[]? | {base, size}]' /etc/docker/daemon.json 2>/dev/null)"
+            pools_txt="$(jq -r 'map("\(.base) in /\(.size)s") | join(", ")' <<< "${pools:-[]}" 2>/dev/null)"
+            if [ "${pools:-[]}" = '[]' ]; then
+                todo "daemon.json: no address pools, so Docker's own pools reach 172.31.0.0/16 and can cover SIGRAK's fixed subnets (setup.sh adds 172.24.0.0/14 in /24s, D-681)."
+            else
+                pools_bad=0
+                while read -r base; do
+                    covers_reserved "$base" || continue
+                    pools_bad=1
+                    bad "daemon.json: address pool $base covers SIGRAK's fixed subnets 172.31.230-253.0/24. Run setup.sh (it sets 172.24.0.0/14 in /24s, D-681), then restart Docker in a maintenance window."
+                done < <(jq -r '.[].base // empty' <<< "$pools")
+                if [ "$pools" = "$(jq -c . <<< "$SIGRAK_POOLS")" ]; then
+                    ok "daemon.json: address pools $pools_txt (D-681)"
+                elif [ "$pools_bad" = 0 ]; then
+                    todo "daemon.json: address pools $pools_txt differ from 172.24.0.0/14 in /24s (D-681); setup.sh sets them."
+                fi
+            fi
+            if [ "$DOCKER_UP" = 1 ]; then
+                # The pools the running Docker started with; empty when this Docker does not report them.
+                live="$( { docker info --format '{{json .DefaultAddressPools}}' 2>/dev/null || true; } \
+                    | jq -c '[.[]? | {base: .Base, size: .Size}]' 2>/dev/null)"
+                if [ -n "$live" ] && [ "$live" != "${pools:-[]}" ]; then
+                    todo "The running Docker does not use daemon.json's address pools yet. In a maintenance window: sudo RESTART_DOCKER=1 bash setup.sh (or: sudo systemctl restart docker), then check-app."
+                fi
+            fi
         fi
         if [ "$DOCKER_UP" = 1 ]; then
             CONTAINERS="$(docker ps -q | wc -l)"
@@ -172,6 +250,17 @@ case "$DOCKER_SRC" in
                 [ -n "$name" ] || continue
                 bad "Container $name publishes $hostport on a public address. Docker bypasses ufw, so this port is open to the internet; publish on 127.0.0.1 and use the tunnel instead."
             done < <(docker_public_ports)
+            # SIGRAK (D-681): a network that is not SIGRAK's own but covers part of SIGRAK's fixed
+            # subnets makes a SIGRAK deploy fail when it recreates one of them.
+            if have jq; then
+                while IFS='|' read -r net label subnets; do
+                    for sn in $subnets; do
+                        covers_reserved "$sn" || continue
+                        sigrak_fixed_net "$net" "$label" "$sn" && continue
+                        bad "Network $net ($sn) covers part of SIGRAK's fixed subnets 172.31.230-253.0/24, so a SIGRAK deploy can fail. Once the address pools apply, its app's owner removes any fixed subnet in that range from its compose file and recreates it: docker compose down, then docker compose up -d (docs/server/aplikasi-lain.md)."
+                    done
+                done < <(docker_networks)
+            fi
         fi ;;
 esac
 

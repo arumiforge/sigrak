@@ -36,6 +36,7 @@ Setiap hal di bawah ini memberi aplikasi lain jalan ke SIGRAK atau ke seluruh se
 - volume SIGRAK (nama yang diawali `sigrak-`) dan `volumes_from` ke kontainer SIGRAK
 - jaringan `sigrak-*` mana pun, termasuk `sigrak-ops-ingest`, `sigrak-ops-probe`, dan jaringan proyek SIGRAK
 - nama proyek atau kontainer yang diawali `sigrak-`
+- subnet tetap di rentang `172.31.230.0/24` sampai `172.31.253.0/24`, karena rentang itu milik subnet tetap SIGRAK ([Rentang alamat jaringan Docker](#rentang-alamat-jaringan-docker))
 
 Periksa setiap kali compose aplikasi berubah:
 
@@ -154,6 +155,8 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
    sudo SERVER_NAME=sigrak-1 DOMAIN=sigrak.com bash /opt/apps/sigrak/src/deploy/server/base/setup.sh
    ```
 
+   Jalan ini juga menulis rentang alamat Docker ke `daemon.json`. Docker baru memakainya setelah dimulai ulang di jendela perawatan ([Menerapkan rentang alamat di `sigrak-1`](#menerapkan-rentang-alamat-di-sigrak-1)).
+
 3. Jalankan `sigrak-setup.sh` lagi. Skrip ini memasang ulang `sigrak-crowdsec-cloudflare-sync.service` dengan `CPUWeight=400`. Skrip ini juga melihat bahwa `deploy/crowdsec/compose.yaml` berubah, lalu membuat ulang kontainer CrowdSec dengan `cpu_shares: 5793`. CrowdSec berhenti sebentar selama kontainernya dibuat ulang:
 
    ```bash
@@ -191,6 +194,131 @@ Bobot CPU, batas CPU, dan `glitchtip-ingest` baru berlaku setelah langkah ini di
 ### Memori
 
 Aplikasi lain berada di luar pembagian memori SIGRAK (D-508). SIGRAK dan `sigrak-ops` sudah memakai batas sekitar 20,3 GiB dari sekitar 23 GiB yang terbaca ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Sisanya juga dipakai sistem operasi, Docker, dan cache disk. Karena itu setiap layanan aplikasi lain wajib memasang batas memorinya sendiri di compose-nya, dan pemilik memantau RAM di Netdata (bagian 3).
+
+### Rentang alamat jaringan Docker
+
+Setiap jaringan Docker punya rentang alamat sendiri (subnet). SIGRAK memakai subnet tetap di rentang `172.31.230.0/24` sampai `172.31.253.0/24`: jaringan `sigrak-production_edge`, `sigrak-ops-ingest`, `sigrak-ops-probe`, `sigrak-ops_upstream`, dan `<app>-ops-ingest` setiap aplikasi.
+
+Jaringan tanpa subnet tetap, termasuk jaringan bawaan setiap proyek Compose, mendapat rentang dari Docker. Tanpa pengaturan, Docker membagikan `172.17.0.0/16`, `172.18.0.0/16`, dan seterusnya sampai `172.31.0.0/16`. Jaringan yang mendapat `172.31.0.0/16` menutupi semua subnet tetap SIGRAK. Akibatnya, deploy SIGRAK yang membuat ulang salah satu jaringannya gagal.
+
+Karena itu, `setup.sh` menulis rentang alamat Docker (`default-address-pools`) ke `/etc/docker/daemon.json` di setiap server (D-681). Docker lalu mengambil setiap jaringan baru tanpa subnet tetap dari `172.24.0.0/14`, masing-masing `/24` (254 alamat, cukup untuk 1.024 jaringan). Rentang ini tidak bertabrakan dengan subnet tetap SIGRAK atau dengan jaringan lama di `172.17.0.0/16` sampai `172.22.0.0/16`. Rentang ini juga masih di dalam `172.16.0.0/12`, jadi aturan nginx yang mengizinkan blok itu (`SIGRAK_STATUS_ALLOW`) tetap berlaku.
+
+`setup.sh` menggabungkan pengaturan ini ke `daemon.json` yang sudah ada. Pengaturan lain di berkas itu tetap ada. Berkas lama disimpan dulu sebagai `daemon.json.bak-<tanggal>`. Berkas yang bukan JSON yang sah dibiarkan apa adanya, dengan peringatan.
+
+Untuk aplikasi lain:
+
+- Sebaiknya jaringan aplikasi tidak diberi subnet tetap. Docker memberinya `/24` dari `172.24.0.0/14`.
+- Bila subnet tetap memang perlu, pilih di luar `172.31.230.0/24` sampai `172.31.253.0/24` dan di luar `172.24.0.0/14`.
+
+Jaringan yang sudah ada tetap memakai rentang lamanya sampai dibuat ulang. `check.sh` menandai dengan `[!!]` setiap jaringan yang bukan milik SIGRAK, tetapi menutupi sebagian subnet tetap SIGRAK.
+
+### Menerapkan rentang alamat di `sigrak-1`
+
+`setup.sh` langsung menulis rentang alamat ke `daemon.json`, tetapi Docker baru memakainya setelah dimulai ulang. Selama ada kontainer yang jalan, `setup.sh` tidak memulai ulang Docker, kecuali dijalankan dengan `RESTART_DOCKER=1`. Karena itu, di `sigrak-1` berkasnya ditulis sekarang, lalu Docker dimulai ulang di jendela perawatan berikutnya, yaitu Sabtu, 21.00–23.00 WIB ([jadwal-perawatan.md](jadwal-perawatan.md#waktu-yang-aman-untuk-perawatan)).
+
+Saat Docker dimulai ulang, `live-restore` menjaga kontainer tetap jalan: prosesnya tidak berhenti dan datanya tidak hilang. Namun, selama beberapa detik itu, port kontainer di `127.0.0.1` tidak bisa dijangkau dari host. Penerus port Docker (`docker-proxy`) ikut berhenti dan baru jalan lagi setelah Docker siap. Selama itu `cloudflared` tidak bisa meneruskan permintaan, jadi pengguna bisa melihat halaman error sebentar. Pencarian nama antarkontainer juga berhenti sebentar, karena nama itu dijawab oleh Docker sendiri. Karena itu, `check-app` selalu dijalankan sesudahnya.
+
+Jalankan semua langkah di dalam tmux ([terminal-safety.md](terminal-safety.md)).
+
+**Langkah 1, kapan saja: tulis berkasnya**
+
+1. Ambil versi repo terbaru:
+
+   ```bash
+   sudo git -C /opt/apps/sigrak/src pull --ff-only
+   ```
+
+2. Jalankan `setup.sh` tanpa `RESTART_DOCKER`:
+
+   ```bash
+   sudo SERVER_NAME=sigrak-1 DOMAIN=sigrak.com bash /opt/apps/sigrak/src/deploy/server/base/setup.sh
+   ```
+
+   Di bagian `== Docker Engine` harus ada dua baris ini. `<jumlah>` adalah jumlah kontainer yang sedang jalan. Baris `WARNING` muncul lagi di daftar `Warnings:` di akhir.
+
+   ```text
+      daemon.json updated (old file kept as /etc/docker/daemon.json.bak-<date>); <jumlah> containers run, so Docker was not restarted.
+      WARNING: Docker's address pools (D-681) and log limits wait for a Docker restart. In a maintenance window run: sudo RESTART_DOCKER=1 SERVER_NAME=sigrak-1 DOMAIN=sigrak.com bash /opt/apps/sigrak/src/deploy/server/base/setup.sh   (or: sudo systemctl restart docker), then: sudo /opt/apps/sigrak/check-app. live-restore keeps containers running, but connections may drop for a few seconds.
+   ```
+
+   Kontainer tidak tersentuh. Bila yang muncul `/etc/docker/daemon.json is not valid JSON; left as it is`, berkas itu rusak. Jangan lanjut, dan beri tahu pengembang.
+
+3. Periksa dengan `check.sh`:
+
+   ```bash
+   sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh
+   ```
+
+   Di bagian `== Docker` harus ada:
+
+   ```text
+     [ok] daemon.json: address pools 172.24.0.0/14 in /24s (D-681)
+     [--] The running Docker does not use daemon.json's address pools yet. In a maintenance window: sudo RESTART_DOCKER=1 bash setup.sh (or: sudo systemctl restart docker), then check-app.
+   ```
+
+   Baris `[--]` berarti langkah 2 masih menunggu.
+
+**Langkah 2, di jendela perawatan: mulai ulang Docker**
+
+1. Mulai ulang Docker lewat `setup.sh`:
+
+   ```bash
+   sudo RESTART_DOCKER=1 SERVER_NAME=sigrak-1 DOMAIN=sigrak.com bash /opt/apps/sigrak/src/deploy/server/base/setup.sh
+   ```
+
+   Hasil yang diharapkan di bagian `== Docker Engine`:
+
+   ```text
+      daemon.json has the address pools, but the running Docker does not use them yet; RESTART_DOCKER=1, so Docker restarts now (<jumlah> containers keep running through live-restore).
+      Docker restarted; the address pools and log limits apply now.
+      Connections may have dropped for a few seconds. Check the apps now: sudo /opt/apps/sigrak/check-app
+   ```
+
+   Cara lain dengan hasil yang sama adalah `sudo systemctl restart docker`. Perintah itu tidak mencetak apa pun.
+
+2. Periksa SIGRAK:
+
+   ```bash
+   sudo /opt/apps/sigrak/check-app
+   ```
+
+   Hasil yang diharapkan: tidak ada baris `[!!]`. Bila ada layanan SIGRAK yang tidak jalan, ikuti [runbook-insiden.md](runbook-insiden.md). Periksa juga setiap aplikasi lain dengan pemeriksaannya sendiri.
+
+3. Periksa rentang yang dipakai Docker:
+
+   ```bash
+   sudo docker info --format '{{json .DefaultAddressPools}}'
+   sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh
+   ```
+
+   Perintah pertama harus mencetak `[{"Base":"172.24.0.0/14","Size":24}]`. Di bagian `== Docker` dari `check.sh` ada baris `[ok] daemon.json: address pools 172.24.0.0/14 in /24s (D-681)`, tanpa baris `[--] The running Docker ...` dan tanpa baris `[!!] Network ...`.
+
+**Bila `check.sh` menandai sebuah jaringan**
+
+Contoh barisnya:
+
+```text
+  [!!] Network kasir-production_default (172.31.0.0/16) covers part of SIGRAK's fixed subnets 172.31.230-253.0/24, so a SIGRAK deploy can fail. Once the address pools apply, its app's owner removes any fixed subnet in that range from its compose file and recreates it: docker compose down, then docker compose up -d (docs/server/aplikasi-lain.md).
+```
+
+Jaringan itu dibuat sebelum rentang baru berlaku. Tidak ada skrip yang membuat ulang jaringan aplikasi lain secara otomatis. Pemilik aplikasinya membuat ulang jaringan itu setelah langkah 2 selesai. Pilih waktu yang aman bagi aplikasi itu, karena aplikasinya berhenti sebentar.
+
+1. Bila compose aplikasi memberi jaringan itu subnet tetap di rentang `172.31.230.0/24` sampai `172.31.253.0/24`, hapus subnet itu atau ganti dengan subnet di luar rentang tersebut ([Rentang alamat jaringan Docker](#rentang-alamat-jaringan-docker)).
+2. Hentikan proyek aplikasi dari foldernya. Perintah ini juga menghapus jaringannya. Ganti folder dan nama proyeknya dengan milik aplikasi itu:
+
+   ```bash
+   sudo bash -c 'cd /opt/apps/kasir/production && docker compose -p kasir-production down'
+   ```
+
+3. Nyalakan lagi. Docker membuat jaringan baru dari `172.24.0.0/14`:
+
+   ```bash
+   sudo bash -c 'cd /opt/apps/kasir/production && docker compose -p kasir-production up -d'
+   ```
+
+4. Jalankan `check.sh` lagi. Baris `[!!] Network ...` itu harus sudah hilang.
+
+Bila jaringan yang ditandai milik SIGRAK (namanya diawali `sigrak-`), jangan buat ulang sendiri. Beri tahu pengembang.
 
 ## 2. GlitchTip untuk aplikasi di `sigrak-1`
 
