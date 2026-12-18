@@ -29,7 +29,6 @@ Open tasks that are not active (D-544). [`PROGRESS.md`](PROGRESS.md) lists the a
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
-| RS-84 | Console follow-ups from the owner's confirmation (D-587, D-588): drag and drop for Favorit (Naikkan/Turunkan stay for keyboard and phone), remove the coloured line under the top bar; medium tier | todo | — | RS-77 part b | console shell, `tasks/RS-77-console-structure.md` |
 | RS-85 | Settings editor controls for object, map, reference and file values (D-589): today read-only in `/pengaturan` with a link to their history; give each a control (field groups, key–value rows, region and subject pickers, upload) through the same change flow; high tier; budget medium | todo | — | RS-83 | `inertia/pages/console/settings.tsx`, `app/configuration/settings_editor.ts`, tests |
 | RS-86 | Pengaturan sekolah lists the school's own terms marked "Tidak dipakai lagi" (key gone, no longer a term, or another level's term) with a reset button through the school change flow; the server side exists since RS-83 part b (D-583, D-590); medium tier | todo | — | RS-83 | `inertia/pages/school/settings.tsx`, school settings controller, tests |
 | RS-102 | Owner downloads, from an Indonesian connection, the official PDFs of Permendikdasmen 28/2026, Kepmendikdasmen 198/2026 and 63/2026, the Panduan Pembelajaran STEM and the BSKAP disaster juknis into `docs/sources/`; an agent then swaps the mirror labels and re-hashes (RS-55 Q13) | todo (owner) | — | — | `docs/sources/`, `docs/drafts/policy-scan-2026-12.md` |

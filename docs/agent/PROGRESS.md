@@ -10,7 +10,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 - **Done:** R0, R1 foundation, R2 staff console, most of R3 (`sigrak-1` live since 2026-12-02), UX-01…UX-05, UX-12b, UX-12c; product docs (phases 0–3).
 - **Now:** R3-10; the agent operating model (D-540…D-547): the RS-61 data PRs await the owner's merge (RS-58, RS-45, RS-59 and the pilot RS-60 done). No Codex job open (`ai/JOBS.md`, D-517).
-- **After:** RS-134 (SMP/MTs data review after the RS-46 pre-check), R4 (new-stack docs with PDFs), the admin panel follow-up RS-84 (RS-73…RS-77, RS-87 and RS-88 done, D-566), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
+- **After:** RS-134 (SMP/MTs data review after the RS-46 pre-check), R4 (new-stack docs with PDFs) (admin panel: RS-73…RS-77, RS-87 and RS-88 done, D-566), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
 - Repository `arumiforge/sigrak`, clean history since 2026-11-27 (D-423); PR numbers below #94 in older task files refer to the previous repository. Owner's handbook: `docs/handbook/index.html` (update it with every decision that changes it).
 
 ## In progress
@@ -19,6 +19,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
 | RS-76 | Editable templates (D-564): message templates (part a), document and PDF templates (part b), AI content templates (part c, after P5-04) | in-progress (parts a and b merged; part c waits for P5-04) | — | RS-73, RS-75 | `tasks/RS-76-editable-templates.md` |
+| RS-84 | Console follow-ups (D-587, D-588): drag and drop for Favorit (Naikkan/Turunkan stay for keyboard and phone), no coloured line under the top bar; medium tier | in-progress | igi/charming-volta-unizjo | RS-77 | `tasks/RS-84-console-favorites-drag.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 
 ## Review and blocked
