@@ -62,10 +62,17 @@ reset-2fa() {
     -p sigrak-production -f deploy/compose.yaml --env-file stack.env \
     run --rm web node ace staff:reset-2fa --email "$1"' _ "$1"
 }
+ops() {
+  sudo bash -c 'o=/opt/apps/sigrak/ops d=/opt/apps/sigrak/src/deploy
+    f=(-f $d/ops/compose.yaml -f $d/backup/backrest/compose.backrest.yaml)
+    [[ -e $o/compose.apps.yaml ]] && f+=(-f $o/compose.apps.yaml)
+    [[ -e $o/backrest/config.json ]] && f+=(--profile backup)
+    exec docker compose -p sigrak-ops "${f[@]}" --env-file $o/stack.env "$@"' _ "$@"
+}
 # end of short commands
 ```
 
-Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan `[sigrak-staging]` untuk VPS staging. Di VPS staging, lewati `reset-password` dan `reset-2fa`, karena keduanya memakai folder produksi.
+Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan `[sigrak-staging]` untuk VPS staging. Di VPS staging, lewati baris dari `# production only` sampai sebelum `# end of short commands` (`reset-password`, `reset-2fa`, dan `ops`), karena semuanya memakai folder produksi atau `sigrak-ops`, yang tidak ada di VPS staging.
 
 Di server yang sudah berjalan, `~/.zshrc` sudah ada dan tidak pernah ditimpa `sigrak-setup.sh`. Tambahkan perintah yang belum ada dari prompt zsh, bukan dengan menempelkannya ke nvim ([Menambah perintah singkat](#menambah-perintah-singkat)).
 
@@ -117,7 +124,7 @@ Deploy dan pekerjaan panjang selalu di dalam tmux ([terminal-safety.md](terminal
 
 ## Perintah singkat
 
-Perintah di blok `# short commands`, dan yang kemudian ditambahkan di akhir `~/.zshrc`, menjalankan perintah panjang yang sama persis dengan yang tertulis di panduan, hanya lebih pendek diketik. Semuanya sudah membawa `sudo`, jadi jangan tulis `sudo` lagi di depannya. Alias `ops` dari [pemantauan.md](pemantauan.md) juga ditaruh di `~/.zshrc`.
+Perintah di blok `# short commands`, dan yang kemudian ditambahkan di akhir `~/.zshrc`, menjalankan perintah panjang yang sama persis dengan yang tertulis di panduan, hanya lebih pendek diketik. Semuanya sudah membawa `sudo`, jadi jangan tulis `sudo` lagi di depannya.
 
 | Perintah singkat | Sama dengan | Panduan |
 |---|---|---|
@@ -127,6 +134,7 @@ Perintah di blok `# short commands`, dan yang kemudian ditambahkan di akhir `~/.
 | `latest-tag` | `sudo git -C /opt/apps/sigrak/src pull --ff-only`, lalu tag dan judul commit terbaru | [panduan-sigrak-1.md](panduan-sigrak-1.md#memasang-versi-baru-setelah-ada-merge) |
 | `reset-password <email>` | `staff:reset-password --email <email>` di produksi | [panduan-sigrak-1.md](panduan-sigrak-1.md#pemilik-lupa-kata-sandi-atau-kehilangan-authenticator) |
 | `reset-2fa <email>` | `staff:reset-2fa --email <email>` di produksi | [panduan-sigrak-1.md](panduan-sigrak-1.md#pemilik-lupa-kata-sandi-atau-kehilangan-authenticator) |
+| `ops <perintah compose>` | `sudo docker compose -p sigrak-ops -f …/ops/compose.yaml -f …/backup/backrest/compose.backrest.yaml …`, di produksi | [pemantauan.md](pemantauan.md#perintah-ops) |
 
 `latest-tag` menulis satu baris, misalnya `b8059475da4f feat(staff): …`. Tag adalah 12 karakter pertama commit `main` terbaru, sama dengan tag image `ghcr.io/arumiforge/sigrak:<tag>`. Deploy tag itu hanya setelah run *Image* untuk commit itu berwarna hijau di tab Actions GitHub. Sebelum itu, image-nya belum ada di GHCR dan `deploy.sh` berhenti dengan `cannot pull`.
 
@@ -135,12 +143,12 @@ Perintah di blok `# short commands`, dan yang kemudian ditambahkan di akhir `~/.
 ### Melihat semua perintah singkat
 
 ```bash
-alias                                        # every alias: dps, dlogs, check, check-app, deploy, ops
+alias                                        # every alias: dps, dlogs, check, check-app, deploy
 grep -E '^(alias |[a-z0-9-]+\(\))' ~/.zshrc    # every alias and function in the file
 which reset-password                         # what one short command runs
 ```
 
-`alias` hanya menampilkan alias. `latest-tag`, `reset-password`, dan `reset-2fa` adalah fungsi, karena menerima email atau menjalankan dua langkah. Perintah `grep` menampilkan baris pertama setiap alias dan fungsi di seluruh `~/.zshrc`, termasuk yang ditambahkan di akhir file, jadi tidak bergantung pada penanda `# end of short commands`. Isi lengkap satu perintah terlihat dengan `which <nama>`.
+`alias` hanya menampilkan alias. `latest-tag`, `reset-password`, `reset-2fa`, dan `ops` adalah fungsi, karena menerima email, menjalankan dua langkah, atau memilih berkas compose. Perintah `grep` menampilkan baris pertama setiap alias dan fungsi di seluruh `~/.zshrc`, termasuk yang ditambahkan di akhir file, jadi tidak bergantung pada penanda `# end of short commands`. Isi lengkap satu perintah terlihat dengan `which <nama>`.
 
 ### Menambah perintah singkat
 
@@ -197,4 +205,6 @@ Setiap server punya `~/.zshrc` sendiri, jadi ubah di setiap server yang memakain
 
 ## Otomatis dari sigrak-setup.sh
 
-`sigrak-setup.sh` dengan `ADMIN_USER=<nama akun>` memasang paket di atas dan menulis `~/.zshrc` serta `init.lua` untuk akun admin, dengan label server yang benar. File itu hanya ditulis bila belum ada, dan perintah singkatnya baru `dps`, `dlogs`, `check`, dan `check-app`. Perintah singkat lain ditambahkan dari prompt zsh ([Menambah perintah singkat](#menambah-perintah-singkat)).
+`sigrak-setup.sh` dengan `ADMIN_USER=<nama akun>` memasang paket di atas dan menulis `~/.zshrc` serta `init.lua` untuk akun admin, dengan label server yang benar. Isi `~/.zshrc` sama dengan blok di [Pasang](#pasang-sekali-dari-akun-admin), termasuk semua perintah singkat. Di VPS staging, baris dari `# production only` sampai sebelum `# end of short commands` tidak ikut ditulis.
+
+File itu hanya ditulis bila belum ada, jadi server yang sudah berjalan tidak ikut berubah. Di server itu, tambahkan perintah yang belum ada dari prompt zsh ([Menambah perintah singkat](#menambah-perintah-singkat); `ops`: [pemantauan.md](pemantauan.md#perintah-ops)).

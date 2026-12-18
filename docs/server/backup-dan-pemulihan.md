@@ -228,11 +228,14 @@ Urutan untuk satu lingkungan (produksi dulu, lalu staging). Perintah `dc` dari [
     sudo /opt/apps/sigrak/production/deploy/server/restore-drill.sh production
     ```
 
-6. Backrest (proyek ops, R3-07): tulis konfigurasinya, lalu nyalakan layanan `backrest` dengan profil `backup` dan `deploy/backup/backrest/compose.backrest.yaml`:
+6. Backrest (proyek ops, R3-07): tulis konfigurasinya, lalu nyalakan layanan `backrest` dengan perintah `ops` ([pemantauan.md](pemantauan.md#perintah-ops)):
 
     ```bash
     sudo /opt/apps/sigrak/production/deploy/server/backup-backrest-config.sh
+    ops up -d --wait backrest
     ```
+
+    `ops` selalu membawa `deploy/backup/backrest/compose.backrest.yaml`, yang memberi Backrest folder repositori restic lokal, dan menambahkan profil `backup` begitu konfigurasinya ada. Jadi setiap `ops up -d` berikutnya menjalankan Backrest dengan folder itu.
 
     Buka Backrest lewat "SIGRAK ops", buat pengguna masuk saat diminta, dan simpan password-nya di pengelola kata sandi. Backrest hanya untuk melihat dan memulihkan; backup tetap dijalankan timer.
 

@@ -49,6 +49,7 @@
 #                    stop it, so a GRUB drop-in adds initcall_blacklist=virtio_balloon_driver_init
 #                    to the kernel command line; it applies from the next reboot.
 #   ADMIN_USER       personal sudo account: zsh, Neovim, ~/.zshrc and init.lua when missing
+#                    (~/.zshrc on staging without the production-only short commands)
 #   CROWDSEC         auto (default: start it when Docker answers) | 0 (files and timers only)
 #   DRY_RUN=1        change nothing, print what would change
 #   NO_SYSTEMD=1     skip systemctl, sysctl, auditd loading and Docker (containers, tests);
@@ -505,8 +506,13 @@ if [[ -n "$ADMIN_USER" ]]; then
     else
         group="$(id -gn "$ADMIN_USER")"
         if [[ ! -e "${home}/.zshrc" ]]; then
+            # The staging VPS has no production folder and no sigrak-ops (D-497, D-508): its
+            # copy leaves out the production-only short commands, keeping the end marker.
+            zshrc_sed=(-e "s|@LABEL@|${SERVER_LABEL}|g")
+            [[ "$SIGRAK_ENV" == production ]] ||
+                zshrc_sed+=(-e '/^# production only/,/^# end of short commands$/{/^# end of short commands$/!d;}')
             put_text "${home}/.zshrc" 0644 "${ADMIN_USER}:${group}" \
-                < <(sed "s|@LABEL@|${SERVER_LABEL}|g" "${FILES}/home/zshrc") || true
+                < <(sed "${zshrc_sed[@]}" "${FILES}/home/zshrc") || true
         fi
         if [[ ! -e "${home}/.config/nvim/init.lua" ]]; then
             [[ -d "${home}/.config" ]] || ensure_dir "${home}/.config" 0755 "${ADMIN_USER}:${group}"
