@@ -1,0 +1,10 @@
+{
+  "students": {
+    "custom_columns": {
+      "max": {
+        "label": "Batas kolom tambahan data murid",
+        "help": "Jumlah kolom tambahan paling banyak yang bisa dipakai sekolah pada data murid. Nilai sekolah diatur oleh Tim SIGRAK."
+      }
+    }
+  }
+}

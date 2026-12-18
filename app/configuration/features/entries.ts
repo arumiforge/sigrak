@@ -79,6 +79,22 @@ export const FEATURE_ENTRIES: readonly FeatureEntry[] = [
     default: true,
     targets: ['global'],
   },
+  {
+    // D-613, RS-91: pupils' photos (upload and display). Stored in Indonesia, never used for
+    // face matching. Design §12.3: the principal decides for the school.
+    key: 'features.student_photos',
+    group: 'schools_users',
+    default: false,
+    targets: ['global', 'school'],
+  },
+  {
+    // D-614, RS-91: custom columns on pupil records, capped by students.custom_columns.max.
+    // Design §12.3: Tim SIGRAK sets the school value.
+    key: 'features.student_custom_columns',
+    group: 'schools_users',
+    default: true,
+    targets: ['global', 'school'],
+  },
 ]
 
 /** The keys, for `features.plan_mapping` (a map keyed by feature). */

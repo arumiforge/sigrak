@@ -7,6 +7,7 @@ import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import { propose } from '#configuration/changes'
 import { features } from '#configuration/features/service'
+import { FEATURE_ENTRIES } from '#configuration/features/entries'
 import { settings } from '#configuration/settings'
 import { SITE_LINKS_DEFAULT, SITE_SHIPPED_DEFAULT } from '#configuration/registry/business'
 import { exportableValues } from '#configuration/packages'
@@ -100,7 +101,7 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     const list = await inertiaPage(client, session, LIST)
     assert.equal(list.status(), 200)
     const props = list.inertiaProps as any
-    assert.lengthOf(props.switches, 4)
+    assert.lengthOf(props.switches, FEATURE_ENTRIES.length)
     const help = props.switches.find((one: any) => one.key === HELP)
     assert.equal(help.name, 'help-requests')
     assert.properties(help.summary, ['kind'])
