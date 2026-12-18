@@ -42,7 +42,7 @@ test.group('Areas: each login reaches only its own host', (group) => {
     const teacher = await createTeacher(school)
 
     const { sessionId, response } = await login(client, 'app', {
-      email: teacher.email,
+      login: teacher.email,
       password: PASSWORD,
     })
     assert.equal(response.header('location'), '/kalender')
@@ -65,7 +65,7 @@ test.group('Areas: each login reaches only its own host', (group) => {
 
     const staffLogin = await login(client, 'admin', { email: staff.email, password: PASSWORD })
     assert.equal(staffLogin.response.header('location'), '/')
-    const schoolLogin = await login(client, 'app', { email: teacher.email, password: PASSWORD })
+    const schoolLogin = await login(client, 'app', { login: teacher.email, password: PASSWORD })
 
     // Each session works on its own host.
     const adminHome = await visit(client, 'admin', '/', {
@@ -125,7 +125,7 @@ test.group('Areas: each login reaches only its own host', (group) => {
     const teacher = await createTeacher(school)
     const staff = await createStaff()
 
-    const staffOnApp = await login(client, 'app', { email: staff.email, password: PASSWORD })
+    const staffOnApp = await login(client, 'app', { login: staff.email, password: PASSWORD })
     assert.equal(staffOnApp.response.header('location'), '/masuk')
 
     const teacherOnAdmin = await login(client, 'admin', {
@@ -171,7 +171,7 @@ test.group('Areas: each login reaches only its own host', (group) => {
       .post('/masuk')
       .header('host', 'app.sigrak.test')
       .withCookie(sessionCookieNames.app, sessionId)
-      .form({ email: 'a@uji.test', password: 'x' })
+      .form({ login: 'a@uji.test', password: 'x' })
       .redirects(0)
     assert.notEqual(response.header('location'), '/kalender')
     assert.include([302, 403], response.status())
@@ -182,12 +182,12 @@ test.group('Areas: each login reaches only its own host', (group) => {
     const teacher = await createTeacher(school)
 
     for (let attempt = 0; attempt < 5; attempt++) {
-      await login(client, 'app', { email: teacher.email, password: 'salah-sekali' })
+      await login(client, 'app', { login: teacher.email, password: 'salah-sekali' })
     }
 
     // Even the right password is refused while the account is blocked.
     const { response, sessionId } = await login(client, 'app', {
-      email: teacher.email,
+      login: teacher.email,
       password: PASSWORD,
     })
     assert.equal(response.header('location'), '/masuk')
@@ -196,6 +196,6 @@ test.group('Areas: each login reaches only its own host', (group) => {
       name: sessionCookieNames.app,
       sessionId: sessionId!,
     }).withInertia()
-    assert.match(form.inertiaProps.errors.email, /Terlalu banyak percobaan masuk/)
+    assert.match(form.inertiaProps.errors.login, /Terlalu banyak percobaan masuk/)
   })
 })

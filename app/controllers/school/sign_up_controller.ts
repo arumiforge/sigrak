@@ -8,6 +8,7 @@ import { backWithErrors } from '#early_access/http'
 import { earlyAccessEnabled } from '#early_access/settings'
 import { requireFeature } from '#configuration/features/http'
 import ApplyController from '#early_access/controllers/apply_controller'
+import { signInUser } from '#accounts/user_sessions'
 
 /**
  * Daftar (D-459): a teacher signs up alone and starts the trial. The
@@ -40,7 +41,7 @@ export default class SignUpController {
     const data = await ctx.request.validateUsing(signUpValidator)
     try {
       const user = await signUp(data)
-      await ctx.auth.use('web').login(user)
+      await signInUser(ctx, user)
     } catch (error) {
       if (!(error instanceof EmailTakenError)) throw error
       return backWithFieldError(ctx, '/daftar', 'email', ctx.i18n.t('auth.sign_up.email_taken'))

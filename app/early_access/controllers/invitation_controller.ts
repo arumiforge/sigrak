@@ -16,6 +16,7 @@ import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/h
 import { regencyOptions } from '#early_access/regions'
 import { regionView } from '#early_access/places'
 import { offeredLevels } from '#levels/level_service'
+import { signInUser } from '#accounts/user_sessions'
 
 /**
  * /daftar/undangan/:token (RS-32, D-498, D-502): a special early-access
@@ -83,7 +84,7 @@ export default class InvitationController {
           regionId: data.regency ?? null,
         },
       })
-      await ctx.auth.use('web').login(result.user)
+      await signInUser(ctx, result.user)
     } catch (error) {
       if (error instanceof EarlyAccessInvitationUnavailableError) {
         return ctx.response.redirect().toPath(path)

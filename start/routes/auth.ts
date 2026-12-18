@@ -33,6 +33,7 @@ const InvitationController = () => import('#controllers/school/invitation_contro
 const EmailConfirmationController = () =>
   import('#controllers/school/email_confirmation_controller')
 const AccountController = () => import('#controllers/school/account_controller')
+const FirstPasswordController = () => import('#controllers/school/first_password_controller')
 const RoleSwitchController = () => import('#controllers/school/role_switch_controller')
 const TeachersController = () => import('#controllers/school/teachers_controller')
 const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
@@ -115,6 +116,13 @@ router
     router
       .group(() => {
         router.post('/keluar', [SessionController, 'destroy']).as('logout')
+        // The initial password's change (D-611); the auth middleware sends every other page here first.
+        router
+          .get('/akun/kata-sandi-awal', [FirstPasswordController, 'show'])
+          .as('account.first_password.show')
+        router
+          .post('/akun/kata-sandi-awal', [FirstPasswordController, 'update'])
+          .as('account.first_password.update')
         router.get('/akun', [AccountController, 'show']).as('account.show')
         router.post('/akun', [AccountController, 'updateProfile']).as('account.update')
         router

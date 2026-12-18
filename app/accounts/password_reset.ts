@@ -14,7 +14,9 @@ import { settings } from '#configuration/settings'
 
 /**
  * "Lupa kata sandi" for school users (D-183). The request gets the same
- * answer whether or not the email has an account. A link works once,
+ * answer whether or not the email has an account, and whether or not a
+ * mail went out (see mayMailReset). An account without an email is
+ * reset by the operator or Tim SIGRAK instead (D-681). A link works once,
  * for 60 minutes by default (`accounts.password_reset_valid_minutes`);
  * asking again replaces the open link. Using a link
  * also marks the email as verified, since only its reader has it.
@@ -36,13 +38,25 @@ export async function requestPasswordReset(email: string) {
   const user = await User.query()
     .whereRaw('lower(email) = ?', [normalizeEmail(email)])
     .first()
-  if (!user) return
+  if (!user || !mayMailReset(user)) return
 
   const limit = await resetMails()
   await limit.attempt(`reset_mail_${user.id}`, () => sendResetLink(user))
 }
 
-async function sendResetLink(user: User) {
+/**
+ * Whether a reset link may go to the account's email. A username
+ * account's email is optional and typed by whoever made the account
+ * (D-681), so it gets links only once confirmed; an account without a
+ * username signed up or was invited with that email, and its reset
+ * link is also how an unconfirmed address gets confirmed (D-469).
+ */
+function mayMailReset(user: User): user is User & { email: string } {
+  if (user.email === null) return false
+  return user.emailVerifiedAt !== null || user.username === null
+}
+
+async function sendResetLink(user: User & { email: string }) {
   const { token, hash } = newToken()
   const minutes = await settings.get<number>('accounts.password_reset_valid_minutes')
   const expiresAt = DateTime.now().plus({ minutes })

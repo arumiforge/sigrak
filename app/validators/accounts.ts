@@ -4,8 +4,8 @@ import { MOTION_MODES } from '#accounts/display_settings'
 import { newPasswordField } from '#validators/password_policy'
 
 /**
- * School account passwords: at least 8 characters with letters and
- * numbers by default (D-183, `security.password.*`).
+ * School account passwords: at least 8 characters and not a common
+ * password, by default (D-183, D-612, `security.password.*`).
  */
 const newPassword = () => newPasswordField('user')
 
@@ -47,6 +47,11 @@ export const profileValidator = vine.create({
     .regex(/^[0-9]{18}$/)
     .optional()
     .transform((value) => value || null),
+})
+
+/** Ganti kata sandi awal (D-611): the new password and its confirmation. */
+export const firstPasswordValidator = vine.create({
+  password: newPassword(),
 })
 
 export const changePasswordValidator = vine.create({

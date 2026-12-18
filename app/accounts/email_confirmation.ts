@@ -25,10 +25,11 @@ import { settings } from '#configuration/settings'
 
 /**
  * Mails a new confirmation link through the queue. Returns false, and
- * sends nothing, when the email is already confirmed.
+ * sends nothing, when the email is already confirmed or there is none.
  */
 export async function sendEmailConfirmation(user: User): Promise<boolean> {
-  if (user.emailVerifiedAt) return false
+  // A username account without an email gets no mail (D-681).
+  if (user.emailVerifiedAt || user.email === null) return false
 
   const { token, hash } = newToken()
   const hours = await settings.get<number>('accounts.email_confirmation_valid_hours')
@@ -45,7 +46,7 @@ export async function sendEmailConfirmation(user: User): Promise<boolean> {
   await mail.sendLater(
     new EmailConfirmationMail(
       {
-        email: user.email,
+        email,
         name: user.name,
         url: areaUrl('app', `/konfirmasi-email/${token}`),
         expiresAt,
@@ -67,7 +68,7 @@ async function openLink(token: string, client: QueryClientContract, forUpdate = 
   const row = await query.first()
   if (!row || !tokenMatches(token, row.tokenHash) || row.expiresAt <= DateTime.now()) return null
   const user = await User.find(row.userId, { client })
-  if (!user || normalizeEmail(user.email) !== row.email) return null
+  if (!user || user.email === null || normalizeEmail(user.email) !== row.email) return null
   return { row, user }
 }
 

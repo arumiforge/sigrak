@@ -31,7 +31,10 @@ export default class UsersController {
       ? await staffReadTransaction(async (trx) => {
           const users = await User.query({ client: trx })
             .where((where) => {
-              where.whereILike('name', `%${q}%`).orWhereILike('email', `%${q}%`)
+              where
+                .whereILike('name', `%${q}%`)
+                .orWhereILike('email', `%${q}%`)
+                .orWhereILike('username', `%${q}%`)
             })
             .if(!scope.all, (query) => applyUserScope(query, scope))
             .orderBy('name', 'asc')
@@ -43,7 +46,8 @@ export default class UsersController {
             found.push({
               id: user.id,
               name: user.name,
-              email: user.email,
+              // Until the page takes `string | null` (RS-92 frontend step).
+              email: user.email ?? '',
               trial: {
                 started: trial.endsAt !== null,
                 active: trial.active,
@@ -77,7 +81,7 @@ export default class UsersController {
     const staff = await authorizeTrialChange(ctx, change, { userId })
     const user = await changeUserTrial(staff, userId, change)
     ctx.session.flash('success', ctx.i18n.t('console.trial.saved'))
-    return ctx.response.redirect().toPath(`/pengguna?q=${encodeURIComponent(user.email)}`)
+    return ctx.response.redirect().toPath(`/pengguna?q=${encodeURIComponent(userSearchKey(user))}`)
   }
 
   /** "Tambah hari akses awal" for an individual teacher (RS-32), with the trial powers (D-481). */
@@ -86,7 +90,7 @@ export default class UsersController {
     const { days } = await ctx.request.validateUsing(betaExtendValidator)
     const staff = await authorizeTrialChange(ctx, { mode: 'extend', days }, { userId })
     const user = await User.findOrFail(userId)
-    const back = `/pengguna?q=${encodeURIComponent(user.email)}`
+    const back = `/pengguna?q=${encodeURIComponent(userSearchKey(user))}`
     try {
       await extendBeta(staff, { userId }, days)
     } catch (error) {
@@ -97,4 +101,9 @@ export default class UsersController {
     ctx.session.flash('success', ctx.i18n.t('early_access.beta.extended'))
     return ctx.response.redirect().toPath(back)
   }
+}
+
+/** What finds this one user again on Pengguna: the email, else the username. */
+function userSearchKey(user: User) {
+  return user.email ?? user.username ?? ''
 }

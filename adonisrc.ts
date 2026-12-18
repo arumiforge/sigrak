@@ -144,6 +144,11 @@ export default defineConfig({
       pattern: 'resources/lang/**/*.{json,yaml,yml}',
       reloadServer: false,
     },
+    {
+      // The common-password list (D-612), read once at the first check.
+      pattern: 'app/accounts/data/*.txt',
+      reloadServer: false,
+    },
     /** The Typst sources of the print frame (D-586). */
     {
       pattern: 'resources/typst/**/*.typ',

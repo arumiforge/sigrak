@@ -50,19 +50,32 @@ test.group('Configuration | schools_users entries', (group) => {
         password,
         password_confirmation: password,
       })
+    const staff = (password: string) =>
+      staffPasswordValidator.validate({ password, password_confirmation: password })
+
+    // School accounts: no rule on letters and digits (D-612), common passwords refused.
     assert.isNull(await refused(() => signUp('rahasia12')))
-    assert.deepEqual(await refused(() => signUp('rahasiaa')), ['regex'])
+    assert.isNull(await refused(() => signUp('rahasiaa')))
+    assert.isNull(await refused(() => signUp('20251231')))
+    assert.deepEqual(await refused(() => signUp('Bismillah')), ['common'])
+    assert.deepEqual(await refused(() => signUp('12345678')), ['common'])
 
     await setGlobalSetting('security.password.min_length.user', 10)
     assert.deepEqual(await refused(() => signUp('rahasia12')), ['minLength'])
-    await setGlobalSetting('security.password.require_letter_and_digit', false)
-    assert.isNull(await refused(() => signUp('rahasiasaja')))
+    assert.deepEqual(await refused(() => signUp('bismillah123')), ['common'])
 
-    const staff = (password: string) =>
-      staffPasswordValidator.validate({ password, password_confirmation: password })
+    // Console accounts keep the letter-and-digit rule.
     assert.deepEqual(await refused(() => staff('rahasia1234')), ['minLength'])
     await setGlobalSetting('security.password.min_length.staff', 8)
     assert.isNull(await refused(() => staff('rahasia1234')))
+    assert.deepEqual(await refused(() => staff('rahasiasaja')), ['regex'])
+    assert.deepEqual(await refused(() => staff('Password1')), ['common'])
+    await setGlobalSetting('security.password.require_letter_and_digit', false)
+    assert.isNull(await refused(() => staff('rahasiasaja')))
+
+    await setGlobalSetting('security.password.block_common', false)
+    assert.isNull(await refused(() => signUp('bismillah123')))
+    assert.isNull(await refused(() => staff('Password1')))
   })
 
   test('2FA is required for Pemilik and the roles of security.two_factor_roles', async ({
@@ -117,5 +130,7 @@ test.group('Configuration | schools_users entries', (group) => {
     }
     assert.equal(await ageOf(sessionConfigFor('admin', 30)), '30m')
     assert.equal(await ageOf(sessionConfigFor('exam')), '180m')
+    // D-612: school sessions end after 8 hours without activity.
+    assert.equal(await ageOf(sessionConfigFor('app')), '480m')
   })
 })

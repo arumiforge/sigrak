@@ -76,19 +76,25 @@ async function users(staff: StaffUser, term: string): Promise<SearchResult[]> {
   const { contains, prefix } = likePatterns(term)
   const rows = await staffReadTransaction((trx) =>
     User.query({ client: trx })
-      .where((where) => where.whereILike('name', contains).orWhereILike('email', contains))
+      .where((where) =>
+        where
+          .whereILike('name', contains)
+          .orWhereILike('email', contains)
+          .orWhereILike('username', contains)
+      )
       .if(!scope.all, (query) => applyUserScope(query, scope))
       .orderByRaw('(name ILIKE ?) DESC', [prefix])
       .orderBy('name', 'asc')
       .limit(PER_GROUP)
   )
   return rows.map((user) => {
-    const href = `/pengguna?q=${encodeURIComponent(user.email)}`
+    const key = user.email ?? user.username ?? ''
+    const href = `/pengguna?q=${encodeURIComponent(key)}`
     return {
       group: 'users',
       id: href,
       title: user.name,
-      subtitle: user.email,
+      subtitle: key,
       href,
       icon: 'users',
     }

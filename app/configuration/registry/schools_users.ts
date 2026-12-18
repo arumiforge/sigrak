@@ -1,5 +1,6 @@
 import { SCOPE_FIELDS, STAFF_ROLES } from '#staff/roles'
 import { SCHOOL_LEVELS } from '#levels/school_levels'
+import { ACCOUNT_CREATION_METHODS } from '#accounts/creation_methods'
 import type { SettingEntry, SettingType } from '../types.js'
 
 /**
@@ -71,6 +72,15 @@ export const schoolsUsersEntries: SettingEntry[] = [
     changeBy: { staff: 'settings.manage', school: 'operator' },
   },
   {
+    ...staffSetting,
+    key: 'accounts.creation_methods',
+    type: { kind: 'non_empty_list', of: { kind: 'enum', values: ACCOUNT_CREATION_METHODS } },
+    // D-611, D-681: the ways a school account may be made, on the Guru page and the console.
+    default: () => [...ACCOUNT_CREATION_METHODS],
+    levels: ['global', 'school'],
+    changeBy: { staff: 'settings.manage', school: 'operator' },
+  },
+  {
     ...ownerSafeguard,
     key: 'accounts.password_reset_valid_minutes',
     type: { kind: 'duration_minutes' },
@@ -95,7 +105,14 @@ export const schoolsUsersEntries: SettingEntry[] = [
     ...ownerSafeguard,
     key: 'security.password.require_letter_and_digit',
     type: { kind: 'boolean' },
-    // D-183: letters and numbers in every new password.
+    // D-183, D-612: letters and numbers in every new console password; school accounts have no composition rule.
+    default: true,
+  },
+  {
+    ...ownerSafeguard,
+    key: 'security.password.block_common',
+    type: { kind: 'boolean' },
+    // D-612: new passwords of both audiences are checked against a list of common passwords.
     default: true,
   },
   {
@@ -268,9 +285,16 @@ export const schoolsUsersEntries: SettingEntry[] = [
     ...ownerSafeguard,
     key: 'security.session_minutes.app',
     type: { kind: 'duration_minutes' },
-    // Web baseline §1: school sessions, 2 hours.
-    default: 120,
+    // D-612: school staff are signed out after 8 hours without activity.
+    default: 480,
     appliesOn: 'restart',
+  },
+  {
+    ...ownerSafeguard,
+    key: 'security.session_max_days.app',
+    type: { kind: 'duration_days' },
+    // D-612: a school session ends 7 days after its sign-in, however active.
+    default: 7,
   },
   {
     ...ownerSafeguard,

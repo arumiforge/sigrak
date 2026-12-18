@@ -41,12 +41,13 @@ export default class TeachersController {
       teachers: data.teachers.map((teacher) => ({
         publicId: teacher.publicId,
         name: teacher.user.name,
-        email: teacher.user.email,
+        // Until the page takes `string | null` (RS-92 frontend step).
+        email: teacher.user.email ?? '',
         startedOn: teacher.startedOn.toISODate()!,
       })),
       invitations: data.invitations.map((invitation) => ({
         publicId: invitation.publicId,
-        email: invitation.email,
+        email: invitation.email ?? '',
         state: invitation.state,
         sentAt: invitation.sentAt.toISO()!,
         expiresAt: invitation.expiresAt.toISO()!,

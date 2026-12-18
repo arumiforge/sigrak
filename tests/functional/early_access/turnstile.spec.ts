@@ -61,7 +61,9 @@ async function signInWith(
   token?: string
 ) {
   const visitor = await guest(client, area, '/masuk')
-  const data: Record<string, string> = { email, password: PASSWORD }
+  // app. takes an email or a username on one field (D-681); admin. an email.
+  const data: Record<string, string> =
+    area === 'app' ? { login: email, password: PASSWORD } : { email, password: PASSWORD }
   if (token !== undefined) data['cf-turnstile-response'] = token
   return postForm(client, visitor, '/masuk', data)
 }
@@ -200,7 +202,7 @@ test.group('Early access | Turnstile on sign-in and the forms', (group) => {
       assert.equal(response.header('location'), '/masuk', `token ${token}`)
       const after = await inertiaPage(client, session, '/masuk')
       assert.property(after.inertiaProps.errors, 'turnstile')
-      assert.notProperty(after.inertiaProps.errors, 'email')
+      assert.notProperty(after.inertiaProps.errors, 'login')
     }
     const { response } = await signInWith(client, 'app', teacher.email, 'good')
     assert.notEqual(response.header('location'), '/masuk')
@@ -273,8 +275,8 @@ test.group('Early access | Turnstile on instant sign-up (D-504)', (group) => {
     const form = {
       name: 'Guru Langsung',
       email: 'langsung@uji.test',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     }
     for (const token of FAILING_TOKENS) {
       const { response, session } = await postForm(
@@ -329,8 +331,8 @@ test.group('Early access | Turnstile on instant sign-up (D-504)', (group) => {
     assert.deepEqual(page.inertiaProps.turnstile, { siteKey: 'test-site-key' })
     const account = {
       name: 'Bu Guru Baru',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     }
     for (const token of FAILING_TOKENS) {
       const { response, session } = await postForm(

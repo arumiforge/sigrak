@@ -309,12 +309,21 @@ export async function login(
   return { sessionId, response }
 }
 
-/** GET and POST /masuk only, without the 2FA code step. */
+/**
+ * GET and POST /masuk only, without the 2FA code step. On app. the
+ * form's one field is `login` (an email or a username, D-681); an
+ * `email` given here is sent as `login`.
+ */
 export async function passwordStep(
   client: ApiClient,
   area: Area,
-  credentials: Record<string, string>
+  given: Record<string, string>
 ): Promise<{ sessionId: string; response: ApiResponse }> {
+  const { email, ...rest } = given
+  const credentials =
+    area === 'app' && email !== undefined && rest.login === undefined
+      ? { login: email, ...rest }
+      : given
   const cookieName = sessionCookieNames[area]
   const page = await client.get('/masuk').header('host', hosts[area]).redirects(0)
   const sessionId = cookieValue(page, cookieName)

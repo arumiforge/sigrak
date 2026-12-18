@@ -49,8 +49,8 @@ import {
 const ACCOUNT = {
   name: 'Bu Undangan',
   email: 'Undangan@Uji.test',
-  password: 'rahasia123',
-  password_confirmation: 'rahasia123',
+  password: 'rahasia-guru-12',
+  password_confirmation: 'rahasia-guru-12',
   whatsapp: '0812-3456-7890',
   consent: 'on',
 }
@@ -271,7 +271,7 @@ test.group('Early access | invitations', (group) => {
     const existing = await User.create({
       name: 'Sudah Ada',
       email: 'undangan@uji.test',
-      password: 'rahasia123',
+      password: 'rahasia-guru-12',
       nip: null,
     })
     const { session } = await adminSession(client)

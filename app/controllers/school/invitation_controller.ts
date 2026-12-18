@@ -18,6 +18,7 @@ import { Turnstile, turnstileProblem } from '#services/turnstile'
 import { backWithErrors } from '#early_access/http'
 import { ACTIVE_MEMBERSHIP_SESSION_KEY } from '#tenancy/active_membership'
 import { acceptExistingAccountValidator, acceptNewAccountValidator } from '#validators/accounts'
+import { signInUser } from '#accounts/user_sessions'
 
 type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account'
 
@@ -39,14 +40,16 @@ type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account'
 export default class InvitationController {
   async show(ctx: HttpContext) {
     const open = await findOpenInvitation(ctx.params.token)
-    if (!open) {
+    // A WhatsApp invitation has no email; its acceptance comes in RS-92 step 2.
+    const email = open?.invitation.email ?? null
+    if (!open || email === null) {
       return ctx.inertia.render('auth/invitation', { invitation: null })
     }
-    const mode = await this.#modeFor(ctx, open.invitation.email, open.existingUser !== null)
+    const mode = await this.#modeFor(ctx, email, open.existingUser !== null)
     return ctx.inertia.render('auth/invitation', {
       invitation: {
         mode,
-        email: open.invitation.email,
+        email,
         schoolName: open.school.name,
         role: open.invitation.role,
       },
@@ -58,12 +61,13 @@ export default class InvitationController {
     const token = ctx.params.token as string
     const back = `/undangan/${token}`
     const open = await findOpenInvitation(token)
-    if (!open) {
+    const email = open?.invitation.email ?? null
+    if (!open || email === null) {
       ctx.session.flash('error', ctx.i18n.t('accounts.invitation.unavailable'))
       return ctx.response.redirect().toPath(back)
     }
 
-    const mode = await this.#modeFor(ctx, open.invitation.email, open.existingUser !== null)
+    const mode = await this.#modeFor(ctx, email, open.existingUser !== null)
     if (mode === 'new_account' || mode === 'sign_in') {
       const problem = await turnstileProblem(ctx)
       if (problem) return backWithErrors(ctx, back, { turnstile: problem })
@@ -76,7 +80,6 @@ export default class InvitationController {
         accepted = await acceptInvitation(token, { user: ctx.auth.use('web').user as User })
       } else if (mode === 'sign_in') {
         const { password } = await ctx.request.validateUsing(acceptExistingAccountValidator)
-        const email = open.invitation.email
         const result = await attemptLogin(
           ctx,
           'app',
@@ -98,7 +101,7 @@ export default class InvitationController {
       return ctx.response.redirect().toPath(back)
     }
 
-    await ctx.auth.use('web').login(accepted.user)
+    await signInUser(ctx, accepted.user)
     ctx.session.put(ACTIVE_MEMBERSHIP_SESSION_KEY, accepted.membership.publicId)
     ctx.session.flash(
       'success',
@@ -110,7 +113,9 @@ export default class InvitationController {
   async #modeFor(ctx: HttpContext, invitedEmail: string, accountExists: boolean): Promise<Mode> {
     if (await ctx.auth.use('web').check()) {
       const user = ctx.auth.use('web').user as User
-      return normalizeEmail(user.email) === invitedEmail ? 'join' : 'other_account'
+      return user.email !== null && normalizeEmail(user.email) === invitedEmail
+        ? 'join'
+        : 'other_account'
     }
     return accountExists ? 'sign_in' : 'new_account'
   }

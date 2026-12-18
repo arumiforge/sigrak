@@ -168,6 +168,10 @@ export async function resendInvitation(
   if (invitation.acceptedAt) {
     throw new InvitationUnavailableError()
   }
+  // A WhatsApp invitation is sent again from its own page (RS-92 step 2).
+  if (invitation.email === null) {
+    throw new InvitationUnavailableError()
+  }
   const school = await School.findOrFail(invitation.schoolId, { client: openTransaction() })
   return inviteToSchool({ school, email: invitation.email, role: invitation.role, inviter })
 }
@@ -188,6 +192,8 @@ export async function cancelInvitation(invitation: Invitation) {
  * transaction that saved the invitation has committed.
  */
 export async function mailInvitation(pending: PendingInvitationMail) {
+  // Only email invitations are mailed; a WhatsApp one has no address.
+  if (pending.invitation.email === null) return
   await mail.sendLater(
     new InvitationMail(
       {
@@ -242,9 +248,10 @@ async function readOpenInvitation(
     return null
   }
   const school = await School.findOrFail(invitation.schoolId, { client: trx })
-  const existingUser = await User.query({ client: trx })
-    .whereRaw('lower(email) = ?', [invitation.email])
-    .first()
+  const existingUser =
+    invitation.email === null
+      ? null
+      : await User.query({ client: trx }).whereRaw('lower(email) = ?', [invitation.email]).first()
   return { invitation, school, existingUser }
 }
 
@@ -297,12 +304,15 @@ export async function acceptInvitation(
       const open = await readOpenInvitation(trx, token, true)
       if (!open) throw new InvitationUnavailableError()
       const { invitation, school } = open
+      const invitedEmail = invitation.email
+      // Accepting a WhatsApp invitation comes in RS-92 step 2.
+      if (invitedEmail === null) throw new InvitationUnavailableError()
       const now = DateTime.now()
 
       let user: User
       let createdAccount = false
       if (signedIn) {
-        if (normalizeEmail(signedIn.email) !== invitation.email) {
+        if (signedIn.email === null || normalizeEmail(signedIn.email) !== invitedEmail) {
           throw new InvitationEmailMismatchError()
         }
         user = await User.findOrFail(signedIn.id, { client: trx })
@@ -310,7 +320,7 @@ export async function acceptInvitation(
         if (open.existingUser) throw new EmailTakenError()
         const fresh = account as { name: string; password: string }
         user = await User.create(
-          { name: fresh.name, email: invitation.email, password: fresh.password, nip: null },
+          { name: fresh.name, email: invitedEmail, password: fresh.password, nip: null },
           { client: trx }
         )
         createdAccount = true

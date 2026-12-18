@@ -41,7 +41,7 @@ async function signedInTeacher(client: ApiClient, keys = 3): Promise<Session> {
   const school = await createSchool('SD Uji AI')
   const teacher = await createTeacher(school)
   await createAiKeys(teacher, keys)
-  const { sessionId } = await login(client, 'app', { email: teacher.email, password: PASSWORD })
+  const { sessionId } = await login(client, 'app', { login: teacher.email, password: PASSWORD })
   const page = await client
     .get('/coba-ai')
     .header('host', hosts.app)

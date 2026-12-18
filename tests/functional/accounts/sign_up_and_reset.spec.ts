@@ -14,8 +14,8 @@ import { setFeatureTarget } from '#tests/settings'
 const SIGN_UP = {
   name: 'Bu Guru Mandiri',
   email: 'Mandiri@Uji.test',
-  password: 'rahasia123',
-  password_confirmation: 'rahasia123',
+  password: 'rahasia-guru-12',
+  password_confirmation: 'rahasia-guru-12',
 }
 
 test.group('Accounts | self sign-up (D-459)', (group) => {
@@ -86,12 +86,12 @@ test.group('Accounts | self sign-up (D-459)', (group) => {
     assert.lengthOf(await User.query().whereRaw('lower(email) = ?', [teacher.email]), 1)
   })
 
-  test('the password needs 8 characters with letters and numbers (D-183)', async ({
+  test('the password needs 8 characters and is not a common one (D-183, D-612)', async ({
     client,
     assert,
   }) => {
     const visitor = await guest(client, 'app', '/daftar')
-    for (const password of ['pendek1', '12345678', 'hanyahuruf']) {
+    for (const password of ['pendek1', '12345678', 'Bismillah']) {
       const { session } = await postForm(client, visitor, '/daftar', {
         ...SIGN_UP,
         password,

@@ -58,8 +58,8 @@ test.group('Early access | switch', (group) => {
     const { response } = await postForm(client, visitor, '/daftar', {
       name: 'Guru Langsung',
       email: 'langsung@uji.test',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     })
     assert.equal(response.header('location'), '/akun')
     assert.isNotNull(await User.findBy('email', 'langsung@uji.test'))
@@ -87,8 +87,8 @@ test.group('Early access | switch', (group) => {
     await postForm(client, visitor, '/daftar', {
       name: 'Guru Langsung',
       email: 'langsung@uji.test',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     })
     assert.isNull(await User.findBy('email', 'langsung@uji.test'))
   })

@@ -92,7 +92,7 @@ test.group('Shared IP | the client IP comes only from a trusted proxy', (group) 
       await signIn(
         client,
         'app',
-        { email: teacher.email, password: 'salah-sekali' },
+        { login: teacher.email, password: 'salah-sekali' },
         `198.51.100.${attempt + 1}`
       )
     }
@@ -101,11 +101,11 @@ test.group('Shared IP | the client IP comes only from a trusted proxy', (group) 
     const { response, sessionId } = await signIn(
       client,
       'app',
-      { email: teacher.email, password: PASSWORD },
+      { login: teacher.email, password: PASSWORD },
       '198.51.100.99'
     )
     assert.equal(response.header('location'), '/masuk')
-    assert.isTrue(await throttled(client, 'app', sessionId, 'email'))
+    assert.isTrue(await throttled(client, 'app', sessionId, 'login'))
   })
 
   test('behind a trusted proxy the forwarded client IP is used', async ({
@@ -121,12 +121,12 @@ test.group('Shared IP | the client IP comes only from a trusted proxy', (group) 
     )
     const teacher = await createTeacher(await createSchool('SD Uji'))
     for (let attempt = 0; attempt < 5; attempt++) {
-      await signIn(client, 'app', { email: teacher.email, password: 'salah' }, '198.51.100.7')
+      await signIn(client, 'app', { login: teacher.email, password: 'salah' }, '198.51.100.7')
     }
     const blocked = await signIn(
       client,
       'app',
-      { email: teacher.email, password: PASSWORD },
+      { login: teacher.email, password: PASSWORD },
       '198.51.100.7'
     )
     assert.equal(blocked.response.header('location'), '/masuk')
@@ -135,7 +135,7 @@ test.group('Shared IP | the client IP comes only from a trusted proxy', (group) 
     const other = await signIn(
       client,
       'app',
-      { email: teacher.email, password: PASSWORD },
+      { login: teacher.email, password: PASSWORD },
       '203.0.113.20'
     )
     assert.equal(other.response.header('location'), '/kalender')
@@ -161,7 +161,7 @@ test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
     await inBatches(LAB, 30, async (index) => {
       // Every sign-in carries its own session cookie; the client keeps no jar.
       const { response } = await signIn(client, 'app', {
-        email: users[index].email!,
+        login: users[index].email!,
         password: PASSWORD,
       })
       locations[index] = response.header('location')

@@ -221,14 +221,15 @@ export default class SchoolsController {
       members: data.members.map((member) => ({
         publicId: member.publicId,
         name: member.user.name,
-        email: member.user.email,
+        // Until the page takes `string | null` (RS-92 frontend step).
+        email: member.user.email ?? '',
         role: member.role,
         status: member.status,
         startedOn: member.startedOn.toISODate()!,
       })),
       invitations: data.invitations.map((invitation) => ({
         publicId: invitation.publicId,
-        email: invitation.email,
+        email: invitation.email ?? '',
         role: invitation.role,
         state: invitation.state,
         sentAt: invitation.sentAt.toISO()!,

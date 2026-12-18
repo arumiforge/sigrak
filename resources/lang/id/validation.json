@@ -1,6 +1,7 @@
 {
   "fields": {
     "email": "Email",
+    "login": "Email atau nama pengguna",
     "password": "Kata sandi",
     "password_confirmation": "Ulangi kata sandi",
     "username": "Nama pengguna",
@@ -159,7 +160,8 @@
     "database.unique": "{field} ini sudah dipakai.",
     "database.exists": "{field} tidak ditemukan.",
     "password": {
-      "regex": "Kata sandi harus memuat huruf dan angka."
+      "regex": "Kata sandi harus memuat huruf dan angka.",
+      "common": "Kata sandi ini terlalu umum dan mudah ditebak. Pilih kata sandi lain."
     },
     "nip": {
       "regex": "NIP harus 18 angka, tanpa spasi."

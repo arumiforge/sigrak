@@ -27,7 +27,7 @@ export const SESSION_MINUTES_KEYS: Record<Area, string> = {
   exam: 'security.session_minutes.exam',
 }
 
-const DEFAULT_MINUTES: Record<Area, number> = { app: 120, admin: 60, exam: 180 }
+const DEFAULT_MINUTES: Record<Area, number> = { app: 480, admin: 60, exam: 180 }
 
 export function sessionConfigFor(area: Area, minutes: number = DEFAULT_MINUTES[area]) {
   const options = areaOptions[area]
