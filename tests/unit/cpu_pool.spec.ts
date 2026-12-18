@@ -119,4 +119,22 @@ test.group('CPU pool (worker_threads)', (group) => {
     }
     assert.equal(pool.stats().threads, 0)
   })
+
+  test('a second close() returns the first result and starts no thread', async ({ assert }) => {
+    pool = new CpuPool({ size: 1 })
+    const running = pool.run('spin', { ms: 150 })
+    const first = pool.close(5_000)
+    // A grace of 0 would cut the running task off; the first call's 5 s wins.
+    const second = pool.close(0)
+    assert.strictEqual(second, first)
+
+    const result = await running
+    assert.isAbove(result.loops, 0)
+    assert.deepEqual(await second, { drained: true })
+    assert.strictEqual(pool.close(0), first)
+
+    // A late second destroy() used to start a replacement thread after shutdown.
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    assert.equal(pool.stats().threads, 0)
+  })
 })
