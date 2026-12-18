@@ -18,7 +18,15 @@ type LogFilters = {
   type: string
   context: string
 }
-type Version = { number: number | null; state: string; restoreHref: string | null }
+type Version = {
+  number: number | null
+  state: string
+  restoreHref: string | null
+  changeCount: number
+  labels: string[]
+  moreCount: number
+}
+type Translate = (key: string, values?: Record<string, string | number>) => string
 
 const lib = (await import(`../../inertia/${'lib/console_resource.ts'}`)) as {
   EMPTY_LOG_FILTERS: LogFilters
@@ -54,6 +62,10 @@ const lib = (await import(`../../inertia/${'lib/console_resource.ts'}`)) as {
   compareHref: (url: string, a: number, b: number) => string | null
   closeCompareHref: (url: string) => string
   togglePick: (picks: readonly number[], number: number) => number[]
+  versionChangesText: (
+    version: Pick<Version, 'labels' | 'moreCount' | 'changeCount'>,
+    t: Translate
+  ) => string
   resourceSettingsHrefOf: (raw: unknown) => string | null
 }
 
@@ -202,6 +214,44 @@ test.group('Console resource: Riwayat versi', () => {
     assert.equal(history.compare?.a, 1)
     assert.equal(history.compare?.b, 2)
     assert.isNull(history.compare?.rows[0].a)
+  })
+
+  test('a version names what it changes; the count is the fallback', ({ assert }) => {
+    const history = lib.versionHistoryOf({
+      versions: [
+        {
+          number: 1,
+          at: '2026-12-01',
+          state: 'applied',
+          changeCount: 5,
+          labels: ['Batas unggah', 'Lama uji coba', 7, '', 'Masa undangan'],
+          moreCount: 2,
+        },
+        { number: 2, at: '2026-12-02', state: 'applied', changeCount: 2, moreCount: -1 },
+      ],
+    })
+    const [second, first] = history.versions
+    assert.deepEqual(first.labels, ['Batas unggah', 'Lama uji coba', 'Masa undangan'])
+    assert.equal(first.moreCount, 2)
+    assert.deepEqual(second.labels, [])
+    assert.equal(second.moreCount, 0)
+
+    // The Indonesian copy of resources/lang/id/console_resource.json.
+    const copy: Record<string, string> = {
+      'console_resource.versions.changes': '{count} perubahan',
+      'console_resource.versions.names_and': '{names} dan {last}',
+      'console_resource.versions.names_more': '{names} dan {count} lainnya',
+    }
+    const t: Translate = (key, values = {}) =>
+      copy[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]))
+    const text = (labels: string[], moreCount = 0, changeCount = labels.length) =>
+      lib.versionChangesText({ labels, moreCount, changeCount }, t)
+
+    assert.equal(text(['A']), 'A')
+    assert.equal(text(['A', 'B']), 'A dan B')
+    assert.equal(text(['A', 'B', 'C']), 'A, B dan C')
+    assert.equal(text(['A', 'B', 'C'], 2), 'A, B, C dan 2 lainnya')
+    assert.equal(text([], 0, 4), '4 perubahan')
   })
 
   test('compare links and picks', ({ assert }) => {

@@ -11,6 +11,7 @@ import {
   compareHref,
   hasPendingVersion,
   togglePick,
+  versionChangesText,
   type CompareRow,
   type Version,
   type VersionHistory as History,
@@ -178,8 +179,8 @@ function VersionRow({
             {version.approver &&
               ` · ${t('console_resource.versions.approved_by', { name: version.approver })}`}
           </p>
-          <p className="text-sm">
-            {t('console_resource.versions.changes', { count: version.changeCount })}
+          <p className="text-sm break-words" data-testid={`version-changes-${number ?? 'pending'}`}>
+            {versionChangesText(version, t)}
           </p>
         </div>
       </div>

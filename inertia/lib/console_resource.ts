@@ -371,6 +371,10 @@ export type Version = {
   staff: string | null
   approver: string | null
   changeCount: number
+  /** The names of the settings the version changes, A–Z, at most three (RS-87). */
+  labels: string[]
+  /** How many more settings it changes beyond `labels`. */
+  moreCount: number
   state: VersionState
   requestId: number | null
   versionId: number | null
@@ -397,12 +401,41 @@ function versionOf(raw: unknown): Version | null {
     staff: stringOrNull(raw.staff),
     approver: stringOrNull(raw.approver),
     changeCount: whole(raw.changeCount, 0),
+    labels: (Array.isArray(raw.labels) ? raw.labels : []).filter(
+      (label): label is string => typeof label === 'string' && label !== ''
+    ),
+    moreCount: whole(raw.moreCount, 0),
     state,
     requestId: numberOrNull(raw.requestId),
     versionId: numberOrNull(raw.versionId),
     // A version that is not in force yet has nothing to put back.
     restoreHref: state === 'applied' ? localHref(raw.restoreHref) : null,
   }
+}
+
+type Translate = (key: string, values?: Record<string, string | number>) => string
+
+/**
+ * What a version changes, by name: "A", "A dan B", "A, B dan C", or
+ * "A, B, C dan 2 lainnya"; only the count ("2 perubahan") when no
+ * names came with it.
+ */
+export function versionChangesText(
+  version: Pick<Version, 'labels' | 'moreCount' | 'changeCount'>,
+  t: Translate
+): string {
+  const { labels, moreCount } = version
+  if (labels.length === 0) {
+    return t('console_resource.versions.changes', { count: version.changeCount })
+  }
+  if (moreCount > 0) {
+    return t('console_resource.versions.names_more', { names: labels.join(', '), count: moreCount })
+  }
+  if (labels.length === 1) return labels[0]
+  return t('console_resource.versions.names_and', {
+    names: labels.slice(0, -1).join(', '),
+    last: labels[labels.length - 1],
+  })
 }
 
 /**

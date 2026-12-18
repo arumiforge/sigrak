@@ -58,6 +58,11 @@ type SummaryProps = {
   supportSessionHours: number
   /** Role the invite form starts with (`console.school.invite_default_role`). */
   inviteDefaultRole?: InviteRole
+  /**
+   * How long this school's invitation links stay valid (`accounts.invitation_valid_days`);
+   * null only on the other tabs, where the card is not shown.
+   */
+  invitationValidDays: number | null
 }
 
 /** Ringkasan props may be left out on the other tabs; the header facts stay. */
@@ -142,6 +147,7 @@ function SchoolSummary({
   trialExtendMaxDays,
   extendDefaultDays,
   inviteDefaultRole,
+  invitationValidDays,
 }: SummaryProps) {
   const t = useT()
   const base = `/sekolah/${school.id}`
@@ -171,7 +177,11 @@ function SchoolSummary({
         {can.manageInvitations && (
           <Section
             title={t('console.school.invite_title')}
-            description={t('console.school.invite_intro')}
+            description={
+              invitationValidDays === null
+                ? t('console.school.invite_intro_plain')
+                : t('console.school.invite_intro', { days: invitationValidDays })
+            }
           >
             <Form
               action={`${base}/undangan`}

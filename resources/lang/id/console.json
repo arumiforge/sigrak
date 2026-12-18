@@ -41,6 +41,7 @@
     "invitations_empty": "Tidak ada undangan yang menunggu.",
     "invite_title": "Undang anggota",
     "invite_intro": "Biasanya operator atau kepala sekolah pertama. Tautan berlaku {days} hari.",
+    "invite_intro_plain": "Biasanya operator atau kepala sekolah pertama.",
     "invite_action": "Kirim undangan",
     "invited": "Undangan sudah dikirim ke {email}.",
     "resent": "Undangan dikirim ulang ke {email}.",
