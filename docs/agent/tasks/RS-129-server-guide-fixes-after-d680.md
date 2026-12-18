@@ -1,12 +1,12 @@
 # RS-129 — Server guide fixes after D-680: GlitchTip ingest rule, zsh comments, script mode
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542): server guides, the zshrc template, one file mode and the Cloudflare checklist file; no app code, no compose change
 - **Owner:** igi/festive-cerf-lyr5wy
 - **Agents and skills:** `devops` (server guides, `deploy/`), `sigrak-server`, `bahasa-indonesia-plain`
 - **Approver:** developer (DevOps; D-541); the owner merges
-- **Approving PR:** — (set when the PR opens)
+- **Approving PR:** #218 (the owner's merge approves it)
 - **Depends on:** RS-128 (D-680), PR #216 (merged)
 - **Can run in parallel with:** any task outside `docs/server/` and `deploy/server/`
 - **Context budget:** small (under 100K)
@@ -36,11 +36,15 @@ Three small faults the owner met on `sigrak-1` on 2026-12-18, fixed in one PR:
 
 ## Done when
 
-- [ ] Step 6 creates its own rate limiting rule (path only, Block) and nothing in section 6 refers to `Batas masuk per IP`
-- [ ] The zshrc template sets `INTERACTIVE_COMMENTS`; the zsh guide tells an existing server how to add it; the `type ops` line in `pemantauan.md` works in zsh as written
-- [ ] Every script a guide runs by its path is `100755` in git
-- [ ] CI green
+- [x] Step 6 creates its own rate limiting rule (path only, Block) and nothing in section 6 refers to `Batas masuk per IP`
+- [x] The zshrc template sets `INTERACTIVE_COMMENTS`; the zsh guide tells an existing server how to add it; the `type ops` line in `pemantauan.md` works in zsh as written
+- [x] Every script a guide runs by its path is `100755` in git
+- [x] CI green
 
 ## Result
 
-Filled in on finish.
+- `aplikasi-lain.md` section 6: step 6 creates a new rate limiting rule `Batas kirim error` on the two ingest paths of the app's GlitchTip project (path only, IP, 100 per 10 s, Block 10 s), with why path-only is safe; a later remote app adds its paths with `or`, and the rule goes when the last one stops. Step 8 and the closing paragraph match. `security-rules.yaml` holds the rule as a comment template under `rate_limiting_rules: []`; `cloudflare-access.md` section 5 and the checklist name the slot.
+- zsh: the template sets `INTERACTIVE_COMMENTS`; `terminal-zsh-neovim.md` explains it and gives an idempotent add command for existing servers. Expectations that sat in code blocks (`type ops`, `type reset-password`) moved into the prose, and comments that broke or confused a paste (`backup-dan-pemulihan.md`, `compose-and-processes.md`, `sekolah-satu-ip.md`, `server-setup-flow.md`, `runbook-insiden.md`, `terminal-safety.md`) moved out of the blocks. Plain trailing comments stay; they work once the option is on.
+- `backup-backrest-config.sh` is `100755`; every other script the guides call by path already was.
+- Checks: `deploy/server/test/zshrc.test.sh` 33/0 (new: template option, guide block equals template, add command idempotent, a pasted line with a comment under `zsh -i` with and without the option), backup-backrest-config 17/0, check-app 53/0, setup-ssh-close 23/0; shellcheck, prettier and `git diff --check` clean. Not run here (no Docker): other-apps and sigrak-setup tests. Cloudflare's acceptance of the path expression was not tried live; the rule is made only when a remote app exists.
+- **Owner on `sigrak-1`:** add `INTERACTIVE_COMMENTS` with the command in `terminal-zsh-neovim.md` and `source ~/.zshrc`.
