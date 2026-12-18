@@ -26,9 +26,14 @@ Perintah harian untuk satu lingkungan (dipakai di semua panduan sebagai `dc`):
 ```bash
 cd /opt/apps/sigrak/production
 dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
-# staging:
-# cd /opt/apps/sigrak/staging
-# dc() { docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml --env-file stack.env "$@"; }
+dc ps
+```
+
+Di VPS staging:
+
+```bash
+cd /opt/apps/sigrak/staging
+dc() { docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml --env-file stack.env "$@"; }
 dc ps
 ```
 

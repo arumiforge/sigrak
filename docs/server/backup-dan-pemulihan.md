@@ -121,13 +121,15 @@ Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata
 
 Gambar aws-cli dipatok ke 2.22.x. Versi 2.23 ke atas mengirim checksum CRC32 lewat unggahan *chunked*, dan IDCloudHost (Ceph) menolaknya: `MissingContentLength` saat unggah dan `Missing required header: Content-MD5` saat memasang lifecycle (D-513).
 
+`MODE=COMPLIANCE` di bawah untuk IDCloudHost (produksi). Untuk B2 (staging), ganti dengan `MODE=GOVERNANCE`.
+
 ```bash
 read -rp 'Endpoint (tanpa https://): ' S3_HOST
 read -rp 'Bucket backup baru: ' BUCKET
 read -rp 'Access key (sigrak-1-backup): ' AWS_ACCESS_KEY_ID
 read -rsp 'Secret key: ' AWS_SECRET_ACCESS_KEY; echo
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=us-east-1
-MODE=COMPLIANCE   # IDCloudHost (produksi); GOVERNANCE untuk B2 (staging)
+MODE=COMPLIANCE
 aws() { docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
   -v "$PWD:/aws" amazon/aws-cli:2.22.35 --endpoint-url "https://$S3_HOST" "$@"; }
 

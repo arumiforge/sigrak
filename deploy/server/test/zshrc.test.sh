@@ -3,7 +3,10 @@
 #
 # Checks the short commands in deploy/server/files/home/zshrc, the ~/.zshrc that
 # sigrak-setup.sh writes for ADMIN_USER (RS-117, RS-127):
-#   - zsh -n on the template;
+#   - zsh -n on the template; it sets INTERACTIVE_COMMENTS, so a pasted guide line with a
+#     trailing `# comment` runs the command only (checked in zsh -i against a control without it);
+#   - the whole ~/.zshrc block in docs/server/terminal-zsh-neovim.md is the template's, and the
+#     guide's one-line way to add the option on a running server is idempotent;
 #   - the block from "# short commands" to "# end of short commands" is the same text
 #     as the ~/.zshrc block in docs/server/terminal-zsh-neovim.md, the lines added with
 #     `cat >> ~/.zshrc` there are the template's, and the `ops` function in
@@ -48,7 +51,43 @@ for name in reset-password reset-2fa ops; do
     grep -q "^${name}() {" <<<"$prod_part" && ok "${name} is in the production-only part" || bad "${name} is outside the production-only part"
 done
 
+grep -qxE 'setopt .*\bINTERACTIVE_COMMENTS\b.*' "$template" && ok "template sets INTERACTIVE_COMMENTS (guide lines end in # comments)" ||
+    bad "template lacks setopt INTERACTIVE_COMMENTS"
+
 echo "== Same text as the guides"
+whole() { sed -n '/^# history$/,/^# end of short commands$/p' "$1"; }
+same "the whole ~/.zshrc block in terminal-zsh-neovim.md is the template's (label sigrak-1)" \
+    "$(whole "$template" | sed 's/@LABEL@/sigrak-1/')" "$(whole "${repo}/docs/server/terminal-zsh-neovim.md")"
+# The line that adds the option on a running server: idempotent, and after it a pasted
+# `command   # comment <you>` runs the command only.
+add_line="$(grep -m1 -E "^grep .*interactive.*>> ~/\.zshrc$" "${repo}/docs/server/terminal-zsh-neovim.md" || true)"
+if [[ -n "$add_line" ]]; then
+    mkdir -p "${tmp}/home"
+    printf '%s\n' 'setopt HIST_IGNORE_SPACE' >"${tmp}/home/.zshrc"
+    HOME="${tmp}/home" zsh -f -c "${add_line}; ${add_line}"
+    [[ "$(grep -c 'INTERACTIVE_COMMENTS' "${tmp}/home/.zshrc")" == 1 ]] &&
+        ok "guide: adding INTERACTIVE_COMMENTS twice leaves one line" || bad "guide: the add line is not idempotent"
+    printf '%s\n' 'setopt INTERACTIVE_COMMENTS' >"${tmp}/home/.zshrc"
+    HOME="${tmp}/home" zsh -f -c "${add_line}"
+    [[ "$(grep -c 'INTERACTIVE_COMMENTS' "${tmp}/home/.zshrc")" == 1 ]] &&
+        ok "guide: nothing added when the template line is there" || bad "guide: the add line duplicates the template's option"
+    # Comments matter only in an interactive shell: feed the lines to zsh -i on stdin, as a paste.
+    pasted() { # pasted <zshrc>: output of a pasted line with a trailing comment, after sourcing <zshrc>
+        (cd "$tmp" && printf 'PS1=\nsource %s\nprint ran      # expect: /home/<you>/.zshrc; x > y | z\nexit\n' "$1" |
+            HOME="${tmp}/home" zsh -f -i 2>&1 | tr -d '\r') || true
+    }
+    : >"${tmp}/home/plain.zshrc"
+    out="$(pasted "${tmp}/home/plain.zshrc")"
+    grep -q 'ran$' <<<"$out" && bad "control: without the option the comment was ignored too, so the next check proves nothing" ||
+        ok "control: without the option the pasted comment breaks the line"
+    rm -f "${tmp}/y"
+    out="$(pasted "${tmp}/home/.zshrc")"
+    grep -q 'ran$' <<<"$out" && ! grep -q 'zsh:' <<<"$out" && [[ ! -e "${tmp}/y" ]] &&
+        ok "with the option on, a pasted trailing # comment is ignored" || bad "trailing comment not ignored: ${out}"
+else
+    bad "no line in terminal-zsh-neovim.md that adds INTERACTIVE_COMMENTS to ~/.zshrc"
+fi
+
 same "block equals the ~/.zshrc block in terminal-zsh-neovim.md" \
     "$(block "${repo}/docs/server/terminal-zsh-neovim.md")" "$tpl_block"
 heredoc() { # heredoc <file> <first line>: the lines of the `cat >> ~/.zshrc` heredoc starting with it

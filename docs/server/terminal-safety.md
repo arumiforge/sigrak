@@ -9,10 +9,11 @@ Aturan untuk orang yang bekerja di terminal server (pilihan pemilik, 2026-11-27)
 
   ```bash
   tmux new -s restore-2026-12-01      # start
-  # Ctrl-b d                           detach; the work keeps running
   tmux ls                              # list sessions
   tmux attach -t restore-2026-12-01    # come back after a dropped connection
   ```
+
+  Untuk keluar dari sesi tanpa menghentikan pekerjaannya (*detach*), tekan `Ctrl-b`, lalu `d`. Pekerjaan tetap berjalan.
 
 - **Proses aplikasi tidak pernah dijalankan di tmux.** Web, ujian, worker, dan scheduler tetap di Docker Compose dengan restart otomatis; tmux hanya untuk orang yang mengetik perintah.
 - `/etc/tmux.conf` (dipasang `sigrak-setup.sh`) menampilkan label server dan nama sesi di status bar, supaya tidak ada yang mengetik di server yang salah: **merah** `sigrak-1 main` untuk VPS utama, **kuning** `sigrak-2 standby` untuk VPS cadangan, **biru** `sigrak-staging staging` untuk VPS staging (D-497). Riwayat layar dibatasi (`history-limit 5000`). Tambahan pribadi masuk ke `~/.tmux.conf`; `/etc/tmux.conf` ditimpa setiap kali setup dijalankan.

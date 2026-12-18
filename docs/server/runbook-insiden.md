@@ -145,11 +145,16 @@ Lihat juga GlitchTip untuk error yang baru muncul. Lalu, sesuai yang ditemukan:
 - **RAM habis** (`docker stats` menunjukkan kontainer di batasnya, log berisi `heap out of memory` atau `OOMKilled`): restart layanan itu, lalu catat untuk penyetelan `--max-old-space-size`.
 - **Hanya fitur AI atau ekspor yang macet**: periksa `dc logs --tail=200 worker-ai` atau `worker-exports`. Bila penyedia AI sedang gangguan, cukup umumkan di halaman status; aplikasi lain tetap jalan.
 
-Perbaikan butuh waktu lama dan pengguna perlu diberi tahu? Nyalakan halaman "sedang perbaikan" di nginx; `/healthz` tetap menjawab dan tidak perlu restart:
+Perbaikan butuh waktu lama dan pengguna perlu diberi tahu? Nyalakan halaman "sedang perbaikan" di nginx; `/healthz` tetap menjawab dan tidak perlu restart. Semua halaman lain menjawab 503 dengan halaman perbaikan:
 
 ```bash
-sudo touch /opt/apps/sigrak/production/flags/maintenance   # on: every page answers 503 with the maintenance page
-sudo rm /opt/apps/sigrak/production/flags/maintenance      # off
+sudo touch /opt/apps/sigrak/production/flags/maintenance
+```
+
+Setelah selesai, matikan lagi:
+
+```bash
+sudo rm /opt/apps/sigrak/production/flags/maintenance
 ```
 
 ### 5. VPS mati

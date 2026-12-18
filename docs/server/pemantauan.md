@@ -75,10 +75,10 @@ ops() {
 }
 EOF
 source ~/.zshrc
-type ops      # expect: ops is a shell function from /home/<you>/.zshrc
+type ops
 ```
 
-Baris `sed` menghapus alias `ops` lama dari `~/.zshrc`, dan `unalias` menghapusnya dari terminal yang sedang terbuka. Alias lama harus hilang lebih dulu, karena zsh menolak membuat fungsi dengan nama alias yang masih ada. Jalankan `cat` sekali saja; bila `ops` sudah berupa fungsi, jangan tambahkan lagi.
+`type ops` harus menjawab `ops is a shell function from /home/<akun Anda>/.zshrc`. Baris `sed` menghapus alias `ops` lama dari `~/.zshrc`, dan `unalias` menghapusnya dari terminal yang sedang terbuka. Alias lama harus hilang lebih dulu, karena zsh menolak membuat fungsi dengan nama alias yang masih ada. Jalankan `cat` sekali saja; bila `ops` sudah berupa fungsi, jangan tambahkan lagi.
 
 `ops` selalu menjalankan `sigrak-ops` dengan `compose.yaml` dan `compose.backrest.yaml`. Perintah ini juga menambahkan sendiri:
 

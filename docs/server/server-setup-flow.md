@@ -95,7 +95,19 @@ Langkah sekali di dasbor Cloudflare (akun SIGRAK):
 
    ```bash
    sudo nano /opt/apps/sigrak/crowdsec/stack.env
-   # CF_API_TOKEN=<token>   CF_ACCOUNT_ID=<account ID>   CF_LIST_ID=<list ID>
+   ```
+
+   Isi tiga nilai ini, lalu simpan dan keluar dari nano:
+
+   ```ini
+   CF_API_TOKEN=<token>
+   CF_ACCOUNT_ID=<account ID>
+   CF_LIST_ID=<list ID>
+   ```
+
+   Setelah itu, jalankan sinkronisasi pertama dan lihat hasilnya:
+
+   ```bash
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
    journalctl -t sigrak-crowdsec-cloudflare --since today
    ```
