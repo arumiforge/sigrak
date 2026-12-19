@@ -22,4 +22,18 @@ export const studentsEntries: SettingEntry[] = [
     preview: 'none',
     group: 'schools_users',
   },
+  {
+    // D-687: the most data rows one pupil import file may hold, checked in
+    // app/students/import.ts. Tim SIGRAK sets the school value, not the school.
+    key: 'students.import.max_rows',
+    type: { kind: 'positive_count' },
+    default: 2000,
+    levels: ['global', 'school'],
+    lockable: true,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'schools_users',
+  },
 ]

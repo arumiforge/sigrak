@@ -1781,6 +1781,14 @@ Accepted · 2026-12-19 · RS-92 · owner's choice (interview 2026-12-19) · refi
 - The operator gives and removes the Guru piket, Wakil kepala and Guru BK roles for teachers who already have an account; each change is logged and the principal is notified (D-691). An account's rights are the union of its active base role and its added roles (D-690).
 Reason: schools rotate duty often, so a fixed role keeps the first release simple, and the operator already manages teacher accounts.
 
+### D-686 — Pupil import: matching, class placement, preview, empty cells
+Accepted · 2026-12-19 · RS-91 · owner's choice (interview 2026-12-19) · refines D-614, D-150
+- **Same pupil:** a row updates an existing pupil when its NISN matches; without an NISN match, when its NIS matches; without either, when the name (ignoring letter case and extra spaces) and the birth date both match. Otherwise the row adds a new pupil. A row whose keys point at two different pupils, or whose name and birth date match more than one pupil, is refused with its reason. NIS is unique within a school.
+- **Class:** the "Kelas" column places a pupil in a class of the current school year only when the pupil has no class in that year yet. Moving class goes through the pupil page or the D-304 draft, never through the import; a different class in the file is reported and left alone.
+- **Wrong rows:** the operator first sees a preview: how many rows add, how many update, and each wrong row with its reason. *Simpan* then saves the correct rows and skips the wrong ones.
+- **Empty cells:** an empty cell leaves the stored value unchanged; clearing a value is done on the pupil page.
+Reason: schools import repeatedly from their own sheets; a typo must not move or wipe pupils, and a few wrong rows must not hold up the rest.
+
 ### D-690 — School roles as membership rows, a school power matrix and availability per level
 Accepted · 2026-12-19 · RS-92 part b · owner's choice (interview 2026-12-19) for the rules; the developer's design (`docs/drafts/school-role-powers.md`) for the storage · refines D-610, D-682, D-522, D-559
 - **Roles:** Guru piket, Wakil kepala and Guru BK are added roles, one `school_memberships` row each, given only to an account with an active Guru membership in the same school and ended with it. They are not choices in the role switch: principal, operator and teacher stay base roles picked through the switch, with no merged view. Wali kelas comes from the homeroom assignment and is never stored. A request's rights are its active base role's plus its added roles and Wali kelas in that school.

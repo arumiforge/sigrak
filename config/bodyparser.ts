@@ -59,9 +59,13 @@ const bodyParserConfig = defineConfig({
     convertEmptyStringsToNull: true,
 
     /**
-     * Routes where multipart processing is handled manually.
+     * Routes where multipart processing is handled manually: the pupil
+     * import reads its file into memory after the session, CSRF, sign-in,
+     * throttle and role checks, so no request leaves a temporary file of
+     * personal data behind (D-687). Their CSRF token comes in the
+     * `X-XSRF-TOKEN` header, not a `_csrf` field.
      */
-    processManually: [],
+    processManually: ['/murid/impor', '/murid/impor/pratinjau'],
 
     /**
      * Maximum accepted payload size for multipart requests: replaced

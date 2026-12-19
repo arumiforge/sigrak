@@ -5,6 +5,7 @@ import { refuseClosed } from './academic_years.js'
 import { applyDefaultAssignments, changeHomeroom, dropUntakenRows } from './assignments.js'
 import type { ClassSubjects, SchoolPolicyInput } from './class_subjects.js'
 import { SchoolYearRuleError } from './errors.js'
+import { enrollmentDbError, StudentRuleError } from '../students/errors.js'
 import { pickTeacher, teacherOptions } from './teachers.js'
 import { gradesOf, isGradeOf } from '../levels/level_service.js'
 
@@ -98,9 +99,18 @@ export async function saveClass(
 }
 
 /**
- * Deletes a class with its teaching assignments (D-241).
+ * Deletes a class with its teaching assignments (D-241). A class that
+ * still has enrolments is refused by the database (RESTRICT, 23001);
+ * that arrives as `students.errors.class_has_enrollments` after the
+ * transaction aborted, so let it roll back.
  */
 export async function deleteClass(schoolClass: SchoolClass, year: AcademicYear) {
   refuseClosed(year)
-  await schoolClass.delete()
+  try {
+    await schoolClass.delete()
+  } catch (error) {
+    const mapped = enrollmentDbError(error)
+    if (mapped instanceof StudentRuleError) throw new SchoolYearRuleError(null, mapped.key)
+    throw mapped
+  }
 }
