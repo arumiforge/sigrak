@@ -92,6 +92,9 @@ Fields added to §3.1:
 | `limits.recent_items_per_account` | start/limiter.ts:59, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | | RS-73 |
 | `limits.table_views_per_account` | start/limiter.ts:61, 60 | positive_count | 60 | global | no | `settings.manage` | Pemilik | | RS-73 |
 | `limits.feature_count_per_account` | app/configuration/registry/schools_users.ts:230; start/limiter.ts:74 `featureCountThrottle`, 60, per account | positive_count | 60 | global | no | `settings.manage` | Pemilik | D-479, D-577; live count of Sakelar fitur (`/sakelar-fitur/:name/hitung`) | RS-74 |
+| `limits.username_check_per_account` | app/configuration/registry/schools_users.ts:277; app/accounts/throttles.ts:89 `usernameCheckThrottle`, 60, per account | positive_count | 60 | global | no | `settings.manage` | Pemilik | D-479; username suggestions and availability checks while an account is made | RS-92 |
+| `limits.account_changes_per_account` | app/configuration/registry/schools_users.ts:284; app/accounts/throttles.ts:114 `accountChangesThrottle`, 60 per 10 min, per account | object(requests: positive_count, window: duration_minutes) | 60 / 10 | global | no | `settings.manage` | Pemilik | D-479; making accounts (any way), sending invitations again and password resets, on the Guru page and the console | RS-92 |
+| `limits.first_password_per_account` | app/configuration/registry/schools_users.ts:291; app/accounts/throttles.ts:116 `firstPasswordThrottle`, 10 per 10 min, per account | object(requests: positive_count, window: duration_minutes) | 10 / 10 | global | yes | ownerOnly | — | D-612; the password change at first sign-in, so an initial password cannot be used for endless tries | RS-92 |
 | `limits.error_relay_per_ip` | app/middleware/error_relay_middleware.ts:34, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | Browser error relay | RS-73 |
 
 #### Sessions and two-step sign-in
