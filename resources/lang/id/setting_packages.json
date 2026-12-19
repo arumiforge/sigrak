@@ -2,7 +2,7 @@
   "title": "Paket pengaturan",
   "intro": "Pengaturan yang sudah dicoba di server uji coba bisa dibawa ke server utama sebagai satu paket. Rahasia dan nilai khusus server tidak pernah ikut. Paket yang diimpor menjadi satu usulan, dan usulan itu baru berlaku setelah Pemilik menyetujuinya.",
   "scope": {
-    "global": "Global",
+    "global": "Nasional",
     "province": "Provinsi",
     "regency": "Kabupaten/kota",
     "district": "Kecamatan",
