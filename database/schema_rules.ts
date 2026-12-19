@@ -55,5 +55,39 @@ export default {
         state: { tsType: `'on' | 'off'`, decorators: [{ name: '@column' }] },
       },
     },
+    // Pupil records (RS-91, D-685): religion (D-036), the parent's number (D-608), the
+    // address and the birth date never leave through serialize(); presenters pick fields.
+    students: {
+      columns: {
+        parent_whatsapp: {
+          tsType: 'string',
+          decorators: [{ name: '@column', args: { serializeAs: null } }],
+        },
+        religion: {
+          tsType: 'string',
+          decorators: [{ name: '@column', args: { serializeAs: null } }],
+        },
+        address: {
+          tsType: 'string',
+          decorators: [{ name: '@column', args: { serializeAs: null } }],
+        },
+        birth_date: {
+          tsType: 'DateTime',
+          imports: [{ source: 'luxon', namedImports: ['DateTime'] }],
+          decorators: [{ name: '@column.date', args: { serializeAs: null } }],
+        },
+      },
+    },
+    // Custom pupil columns (RS-91): the value is plain text, not the settings JSON above.
+    student_custom_values: {
+      columns: {
+        value: { tsType: 'string', decorators: [{ name: '@column' }] },
+      },
+    },
+    student_custom_fields: {
+      columns: {
+        choices: { tsType: 'string[]', decorators: [{ name: '@column' }] },
+      },
+    },
   },
 } satisfies SchemaRules

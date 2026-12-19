@@ -14,5 +14,13 @@
   "map_trial": {
     "label": "Peta uji coba",
     "help": "Halaman peta uji coba di konsol untuk tim teknis."
+  },
+  "student_photos": {
+    "label": "Foto murid",
+    "help": "Sekolah bisa mengunggah dan menampilkan foto murid. Foto disimpan di Indonesia dan tidak dipakai untuk pengenalan wajah."
+  },
+  "student_custom_columns": {
+    "label": "Kolom tambahan data murid",
+    "help": "Sekolah bisa menambah kolom sendiri pada data murid, paling banyak sesuai batas yang diatur Tim SIGRAK."
   }
 }
