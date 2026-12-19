@@ -233,17 +233,21 @@ export default function StudentImport({
                 <Alert variant="destructive" role="alert" data-testid="error-summary">
                   <AlertTitle>{t('students.import.page.error_summary_title')}</AlertTitle>
                   <AlertDescription>
-                    <p>{fileError}</p>
-                    <a
-                      href={`#${fieldAnchor}`}
-                      className="font-semibold text-primary underline underline-offset-4"
-                      onClick={(event) => {
-                        event.preventDefault()
-                        inputRef.current?.focus()
-                      }}
-                    >
-                      {t('students.import.page.error_summary_link')}
-                    </a>
+                    {/* Tier 3 summary as on /kontak: each error is the link to its field. */}
+                    <ul className="list-disc space-y-1 pl-5">
+                      <li>
+                        <a
+                          href={`#${fieldAnchor}`}
+                          className="font-medium underline underline-offset-4"
+                          onClick={(event) => {
+                            event.preventDefault()
+                            inputRef.current?.focus()
+                          }}
+                        >
+                          {fileError}
+                        </a>
+                      </li>
+                    </ul>
                   </AlertDescription>
                 </Alert>
               </div>
@@ -283,7 +287,11 @@ export default function StudentImport({
                         {t('students.import.page.choose_file')}
                       </span>
                       <span
-                        className={cn('min-w-0 truncate text-sm', !file && 'text-muted-foreground')}
+                        className={cn(
+                          'min-w-0 text-sm',
+                          // A file name truncates; the "no file" note wraps so phones show all of it.
+                          file ? 'truncate' : 'leading-snug text-muted-foreground'
+                        )}
                       >
                         {file ? file.name : t('students.import.page.no_file')}
                       </span>

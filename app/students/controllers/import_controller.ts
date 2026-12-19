@@ -61,7 +61,9 @@ async function pageProps() {
  * (D-687): a refused request leaves nothing behind.
  */
 async function uploaded(ctx: HttpContext): Promise<ImportUpload> {
-  const multipart = ctx.request.multipart
+  // A body that is not multipart (JSON, a plain form) has no stream to read.
+  const multipart = ctx.request.multipart as typeof ctx.request.multipart | undefined
+  if (!multipart) throw new ImportFileError('file_required')
   const chunks: Buffer[] = []
   let size = 0
   let fileName: string | null = null

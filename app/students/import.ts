@@ -46,7 +46,8 @@ import { studentDbError } from './errors.js'
  *   or from the year's first day when it has not started. A different
  *   class is a warning and changes nothing, as is a pupil who left the
  *   school (`left_school`: the latest enrolment ended with a leaving
- *   reason other than graduation); without a running year the cell is a
+ *   reason, graduation only in an earlier school year); without a
+ *   running year the cell is a
  *   warning and the rest of the row is saved.
  * - **Preview and *Simpan* (D-687):** both read the uploaded bytes in
  *   the request; the preview saves nothing; *Simpan* reads the file
@@ -289,11 +290,14 @@ function parsersOf(t: Translate): Parsers {
   }
 }
 
-function nameOf(cell: Cell, pattern: RegExp): Parsed<string> {
+function nameOf(
+  cell: Cell,
+  pattern: RegExp,
+  reason: 'name_format' | 'parent_name_format'
+): Parsed<string> {
   const text = textOf(cell, { max: 150, squeezeSpaces: true })
   if (!text.ok) return text
-  if (text.value.length < 2 || !pattern.test(text.value))
-    return { ok: false, reason: 'name_format' }
+  if (text.value.length < 2 || !pattern.test(text.value)) return { ok: false, reason }
   return text
 }
 
@@ -325,7 +329,7 @@ function parseCell(
 ): Parsed<unknown> {
   switch (field) {
     case 'name':
-      return nameOf(cell, PUPIL_NAME)
+      return nameOf(cell, PUPIL_NAME, 'name_format')
     case 'nisn':
       return digitsOf(cell, 10)
     case 'nis': {
@@ -339,7 +343,7 @@ function parseCell(
     case 'religion':
       return enumOf(cell, parsers.religion, parsers.religionChoices)
     case 'parentName':
-      return nameOf(cell, PARENT_NAME)
+      return nameOf(cell, PARENT_NAME, 'parent_name_format')
     case 'parentWhatsapp':
       return phoneOf(cell)
     case 'address':
@@ -411,13 +415,16 @@ interface SchoolState {
   classes: Map<string, SchoolClass>
   /** The class each pupil has in the current year (latest uncancelled enrolment). */
   classOf: Map<number, SchoolClass>
-  /** Pupils whose latest uncancelled enrolment (any year) ended with a leaving reason. */
+  /**
+   * Pupils whose latest uncancelled enrolment ended with a leaving reason
+   * (any year), or with graduation in an earlier school year.
+   */
   leftSchool: Set<number>
   startsOn: DateTime
 }
 
-/** Leaving reasons that take a pupil out of the school (not graduation). */
-const LEFT_SCHOOL = new Set<string>(LEAVING_REASONS.filter((reason) => reason !== 'graduated'))
+/** Leaving reasons; graduation only counts in an earlier school year (D-687). */
+const LEAVING = new Set<string>(LEAVING_REASONS)
 
 const nameBirthKey = (name: string, birth: DateTime | null | undefined) =>
   birth ? `${nameKey(name)}|${isoOf(birth)}` : null
@@ -444,23 +451,34 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     if (key) state.byNameAndBirth.set(key, [...(state.byNameAndBirth.get(key) ?? []), student])
   }
 
+  const years = await yearsOfSchool()
+  const year = currentYear(years, now)
+  const yearStarts = new Map(years.map((item) => [item.id, isoOf(item.startsOn)!]))
+
   // A pupil whose latest enrolment ended with a leaving reason left the
-  // school; graduation and an end recorded ahead of time (promoted,
-  // retained) do not count. Re-entry goes through the entering and
-  // leaving flow, never through the import.
+  // school (D-687). Graduation counts only when that enrolment belongs to
+  // an earlier school year; an end recorded ahead of time in the current
+  // year (promoted, retained, graduated) still counts as a class this
+  // year. Re-entry goes through the D-304 flow, never through the import.
   const latest = await Enrollment.query()
-    .select('student_id', 'end_reason')
-    .whereNull('cancelled_at')
-    .distinctOn('student_id')
-    .orderBy('student_id', 'asc')
-    .orderBy('started_on', 'desc')
+    .select('enrollments.student_id', 'enrollments.end_reason', 'classes.academic_year_id')
+    .join('classes', 'classes.id', 'enrollments.class_id')
+    .whereNull('enrollments.cancelled_at')
+    .distinctOn('enrollments.student_id')
+    .orderBy('enrollments.student_id', 'asc')
+    .orderBy('enrollments.started_on', 'desc')
+  const currentStart = year ? isoOf(year.startsOn)! : null
   for (const enrollment of latest) {
-    if (enrollment.endReason && LEFT_SCHOOL.has(enrollment.endReason)) {
-      state.leftSchool.add(enrollment.studentId)
+    const reason = enrollment.endReason
+    if (!reason || !LEAVING.has(reason)) continue
+    if (reason === 'graduated') {
+      const startsOn = yearStarts.get(Number(enrollment.$extras.academic_year_id))
+      const earlier = currentStart === null || (startsOn !== undefined && startsOn < currentStart)
+      if (!earlier) continue
     }
+    state.leftSchool.add(enrollment.studentId)
   }
 
-  const year = currentYear(await yearsOfSchool(), now)
   if (!year || isoOf(year.endsOn)! < isoOf(now)!) {
     state.yearProblem = 'no_current_year'
     return state

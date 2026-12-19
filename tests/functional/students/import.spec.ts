@@ -81,7 +81,8 @@ async function upload(
   session: Session,
   path: string,
   file: Buffer | null,
-  fileName = 'data murid.xlsx'
+  fileName = 'data murid.xlsx',
+  options: { csrf?: boolean } = {}
 ) {
   let page = await visit(client, 'app', PAGE, cookieOf(session))
   // A member without the page (403) takes the token from the home page.
@@ -93,10 +94,10 @@ async function upload(
   let request = client
     .post(path)
     .header('host', hosts.app)
-    .header('x-csrf-token', token)
     .withCookie(name, sessionId)
     .redirects(0)
     .withInertia()
+  if (options.csrf !== false) request = request.header('x-csrf-token', token)
   request = file
     ? request.file('file', file, { filename: fileName, contentType: XLSX })
     : request.field('empty', '1')
@@ -479,6 +480,83 @@ test.group('Students | import', (group) => {
     assert.lengthOf(await pupils(target), 0)
   })
 
+  test('a POST that is not multipart goes back with file_required instead of failing', async ({
+    client,
+    assert,
+  }) => {
+    const { school: target } = await school()
+    const operator = await signInAs(client, target)
+    for (const [path, send] of [
+      [`${PAGE}/pratinjau`, 'json'],
+      [PAGE, 'json'],
+      [PAGE, 'form'],
+    ] as const) {
+      const page = await visit(client, 'app', PAGE, cookieOf(operator))
+      const token = page.cookie('XSRF-TOKEN')?.value as string
+      const name = sessionCookieNames.app
+      const sessionId = (page.cookie(name)?.value as string) ?? operator.sessionId
+      const request = client
+        .post(path)
+        .header('host', hosts.app)
+        .header('x-csrf-token', token)
+        .withCookie(name, sessionId)
+        .redirects(0)
+        .withInertia()
+      const body = { file: 'Ani;Perempuan' }
+      const response = await (send === 'json' ? request.json(body) : request.form(body))
+      assert.equal(response.header('location'), PAGE, `${path} ${send}`)
+      const after = await inertiaPage(client, { area: 'app', sessionId } as Session, PAGE)
+      assert.equal(after.body().props.errors.file, t('students.import.file_errors.file_required'))
+    }
+    assert.lengthOf(await pupils(target), 0)
+  })
+
+  test('a preview or save without the CSRF token is refused and saves nothing', async ({
+    client,
+    assert,
+  }) => {
+    const { school: target } = await school()
+    const operator = await signInAs(client, target)
+    const file = await xlsx([['Ani', null, null, 'Perempuan']])
+    for (const path of [`${PAGE}/pratinjau`, PAGE]) {
+      const { response } = await upload(client, operator, path, file, 'data.xlsx', {
+        csrf: false,
+      })
+      assert.include([302, 403, 419], response.status(), path)
+      assert.notEqual(response.status(), 200, path)
+      assert.notProperty(response.body()?.props ?? {}, 'report', path)
+    }
+    assert.lengthOf(await pupils(target), 0)
+    assert.lengthOf(await db.connection('owner').from('student_data_logs'), 0)
+    assert.lengthOf(await db.connection('owner').from('enrollments'), 0)
+  })
+
+  test('a parent name may carry a comma; a wrong one has its own reason', async ({
+    client,
+    assert,
+  }) => {
+    const { school: target } = await school()
+    const operator = await signInAs(client, target)
+    const report = await preview(client, operator, [
+      ['Ani', null, null, 'Perempuan', null, null, 'Ahmad, S.Pd.'],
+      ['Budi', null, null, 'Laki-laki', null, null, 'Ayah 2'],
+      ['C, D', null, null, 'Laki-laki'],
+    ])
+    assert.deepEqual(report.counts, { add: 1, update: 0, unchanged: 0, wrong: 2, placed: 0 })
+    assert.deepEqual(
+      report.issues.map((issue) => [issue.row, issue.column, issue.reason]),
+      [
+        [3, 'Nama Orang Tua/Wali', 'parent_name_format'],
+        [4, 'Nama', 'name_format'],
+      ]
+    )
+    assert.equal(report.issues[0].message, t('students.import.reasons.parent_name_format'))
+    assert.notEqual(
+      t('students.import.reasons.parent_name_format'),
+      t('students.import.reasons.name_format')
+    )
+  })
+
   test('no temporary upload file is left behind, also when the request is refused', async ({
     client,
     assert,
@@ -582,6 +660,44 @@ test.group('Students | import', (group) => {
       )
       assert.lengthOf(enrollments, 1, pupil.name)
     }
+  })
+
+  test('graduation in an earlier year counts as leaving; graduation this year keeps the class', async ({
+    client,
+    assert,
+  }) => {
+    const { school: target, year } = await school()
+    const previous = await createYear(target, startYear() - 1)
+    const operator = await signInAs(client, target)
+    await createClass(target, year, { name: '4A' })
+    const classB = await createClass(target, year, { name: '6B' })
+    const earlier = await createClass(target, previous, { name: '6A' })
+    const hana = await addPupil(target, { name: 'Hana', nisn: '0077777777', gender: 'p' })
+    const imam = await addPupil(target, { name: 'Imam', nisn: '0088888888' })
+    await asSchool(target, async () => {
+      // Graduated last year.
+      await enrol({ studentId: hana.id, classId: earlier.id, startedOn: previous.startsOn })
+      await endEnrollment({ studentId: hana.id, endedOn: previous.endsOn, reason: 'graduated' })
+      // Graduation recorded in the current year: still in 6B this year.
+      await enrol({ studentId: imam.id, classId: classB.id, startedOn: year.startsOn })
+      await endEnrollment({ studentId: imam.id, endedOn: year.startsOn, reason: 'graduated' })
+    })
+
+    const report = await save(client, operator, [
+      ['Hana', '0077777777', null, 'Perempuan', null, null, null, null, null, '4A'],
+      ['Imam', '0088888888', null, 'Laki-laki', null, null, null, null, null, '4A'],
+    ])
+
+    assert.deepEqual(
+      report.issues.map((issue) => [issue.row, issue.reason, issue.kind]),
+      [
+        [2, 'left_school', 'warning'],
+        [3, 'class_differs', 'warning'],
+      ]
+    )
+    assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 2, wrong: 0, placed: 0 })
+    assert.deepEqual(await enrolledClass(target, hana), [earlier.id])
+    assert.deepEqual(await enrolledClass(target, imam), [classB.id])
   })
 })
 
