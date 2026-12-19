@@ -165,7 +165,7 @@ Yang perlu dipastikan dengan respons sungguhan saat implementasi:
 - Cara membedakan 429 per menit dari per hari. Dokumen galat Google mencantumkan tiga kode di bawah HTTP 429 `RESOURCE_EXHAUSTED`: `quota_exceeded` (harian), serta `rate_limit_exceeded` atau `too_many_requests` (per menit atau per detik). SIGRAK menganggap 429 sebagai batas harian bila id kuota di detail galat (`QuotaFailure`) menyebut batas per hari atau kodenya `quota_exceeded`. 429 lainnya dianggap batas per menit dan memakai jeda yang disarankan (`RetryInfo.retryDelay`). Yang tersisa: memastikan hal ini dengan respons sungguhan.
 - Nama status yang persis untuk `generateContent`.
 
-**Anggaran.** Paling banyak 4 percobaan per langkah di semua kunci, dan paling lama 5 menit per langkah. Bila anggaran habis, langkah gagal dengan pesan paling berguna yang ditemui. Misalnya, bila semua kunci sedang cooldown, pesannya menyebut waktu paling awal untuk mencoba lagi.
+**Anggaran.** Paling banyak 4 percobaan per langkah di semua kunci, dan paling lama 5 menit per langkah. Bila anggaran habis, langkah gagal dengan pesan paling berguna yang ditemui. Misalnya, bila semua kunci sedang cooldown, pesannya menyebut waktu paling awal untuk mencoba lagi. Batas percobaan, `max_attempts_per_step` (bawaan 4), menghitung setiap panggilan nyata di seluruh rantai model. Contohnya, dengan 2 kunci, 429 harian di `gemini-helium` dan `gemini-3.8-flash` menghabiskan keempat percobaan sebelum `gemini-3.5-flash-lite` dicoba. Langkah berikutnya melewati kunci yang kuotanya sudah habis hari itu tanpa memakai percobaan.
 
 **Circuit breaker** (per kunci; nilai konfigurasi):
 

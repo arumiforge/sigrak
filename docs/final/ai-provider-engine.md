@@ -163,7 +163,7 @@ To verify against real responses during implementation:
 - How to tell per-minute from per-day 429s. Google's error doc lists three codes under HTTP 429 `RESOURCE_EXHAUSTED`: `quota_exceeded` (daily), and `rate_limit_exceeded` or `too_many_requests` (per minute or per second). SIGRAK treats a 429 whose quota id in the error details (`QuotaFailure`) names a per-day limit, or whose code is `quota_exceeded`, as daily; any other 429 is per minute and uses the suggested delay (`RetryInfo.retryDelay`). What is left is to confirm this against a real response.
 - The exact status names for `generateContent`.
 
-**Budgets.** At most 4 attempts per step across all keys, and at most 5 minutes per step. When the budget is spent, the step fails with the most useful message seen. For example, if every key is cooling down, the message names the earliest time to retry.
+**Budgets.** At most 4 attempts per step across all keys, and at most 5 minutes per step. When the budget is spent, the step fails with the most useful message seen. For example, if every key is cooling down, the message names the earliest time to retry. The attempt limit, `max_attempts_per_step` (default 4), counts every real call across the whole model chain. For instance, with 2 keys, daily 429s on `gemini-helium` and `gemini-3.8-flash` use all 4 attempts before `gemini-3.5-flash-lite` is tried. Later steps skip keys already out for the day without spending an attempt.
 
 **Circuit breaker** (per key; config values):
 
