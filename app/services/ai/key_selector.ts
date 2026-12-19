@@ -35,9 +35,10 @@ function dailyKey(credentialId: number, model: string) {
 export class NoUsableKeyError extends Error {
   /**
    * `dailyOnly`: every key left out on this model is out for its daily
-   * quota (a daily 429 or the `ai.daily_limit_per_key` count), none for a
-   * per-minute cooldown or an open circuit, so the gateway may move to
-   * the next model of the chain (D-684).
+   * quota (a daily 429 or the `ai.daily_limit_per_key` count) and none
+   * waits on a per-minute cooldown, so the gateway may move to the next
+   * model of the chain (D-684). Keys with an open circuit or excluded
+   * from the step do not count either way.
    */
   constructor(
     readonly reason: 'no_keys' | 'all_unavailable',
@@ -176,8 +177,10 @@ export class KeySelector {
     const later = (time: DateTime) => {
       if (!availableAt || time < availableAt) availableAt = time
     }
-    // Keys out for their daily quota on this model, and keys out for a
-    // while only (a per-minute cooldown or an open circuit).
+    // Keys out for their daily quota on this model, and keys waiting on a
+    // per-minute cooldown on it. A key with an open circuit counts as
+    // neither: its circuit holds on every model, so it neither keeps the
+    // step on this model nor is it a reason to move (D-684).
     let dailyOut = 0
     let waiting = 0
 
@@ -188,16 +191,14 @@ export class KeySelector {
         limit !== undefined && (await keyHealth.dailyCount(credential.id, model)) >= limit
 
       // A key excluded for this step still tells when it is usable again.
-      if (cooldown) {
-        later(cooldown.until)
-        if (cooldown.kind === 'daily') dailyOut++
-        else waiting++
-      } else if (circuit && circuit > now) {
-        later(circuit)
-        waiting++
-      } else if (overDailyLimit) {
-        later(keyHealth.nextPacificMidnight())
+      if (cooldown?.kind === 'daily' || overDailyLimit) {
+        later(cooldown?.kind === 'daily' ? cooldown.until : keyHealth.nextPacificMidnight())
         dailyOut++
+      } else if (circuit && circuit > now) {
+        later(cooldown && cooldown.until > circuit ? cooldown.until : circuit)
+      } else if (cooldown) {
+        later(cooldown.until)
+        waiting++
       } else if (!options.excluded?.has(credential.id)) usable.push(credential)
     }
 

@@ -393,6 +393,24 @@ test.group('AI gateway | model chain', (group) => {
     assert.equal(result.credentialId, b)
   })
 
+  test('a key with an open circuit does not keep the step on a spent model', async ({ assert }) => {
+    await setGlobalSetting('ai.circuit_breaker.failure_threshold', 1)
+    await setGlobalSetting('ai.circuit_breaker.open_minutes', 30)
+    const { keys, call } = await setup(2)
+    const [a, b] = keys.map((entry) => entry.id)
+    await keyHealth.recordFailure(a)
+    const provider = FakeProvider.sequence([daily])
+
+    const result = await new AIGateway(provider).run(call)
+
+    // Key A's circuit holds on every model: key B carries on down the chain.
+    assert.deepEqual(trail(provider), [
+      [b, 'gemini-helium'],
+      [b, 'gemini-3.8-flash'],
+    ])
+    assert.equal(result.credentialId, b)
+  })
+
   test('a per-minute 429 waits and never changes the model', async ({ assert }) => {
     const { keys, call } = await setup(2)
     const [a, b] = keys.map((entry) => entry.id)
