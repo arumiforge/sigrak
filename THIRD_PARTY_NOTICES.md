@@ -1,6 +1,6 @@
 # Third-party notices
 
-SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It includes or depends on the third-party components below, which stay under their own licences. Every runtime dependency and font is added here when it is added to the repository (Fondasi F-009; licence check in CI comes in R1). Allowed without asking: MIT, BSD, Apache-2.0, ISC, OFL for fonts. Ask the owner before GPL, AGPL or a commercial licence.
+SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It includes or depends on the third-party components below, which stay under their own licences. Every runtime dependency and font is added here when it is added to the repository (Fondasi F-009; licence check in CI comes in R1). Allowed without asking: MIT, BSD, Apache-2.0, ISC, BlueOak-1.0.0 (D-688), OFL for fonts. Ask the owner before GPL, AGPL or a commercial licence.
 
 ## Bundled in the repository
 
@@ -85,6 +85,13 @@ Data table (UX-05), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radi
 | TanStack Table (npm `@tanstack/react-table`, with `@tanstack/table-core` and `@tanstack/react-store`) | 9.3.1 | MIT | `inertia/components/data_table/data_table.tsx`: the sorted row model of the shared data table (UX-05) | © Tanner Linsley; licence text in the package. |
 | TanStack Virtual (npm `@tanstack/react-virtual`, with `@tanstack/virtual-core`) | 3.14.29 | MIT | `inertia/components/data_table/data_table.tsx`: rows and phone cards rendered only in view above 60 rows (UX-05) | © Tanner Linsley; licence text in the package. |
 | dnd-kit (npm `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers`) | 6.3.1, 10.0.0, 3.2.2, 9.0.0 | MIT | `inertia/components/data_table/column_settings.tsx`: reordering table columns with pointer, touch and keyboard, with Indonesian announcements (UX-05); UX-07 builds on it | © Claudéric Demers; licence text in each package. |
+
+## Server libraries (run on the server, not bundled into the browser)
+
+| Component | Version | Licence | Where | Notes |
+|---|---|---|---|---|
+| read-excel-file (npm `read-excel-file`, with `fflate` 0.8.4, `saxen` 12.1.0, `unzipper-esm` 0.13.3, `worker-f` 0.1.26 and `node-int64` 0.4.0, all MIT, and `graceful-fs` 4.2.12, BlueOak-1.0.0) | 9.3.29 | MIT | `app/imports/sheet.ts`, `app/imports/xlsx_guard.ts`: reading uploaded `.xlsx` import files (RS-91, D-687) | © 2018 gitlab.com/catamphetamine; licence text in each package. |
+| write-excel-file (npm `write-excel-file`, with `archiver-node` 9.0.1 and its `zip-stream`, `compress-commons`, `crc32-stream`, `tar-stream`, `readable-stream`, `streamx` and smaller stream and buffer helpers, MIT; `crc-32`, `readdir-glob`, `b4a`, `text-decoder`, `events-universal` and the `bare-*` packages, Apache-2.0; `ieee754`, BSD-3-Clause; `minimatch` and `@isaacs/nonrecursive-glob-match`, BlueOak-1.0.0) | 4.1.18 | MIT | `app/imports/template.ts`: the Excel import templates (RS-91, D-150, D-687) | © 2018 gitlab.com/catamphetamine; licence text in each package. The `bare-*` packages serve the Bare runtime and are not loaded on Node. |
 
 ## Development tools (not shipped in the app)
 

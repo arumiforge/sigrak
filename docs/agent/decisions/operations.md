@@ -356,3 +356,8 @@ Accepted · 2026-12-19 · RS-116 · owner's choice (interview 2026-12-19, ranges
 - **`sigrak-1`:** the owner runs setup.sh now without the flag, then restarts Docker in the next maintenance window (`docs/server/jadwal-perawatan.md` hours) and runs `check-app`.
 - **Existing networks** keep their range until they are recreated. `check.sh` shows the pools and flags a missing or overlapping pool and any network that is not one of SIGRAK's fixed subnets but covers part of 172.31.230–253.0/24; the guide tells the app's owner to recreate such a network (`docker compose down`, then `up`). Nothing recreates another app's network automatically.
 Reason: Docker's default pools hand out 172.17–31.0.0/16 in order; on `sigrak-1` 172.17–22 are taken, so about nine more networks would reach 172.31.0.0/16 and a SIGRAK deploy that recreates a fixed-subnet network would then fail with an overlapping pool.
+
+### D-688 — BlueOak-1.0.0 is an allowed licence
+Accepted · 2026-12-19 · RS-91 · owner's choice (interview 2026-12-19) · refines Fondasi F-009
+Dependencies under BlueOak-1.0.0 are allowed without asking, like MIT, BSD, Apache-2.0 and ISC (`THIRD_PARTY_NOTICES.md`). GPL, AGPL and commercial licences still need the owner first.
+Reason: BlueOak-1.0.0 is a permissive licence; common Node packages (`minimatch`, `graceful-fs`) use it.
