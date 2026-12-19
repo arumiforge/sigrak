@@ -419,7 +419,7 @@ server side is one query module (`app/staff/activity/`).
 - **Detail, Pengaturan tab:** "Siapa yang mendapat fitur ini" with target blocks: Semua (on/off), Paket (SIGRAK Guru,
   SIGRAK Sekolah, SIGRAK Pengawas; core or add-on, D-211), Jenjang (SD, MI, SMP, MTs), Wilayah, Sekolah (list),
   Bertahap (percentage of schools, slider plus number field). Resolution between targets follows the sibling draft
-  (§6.1): emergency Global off, then school, region, level, plan, rollout (stable hash per school), D-568;
+  (§6.1): emergency national off, then school, region, level, plan, rollout (stable hash per school), D-568;
   the block shows the result live: "Aktif untuk 412 dari 1.650 sekolah".
 - **Emergency:** top-right destructive button "Matikan darurat". Tier 4 dialog, "Batal" focused, Enter does not
   confirm: "Matikan Tanya asisten untuk semua sekolah?". For staff the body adds "Fitur baru mati setelah Pemilik
