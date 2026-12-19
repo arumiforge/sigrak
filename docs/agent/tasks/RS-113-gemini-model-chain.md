@@ -108,4 +108,4 @@ Only the owner's console check is left: after #227 is deployed, the owner works 
 - **Docs:** D-684, D-117 rewritten, D-128 aligned; `sigrak-ai` skill; `docs/final/ai-provider-engine.md` (attempt limit across the chain), `research-digest.md`, developer handbook §7.2–7.3, settings inventory, PDF mirrors; demo and staging seeders.
 - **Review:** `qa` (medium tier), report in the PR body.
 - **Console:** open, the owner sets the production values after deploy.
-- **Noted, not in scope:** `tests/functional/configuration/system_entries.spec.ts` leaves 2 staff users, so `staging_seed.spec.ts` fails after it in one process (order-dependence that predates this task; RS-136). No OpenAI-compatible teacher adapter exists, so there is no 429 mapping there.
+- **Noted, not in scope:** `tests/functional/configuration/system_entries.spec.ts` leaves 2 staff users, so `staging_seed.spec.ts` fails after it in one process (order-dependence that predates this task; RS-138). No OpenAI-compatible teacher adapter exists, so there is no 429 mapping there.
