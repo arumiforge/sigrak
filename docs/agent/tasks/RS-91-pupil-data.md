@@ -65,7 +65,7 @@ Parts b1, b2 and c each need their own session; c may split again (draft flow vs
 
 ## Done when (part b1)
 
-- [x] D-686 (owner) and D-687 recorded before code; D-688 (licence) from the dependency check
+- [x] D-686 (owner) and D-687 recorded before code; D-689 (licence) from the dependency check
 - [x] NIS unique per school among filled values, DB test
 - [x] Template with Indonesian headings; preview saves nothing; *Simpan* saves passing rows in one transaction with one `group_id`; matching, empty cells and class placement per D-686
 - [x] NISN, NIS, name, gender, date and WhatsApp rules; NISN and NIS clashes mapped without the database detail; `deleteClass` 23001 mapped
@@ -108,6 +108,6 @@ Part b2 in its own session and branch: the pupil list and detail pages with expl
 
 **Part b1** (arumiforge/sigrak#230, high tier, approver developer; the owner's merge approves it):
 - Excel import at `/murid/impor` for operators: template download, preview with a validation report (counts, row/column/reason, at most 500 messages, no sensitive values), *Simpan* saves the correct rows in one transaction with one `group_id` in `student_data_logs`; matching by NISN, then NIS, then name + birth date (D-686); class placement only for pupils without a class this year.
-- `app/imports/` (zip and XML guard, D-150 value reading, sheet reading, template writing) for later imports; `read-excel-file` and `write-excel-file` (D-687), BlueOak-1.0.0 allowed (D-688); upload kept in memory only, 60 per hour per account, `students.import.max_rows` setting.
+- `app/imports/` (zip and XML guard, D-150 value reading, sheet reading, template writing) for later imports; `read-excel-file` and `write-excel-file` (D-687), BlueOak-1.0.0 allowed (D-689); upload kept in memory only, 60 per hour per account, `students.import.max_rows` setting.
 - NIS unique per school (partial index); NISN and NIS clashes and `deleteClass` 23001 mapped to field reasons without the database detail; `resources/lang/id/students.json` with every `students.errors.*` reason.
 - Reviews: qa and security in three rounds, pass with notes at the final head (PR body).

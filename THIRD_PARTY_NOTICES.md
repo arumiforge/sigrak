@@ -1,6 +1,6 @@
 # Third-party notices
 
-SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It includes or depends on the third-party components below, which stay under their own licences. Every runtime dependency and font is added here when it is added to the repository (Fondasi F-009; licence check in CI comes in R1). Allowed without asking: MIT, BSD, Apache-2.0, ISC, BlueOak-1.0.0 (D-688), OFL for fonts. Ask the owner before GPL, AGPL or a commercial licence.
+SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It includes or depends on the third-party components below, which stay under their own licences. Every runtime dependency and font is added here when it is added to the repository (Fondasi F-009; licence check in CI comes in R1). Allowed without asking: MIT, BSD, Apache-2.0, ISC, BlueOak-1.0.0 (D-689), OFL for fonts. Ask the owner before GPL, AGPL or a commercial licence.
 
 ## Bundled in the repository
 
