@@ -458,7 +458,11 @@ function CountCards({ counts, saved }: { counts: Counts; saved: boolean }) {
               ? t('students.import.page.wrong_hint')
               : undefined
           }
-          className={cn('p-4', key === 'wrong' && 'col-span-2 md:col-span-1')}
+          className={cn(
+            // Two narrow cards per row on phones: the label needs the icon's room.
+            'p-4 max-sm:[&_[data-slot=icon-box]]:hidden',
+            key === 'wrong' && 'col-span-2 md:col-span-1'
+          )}
         />
       ))}
     </div>
