@@ -10,17 +10,26 @@ const driver = env.get('AI_PROVIDER', 'fake')
 export type AiDriver = typeof driver
 
 export type PurposeSettings = {
-  /** Active model first, then the fallbacks tried on `model_unavailable`. */
+  /**
+   * The chain: active model first, then the fallbacks tried when a
+   * model's daily quota is spent on every key or on `model_unavailable`.
+   */
   models: string[]
   /** Client timeout of one call (starting value of `.timeout_seconds`). */
   timeoutMs: number
 }
 
-/** Gemini 3.8 Flash by default (D-117); the fake driver answers within 2.5 s. */
+/**
+ * One chain for every purpose (D-684, D-117): Gemini Helium, then Gemini
+ * 3.8 Flash when Helium's daily quota is spent, then Gemini 3.5
+ * Flash-Lite as the last fallback. The fake driver answers within 2.5 s.
+ */
+export const DEFAULT_MODEL_CHAIN = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
+
 function starting(timeoutMs: number): PurposeSettings {
   return driver === 'fake'
     ? { models: ['fake-flash'], timeoutMs: 2_500 }
-    : { models: ['gemini-3.8-flash'], timeoutMs }
+    : { models: [...DEFAULT_MODEL_CHAIN], timeoutMs }
 }
 
 const aiConfig = {

@@ -7,6 +7,8 @@
 # on SIGRAK servers this is required: the public IPv4 takes no inbound traffic (D-512).
 # SIGRAK: Cockpit's default hostname is konsol-$SERVER_NAME.$DOMAIN (D-425, D-512).
 # SIGRAK: cloudflared gets CPUWeight=400 through a systemd drop-in, SIGRAK's CPU weight (D-671).
+# SIGRAK: Docker's default-address-pools 172.24.0.0/14 in /24s, clear of SIGRAK's fixed subnets
+# 172.31.230-253.0/24; Docker restarts while containers run only with RESTART_DOCKER=1 (D-681).
 #
 # Preparation of an Ubuntu Server 26.04 for Docker app stacks (server layer A, Fondasi F-002, F-015).
 # Config files written here are named "*sigrak-base*" (D-511), apart from layer B's "*-sigrak*" files.
@@ -34,15 +36,22 @@
 #   I_HAVE_TUNNEL_SSH    1 confirms SSH through the tunnel works when CLOSE_SSH=1 runs where no
 #                        tunnel SSH session can be seen (Cockpit terminal); not needed in a tunnel
 #                        SSH session, with sudo, or inside tmux while a tunnel SSH session is open
+#   RESTART_DOCKER       0 (default) | 1 — SIGRAK (D-681): 1 restarts Docker while containers run
+#                        when its settings wait for a restart (daemon.json changed, or the running
+#                        Docker does not use the address pools yet). live-restore keeps containers
+#                        running, but connections may drop for a few seconds: run it in a
+#                        maintenance window, then check the apps (check-app). Without it, such a
+#                        run only reloads Docker (live-restore) and prints the restart command.
 #
 # Fresh server or one already in use (F-002): run `bash check.sh` first. On a server that already
 # has Docker, this script keeps Docker's packages (docker-ce or Ubuntu's docker.io; only snap is
 # refused), merges its settings into an existing daemon.json, and never restarts Docker while
-# containers run. Other public services are not cut off unless FIREWALL=on.
+# containers run unless RESTART_DOCKER=1. Other public services are not cut off unless FIREWALL=on.
 #
 # What it does: base packages, unattended security updates (no automatic reboot), swap,
 # journald and Docker log limits, Docker Engine + compose plugin (Docker's apt repository,
-# live-restore), cloudflared (Cloudflare's apt repository; the tunnel token is added later;
+# live-restore; SIGRAK: address pools 172.24.0.0/14 in /24s merged into daemon.json, old file
+# backed up, D-681), cloudflared (Cloudflare's apt repository; the tunnel token is added later;
 # SIGRAK: CPUWeight=400 drop-in, D-671), Cockpit on 127.0.0.1:9090 only, firewall (deny
 # incoming), /opt/apps with the port list.
 #
@@ -76,6 +85,7 @@ ALLOW_PORTS="${ALLOW_PORTS:-}"
 FIREWALL="${FIREWALL:-auto}"
 CLOSE_SSH="${CLOSE_SSH:-auto}"
 I_HAVE_TUNNEL_SSH="${I_HAVE_TUNNEL_SSH:-0}"
+RESTART_DOCKER="${RESTART_DOCKER:-0}"
 APPS_DIR=/opt/apps
 SETUP_VERSION=2
 
@@ -204,35 +214,86 @@ if [ "$DOCKER_OK" = 1 ]; then
     # Merge our settings into daemon.json instead of replacing it: keys set by others stay.
     # live-restore keeps containers running while Docker itself restarts; log limits apply to the
     # default json-file driver only (another log driver chosen on purpose is left alone).
+    # SIGRAK (D-681): default-address-pools gives every network created without a fixed subnet
+    # (SIGRAK's and other apps') a /24 from 172.24.0.0/14, so none can take a range that covers
+    # SIGRAK's fixed subnets 172.31.230-253.0/24 (Docker's own pools reach 172.31.0.0/16). An
+    # existing value is replaced. Networks that exist keep their range until they are recreated;
+    # check.sh flags the ones that overlap.
     mkdir -p /etc/docker
     DJ=/etc/docker/daemon.json
+    POOLS='[{"base":"172.24.0.0/14","size":24}]'
     current='{}'
     [ ! -s "$DJ" ] || current="$(cat "$DJ")"
-    if ! wanted="$(jq -S '
-            ."live-restore" = true
+    [ -n "${current//[[:space:]]/}" ] || current='{}'
+    DJ_VALID=1
+    DJ_CHANGED=0
+    if ! wanted="$(jq -S -s --argjson pools "$POOLS" '
+            if length == 1 and (.[0] | type) == "object" then .[0] else error("not one JSON object") end
+            | ."live-restore" = true
+            | ."default-address-pools" = $pools
             | if (."log-driver" // "json-file") == "json-file" then
                 ."log-driver" = "json-file"
                 | ."log-opts" = ({"max-size": "10m", "max-file": "5"} + (."log-opts" // {}))
               else . end' <<< "$current" 2>/dev/null)"; then
+        DJ_VALID=0
         warn "$DJ is not valid JSON; left as it is. Fix it, then run this again."
     elif [ "$(jq -S . <<< "$current")" != "$wanted" ]; then
-        [ ! -f "$DJ" ] || cp "$DJ" "$DJ.bak-$(date +%Y%m%d%H%M%S)"
+        what="daemon.json written"
+        if [ -f "$DJ" ]; then
+            cp -p "$DJ" "$DJ.bak-$(date +%Y%m%d%H%M%S)"
+            what="daemon.json updated (old file kept as $DJ.bak-<date>)"
+        fi
         printf '%s\n' "$wanted" > "$DJ"
-        running="$(docker ps -q 2>/dev/null | wc -l || echo 0)"
-        if ! systemctl is-active --quiet docker 2>/dev/null; then
-            say "daemon.json written; Docker starts below."
+        DJ_CHANGED=1
+    fi
+
+    # Do Docker's settings wait for a restart? Yes when the file changed; also when it did not
+    # change but the running Docker reports other address pools (`docker info` shows the pools
+    # the daemon started with; a reload does not change them). Empty LIVE_POOLS = cannot tell
+    # (a client without the field): then only a changed file counts. Only the IPv4 pools are
+    # compared, so an IPv6 pool Docker may report as well does not ask for a restart every run.
+    DOCKER_ACTIVE=0
+    LIVE_POOLS=""
+    if systemctl is-active --quiet docker 2>/dev/null; then
+        DOCKER_ACTIVE=1
+        LIVE_POOLS="$( { docker info --format '{{json .DefaultAddressPools}}' 2>/dev/null || true; } \
+            | jq -c '[.[]? | {base: .Base, size: .Size} | select((.base // "") | contains(":") | not)]' 2>/dev/null || true)"
+    fi
+    PENDING=0
+    if [ "$DJ_CHANGED" = 1 ]; then
+        PENDING=1
+    elif [ "$DJ_VALID" = 1 ] && [ -n "$LIVE_POOLS" ] && [ "$LIVE_POOLS" != "$(jq -c . <<< "$POOLS")" ]; then
+        PENDING=1
+        what="daemon.json has the address pools, but the running Docker does not use them yet"
+    elif [ "$DJ_VALID" = 1 ]; then
+        say "daemon.json already has live-restore, log limits and the address pools (D-681)."
+        if [ "$DOCKER_ACTIVE" = 1 ] && [ -z "$LIVE_POOLS" ] && [ "$RESTART_DOCKER" = 1 ]; then
+            warn "RESTART_DOCKER=1: this Docker does not report its address pools, so it was not restarted. If it has not been restarted since daemon.json changed: systemctl restart docker"
+        fi
+    fi
+    if [ "$PENDING" = 1 ]; then
+        running="$( { docker ps -q 2>/dev/null || true; } | wc -l)"
+        rerun="sudo RESTART_DOCKER=1 SERVER_NAME=$SERVER_NAME DOMAIN=${DOMAIN:-<domain>} bash $(readlink -f "${BASH_SOURCE[0]}")"
+        if [ "$DOCKER_ACTIVE" = 0 ]; then
+            say "$what; Docker starts below."
         elif [ "$running" -eq 0 ]; then
             systemctl restart docker 2>/dev/null || warn "Docker did not restart; check: journalctl -u docker"
-            say "daemon.json updated; Docker restarted (no container was running)."
+            say "$what; Docker restarted (no container was running)."
+        elif [ "$RESTART_DOCKER" = 1 ]; then
+            say "$what; RESTART_DOCKER=1, so Docker restarts now ($running containers keep running through live-restore)."
+            if systemctl restart docker 2>/dev/null; then
+                say "Docker restarted; the address pools and log limits apply now."
+                say "Connections may have dropped for a few seconds. Check the apps now: sudo $APPS_DIR/sigrak/check-app"
+            else
+                warn "Docker did not restart; check: journalctl -u docker"
+            fi
         else
-            # SIGHUP applies live-restore without touching containers; the log settings wait for
-            # the next Docker restart (our stacks set their own log limits in compose.yaml anyway).
-            systemctl reload docker 2>/dev/null || true
-            say "daemon.json updated; $running containers run, so Docker was reloaded, not restarted."
-            warn "New default log limits apply after a Docker restart in a quiet hour: systemctl restart docker (live-restore keeps containers running)."
+            # SIGHUP applies live-restore without touching containers; the address pools and the
+            # log settings wait for the next Docker restart (D-681: only with RESTART_DOCKER=1).
+            [ "$DJ_CHANGED" = 0 ] || systemctl reload docker 2>/dev/null || true
+            say "$what; $running containers run, so Docker was not restarted."
+            warn "Docker's address pools (D-681) and log limits wait for a Docker restart. In a maintenance window run: $rerun   (or: sudo systemctl restart docker), then: sudo $APPS_DIR/sigrak/check-app. live-restore keeps containers running, but connections may drop for a few seconds."
         fi
-    else
-        say "daemon.json already has live-restore and log limits."
     fi
     systemctl enable --now docker >/dev/null 2>&1 || true
     say "$(docker --version 2>/dev/null || echo 'docker not available'); $(docker compose version 2>/dev/null || true)"

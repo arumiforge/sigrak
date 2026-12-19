@@ -139,7 +139,7 @@ const ERROR_CLASSES = [
   ['empty_reply', 1],
 ] as const
 
-const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'] as const
+const MODELS = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'] as const
 
 export async function seedAi(ctx: SeedContext) {
   const d = dice(ctx, 'ai')

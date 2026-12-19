@@ -278,7 +278,7 @@ Vendor pages checked 2026-11-09 (P4-16). Detail: `lkpd-exploration.md` §9. Deci
 | Finding | Source, checked | Level | Decisions, repo |
 |---|---|---|---|
 | Rate limits are **per Google Cloud project, per model** (RPM, TPM, RPD), not per key; daily quota resets at midnight Pacific (14:00 or 15:00 WIB) | [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), 2026-10-30 | official | D-023, [`ai-provider-engine.md`](ai-provider-engine.md) |
-| Default model Gemini 3.8 Flash: free tier 5 RPM, 250k TPM, 20 RPD per project | AI Studio, 2026-10-31 | official | D-117 (re-check at build time) |
+| Model chain `gemini-helium` → `gemini-3.8-flash` → `gemini-3.5-flash-lite`, all stable; free tier (RPM / TPM / RPD) per project per model: 5 / 250K / 20, 5 / 250K / 20, 15 / 250K / 500 | [AI Studio rate limits](https://aistudio.google.com/docs/rate-limits), [models](https://aistudio.google.com/docs/models), AI Studio Rate Limits dashboard, 2026-12-19 | official | D-117, D-684 (re-check before launch) |
 | Users "will not attempt to circumvent" limits: multi-project rotation may be read as circumvention | [Gemini API terms](https://ai.google.dev/gemini-api/terms), [Google APIs Terms](https://developers.google.com/terms) | official | D-023: risk carried by the teacher, consent stored |
 | Users must be 18+; no service "directed towards or likely to be accessed by" under-18s (terms effective 2026-03-23) | Gemini API terms, 2026-11-09 | official | D-124: students never trigger AI; no student chatbot |
 | Unpaid tier: Google may use prompts and outputs, and human reviewers may read them; do not send sensitive or personal data | Gemini API terms | official | D-023, D-036, D-347 (names read on the device) |
@@ -286,7 +286,7 @@ Vendor pages checked 2026-11-09 (P4-16). Detail: `lkpd-exploration.md` §9. Deci
 | The first-party AI SDK evaluated for the previous stack (Sep 2026) targets one key per provider; SIGRAK needs a different key per call | vendor docs, 2026-10-30 | official | D-116: own thin client |
 | UU 27/2022 (PDP) Art. 25: children's data needs special handling and parental consent | statute | official | Only no-login third-party targets; no student data to AI |
 | PP 17/2025 ("PP Tunas"): age tiers and age checks for digital platforms, in force since Mar 2026 | news | secondary | Supports no student accounts (D-010) |
-| 429 detail fields that separate per-minute from per-day limits | — | unverified | Open; v1 uses a daily counter (D-128) |
+| 429 `RESOURCE_EXHAUSTED` codes: `quota_exceeded` (daily), `rate_limit_exceeded` and `too_many_requests` (per minute or per second); where they sit in a real response is not yet seen | [API errors](https://aistudio.google.com/docs/api-errors), 2026-12-19 | official; real response unverified | Open until a real response confirms it; v1 also uses a daily counter (D-128) |
 
 ## 14. Infrastructure and hosting
 
