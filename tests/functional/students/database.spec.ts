@@ -726,6 +726,82 @@ test.group('Students | deleting', (group) => {
     const classDeleted = await asApp(school, `DELETE FROM classes WHERE id = ?`, [classId])
     assert.equal(classDeleted.rowCount, 1)
   })
+
+  test('a deleted school takes every pupil row along; another school keeps its own', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const seeded = await seedSchool(a.school)
+    const { school, classId, studentId } = seeded
+    const enrollmentId = await insert('enrollments', enrollmentRow(school, studentId, classId))
+    const fieldId = await insert('student_custom_fields', {
+      public_id: randomUUID(),
+      school_id: school.id,
+      label: 'Hobi',
+      kind: 'text',
+      position: 0,
+      created_at: now(),
+      updated_at: now(),
+    })
+    await insert('student_custom_values', {
+      school_id: school.id,
+      student_id: studentId,
+      field_id: fieldId,
+      value: 'Membaca',
+      created_at: now(),
+      updated_at: now(),
+    })
+    await insert('student_photos', {
+      school_id: school.id,
+      student_id: studentId,
+      storage_key: `pupil_photo/${randomUUID()}.webp`,
+      uploaded_at: now(),
+    })
+    await insert('student_data_logs', {
+      school_id: school.id,
+      student_id: studentId,
+      action: 'student.created',
+      subject_type: 'student',
+      subject_id: studentId,
+    })
+    await insert('student_data_logs', {
+      school_id: school.id,
+      student_id: studentId,
+      action: 'enrollment.created',
+      subject_type: 'enrollment',
+      subject_id: enrollmentId,
+    })
+    // The row the delete service leaves behind (`student_id` NULL) goes too.
+    await insert('student_data_logs', {
+      school_id: school.id,
+      action: 'student.deleted',
+      subject_type: 'student',
+      subject_id: studentId,
+    })
+    const other = await seedSchool(b.school)
+    await insert('enrollments', enrollmentRow(b.school, other.studentId, other.classId))
+
+    const tables = [
+      'students',
+      'enrollments',
+      'student_custom_fields',
+      'student_custom_values',
+      'student_photos',
+      'student_data_logs',
+    ]
+    const countFor = async (table: string, schoolId: number) => {
+      const [{ total }] = await owner().from(table).where('school_id', schoolId).count('* as total')
+      return Number(total)
+    }
+
+    const deleted = await owner().from('schools').where('id', school.id).delete()
+    assert.equal(deleted, 1)
+    for (const table of tables) {
+      assert.equal(await countFor(table, school.id), 0, table)
+    }
+    assert.equal(await countFor('students', b.school.id), 1)
+    assert.equal(await countFor('enrollments', b.school.id), 1)
+  })
 })
 
 test.group('Students | read-only staff', (group) => {

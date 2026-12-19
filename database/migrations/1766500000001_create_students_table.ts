@@ -34,7 +34,8 @@ const STUDENT_STAFF_READ_COLUMNS = [
  * - `gender` ∈ {`l`,`p`}; `religion` is sensitive (D-036) and nullable
  *   (not recorded yet).
  * - `parent_whatsapp` stored as `+628…` (web baseline §5 phone rule,
- *   `app/accounts/phone.ts`); masked in lists, never logged (D-608).
+ *   `app/accounts/phone.ts`); masked in lists, only masked in the
+ *   change log (D-684).
  * - `address`: free text; never shown outside the school (D-684). A
  *   desa region code may come later with Dapodik (P4-01).
  * - `(id, school_id)` is unique so enrolments, custom values, photos

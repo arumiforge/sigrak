@@ -15,6 +15,7 @@ import { features } from '#configuration/features/service'
 import { settings } from '#configuration/settings'
 import { setFeatureTarget, setGlobalSetting } from '#tests/settings'
 import { asSchool, createMember, createTwoSchools } from '#tests/tenancy'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { today } from '../../../app/school_year/academic_years.js'
 import { logStudentData } from '../../../app/students/data_log.js'
 import {
@@ -492,8 +493,12 @@ test.group('Students | enrolments', (group) => {
   }) => {
     const s = await seedSchoolA()
     const first = s.years.current.startsOn
-    await s.as(() => enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first }))
-    // Promotion: next year's enrolment from its first day; this year ends with the year.
+    await s.as(async () => {
+      await enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first })
+      await enrol({ studentId: s.sari.id, classId: s.classA, startedOn: first })
+    })
+    // Promotion recorded ahead: this year ends with the year, next year's
+    // enrolment starts on its first day.
     await s.as(() =>
       endEnrollment({
         studentId: s.budi.id,
@@ -504,16 +509,104 @@ test.group('Students | enrolments', (group) => {
     await s.as(() =>
       enrol({ studentId: s.budi.id, classId: s.nextClass, startedOn: s.years.next.startsOn })
     )
-    await assertRule(
-      assert,
-      s.as(() => endEnrollment({ studentId: s.budi.id, endedOn: today(), reason: 'left' })),
-      'later_enrollment'
+    // Next year's enrolment without a recorded end of this one: leaving now is refused.
+    await s.as(() =>
+      enrol({ studentId: s.sari.id, classId: s.nextClass, startedOn: s.years.next.startsOn })
     )
     await assertRule(
       assert,
       s.as(() => endEnrollment({ studentId: s.sari.id, endedOn: today(), reason: 'left' })),
+      'later_enrollment'
+    )
+    const tono = await s.as(() => Student.create({ name: 'Tono Wijaya', gender: 'l' }))
+    await assertRule(
+      assert,
+      s.as(() => endEnrollment({ studentId: tono.id, endedOn: today(), reason: 'left' })),
       'not_on_roll'
     )
+  })
+
+  test('an enrolment that already ended with a reason is not ended again', async ({ assert }) => {
+    const s = await seedSchoolA()
+    const first = s.years.current.startsOn
+    const endsOn = s.years.current.endsOn
+    const now = today()
+    await s.as(async () => {
+      await enrol({ studentId: s.budi.id, classId: s.classA, startedOn: first })
+      await enrol({ studentId: s.sari.id, classId: s.classA, startedOn: first })
+    })
+    await s.as(() => endEnrollment({ studentId: s.budi.id, endedOn: now, reason: 'left' }))
+
+    // Neither the same day again, another reason, nor an earlier day: a
+    // wrong end is corrected through "Salah input" or the D-304 draft.
+    const again: Array<{ endedOn: DateTime; reason: 'left' | 'transferred_out' }> = [
+      { endedOn: now, reason: 'left' },
+      { endedOn: now, reason: 'transferred_out' },
+    ]
+    if (now > first) again.push({ endedOn: now.minus({ days: 1 }), reason: 'left' })
+    for (const input of again) {
+      await assertRule(
+        assert,
+        s.as(() => endEnrollment({ studentId: s.budi.id, ...input })),
+        'already_ended'
+      )
+    }
+    const left = await s.as(() => enrollmentsOf(s.budi.id))
+    assert.lengthOf(left, 1)
+    assert.equal(left[0].endedOn.toISODate(), now.toISODate())
+    assert.equal(left[0].endReason, 'left')
+    assert.deepEqual(await actionsOf(s.budi.id), ['enrollment.created', 'enrollment.ended'])
+
+    // A recorded promotion is not turned into retention by ending again.
+    await s.as(() => endEnrollment({ studentId: s.sari.id, endedOn: endsOn, reason: 'promoted' }))
+    await assertRule(
+      assert,
+      s.as(() => endEnrollment({ studentId: s.sari.id, endedOn: endsOn, reason: 'retained' })),
+      'already_ended'
+    )
+    const promoted = await s.as(() => enrollmentsOf(s.sari.id))
+    assert.equal(promoted[0].endReason, 'promoted')
+    assert.deepEqual(await actionsOf(s.sari.id), ['enrollment.created', 'enrollment.ended'])
+  })
+
+  test('writes for one pupil wait for each other: leaving sees an enrolment written meanwhile', async ({
+    assert,
+  }) => {
+    const s = await seedSchoolA()
+    await s.as(() =>
+      enrol({ studentId: s.budi.id, classId: s.classA, startedOn: s.years.current.startsOn })
+    )
+
+    // The enrol holds its transaction open after the insert. Without the
+    // pupil's row lock the leave would not see the uncommitted enrolment,
+    // pass the later_enrollment check and leave the pupil on next year's roll.
+    const events: string[] = []
+    let locked!: () => void
+    const enrolled = new Promise<void>((resolve) => (locked = resolve))
+    const slowEnrol = s.as(() =>
+      tenantTransaction(async () => {
+        await enrol({
+          studentId: s.budi.id,
+          classId: s.nextClass,
+          startedOn: s.years.next.startsOn,
+        })
+        locked()
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        events.push('enrol committing')
+      })
+    )
+    await enrolled
+    const leave = s
+      .as(() => endEnrollment({ studentId: s.budi.id, endedOn: today(), reason: 'left' }))
+      .finally(() => events.push('leave done'))
+
+    const [enrolResult, leaveResult] = await Promise.allSettled([slowEnrol, leave])
+    assert.equal(enrolResult.status, 'fulfilled')
+    assert.equal(leaveResult.status, 'rejected')
+    const error = (leaveResult as PromiseRejectedResult).reason
+    assert.instanceOf(error, StudentRuleError, String(error))
+    assert.equal((error as StudentRuleError).reason, 'later_enrollment')
+    assert.deepEqual(events, ['enrol committing', 'leave done'])
   })
 
   test('"Salah input" cancels every enrolment of the pupil', async ({ assert }) => {
@@ -639,6 +732,9 @@ test.group('Students | enrolments', (group) => {
         enrol({ studentId: s.budi.id, classId: other.classA, startedOn: first }),
       () => enrol({ studentId: other.budi.id, classId: s.classA, startedOn: first }),
       () => cancelAllEnrollments(s.budi.id),
+      // Every write locks the pupil's row first, scoped to the school.
+      () => endEnrollment({ studentId: s.budi.id, endedOn: today(), reason: 'left' }),
+      () => moveClass({ studentId: s.budi.id, classId: other.classB, startsOn: today() }),
     ]) {
       try {
         await other.as(work)
@@ -647,11 +743,9 @@ test.group('Students | enrolments', (group) => {
         assert.equal((error as { code?: string }).code, 'E_ROW_NOT_FOUND', String(error))
       }
     }
-    await assertRule(
-      assert,
-      other.as(() => endEnrollment({ studentId: s.budi.id, endedOn: today(), reason: 'left' })),
-      'not_on_roll'
-    )
+    const untouched = await s.as(() => enrollmentsOf(s.budi.id))
+    assert.lengthOf(untouched, 1)
+    assert.isNull(untouched[0].endReason)
   })
 })
 

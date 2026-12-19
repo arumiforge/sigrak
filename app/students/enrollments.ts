@@ -30,6 +30,7 @@ import { enrollmentDbError, StudentRuleError } from './errors.js'
  *   enrolment that already ended with a reason is not moved.
  * - **End:** a reason and a date; a leaving reason never takes a date
  *   after today; `promoted` and `retained` end only on the year's last day.
+ *   An enrolment that already ended with a reason is not ended again.
  * - **"Salah input":** cancels every enrolment of the pupil, which then
  *   counts as never enrolled (D-304, D-614); refused while one of them
  *   lies in a closed school year.
@@ -38,6 +39,14 @@ import { enrollmentDbError, StudentRuleError } from './errors.js'
  * (SET LOCAL, D-429), or joins the open one, and writes a
  * `student_data_logs` row per changed enrolment in it. A class of a
  * closed school year is read-only (D-318). Dates are WIB dates (D-165).
+ *
+ * **Locks.** Every write first locks the pupil's `students` row
+ * (`lockStudent`), then the enrolment rows it changes, always in that
+ * order, so concurrent writes for one pupil (enrol, move, end, "Salah
+ * input") run one after the other and each sees the others' rows: the
+ * `later_enrollment` check cannot miss an enrolment written at the same
+ * time. A caller that joins with its own transaction must not lock the
+ * pupil's enrolments before calling in.
  */
 
 /** Reasons that take the pupil off the roll for good: never dated after today. */
@@ -146,6 +155,15 @@ async function openClass(classId: number) {
   return schoolClass
 }
 
+/**
+ * Locks the pupil's row for the rest of the transaction (FOR UPDATE),
+ * scoped to the context's school like every `Student` query. The first
+ * lock of every enrolment write; see "Locks" above.
+ */
+async function lockStudent(studentId: number): Promise<Student> {
+  return Student.query().where('id', studentId).forUpdate().firstOrFail()
+}
+
 function coveringQuery(studentId: number, date: DateTime) {
   return Enrollment.query()
     .where('student_id', studentId)
@@ -207,7 +225,7 @@ export function enrollmentsOf(
  */
 export function enrol(input: EnrolInput): Promise<Enrollment> {
   return tenantTransaction(async () => {
-    const student = await Student.findOrFail(input.studentId)
+    const student = await lockStudent(input.studentId)
     const schoolClass = await openClass(input.classId)
     const enrollment = await mapped(() =>
       Enrollment.create({
@@ -236,6 +254,7 @@ export function enrol(input: EnrolInput): Promise<Enrollment> {
  */
 export function moveClass(input: MoveInput): Promise<{ ended: Enrollment; started: Enrollment }> {
   return tenantTransaction(async () => {
+    await lockStudent(input.studentId)
     const current = await coveringQuery(input.studentId, input.startsOn)
       .forUpdate()
       .preload('schoolClass', (query) => query.preload('academicYear'))
@@ -275,11 +294,14 @@ export function moveClass(input: MoveInput): Promise<{ ended: Enrollment; starte
 
 /**
  * Ends the enrolment that covers `endedOn` on that day, with a reason
- * and an optional note. A leaving reason (`LEAVING_REASONS`) never takes
- * a date after today and is refused while a later enrolment of the
- * pupil stands. `promoted` and `retained` mark how a year ended: they
- * end only on the last day of the class's school year (`not_year_end`
- * otherwise) and may be recorded ahead of time.
+ * and an optional note. Refused with `already_ended` when that enrolment
+ * already ended with a reason: a wrong end is corrected through "Salah
+ * input" or the D-304 draft (part c), not by ending again. A leaving
+ * reason (`LEAVING_REASONS`) never takes a date after today and is
+ * refused while a later enrolment of the pupil stands. `promoted` and
+ * `retained` mark how a year ended: they end only on the last day of the
+ * class's school year (`not_year_end` otherwise) and may be recorded
+ * ahead of time.
  */
 export function endEnrollment(input: EndInput): Promise<Enrollment> {
   return tenantTransaction(async () => {
@@ -291,11 +313,13 @@ export function endEnrollment(input: EndInput): Promise<Enrollment> {
       throw new StudentRuleError('leaving_in_future', 'endedOn')
     }
 
+    await lockStudent(input.studentId)
     const current = await coveringQuery(input.studentId, input.endedOn)
       .forUpdate()
       .preload('schoolClass', (query) => query.preload('academicYear'))
       .first()
     if (!current) throw new StudentRuleError('not_on_roll', 'endedOn')
+    if (current.endReason !== null) throw new StudentRuleError('already_ended', 'endedOn')
     if (current.schoolClass.academicYear.isClosed) {
       throw new StudentRuleError('closed_year', 'endedOn')
     }
@@ -333,7 +357,7 @@ export function cancelAllEnrollments(
   options: { groupId?: string | null } = {}
 ): Promise<Enrollment[]> {
   return tenantTransaction(async () => {
-    const student = await Student.findOrFail(studentId)
+    const student = await lockStudent(studentId)
     const rows = await Enrollment.query()
       .where('student_id', student.id)
       .whereNull('cancelled_at')
