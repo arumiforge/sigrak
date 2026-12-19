@@ -34,9 +34,9 @@ import { studentDbError } from './errors.js'
  * - **Same pupil (D-686):** NISN, else NIS (ignoring letter case), else
  *   name (ignoring letter case and extra spaces) with birth date. A key
  *   stronger than the one that matched may be filled in but not changed:
- *   a row matched by NIS whose NISN differs from the pupil's stored NISN,
- *   or matched by name and birth date with a different NISN or NIS, is
- *   refused (`keys_conflict`), as is a row whose NISN and NIS point at
+ *   a row matched by NIS whose NISN differs from the pupil's stored NISN
+ *   is refused (`nisn_differs`), one matched by name and birth date with
+ *   a different NISN or NIS too (`keys_conflict`), as is a row whose NISN and NIS point at
  *   two pupils, a name and birth date shared by several pupils, a NISN or
  *   NIS used twice in the file, and two rows for one pupil.
  * - **Empty cells** keep the stored value; a filled cell that differs
@@ -409,6 +409,8 @@ interface SchoolState {
   classes: Map<string, SchoolClass>
   /** The class each pupil has in the current year (latest uncancelled enrolment). */
   classOf: Map<number, SchoolClass>
+  /** Pupils whose latest enrolment this year ended with a reason (left the school). */
+  leftThisYear: Set<number>
   startsOn: DateTime
 }
 
@@ -426,6 +428,7 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     yearProblem: null,
     classes: new Map(),
     classOf: new Map(),
+    leftThisYear: new Set(),
     startsOn: now,
   }
   for (const student of students) {
@@ -457,6 +460,13 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
       .orderBy('started_on', 'asc')
     for (const enrollment of enrollments) {
       state.classOf.set(enrollment.studentId, byId.get(enrollment.classId)!)
+      // A later enrolment follows a class move; an end with another reason
+      // means the pupil left this year (re-entry is on the pupil's page).
+      if (enrollment.endReason && enrollment.endReason !== 'moved_class') {
+        state.leftThisYear.add(enrollment.studentId)
+      } else {
+        state.leftThisYear.delete(enrollment.studentId)
+      }
     }
   }
   return state
@@ -479,7 +489,7 @@ function match(plan: RowPlan, state: SchoolState) {
   }
   if (byNis) {
     if (values.nisn && byNis.nisn && byNis.nisn !== values.nisn) {
-      addError(plan, 'nisn', 'keys_conflict')
+      addError(plan, 'nisn', 'nisn_differs')
       return
     }
     plan.student = byNis
@@ -539,6 +549,10 @@ function placement(plan: RowPlan, state: SchoolState) {
   const schoolClass = state.classes.get(nameKey(name))
   if (!schoolClass) {
     addError(plan, 'className', 'class_not_found', { name, year: state.year!.name })
+    return
+  }
+  if (plan.student && state.leftThisYear.has(plan.student.id)) {
+    addWarning(plan, 'className', 'left_this_year', { year: state.year!.name })
     return
   }
   const current = plan.student ? state.classOf.get(plan.student.id) : undefined

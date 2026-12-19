@@ -122,8 +122,100 @@ function entryBytes(data: Buffer, entry: ZipEntry): Buffer {
 }
 
 const COLUMN_LETTERS = /^([A-Z]{1,3})(\d{1,7})$/i
-const SHEET_TAG = /<(\/?)(?:[A-Za-z_][\w.-]*:)?(row|c)(?=[\s/>])([^>]*?)(\/?)>/g
-const ADDRESS = /\sr\s*=\s*["']([^"']*)["']/
+/** One attribute as the XML parser takes it: no spaces around `=`, quoted. */
+const ATTRIBUTE = /[ \t\n\r\f\v]+([A-Za-z_:][\w.:-]*)=("[^"]*"|'[^']*')/y
+const TAG_NAME = /^\/?([A-Za-z_:][\w.:-]*)/
+
+interface SheetTag {
+  closing: boolean
+  name: string
+  /** The `r` attribute; `undefined` when there is none. */
+  address: string | undefined
+  selfClosing: boolean
+}
+
+/**
+ * The `<row>` and `<c>` tags of a worksheet, found the way saxen (the
+ * library's XML parser) finds tags: comments, CDATA and processing
+ * instructions skipped, quoted attribute values may hold `>`, and the
+ * element name's namespace prefix dropped. Anything this cannot read the
+ * way the library would (a `<!DOCTYPE` or other declaration, an unclosed
+ * tag, an attribute without quotes or with spaces around `=`, a second
+ * `r` under a prefix, an entity in `r`) is `unreadable`.
+ */
+function* sheetTags(xml: string): Generator<SheetTag> {
+  let at = xml.indexOf('<')
+  while (at !== -1) {
+    if (xml.startsWith('<!--', at)) {
+      at = skipPast(xml, '-->', at)
+    } else if (xml.startsWith('<![CDATA[', at)) {
+      at = skipPast(xml, ']]>', at)
+    } else if (xml.startsWith('<?', at)) {
+      at = skipPast(xml, '?>', at)
+    } else if (xml.startsWith('<!', at)) {
+      unreadable()
+    } else {
+      const end = tagEnd(xml, at + 1)
+      const tag = readTag(xml.slice(at + 1, end))
+      if (tag) yield tag
+      at = end + 1
+    }
+    at = xml.indexOf('<', at)
+  }
+}
+
+function skipPast(xml: string, marker: string, from: number) {
+  const end = xml.indexOf(marker, from)
+  if (end === -1) unreadable()
+  return end + marker.length
+}
+
+/** The index of the `>` that ends a tag, skipping quoted values as saxen does. */
+function tagEnd(xml: string, from: number) {
+  for (let at = from; at < xml.length; at++) {
+    const char = xml[at]
+    if (char === '>') return at
+    if (char === '"' || char === "'") {
+      const close = xml.indexOf(char, at + 1)
+      if (close === -1) unreadable()
+      at = close
+    }
+  }
+  return unreadable()
+}
+
+function readTag(content: string): SheetTag | null {
+  const name = TAG_NAME.exec(content)
+  if (!name) unreadable()
+  const local = name[1].slice(name[1].indexOf(':') + 1)
+  if (local !== 'row' && local !== 'c') return null
+  const closing = content.startsWith('/')
+  if (closing) return { closing, name: local, address: undefined, selfClosing: false }
+  const selfClosing = content.endsWith('/')
+  const attributes = selfClosing ? content.slice(0, -1) : content
+  let at = name[0].length
+  let address: string | undefined
+  let addresses = 0
+  while (at < attributes.length) {
+    ATTRIBUTE.lastIndex = at
+    const match = ATTRIBUTE.exec(attributes)
+    if (!match) {
+      if (/^[ \t\n\r\f\v]*$/.test(attributes.slice(at))) break
+      unreadable()
+    }
+    at = ATTRIBUTE.lastIndex
+    const [, attribute, quoted] = match
+    const isXmlns = attribute.startsWith('xmlns:')
+    // The library drops an attribute's prefix too, so `x:r` would be read as `r`.
+    if (attribute === 'r' || (!isXmlns && attribute.slice(attribute.indexOf(':') + 1) === 'r')) {
+      addresses++
+      if (attribute !== 'r' || addresses > 1) unreadable()
+      address = quoted.slice(1, -1)
+      if (address.includes('&')) unreadable()
+    }
+  }
+  return { closing, name: local, address, selfClosing }
+}
 
 function columnNumber(letters: string) {
   let number = 0
@@ -152,9 +244,7 @@ export function checkSheetBounds(xml: string) {
     previousRow = Math.max(previousRow, number)
     rowNumber = undefined
   }
-  for (const match of xml.matchAll(SHEET_TAG)) {
-    const [, closing, tag, attributes, selfClosing] = match
-    const address = ADDRESS.exec(attributes)?.[1]
+  for (const { closing, name: tag, address, selfClosing } of sheetTags(xml)) {
     if (tag === 'row') {
       if (closing) {
         closeRow()
@@ -189,10 +279,10 @@ export function checkSheetBounds(xml: string) {
  * `checkXlsxUpload`.
  */
 export function checkXlsxContents(bytes: Buffer) {
-  // Every `.xml` part with sheet data, wherever the workbook's links put it.
+  // Every entry with sheet data, whatever its name: the workbook's links
+  // can point a sheet at any part the library unpacks (`.xml.rels` too).
   let sheets = 0
   for (const entry of zipEntries(bytes)) {
-    if (!entry.name.toLowerCase().endsWith('.xml')) continue
     const xml = entryBytes(bytes, entry).toString('utf8')
     if (!/<(?:[A-Za-z_][\w.-]*:)?sheetData[\s/>]/.test(xml)) continue
     sheets++

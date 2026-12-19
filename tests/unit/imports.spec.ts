@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import writeXlsxFile, { type Row } from 'write-excel-file/node'
 import { readSheet } from 'read-excel-file/universal-single-thread'
+import { crc32 } from 'node:zlib'
 import { ImportFileError, type ImportFileReason } from '../../app/imports/errors.js'
 import { readImportSheet, type ImportColumn } from '../../app/imports/sheet.js'
 import { importTemplate } from '../../app/imports/template.js'
@@ -54,6 +55,57 @@ async function refusedWith(
     return (error as ImportFileError).params
   }
   assert.fail(`expected ${reason}`)
+}
+
+/** A zip of text files, stored without compression. */
+function storedZip(files: Record<string, string>) {
+  const locals: Buffer[] = []
+  const centrals: Buffer[] = []
+  let offset = 0
+  for (const [name, text] of Object.entries(files)) {
+    const nameBytes = Buffer.from(name)
+    const data = Buffer.from(text)
+    const crc = crc32(data)
+    const local = Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50, 0)
+    local.writeUInt16LE(20, 4)
+    local.writeUInt32LE(crc, 14)
+    local.writeUInt32LE(data.length, 18)
+    local.writeUInt32LE(data.length, 22)
+    local.writeUInt16LE(nameBytes.length, 26)
+    const central = Buffer.alloc(46)
+    central.writeUInt32LE(0x02014b50, 0)
+    central.writeUInt16LE(20, 4)
+    central.writeUInt16LE(20, 6)
+    central.writeUInt32LE(crc, 16)
+    central.writeUInt32LE(data.length, 20)
+    central.writeUInt32LE(data.length, 24)
+    central.writeUInt16LE(nameBytes.length, 28)
+    central.writeUInt32LE(offset, 42)
+    locals.push(local, nameBytes, data)
+    centrals.push(central, nameBytes)
+    offset += 30 + nameBytes.length + data.length
+  }
+  const directory = Buffer.concat(centrals)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(locals.length / 3, 8)
+  end.writeUInt16LE(locals.length / 3, 10)
+  end.writeUInt32LE(directory.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...locals, directory, end])
+}
+
+/** A minimal workbook whose one sheet lives at `sheetPath` (under `xl/`). */
+function workbookWithSheet(sheetPath: string, sheetData: string) {
+  const main = 'http://schemas.openxmlformats.org'
+  return storedZip({
+    '[Content_Types].xml': `<?xml version="1.0"?><Types xmlns="${main}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>`,
+    '_rels/.rels': `<?xml version="1.0"?><Relationships xmlns="${main}/package/2006/relationships"><Relationship Id="rId1" Type="${main}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `<?xml version="1.0"?><workbook xmlns="${main}/spreadsheetml/2006/main" xmlns:r="${main}/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<?xml version="1.0"?><Relationships xmlns="${main}/package/2006/relationships"><Relationship Id="rId1" Type="${main}/officeDocument/2006/relationships/worksheet" Target="${sheetPath}"/></Relationships>`,
+    [`xl/${sheetPath}`]: `<?xml version="1.0"?><worksheet xmlns="${main}/spreadsheetml/2006/main"><sheetData>${sheetData}</sheetData></worksheet>`,
+  })
 }
 
 /** A zip's central directory entry sizes set to `size` (the first entry). */
@@ -221,6 +273,13 @@ test.group('Imports | cell values', () => {
     assert.deepEqual(budi, { ok: true, value: '0012345678' })
     assert.deepEqual(cici, { ok: false, reason: 'digits', params: { length: 10 } })
     assert.isFalse(digitsOf(new NumberText('12345678901'), 10).ok)
+    // Only two lost zeros are put back: a shorter number is a wrong NISN.
+    assert.deepEqual(digitsOf(new NumberText('123456789'), 10), { ok: true, value: '0123456789' })
+    assert.deepEqual(digitsOf(new NumberText('1234567'), 10), {
+      ok: false,
+      reason: 'digits',
+      params: { length: 10 },
+    })
     assert.isFalse(digitsOf(new NumberText('1.2E+9'), 10).ok)
   })
 
@@ -298,5 +357,52 @@ test.group('Imports | file checks', () => {
 
     const wide = await xlsx([['Nama', ...Array.from({ length: MAX_SHEET_COLUMNS }, () => 'x')]])
     await refusedWith(assert, read(wide), 'too_wide')
+  })
+  test('a > inside a quoted attribute, a prefixed r or odd markup cannot hide an address', async ({
+    assert,
+  }) => {
+    const bounds = (xml: string) => () => checkSheetBounds(`<sheetData>${xml}</sheetData>`)
+    await refusedWith(
+      assert,
+      bounds('<row x=">" r="70000"><c x=">" r="A70000"/></row>'),
+      'too_many_rows'
+    )
+    await refusedWith(assert, bounds(`<row><c x='a>b' r="DA1"/></row>`), 'too_wide')
+    // A comment, CDATA or processing instruction is skipped as the parser skips it.
+    await refusedWith(assert, bounds('<!-- <c x=" --><row><c r="DA1"/></row><?pi "?>'), 'too_wide')
+    // What the library would read differently is refused outright.
+    for (const xml of [
+      '<row><c r="A1" x:r="DA1"/></row>',
+      '<row><c r = "A1"/></row>',
+      '<row><c r=A1/></row>',
+      '<row><c r="&#68;A1"/></row>',
+      '<row><c r="A1"x="1"/></row>',
+      '<row><c r="A1" r="DA1"/></row>',
+      '<!DOCTYPE x [<!ENTITY a "b">]><row/>',
+      '<row><c r="A1" x="/>',
+    ]) {
+      await refusedWith(assert, bounds(xml), 'unreadable')
+    }
+    assert.doesNotThrow(
+      bounds(
+        '<x:row r="1" spans="1:2" x14ac:dyDescent="0.25"><x:c r="B1" t="s"><x:v>0</x:v></x:c></x:row>'
+      )
+    )
+  })
+
+  test('a sheet stored under any name is bounded, also one linked as .xml.rels', async ({
+    assert,
+  }) => {
+    const header = '<row r="1"><c r="A1" t="inlineStr"><is><t>Nama</t></is></c></row>'
+    const far = `${header}<row r="60000"><c r="A60000" t="inlineStr"><is><t>Ani</t></is></c></row>`
+    await refusedWith(
+      assert,
+      read(workbookWithSheet('worksheets/s.xml.rels', far)),
+      'too_many_rows'
+    )
+    await refusedWith(assert, read(workbookWithSheet('worksheets/s.bin', far)), 'too_many_rows')
+    const near = `${header}<row r="2"><c r="A2" t="inlineStr"><is><t>Ani</t></is></c></row>`
+    const sheet = await read(workbookWithSheet('worksheets/s.xml.rels', near))
+    assert.lengthOf(sheet.rows, 1)
   })
 })

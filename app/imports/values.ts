@@ -23,7 +23,7 @@ const refuse = <T>(reason: string, params?: Record<string, string | number>): Pa
 
 const SPACES = /[\s\u00a0\u2007\u202f]+/g
 
-/** Lower case (Indonesian rules), one space between words, no outer spaces. */
+/** One space between words, no outer spaces; letter case kept. */
 export function squeeze(value: string) {
   return value.replace(SPACES, ' ').trim()
 }
@@ -70,12 +70,15 @@ export function textOf(
 
 /**
  * A code of exactly `length` digits kept as text (NISN). A number cell
- * lost its leading zeros in the spreadsheet, so a whole number of at
- * most `length` digits is padded back; text must already have them.
+ * lost its leading zeros in the spreadsheet, so a whole number of
+ * `length - 2` to `length` digits is padded back; text must already
+ * have them.
  */
 export function digitsOf(cell: Cell, length: number): Parsed<string> {
   if (cell instanceof NumberText) {
-    if (!/^\d+$/.test(cell.text) || cell.text.length > length) {
+    // Excel drops the leading zeros of a number: put back at most two
+    // (a NISN starts with "00"); a shorter number is a wrong number.
+    if (!/^\d+$/.test(cell.text) || cell.text.length > length || cell.text.length < length - 2) {
       return refuse('digits', { length })
     }
     return ok(cell.text.padStart(length, '0'))

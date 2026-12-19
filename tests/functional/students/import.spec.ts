@@ -22,7 +22,7 @@ import { deleteClass } from '../../../app/school_year/classes.js'
 import { SchoolYearRuleError } from '../../../app/school_year/errors.js'
 import type AcademicYear from '../../../app/school_year/models/academic_year.js'
 import type SchoolClass from '../../../app/school_year/models/school_class.js'
-import { enrol } from '../../../app/students/enrollments.js'
+import { endEnrollment, enrol } from '../../../app/students/enrollments.js'
 import { StudentRuleError, studentDbError } from '../../../app/students/errors.js'
 import { createClass, createYear, signInAs } from '../school_year/fixtures.js'
 
@@ -83,7 +83,9 @@ async function upload(
   file: Buffer | null,
   fileName = 'data murid.xlsx'
 ) {
-  const page = await visit(client, 'app', PAGE, cookieOf(session))
+  let page = await visit(client, 'app', PAGE, cookieOf(session))
+  // A member without the page (403) takes the token from the home page.
+  if (!page.cookie('XSRF-TOKEN')) page = await visit(client, 'app', '/', cookieOf(session))
   const token = page.cookie('XSRF-TOKEN')?.value as string | undefined
   if (!token) throw new Error(`No CSRF cookie from ${PAGE} (status ${page.status()})`)
   const name = sessionCookieNames.app
@@ -352,11 +354,9 @@ test.group('Students | import', (group) => {
     assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 0, wrong: 7, placed: 0 })
     assert.deepEqual(
       ofReason(report, 'keys_conflict').map((issue) => [issue.row, issue.column]),
-      [
-        [2, 'NIS'],
-        [3, 'NISN'],
-      ]
+      [[2, 'NIS']]
     )
+    assert.deepInclude(ofReason(report, 'nisn_differs')[0], { row: 3, column: 'NISN' })
     assert.deepInclude(ofReason(report, 'several_matches')[0], { row: 4, column: 'Nama' })
     assert.deepEqual(
       ofReason(report, 'duplicate_in_file').map((issue) => [issue.row, issue.column]),
@@ -479,16 +479,78 @@ test.group('Students | import', (group) => {
     assert.lengthOf(await pupils(target), 0)
   })
 
-  test('no temporary upload file is left behind', async ({ client, assert }) => {
+  test('no temporary upload file is left behind, also when the request is refused', async ({
+    client,
+    assert,
+  }) => {
     const { school: target } = await school()
     const operator = await signInAs(client, target)
+    const teacher = await signInAs(client, target, 'teacher')
     const before = new Set(await readdir(tmpdir()))
+    const file = await xlsx([['Ani', null, null, 'Perempuan']])
     await preview(client, operator, [['Ani', null, null, 'Perempuan']])
     await save(client, operator, [['Ani', null, null, 'Perempuan']])
     await upload(client, operator, PAGE, Buffer.from('bukan excel'), 'a.xlsx')
+    // Over 2 MB: refused while streaming, nothing written.
+    const big = Buffer.concat([file, Buffer.alloc(3 * 1024 * 1024)])
+    let { response, session } = await upload(client, operator, `${PAGE}/pratinjau`, big)
+    assert.equal(response.header('location'), PAGE)
+    const page = await inertiaPage(client, session, PAGE)
+    assert.equal(
+      page.body().props.errors.file,
+      t('students.import.file_errors.too_large', { max_mb: 2 })
+    )
+    // A teacher's POST is refused before the body is read.
+    ;({ response } = await upload(client, teacher, PAGE, file))
+    assert.equal(response.status(), 403)
+    // Past the hourly limit the request is refused before the body is read.
+    for (let sent = 0; sent < 60; sent++) await upload(client, operator, PAGE, null)
+    ;({ response } = await upload(client, operator, PAGE, file))
+    // The web throttle answers with a redirect back and its message.
+    assert.equal(response.status(), 302)
     const after = await readdir(tmpdir())
     const left = after.filter((name) => !before.has(name))
     assert.deepEqual(left, [])
+    assert.lengthOf(await pupils(target), 1)
+  })
+
+  test('a pupil who left this year is not placed again; another NISN for a NIS match is refused', async ({
+    client,
+    assert,
+  }) => {
+    const { school: target, year } = await school()
+    const operator = await signInAs(client, target)
+    const classA = await createClass(target, year, { name: '4A' })
+    const left = await addPupil(target, { name: 'Budi', nisn: '0012345678' })
+    await asSchool(target, async () => {
+      await enrol({ studentId: left.id, classId: classA.id, startedOn: year.startsOn })
+      await endEnrollment({ studentId: left.id, endedOn: year.startsOn, reason: 'transferred_out' })
+    })
+    await addPupil(target, { name: 'Citra', nis: 'C-1', nisn: '0011111111', gender: 'p' })
+
+    const report = await save(client, operator, [
+      ['Budi', '0012345678', null, 'Laki-laki', null, null, null, null, null, '4A'],
+      ['Citra', '0022222222', 'c-1', 'Perempuan'],
+    ])
+
+    assert.deepInclude(ofReason(report, 'left_this_year')[0], {
+      row: 2,
+      column: 'Kelas',
+      kind: 'warning',
+      message: t('students.import.reasons.left_this_year', { year: year.name }),
+    })
+    assert.deepInclude(ofReason(report, 'nisn_differs')[0], {
+      row: 3,
+      column: 'NISN',
+      kind: 'error',
+    })
+    assert.lengthOf(ofReason(report, 'keys_conflict'), 0)
+    assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 1, wrong: 1, placed: 0 })
+    assert.deepEqual(await enrolledClass(target, left), [classA.id])
+    const enrollments = await asSchool(target, () =>
+      Enrollment.query().where('student_id', left.id)
+    )
+    assert.lengthOf(enrollments, 1)
   })
 })
 

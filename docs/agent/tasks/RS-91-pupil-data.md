@@ -64,6 +64,17 @@ Parts b1, b2 and c each need their own session; c may split again (draft flow vs
 - **Backend:** `app/imports/` (shared D-150 reader: heading matching with aliases, "Ya"/"Tidak", enum labels, `dd/mm/yyyy` and date cells, XLSX signature and size checks); `app/students/import.ts` (columns, row validation with NISN, NIS, name, gender, birth date, religion, parent name, WhatsApp via `app/accounts/phone.ts`, address, class; matching per D-686; within-file duplicates; preview counts; apply in one tenant transaction with one `group_id`, enrolments through `enrol()`); template download; registry `students.import.max_rows`; map `students_school_nisn_unique` and the new NIS index to field reasons; map `deleteClass` 23001 to `class_has_enrollments`; routes `start/routes/students.ts` (operator only) and its line in `start/routes.ts`; `resources/lang/id/students.json` with every `students.errors.*` reason and the import messages; Japa tests (unit for the reader, functional for preview, apply, matching, logs, tenancy, operator-only, no file left on disk).
 - **Frontend:** `inertia/pages/students/import.tsx`: download template, choose file, preview report (counts, wrong rows with row number, column and reason), *Simpan*, result; every screen state; 360 and 1280 px screenshots. Adds its UI keys to `students.json` after the backend is done.
 
+## Done when (part b1)
+
+- [x] D-686 (owner) and D-687 recorded before code; D-688 (licence) from the dependency check
+- [x] NIS unique per school among filled values, DB test
+- [x] Template with Indonesian headings; preview saves nothing; *Simpan* saves passing rows in one transaction with one `group_id`; matching, empty cells and class placement per D-686
+- [x] NISN, NIS, name, gender, date and WhatsApp rules; NISN and NIS clashes mapped without the database detail; `deleteClass` 23001 mapped
+- [x] Upload checks (signature, 2 MB, zip limits, row cap) and no upload file kept, also on refused requests
+- [x] Operator only, throttled; tenancy tests
+- [x] Every `students.errors.*` reason in `students.json`; import page with every state, screenshots at 360 and 1280 px
+- [x] `pnpm test`, lint and typecheck pass; `qa` and `security` reports in the PR
+
 ## Output (part a)
 
 - `database/migrations/<ts>_create_students_table.ts`, `…_create_enrollments_table.ts`, `…_create_student_custom_fields_tables.ts`, `…_create_student_photos_table.ts`, `…_create_student_data_logs_table.ts`

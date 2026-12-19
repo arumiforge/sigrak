@@ -1,4 +1,3 @@
-import { readFile, rm } from 'node:fs/promises'
 import type { HttpContext } from '@adonisjs/core/http'
 import { backWithFieldError, requireRole } from '#accounts/http'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
@@ -22,14 +21,15 @@ import {
 /**
  * Impor data murid (RS-91 part b, D-686, D-687), operator only:
  * the page, the template download, the preview and *Simpan*. Both
- * POSTs take the `.xlsx` as the multipart field `file`, read it in the
- * request, delete its temporary file before anything else, and render
+ * POSTs take the `.xlsx` as the multipart field `file`, read it into
+ * memory after every check (never to a temporary file), and render
  * the page again with the `report` prop; a file refused as a whole goes
  * back to the page with the message on the `file` field.
  */
 
 const PAGE = '/murid/impor'
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const MAX_MB = Math.round(MAX_FILE_BYTES / (1024 * 1024))
 
 function translate(ctx: HttpContext): Translate {
   return (key, params) => ctx.i18n.t(key, params ?? {})
@@ -46,31 +46,52 @@ async function pageProps() {
       : null
     return {
       maxRows: await maxImportRows(),
-      maxSizeMb: Math.round(MAX_FILE_BYTES / (1024 * 1024)),
+      maxSizeMb: MAX_MB,
       currentYear: running?.name ?? null,
       hasClasses: Number(classes?.$extras.total ?? 0) > 0,
     }
   })
 }
 
-/** The upload's bytes; its temporary file is gone when this returns. */
+/**
+ * The upload's bytes, read from the request stream into memory. Both
+ * POSTs are in `multipart.processManually` (config/bodyparser.ts), so
+ * the body is read only here, after the session, CSRF, sign-in, school,
+ * throttle and role checks, and the file never touches the disk
+ * (D-687): a refused request leaves nothing behind.
+ */
 async function uploaded(ctx: HttpContext): Promise<ImportUpload> {
-  const upload = ctx.request.file('file', { size: MAX_FILE_BYTES })
-  try {
-    if (!upload) throw new ImportFileError('file_required')
-    if (!upload.isValid || !upload.tmpPath) {
-      if (upload.errors.some((error) => error.type === 'size')) {
-        throw new ImportFileError('too_large', {
-          max_mb: Math.round(MAX_FILE_BYTES / (1024 * 1024)),
-        })
+  const multipart = ctx.request.multipart
+  const chunks: Buffer[] = []
+  let size = 0
+  let fileName: string | null = null
+  let tooLarge = false
+  multipart.onFile('file', {}, async (part, report) => {
+    const first = fileName === null
+    if (first) fileName = part.filename ?? ''
+    for await (const chunk of part as AsyncIterable<Buffer>) {
+      // Reports keep the body parser's overall limit; only the first file counts.
+      await report(chunk)
+      if (!first || tooLarge) continue
+      size += chunk.length
+      if (size > MAX_FILE_BYTES) {
+        tooLarge = true
+        chunks.length = 0
+      } else {
+        chunks.push(chunk)
       }
-      throw new ImportFileError('not_xlsx')
     }
-    return { bytes: await readFile(upload.tmpPath), fileName: upload.clientName }
-  } finally {
-    // The file holds pupils' personal data: never kept past the request (D-687).
-    if (upload?.tmpPath) await rm(upload.tmpPath, { force: true }).catch(() => {})
+    return {}
+  })
+  try {
+    await multipart.process()
+  } catch (error) {
+    if ((error as { code?: string }).code === 'E_REQUEST_ENTITY_TOO_LARGE') tooLarge = true
+    else throw error
   }
+  if (tooLarge) throw new ImportFileError('too_large', { max_mb: MAX_MB })
+  if (fileName === null) throw new ImportFileError('file_required')
+  return { bytes: Buffer.concat(chunks), fileName }
 }
 
 async function handle(
