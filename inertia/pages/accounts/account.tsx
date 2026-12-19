@@ -15,7 +15,7 @@ type Role = 'principal' | 'operator' | 'teacher'
 type Props = {
   profile: {
     name: string
-    /** An account has an email, a username or both (D-686). */
+    /** An account has an email, a username or both (D-688). */
     email: string | null
     username: string | null
     nip: string | null

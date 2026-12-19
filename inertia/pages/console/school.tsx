@@ -39,7 +39,7 @@ type SummaryProps = OnceShownProps & {
     /** For the password reset (`/pengguna/{userId}/atur-ulang-kata-sandi`). */
     userId: number
     name: string
-    /** An account has an email, a username or both (D-686). */
+    /** An account has an email, a username or both (D-688). */
     email: string | null
     username: string | null
     role: Role
@@ -47,7 +47,7 @@ type SummaryProps = OnceShownProps & {
     startedOn: string
   }[]
   invitations: (OpenInvitation & { role: Role })[]
-  /** The ways this school allows to make an account (`accounts.creation_methods`, D-686). */
+  /** The ways this school allows to make an account (`accounts.creation_methods`, D-688). */
   creationMethods: CreationMethod[]
   can: {
     manageInvitations: boolean
@@ -76,7 +76,7 @@ type InviteRole = (typeof INVITE_ROLES)[number]
 
 /**
  * Konsol /sekolah/{id} (admin-panel.md §17, D-591): the school's header
- * and its tabs. Ringkasan holds members (with a password reset, D-686),
+ * and its tabs. Ringkasan holds members (with a password reset, D-688),
  * making an account of any role in the ways the school allows (email
  * invitation, WhatsApp link, username with an initial password; the
  * result shows once), the open invitations (send again, cancel), the

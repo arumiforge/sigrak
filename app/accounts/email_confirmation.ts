@@ -28,7 +28,7 @@ import { settings } from '#configuration/settings'
  * sends nothing, when the email is already confirmed or there is none.
  */
 export async function sendEmailConfirmation(user: User): Promise<boolean> {
-  // A username account without an email gets no mail (D-686).
+  // A username account without an email gets no mail (D-688).
   if (user.emailVerifiedAt || user.email === null) return false
 
   const { token, hash } = newToken()

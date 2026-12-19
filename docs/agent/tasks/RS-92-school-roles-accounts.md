@@ -70,21 +70,21 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 
 | Round | Question | Answer | Decision |
 |---|---|---|---|
-| R1 | How does an account without an email recover a forgotten password? | Through the operator, or Tim SIGRAK when the school has no operator account | D-686, D-183 |
-| R1 | May a username or WhatsApp account have an email? | Yes, optional | D-686 |
-| R1 | Username rule on the one sign-in page | Unique across SIGRAK, the app suggests one | D-686 |
-| R1 | Who sets the initial password? | The app makes it, shown once to the operator | D-686 |
-| R2 | Who picks the username with a WhatsApp link? | The person, when opening the link (suggested, editable) | D-686 |
-| R2 | Does the console use the three ways too? | Yes, and the school's allowed-ways setting applies | D-686 |
+| R1 | How does an account without an email recover a forgotten password? | Through the operator, or Tim SIGRAK when the school has no operator account | D-688, D-183 |
+| R1 | May a username or WhatsApp account have an email? | Yes, optional | D-688 |
+| R1 | Username rule on the one sign-in page | Unique across SIGRAK, the app suggests one | D-688 |
+| R1 | Who sets the initial password? | The app makes it, shown once to the operator | D-688 |
+| R2 | Who picks the username with a WhatsApp link? | The person, when opening the link (suggested, editable) | D-688 |
+| R2 | Does the console use the three ways too? | Yes, and the school's allowed-ways setting applies | D-688 |
 | R2 | Guru piket: fixed role or daily duty schedule? | Fixed role; a duty schedule may come later | D-682 |
 | R2 | Who gives Guru piket, Wakil kepala and Guru BK? | The operator; logged, the principal is notified | D-682, D-182 |
 
 ## Next session
 
-Paused on 2026-12-19 at the owner's request (usage limit); nothing is lost, all work is on the branch `igi/optimistic-clarke-ofobeu` and PR #224. Main was merged into the branch once (D-683 went to RS-46; D-686 and D-682 are ours).
+Paused on 2026-12-19 at the owner's request (usage limit); nothing is lost, all work is on the branch `igi/optimistic-clarke-ofobeu` and PR #224. Main was merged into the branch once (D-683 went to RS-46; D-688 and D-682 are ours).
 
 Done in part a:
-- Interview (two rounds) and D-686, D-682; D-182 and D-183 rewritten in place.
+- Interview (two rounds) and D-688, D-682; D-182 and D-183 rewritten in place.
 - Migrations (username, nullable email, `password_change_required`, invitation `channel`, `whatsapp`, `name`) with tests.
 - Backend step 1: sign-in by email or username (field `login`), first-sign-in change at `/akun/kata-sandi-awal` (page props `{ name, username }`), password stamp per session ends other sessions on any password change, sessions 480 min idle and `security.session_max_days.app` 7 days, `security.password.block_common` with the bundled list, letter-and-digit rule for staff only, setting `accounts.creation_methods` declared. Full test run was 1827/1828 before a fix to `tests/unit/configuration.spec.ts` (that file then passed); re-run the full suite.
 - Frontend step 1, **stopped before its checks**: `login.tsx` (school field `login`), new `inertia/pages/auth/first_password.tsx`, keys in `auth.json`. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, check the page against `sigrak-ui`/`sigrak-feedback`, and take screenshots of `/masuk` and `/akun/kata-sandi-awal` at 360 and 1280 px.

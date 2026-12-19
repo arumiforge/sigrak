@@ -9,7 +9,7 @@ export const emailLoginValidator = vine.create({
 })
 
 /**
- * Sign-in on app.: one field takes an email or a username (D-686). A
+ * Sign-in on app.: one field takes an email or a username (D-688). A
  * value with `@` is looked up as an email, anything else as a username
  * (User.findForAuth); both are case-insensitive.
  */

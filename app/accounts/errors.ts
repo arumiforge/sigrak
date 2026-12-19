@@ -36,7 +36,7 @@ export class PrincipalTakenError extends AccountError {
   static code = 'E_PRINCIPAL_TAKEN'
 }
 
-/** A username someone already uses (unique across SIGRAK, D-686). */
+/** A username someone already uses (unique across SIGRAK, D-688). */
 export class UsernameTakenError extends AccountError {
   static code = 'E_USERNAME_TAKEN'
 }
@@ -50,7 +50,7 @@ export class CreationMethodNotAllowedError extends AccountError {
 /**
  * An operator reset of an account the operator may not reset: one with
  * a membership in another school, or a principal or operator role
- * (D-686); Tim SIGRAK resets those from the console.
+ * (D-688); Tim SIGRAK resets those from the console.
  */
 export class ResetNotAllowedError extends AccountError {
   static status = 403

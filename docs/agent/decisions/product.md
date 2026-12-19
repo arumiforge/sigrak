@@ -274,7 +274,7 @@ Reason: no shared default passwords (an initial password the operator sets must 
 
 ### D-183 — School account password and email rules
 Accepted · 2026-12-13 · P5-03b, RS-78
-School account passwords follow D-612: a minimum length Pemilik sets (default 8) and a check against common passwords. (Staff keep 12 characters, from P5-03a.) Failed sign-ins are counted per account (email or username) and IP: after 5 failures there is a 1-minute wait (D-479). A reset request gets the same answer whether or not the email exists. An account without an email gets its password reset by the operator, or by Tim SIGRAK when the school has no operator account; an email on a username account is optional (D-686). The email shown on Akun is read-only, and changing it goes through Tim SIGRAK for now. Accepting an invitation marks the email as verified.
+School account passwords follow D-612: a minimum length Pemilik sets (default 8) and a check against common passwords. (Staff keep 12 characters, from P5-03a.) Failed sign-ins are counted per account (email or username) and IP: after 5 failures there is a 1-minute wait (D-479). A reset request gets the same answer whether or not the email exists. An account without an email gets its password reset by the operator, or by Tim SIGRAK when the school has no operator account; an email on a username account is optional (D-688). The email shown on Akun is read-only, and changing it goes through Tim SIGRAK for now. Accepting an invitation marks the email as verified.
 Reason: the email is the invitation address and one of the sign-in names (D-611), so changing it needs a verified flow that v1 does not have yet.
 
 ### D-184 — Supervisor accounts come with the supervisor portal
@@ -1764,7 +1764,7 @@ Accepted · 2026-12-18 · RS-111 · owner's choice (interview 2026-12-18) · ref
 - When the setting changes, staff publish a new version of the terms. `/harga`, `/harga/hitung` and `/untuk-guru` read the setting directly (RS-111).
 Reason: a published legal version stays exactly as it was agreed to.
 
-### D-686 — Username accounts, WhatsApp invitation links and password recovery
+### D-688 — Username accounts, WhatsApp invitation links and password recovery
 Accepted · 2026-12-19 · RS-92 · owner's choice (interview 2026-12-19) · refines D-611, D-182, D-183
 - **Usernames:** unique across SIGRAK, so the one sign-in page keeps a single field (email or username). The app suggests a username from the person's name; it can be changed.
 - **Username with an initial password:** the operator enters the name, the username and, optionally, an email. The app makes a random, easy-to-read initial password, shown once to the operator to copy or print; the operator never types one. It must be changed at the first sign-in (D-611).
@@ -1772,6 +1772,7 @@ Accepted · 2026-12-19 · RS-92 · owner's choice (interview 2026-12-19) · refi
 - **Email on username accounts:** optional; the person can then sign in with either.
 - **Forgotten password without an email:** the operator resets it, with a new initial password or a new WhatsApp link; when the school has no operator account, Tim SIGRAK does it from the console.
 - **Console:** Tim SIGRAK creates the first principal and operator accounts with the same three ways; the school's allowed-ways setting applies there too.
+- **WhatsApp numbers kept briefly (UU PDP):** an invitation's number is cleared when the link is used and the row is deleted when it is cancelled; a WhatsApp invitation that is never used is deleted 7 days after it expires. The period is a global setting only Pemilik changes (owner's choice, interview 2026-12-19, after the security review).
 Reason: teachers without email can still get an account, and no one types or shares a fixed password.
 
 ### D-682 — Guru piket, Wakil kepala and Guru BK are fixed roles the operator gives

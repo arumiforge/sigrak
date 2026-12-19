@@ -11,7 +11,7 @@ type Method = 'initial_password' | 'whatsapp_link'
 const METHODS: Method[] = ['initial_password', 'whatsapp_link']
 
 /**
- * Resetting someone's password (D-686), by the operator on Guru or by
+ * Resetting someone's password (D-688), by the operator on Guru or by
  * Tim SIGRAK in the console: a new initial password shown once, or a
  * set-password link for the person's WhatsApp. The dialog names the
  * consequence (every session of the account ends) and keeps focus on

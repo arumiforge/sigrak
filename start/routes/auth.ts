@@ -100,7 +100,7 @@ router
           .as('invitations.accept')
           .where('token', token)
           .use(invitationThrottle)
-        // Username suggestion and availability on a WhatsApp link (D-686), under the same throttle.
+        // Username suggestion and availability on a WhatsApp link (D-688), under the same throttle.
         router
           .get('/undangan/:token/nama-pengguna', [InvitationController, 'usernames'])
           .as('invitations.usernames')
@@ -156,7 +156,7 @@ router
       ])
 
     /*
-    | Operator only: Guru (D-182, D-686): make a teacher account in the ways the school allows
+    | Operator only: Guru (D-182, D-688): make a teacher account in the ways the school allows
     | (email invitation, WhatsApp link, username with an initial password), send again, cancel,
     | reset a password. Making, sending again and resets share a per-account limit.
     */

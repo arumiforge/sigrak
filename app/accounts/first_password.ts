@@ -2,7 +2,7 @@ import hash from '@adonisjs/core/services/hash'
 import type User from '#models/user'
 
 /**
- * The initial password's first-sign-in change (D-611, D-686). An account
+ * The initial password's first-sign-in change (D-611, D-688). An account
  * the operator or Tim SIGRAK made with a username gets an initial
  * password and `users.password_change_required`; until the person sets
  * their own, the auth middleware sends every app. page except this one

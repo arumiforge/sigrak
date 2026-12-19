@@ -60,7 +60,7 @@ Fields added to §3.1:
 |---|---|---|---|---|---|---|---|---|---|
 | `accounts.email_confirmation_valid_hours` | app/accounts/email_confirmation.ts:22, 72 | duration_hours | 72 | global | no | `settings.manage` | Pemilik | D-469 | RS-73 |
 | `accounts.invitation_valid_days` | app/accounts/invitations.ts:40 `INVITATION_VALID_DAYS = 7` | duration_days | 7 | global, school | no | `settings.manage`; operator | Pemilik; — | School invitation links | RS-73 |
-| `accounts.creation_methods` | app/accounts/creation_methods.ts:7 `ACCOUNT_CREATION_METHODS` | non_empty_list(enum) | email_invitation, whatsapp_link, username_password | global, school | no | `settings.manage`; operator | Pemilik; — | D-611, D-686: the ways offered on the Guru page and the console (email invitation, WhatsApp invitation link, username with an initial password) | RS-92 |
+| `accounts.creation_methods` | app/accounts/creation_methods.ts:7 `ACCOUNT_CREATION_METHODS` | non_empty_list(enum) | email_invitation, whatsapp_link, username_password | global, school | no | `settings.manage`; operator | Pemilik; — | D-611, D-688: the ways offered on the Guru page and the console (email invitation, WhatsApp invitation link, username with an initial password) | RS-92 |
 | `accounts.password_reset_valid_minutes` | app/accounts/password_reset.ts:19, 60 | duration_minutes | 60 | global | yes | ownerOnly | — | Security safeguard (R4) | RS-73 |
 | `security.password.min_length.user` | app/validators/accounts.ts:12; app/validators/early_access.ts:53, `minLength(8)` | positive_count | 8 | global | yes | ownerOnly | — | | RS-73 |
 | `security.password.min_length.staff` | app/staff/validators.ts:36, `minLength(12)` | positive_count | 12 | global | yes | ownerOnly | — | | RS-73 |

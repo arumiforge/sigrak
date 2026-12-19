@@ -6,7 +6,7 @@ import { useT } from '~/lib/i18n'
 type Props = {
   valid: boolean
   email: string | null
-  /** A school account may have only a username (D-686): a link the operator sent by WhatsApp. */
+  /** A school account may have only a username (D-688): a link the operator sent by WhatsApp. */
   username?: string | null
   /** admin.: a staff member's set-password link (R2-01), 12 characters and no self-service request. */
   staff?: boolean

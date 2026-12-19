@@ -126,7 +126,7 @@ export async function inviteToSchool(input: {
 }
 
 /**
- * A WhatsApp invitation link (D-686): the operator or Tim SIGRAK sends
+ * A WhatsApp invitation link (D-688): the operator or Tim SIGRAK sends
  * it from their own WhatsApp, so nothing is mailed. Sending again to
  * the same school, number and role renews the open row with a new
  * token. The number is kept only until the link is used (UU PDP);
@@ -251,7 +251,7 @@ export async function cancelInvitation(invitation: Invitation) {
   await invitation.delete()
 }
 
-/** What the page shows once for a WhatsApp invitation or set-password link (D-686). */
+/** What the page shows once for a WhatsApp invitation or set-password link (D-688). */
 export type WhatsAppLink = {
   /** The link itself, for "Salin tautan". */
   url: string
@@ -429,7 +429,7 @@ export async function acceptInvitation(
         )
         createdAccount = true
       } else {
-        // A WhatsApp link: the person picks a username (D-686).
+        // A WhatsApp link: the person picks a username (D-688).
         const fresh = account as NewInvitedAccount
         if (!('username' in fresh)) throw new InvitationUnavailableError()
         user = await createUsernameUser(trx, {
@@ -493,7 +493,7 @@ export async function acceptInvitation(
 }
 
 /**
- * A new account with a username (D-686), in the caller's transaction:
+ * A new account with a username (D-688), in the caller's transaction:
  * refused with UsernameTakenError when the name is in use (checked
  * first, and again by the unique `lower(username)` index on insert) or
  * EmailTakenError when an optional email already has an account.

@@ -38,7 +38,7 @@ type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username
  *   the open session of that account, joins it to the school, keeping
  *   everything it owns;
  * - signed in as someone else: the page asks to sign out first;
- * - a WhatsApp link (D-686): the person picks a username (suggested
+ * - a WhatsApp link (D-688): the person picks a username (suggested
  *   from the name the operator typed) and a password, or the account
  *   signed in on this device joins; the number is cleared on acceptance.
  *
@@ -63,7 +63,7 @@ export default class InvitationController {
         email: invitation.email,
         schoolName: open.school.name,
         role: invitation.role,
-        // A WhatsApp link (D-686): the name the operator typed and a username to start from.
+        // A WhatsApp link (D-688): the name the operator typed and a username to start from.
         name: invitation.name,
         suggestedUsername:
           mode === 'new_username' ? await suggestUsername(invitation.name ?? '') : null,
@@ -74,7 +74,7 @@ export default class InvitationController {
 
   /**
    * `GET /undangan/{token}/nama-pengguna` (JSON): username suggestion and
-   * availability for an open WhatsApp link only (D-686), under the
+   * availability for an open WhatsApp link only (D-688), under the
    * invitation throttle; anything else is a 404.
    */
   async usernames(ctx: HttpContext) {
@@ -153,7 +153,7 @@ export default class InvitationController {
 
   /**
    * An email link: join with the invited email's open session, else sign
-   * in or make the account. A WhatsApp link (D-686) has no address: the
+   * in or make the account. A WhatsApp link (D-688) has no address: the
    * signed-in account joins, else a new account picks a username.
    */
   async #modeFor(ctx: HttpContext, open: OpenInvitation): Promise<Mode> {

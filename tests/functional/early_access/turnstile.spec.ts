@@ -61,7 +61,7 @@ async function signInWith(
   token?: string
 ) {
   const visitor = await guest(client, area, '/masuk')
-  // app. takes an email or a username on one field (D-686); admin. an email.
+  // app. takes an email or a username on one field (D-688); admin. an email.
   const data: Record<string, string> =
     area === 'app' ? { login: email, password: PASSWORD } : { email, password: PASSWORD }
   if (token !== undefined) data['cf-turnstile-response'] = token

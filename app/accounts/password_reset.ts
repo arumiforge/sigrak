@@ -17,7 +17,7 @@ import { settings } from '#configuration/settings'
  * "Lupa kata sandi" for school users (D-183). The request gets the same
  * answer whether or not the email has an account, and whether or not a
  * mail went out (see mayMailReset). An account without an email is
- * reset by the operator or Tim SIGRAK instead (D-686). A link works once,
+ * reset by the operator or Tim SIGRAK instead (D-688). A link works once,
  * for 60 minutes by default (`accounts.password_reset_valid_minutes`);
  * asking again replaces the open link. Using a link
  * also marks the email as verified, since only its reader has it.
@@ -48,7 +48,7 @@ export async function requestPasswordReset(email: string) {
 /**
  * Whether a reset link may go to the account's email. A username
  * account's email is optional and typed by whoever made the account
- * (D-686), so it gets links only once confirmed; an account without a
+ * (D-688), so it gets links only once confirmed; an account without a
  * username signed up or was invited with that email, and its reset
  * link is also how an unconfirmed address gets confirmed (D-469).
  */
@@ -130,7 +130,7 @@ export async function resetPassword(token: string, password: string): Promise<Us
     // The person chose this password: no first-sign-in change (D-611).
     user.passwordChangeRequired = false
     // A mailed link confirms the email (D-469). A username account's link reaches it by mail only
-    // once its email is confirmed (mayMailReset); otherwise it came through WhatsApp (D-686).
+    // once its email is confirmed (mayMailReset); otherwise it came through WhatsApp (D-688).
     if (user.username === null) user.emailVerifiedAt = user.emailVerifiedAt ?? DateTime.now()
     await user.save()
     await row.delete()

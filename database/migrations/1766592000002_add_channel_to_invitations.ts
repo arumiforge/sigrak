@@ -1,7 +1,7 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
- * WhatsApp invitation links (RS-92, D-611, D-686).
+ * WhatsApp invitation links (RS-92, D-611, D-688).
  *
  * - `channel`: `email` (the mailed link, as before) or `whatsapp` (the
  *   operator sends the link from their own WhatsApp). Existing rows are

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto'
 
 /**
- * Initial passwords (D-686): made by the app, never typed by the
+ * Initial passwords (D-688): made by the app, never typed by the
  * operator, shown once to copy or print, and changed at the first
  * sign-in (D-611). Ten characters from an alphabet without look-alikes
  * (lowercase letters without i, l, o and z; the digits 3, 4, 6, 7 and

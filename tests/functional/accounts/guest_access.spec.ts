@@ -31,7 +31,7 @@ const PUBLIC_APP_PATTERNS = new Set([
 
 /**
  * app. JSON lookups without a session: a WhatsApp invitation link's
- * username check (D-686). An unknown token answers 404, never /masuk.
+ * username check (D-688). An unknown token answers 404, never /masuk.
  */
 const PUBLIC_APP_LOOKUPS = new Set(['/undangan/:token/nama-pengguna'])
 

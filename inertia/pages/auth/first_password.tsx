@@ -16,7 +16,7 @@ type FieldName = (typeof FIELDS)[number]
 
 /**
  * /akun/kata-sandi-awal: an account the operator or Tim SIGRAK made with
- * an initial password sets its own before any other page (D-611, D-686).
+ * an initial password sets its own before any other page (D-611, D-688).
  * The auth middleware sends every app. page here until it is saved; the
  * Keluar form below means nobody is ever stuck on this page. School
  * accounts have no letter-and-digit rule (D-612), only the minimum length

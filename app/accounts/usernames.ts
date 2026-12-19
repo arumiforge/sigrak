@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import { SchoolContext } from '#tenancy/school_context'
 
 /**
- * Usernames of school accounts (D-686): unique across SIGRAK on
+ * Usernames of school accounts (D-688): unique across SIGRAK on
  * `lower(username)`, 3 to 30 characters, a lowercase letter first, then
  * lowercase letters, digits, `.`, `_` or `-` (the `users` CHECK of
  * migration 1766592000001). No `@`, so the one sign-in field tells an

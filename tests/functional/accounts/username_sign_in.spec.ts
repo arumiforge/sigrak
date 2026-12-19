@@ -13,7 +13,7 @@ import { setGlobalSetting } from '#tests/settings'
 /**
  * Username sign-in, the initial password's first-sign-in change and the
  * absolute session limit for school accounts (RS-92; D-611, D-612,
- * D-686).
+ * D-688).
  */
 
 const NEUTRAL =
@@ -55,7 +55,7 @@ async function loginError(client: Parameters<typeof login>[0], sessionId: string
   return form.inertiaProps.errors?.login as string | undefined
 }
 
-test.group('Accounts | sign-in by email or username (D-686)', (group) => {
+test.group('Accounts | sign-in by email or username (D-688)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 

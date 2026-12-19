@@ -30,7 +30,7 @@ import { setGlobalSetting } from '#tests/settings'
  * and by Tim SIGRAK (console, any role): usernames with an initial
  * password, WhatsApp invitation and set-password links, the school's
  * `accounts.creation_methods`, the operator-reset limits and the
- * per-account rate limits (RS-92; D-182, D-183, D-611, D-612, D-686).
+ * per-account rate limits (RS-92; D-182, D-183, D-611, D-612, D-688).
  */
 
 type Client = Parameters<typeof signIn>[0]
@@ -102,7 +102,7 @@ async function stillSignedIn(client: Client, session: Session) {
   return page.status() === 200
 }
 
-test.group('Accounts | operator makes username accounts (D-686)', (group) => {
+test.group('Accounts | operator makes username accounts (D-688)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
@@ -286,7 +286,7 @@ test.group('Accounts | operator makes username accounts (D-686)', (group) => {
   })
 })
 
-test.group('Accounts | WhatsApp invitation links (D-686)', (group) => {
+test.group('Accounts | WhatsApp invitation links (D-688)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
@@ -435,7 +435,7 @@ test.group('Accounts | WhatsApp invitation links (D-686)', (group) => {
   })
 })
 
-test.group('Accounts | operator resets a teacher’s password (D-686)', (group) => {
+test.group('Accounts | operator resets a teacher’s password (D-688)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
@@ -671,7 +671,7 @@ test.group('Accounts | per-account limits and the first-password change', (group
   })
 })
 
-test.group('Accounts | console makes and resets school accounts (D-686)', (group) => {
+test.group('Accounts | console makes and resets school accounts (D-688)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
@@ -868,7 +868,7 @@ test.group('Accounts | console makes and resets school accounts (D-686)', (group
   })
 })
 
-test.group('Accounts | email reset links of username accounts (D-183, D-686)', (group) => {
+test.group('Accounts | email reset links of username accounts (D-183, D-688)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)

@@ -1,5 +1,5 @@
 /**
- * The ways a school account may be made (D-611, D-686): an email
+ * The ways a school account may be made (D-611, D-688): an email
  * invitation, an invitation link sent through WhatsApp, or a username
  * with an initial password. `accounts.creation_methods` lists the ones
  * a school allows (default all three).

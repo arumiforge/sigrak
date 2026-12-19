@@ -8,7 +8,7 @@ import { variants } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 
 /**
- * The username format (D-686), the same rule as `USERNAME_PATTERN` in
+ * The username format (D-688), the same rule as `USERNAME_PATTERN` in
  * app/accounts/usernames.ts and the `users` CHECK; checked here first so
  * a malformed name costs no request.
  */
@@ -42,7 +42,7 @@ async function ask(endpoint: string, query: Record<string, string>, signal: Abor
 }
 
 /**
- * Nama pengguna with a suggestion and an availability check (D-686).
+ * Nama pengguna with a suggestion and an availability check (D-688).
  * While the person has not typed in it, the field follows the name
  * (`personName`) with the server's free suggestion (`?nama=`); once they
  * type, each pause checks the format here and then the availability

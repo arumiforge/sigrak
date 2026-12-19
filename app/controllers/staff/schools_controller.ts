@@ -189,7 +189,7 @@ export default class SchoolsController {
         schoolId: school.id,
         client: trx,
       })
-      // The ways this school allows (D-686): the console offers only these too.
+      // The ways this school allows (D-688): the console offers only these too.
       const creationMethods = await allowedCreationMethods(school.id)
       return { school, members, invitations, invitationValidDays, creationMethods }
     })
@@ -251,7 +251,7 @@ export default class SchoolsController {
         // For the password reset on Pengguna (`/pengguna/:user/atur-ulang-kata-sandi`).
         userId: member.userId,
         name: member.user.name,
-        // Either may be null: an account has an email, a username or both (D-686).
+        // Either may be null: an account has an email, a username or both (D-688).
         email: member.user.email,
         username: member.user.username,
         role: member.role,
@@ -382,7 +382,7 @@ export default class SchoolsController {
     return ctx.response.redirect().toPath(`/sekolah/${Number(ctx.params.school)}`)
   }
 
-  /** A WhatsApp invitation link for any role (D-686); the page shows the wa.me link once. */
+  /** A WhatsApp invitation link for any role (D-688); the page shows the wa.me link once. */
   async inviteWhatsApp(ctx: HttpContext) {
     const schoolId = Number(ctx.params.school)
     const staff = await authorizeStaff(ctx, 'invitations.manage', schoolId)
@@ -422,7 +422,7 @@ export default class SchoolsController {
     return ctx.response.redirect().toPath(back)
   }
 
-  /** A username account with an initial password for any role (D-686); shown once. */
+  /** A username account with an initial password for any role (D-688); shown once. */
   async createAccount(ctx: HttpContext) {
     const schoolId = Number(ctx.params.school)
     const staff = await authorizeStaff(ctx, 'invitations.manage', schoolId)

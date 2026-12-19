@@ -5,7 +5,7 @@ import { forgotPasswordValidator, resetPasswordValidator } from '#validators/acc
 /**
  * Lupa kata sandi (D-183): ask for a link by email, then set a new
  * password from the link. Works without a session. A link an operator
- * or Tim SIGRAK sent by WhatsApp (D-686) opens the same page; it shows
+ * or Tim SIGRAK sent by WhatsApp (D-688) opens the same page; it shows
  * the account's username, since such an account may have no email.
  */
 export default class PasswordResetController {

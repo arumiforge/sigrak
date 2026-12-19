@@ -13,7 +13,7 @@ import SchoolMembership from '#models/school_membership'
  * one is picked per request by the school context middleware (R1-01)
  * and read in tenant transactions (app/accounts/memberships.ts).
  *
- * An account has an email, a username or both (D-686); either one
+ * An account has an email, a username or both (D-688); either one
  * signs in on the same field.
  */
 export default class User extends compose(

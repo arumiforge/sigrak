@@ -300,7 +300,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     }),
   },
   {
-    // A WhatsApp invitation link (RS-92, D-686): the operator or Tim SIGRAK sends it from their own WhatsApp.
+    // A WhatsApp invitation link (RS-92, D-688): the operator or Tim SIGRAK sends it from their own WhatsApp.
     key: 'whatsapp.school_invitation',
     channel: 'whatsapp',
     fields: [
@@ -324,7 +324,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     }),
   },
   {
-    // A set-password link after a reset (RS-92, D-686), for an account without an email.
+    // A set-password link after a reset (RS-92, D-688), for an account without an email.
     key: 'whatsapp.password_link',
     channel: 'whatsapp',
     fields: [field('nama'), field('tautan', true), field('batas_waktu', true)],

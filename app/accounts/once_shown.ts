@@ -3,7 +3,7 @@ import type { IssuedPassword } from '#accounts/school_accounts'
 import type { WhatsAppLink } from '#accounts/invitations'
 
 /**
- * What a page shows once after making or resetting an account (D-686):
+ * What a page shows once after making or resetting an account (D-688):
  * the initial password, or the WhatsApp link with its message. They
  * travel in the session flash to the next page view only (never in the
  * database or a log) and reach the page as props, so a reload no
