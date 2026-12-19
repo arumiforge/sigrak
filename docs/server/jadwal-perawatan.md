@@ -47,6 +47,8 @@ sudo /opt/apps/sigrak/check-app
 
 Hasil yang diharapkan: `State: S9`, `check-app` tanpa baris `[!!]`. Jalankan `check.sh` juga di `sigrak-2` supaya VPS cadangan tetap siap.
 
+Bila `check.sh` menampilkan `[!!] Network ... covers part of SIGRAK's fixed subnets`, ada aplikasi lain yang jaringannya menutupi subnet tetap SIGRAK. Pemilik aplikasi itu membuat ulang jaringannya ([aplikasi-lain.md](aplikasi-lain.md#menerapkan-rentang-alamat-di-sigrak-1)).
+
 ### Disk dan log
 
 ```bash

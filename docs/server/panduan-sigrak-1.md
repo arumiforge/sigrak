@@ -637,6 +637,7 @@ Ketiga, jalankan deploy lagi di tmux. Deploy aman diulang.
 | Uji kekuatan (`bench.sh`) dan uji beban | belum ada laporan `bench.sh` di server; angka untuk memeriksa replika dan memori | 1 jam | `uji-kekuatan-server.md` |
 | VPS staging `sigrak-staging` di `sigrak.web.id` | deploy dicoba di staging dulu sebelum produksi | setengah hari | `server-setup-flow.md`, VPS staging |
 | VPS cadangan `sigrak-2` | jalan keluar bila `sigrak-1` hilang | setengah hari | `pemulihan-darurat.md` |
+| Rentang alamat Docker (D-681): `setup.sh` sekarang, Docker dimulai ulang di jendela perawatan | jaringan aplikasi lain tidak boleh menutupi subnet tetap SIGRAK, karena deploy SIGRAK bisa gagal | 15 menit, lalu 15 menit di jendela perawatan | `aplikasi-lain.md`, Menerapkan rentang alamat di `sigrak-1` |
 | Memindahkan email ke konsol (D-431) | isian email `sigrak-1` masih di `stack.env` | 15 menit | [Memindahkan email ke konsol](#memindahkan-email-ke-konsol) |
 
 ## Apa saja yang disimpan di password manager
