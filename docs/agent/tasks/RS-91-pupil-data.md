@@ -43,6 +43,9 @@ Parts b and c each need their own session; c may split again (draft flow vs cust
 - Part b may need NIS as an import matching key (no unique index yet).
 - Lang keys in `resources/lang/id/students.json` for every `students.errors.*` reason of `app/students/errors.ts` (part b creates the file); `deleteClass` in `app/school_year/classes.ts` still passes the raw 23001 error up: map it with `class_has_enrollments` when the pupil screens land.
 - Part c calls `withCustomFieldRoom()` around the field insert or un-archive (it holds the per-school lock).
+- Part b: `app/students/errors.ts` passes unmapped database errors up unchanged; a clash on `students_school_nisn_unique` carries the NISN in the PostgreSQL `detail`. Map it (with a lang key) or strip `detail` before logging or answering.
+- Parts b and c: `actor_user_id`, `cancelled_by` and `student_photos.uploaded_by` point at `users` without a school check; set them only from the request context, never from input.
+- Presenters and support views name columns: read-only staff get a permission error on `enrollments.end_note`, `student_custom_values.value` and `student_data_logs.changes` (D-684).
 
 ## Output (part a)
 
