@@ -3,10 +3,10 @@
 - **Phase:** R (phase RS)
 - **Status:** in-progress
 - **Tier:** low (D-542): text and doc changes only, no code change; CI only
-- **Owner:** igi/admiring-einstein-cfevwn (part a)
+- **Owner:** igi/admiring-einstein-cfevwn (part a), igi/confident-curie-xosvk5 (part b)
 - **Agents and skills:** orchestrator, `technical-writer` (docs, PDFs, the lang value; `bahasa-indonesia-plain` for Indonesian text); `frontend` only if a lang value needs more than a word swap; skills `sigrak-session`, `bahasa-indonesia-plain` (D-540)
 - **Approver:** owner (D-541)
-- **Approving PR:** part a: [arumiforge/sigrak#229](https://github.com/arumiforge/sigrak/pull/229)
+- **Approving PR:** part a: [arumiforge/sigrak#229](https://github.com/arumiforge/sigrak/pull/229); part b: this session's PR
 - **Depends on:** RS-75 (done); part b: RS-91 part a, RS-92, RS-113 merged
 - **Can run in parallel with:** RS-91, RS-92, RS-46 part d, RS-130, RS-116, RS-113, RS-84 (no shared files)
 - **Context budget:** small (under 80K); heavy reading goes to sub-agents, files read by excerpt (D-556)
