@@ -26,6 +26,7 @@ declare module '@adonisjs/inertia/types' {
     'auth/early_access_apply': ExtractProps<(typeof import('../../inertia/pages/auth/early_access_apply.tsx'))['default']>
     'auth/early_access_invitation': ExtractProps<(typeof import('../../inertia/pages/auth/early_access_invitation.tsx'))['default']>
     'auth/early_access_sent': ExtractProps<(typeof import('../../inertia/pages/auth/early_access_sent.tsx'))['default']>
+    'auth/first_password': ExtractProps<(typeof import('../../inertia/pages/auth/first_password.tsx'))['default']>
     'auth/forgot_password': ExtractProps<(typeof import('../../inertia/pages/auth/forgot_password.tsx'))['default']>
     'auth/invitation': ExtractProps<(typeof import('../../inertia/pages/auth/invitation.tsx'))['default']>
     'auth/login': ExtractProps<(typeof import('../../inertia/pages/auth/login.tsx'))['default']>

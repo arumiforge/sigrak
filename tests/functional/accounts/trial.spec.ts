@@ -178,8 +178,8 @@ test.group('Accounts | trial changes from the console', (group) => {
     for (const teacher of [running, endedLongAgo]) {
       await teacher.refresh()
       const status = await trialOf(teacher)
-      assert.isTrue(status.active, teacher.email)
-      assert.equal(status.daysLeft, 7, teacher.email)
+      assert.isTrue(status.active, teacher.email ?? undefined)
+      assert.equal(status.daysLeft, 7, teacher.email ?? undefined)
       assert.equal(status.source, 'school')
     }
     // A longer own trial is kept.

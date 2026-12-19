@@ -55,8 +55,10 @@ export default class SessionController {
     return ctx.response.redirect().toPath('/')
   }
 
-  async destroy({ auth, response, session, i18n }: HttpContext) {
+  async destroy({ auth, inertia, response, session, i18n }: HttpContext) {
     await auth.use('staff').logout()
+    // Drops the key of encrypted history entries, such as a once-shown password (app/accounts/once_shown.ts).
+    inertia.clearHistory()
     session.flash('success', i18n.t('common.toasts.signed_out'))
     return response.redirect().toPath('/masuk')
   }

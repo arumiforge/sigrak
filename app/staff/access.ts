@@ -240,6 +240,38 @@ export async function withinScopeForUser(staff: StaffUser, ability: StaffAbility
   })
 }
 
+/**
+ * Whether `ability` reaches every active membership of a school user
+ * (password resets, D-688): an area-scoped staff member may act on an
+ * account only when none of its schools lies outside the area, so a
+ * reset never reaches into a school they do not serve. Unlimited scopes
+ * reach everyone; an account without an active membership passes (the
+ * caller checks `withinScopeForUser` too).
+ */
+export async function withinScopeForAllMemberships(
+  staff: StaffUser,
+  ability: StaffAbility,
+  userId: number
+) {
+  const scope = schoolScopeOf(staff, ability)
+  if (scope.all) return true
+  if (scope.areas.length === 0) return false
+  // Memberships have row-level security: read them as read-only staff (R3-12).
+  return staffReadTransaction(async (trx) => {
+    const outside = await trx
+      .from('school_memberships as m')
+      .join('schools', 'schools.id', 'm.school_id')
+      .where('m.user_id', userId)
+      .where('m.status', 'active')
+      .whereNot((inside: ChainableContract) => {
+        applySchoolScope(inside, scope)
+      })
+      .select('m.id')
+      .first()
+    return !outside
+  })
+}
+
 /** Whether `ability` covers a level (SD/MI) through a role that uses levels. */
 export function coversLevel(staff: StaffUser, ability: StaffAbility, level: SchoolLevel) {
   return grantsFor(staff, ability).some((assignment) => {

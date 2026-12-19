@@ -20,17 +20,18 @@ test.group('Translations: pages', (group) => {
   })
 
   test('validation messages are Indonesian', async ({ client, assert }) => {
-    const empty = await login(client, 'app', { email: '', password: '' })
+    const empty = await login(client, 'app', { login: '', password: '' })
     const form = await visit(client, 'app', '/masuk', {
       name: sessionCookieNames.app,
       sessionId: empty.sessionId!,
     }).withInertia()
-    assert.equal(form.inertiaProps.errors.email, 'Email wajib diisi.')
+    assert.equal(form.inertiaProps.errors.login, 'Email atau nama pengguna wajib diisi.')
     assert.equal(form.inertiaProps.errors.password, 'Kata sandi wajib diisi.')
 
-    const typo = await login(client, 'app', { email: 'guru-sekolah', password: 'x' })
-    const again = await visit(client, 'app', '/masuk', {
-      name: sessionCookieNames.app,
+    // The console signs in by email only.
+    const typo = await login(client, 'admin', { email: 'guru-sekolah', password: 'x' })
+    const again = await visit(client, 'admin', '/masuk', {
+      name: sessionCookieNames.admin,
       sessionId: typo.sessionId!,
     }).withInertia()
     assert.equal(

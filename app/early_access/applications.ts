@@ -279,7 +279,8 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
   await mail.sendLater(
     new EarlyAccessApprovedMail(
       {
-        email: result.user.email,
+        // Found or made by this address (provisioning.ts), so it is the account's email.
+        email: person.email,
         name: locked.applicantName!,
         kind: locked.kind,
         schoolName: locked.schoolName,

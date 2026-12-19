@@ -5,7 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import type School from '#models/school'
 import User from '#models/user'
 import SchoolMembership from '#models/school_membership'
-import { createSchool, PASSWORD } from '#tests/helpers'
+import { createSchool, PASSWORD, type EmailUser } from '#tests/helpers'
 import { ensureAppLoginRole, OWNER_CONNECTION } from '#tenancy/database_roles'
 import { SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
@@ -36,7 +36,7 @@ let counter = 0
 
 export interface TenantFixture {
   school: School
-  user: User
+  user: EmailUser
   membership: SchoolMembership
 }
 
@@ -47,16 +47,16 @@ export interface TenantFixture {
 export async function createMember(
   school: School,
   role: SchoolMembership['role'] = 'teacher',
-  user?: User
+  user?: EmailUser
 ): Promise<TenantFixture> {
   const member =
     user ??
-    (await User.create({
+    ((await User.create({
       name: 'Anggota Uji',
       email: `anggota-${Date.now().toString(36)}${(counter++).toString(36)}@uji.test`,
       password: PASSWORD,
       nip: null,
-    }))
+    })) as EmailUser)
   const membership = await SchoolMembership.create(
     {
       schoolId: school.id,

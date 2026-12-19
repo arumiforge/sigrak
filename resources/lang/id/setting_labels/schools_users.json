@@ -8,9 +8,22 @@
       "label": "Masa berlaku undangan sekolah",
       "help": "Berapa hari tautan undangan bergabung ke sekolah bisa dipakai."
     },
+    "creation_methods": {
+      "label": "Cara membuat akun sekolah",
+      "help": "Cara yang boleh dipakai operator dan Tim SIGRAK untuk membuat akun guru, operator, dan kepala sekolah. Paling sedikit satu cara harus dipilih.",
+      "options": {
+        "email_invitation": "Undangan lewat email",
+        "whatsapp_link": "Tautan undangan lewat WhatsApp",
+        "username_password": "Nama pengguna dan kata sandi awal"
+      }
+    },
     "password_reset_valid_minutes": {
       "label": "Masa berlaku tautan atur ulang kata sandi",
       "help": "Berapa menit tautan dari Lupa kata sandi bisa dipakai."
+    },
+    "whatsapp_invitation_retention_days": {
+      "label": "Masa simpan undangan WhatsApp yang tidak dipakai",
+      "help": "Berapa hari undangan WhatsApp yang tidak pernah diterima tetap disimpan setelah kedaluwarsa. Setelah itu, undangan beserta nama dan nomor WhatsApp orang yang diundang dihapus."
     }
   },
   "security": {
@@ -26,8 +39,12 @@
         }
       },
       "require_letter_and_digit": {
-        "label": "Kata sandi wajib memuat huruf dan angka",
-        "help": "Jika aktif, kata sandi baru harus memuat paling sedikit satu huruf dan satu angka."
+        "label": "Kata sandi Tim SIGRAK wajib memuat huruf dan angka",
+        "help": "Jika aktif, kata sandi baru akun konsol harus memuat paling sedikit satu huruf dan satu angka. Akun sekolah tidak memakai aturan ini."
+      },
+      "block_common": {
+        "label": "Tolak kata sandi yang umum",
+        "help": "Jika aktif, kata sandi baru yang ada di daftar kata sandi yang paling sering dipakai, seperti 12345678 atau bismillah, ditolak. Berlaku untuk akun sekolah dan akun konsol."
       }
     },
     "session_minutes": {
@@ -42,6 +59,12 @@
       "exam": {
         "label": "Lama sesi situs ujian",
         "help": "Berapa menit sesi murid di situs ujian bertahan. Harus lebih lama dari sesi ujian terpanjang."
+      }
+    },
+    "session_max_days": {
+      "app": {
+        "label": "Batas lama sesi aplikasi sekolah",
+        "help": "Berapa hari paling lama sesi masuk di aplikasi sekolah bertahan sejak masuk, walaupun terus dipakai. Setelah itu pengguna harus masuk lagi."
       }
     },
     "two_factor_roles": {
@@ -108,6 +131,10 @@
       "label": "Batas menerima undangan per alamat IP",
       "help": "Jumlah percobaan menerima undangan sekolah per menit dari satu alamat IP."
     },
+    "invitation_username_per_ip": {
+      "label": "Batas pemeriksaan nama pengguna undangan per alamat IP",
+      "help": "Jumlah saran dan pemeriksaan nama pengguna dari tautan undangan WhatsApp per menit dari satu alamat IP. Batas per tautan mengikuti batas pemeriksaan nama pengguna per akun."
+    },
     "npsn_lookup_per_ip": {
       "label": "Batas cek NPSN per alamat IP",
       "help": "Jumlah pencarian NPSN per menit dari satu alamat IP."
@@ -147,6 +174,18 @@
     "text_checks_per_account": {
       "label": "Batas pemeriksaan dan pratinjau teks",
       "help": "Jumlah pemeriksaan dan pratinjau di halaman Teks dan istilah per menit untuk satu akun."
+    },
+    "username_check_per_account": {
+      "label": "Batas saran dan cek nama pengguna",
+      "help": "Jumlah saran dan pengecekan nama pengguna per menit untuk satu akun saat membuat akun, juga untuk satu tautan undangan WhatsApp."
+    },
+    "account_changes_per_account": {
+      "label": "Batas pembuatan akun dan atur ulang kata sandi",
+      "help": "Berapa kali satu akun bisa membuat akun, mengundang, mengirim ulang undangan, atau mengatur ulang kata sandi dalam rentang menit tertentu."
+    },
+    "first_password_per_account": {
+      "label": "Batas percobaan ganti kata sandi awal",
+      "help": "Berapa kali satu akun bisa mencoba menyimpan kata sandi baru pada masuk pertama dalam rentang menit tertentu."
     },
     "error_relay_per_ip": {
       "label": "Batas laporan galat peramban per alamat IP",

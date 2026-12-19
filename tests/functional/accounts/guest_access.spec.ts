@@ -29,12 +29,19 @@ const PUBLIC_APP_PATTERNS = new Set([
   '/daftar/undangan/:token',
 ])
 
+/**
+ * app. JSON lookups without a session: a WhatsApp invitation link's
+ * username check (D-688). An unknown token answers 404, never /masuk.
+ */
+const PUBLIC_APP_LOOKUPS = new Set(['/undangan/:token/nama-pengguna'])
+
 /** admin. pages without a session: sign-in and a new staff member's set-password link (R2-01). */
 const PUBLIC_ADMIN_PATTERNS = new Set(['/masuk', '/kata-sandi-baru/:token'])
 
 const SAMPLE_PARAMS: Record<string, string> = {
   token: newToken().token,
   invitation: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+  membership: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   generation: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   school: '1',
   user: '1',
@@ -80,6 +87,8 @@ test.group('Accounts | what works without a session', (group) => {
       const response = await visit(client, 'app', samplePath(route.pattern))
       if (PUBLIC_APP_PATTERNS.has(route.pattern)) {
         assert.equal(response.status(), 200, `${route.pattern} should open for a guest`)
+      } else if (PUBLIC_APP_LOOKUPS.has(route.pattern)) {
+        assert.equal(response.status(), 404, `${route.pattern} should answer a guest`)
       } else {
         assert.equal(response.status(), 302, `${route.pattern} should need a session`)
         assert.equal(response.header('location'), '/masuk', route.pattern)
