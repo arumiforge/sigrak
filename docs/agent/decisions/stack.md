@@ -89,8 +89,8 @@ SIGRAK uses its own `AIProvider` interface with a Gemini adapter. Education logi
 Reason: owner approved.
 
 ### D-117 — Default model and free-tier limits
-Accepted · 2026-10-31 · within D-023
-The starting model for generation is Gemini 3.8 Flash (text-out), as listed in AI Studio on 2026-10-31; the active model and fallbacks per purpose are set in the console (D-315). Its free-tier limits are 5 requests per minute, 250,000 tokens per minute, and 20 requests per day, per Google Cloud project. The limits are re-checked in AI Studio when Google changes them. Key selection and cooldowns use these limits.
+Accepted · 2026-10-31 · within D-023 · re-checked 2026-12-19 (RS-113)
+The starting model for generation is Gemini Helium (`gemini-helium`), followed by the chain of D-684 (`gemini-3.8-flash`, then `gemini-3.5-flash-lite`); the active model and fallbacks per purpose are set in the console (D-315). Free-tier limits per Google Cloud project and per model (RPM / TPM / RPD): `gemini-helium` 5 / 250,000 / 20, `gemini-3.8-flash` 5 / 250,000 / 20, `gemini-3.5-flash-lite` 15 / 250,000 / 500; requests per day reset at midnight Pacific. `ai.daily_limit_per_key` defaults to those daily numbers; per-minute limits are handled by the 429 cooldown, not a per-model setting. Re-checked in AI Studio's docs and the owner's Rate Limits dashboard on 2026-12-19; checked again whenever Google changes them.
 Reason: owner's choice from AI Studio.
 
 ### D-118 — Usage-log retention: one month
@@ -105,7 +105,7 @@ Reason: answers the data-model question with the existing tables.
 
 ### D-128 — Daily AI usage counter per key
 Accepted · 2026-10-31 · P2-04 · builds on D-117, D-119
-Detailed 429 handling is not built yet. Instead, SIGRAK counts each key's AI requests per model per day in Redis, and the count resets at midnight Pacific (14:00 or 15:00 WIB). The limit comes from `config/ai.php` (20 per day for the default model).
+Next to the 429 handling (D-684), SIGRAK counts each key's AI requests per model per day in Redis, and the count resets at midnight Pacific (14:00 or 15:00 WIB). The limit per model comes from `ai.daily_limit_per_key` (D-117).
 - *Kunci AI Saya* and the wizard show what is left today and warn early: use another key (D-023) or wait for the reset.
 - A key at its limit is skipped until the reset. Backup keys come last.
 - The counter counts requests, because one RPM can take several calls. The UI shows an estimate ("sekitar N RPM lagi hari ini").
@@ -332,3 +332,10 @@ Reason: D-412 keeps x.0 releases out of production, and each of these needs more
 Accepted · 2026-12-18 · RS-121 · owner's choice (interview)
 `renovate.json` ignores `docs/sources/**` (owner material, kept as received, D-360), so the legacy app's `composer.json` (phpunit) is no longer watched. The `mysql` image in `deploy/server/base/templates/app.compose.yaml` is a template for other apps, not used by SIGRAK: it stays on the 8.4 LTS line, with digests and patches still proposed, majors off.
 Reason: dashboard entries for things SIGRAK does not run are noise and invite edits to owner material.
+
+### D-684 — Teacher AI model chain: Helium, then 3.8 Flash, then 3.5 Flash-Lite
+Accepted · 2026-12-19 · RS-113 · owner's choice (conversation) · within D-023, D-117, D-315
+- **One automatic chain for every purpose**, set by Tim SIGRAK in the console (`ai.purpose.<purpose>.models`); teachers never pick a model. Order: `gemini-helium`, then `gemini-3.8-flash` when Helium's daily quota on that key is used up, then `gemini-3.5-flash-lite` (largest daily quota) as the last fallback.
+- **Switching:** the chain is walked model by model. A daily limit on a key (a daily 429 `quota_exceeded`, or the key's `ai.daily_limit_per_key` count reached) moves to the teacher's next key on the same model; only when the model's daily quota is used up on every usable key does the step move to the next model, with every key tried again there. A per-minute 429 waits per the existing cooldown and never changes the model.
+- **No other model:** models below Gemini 3.8 Flash in capability are left out, except `gemini-3.5-flash-lite` as the last fallback; `gemini-4-hydrogen` is not used (Helium chosen). Auto-routed, preview, paid-only or shut-down ids never appear in code or the console.
+Reason: the owner checked Google's docs and his AI Studio Rate Limits dashboard on 2026-12-19; Helium is the strongest stable free-tier model, and the chain keeps a teacher working when one model's daily quota is spent.

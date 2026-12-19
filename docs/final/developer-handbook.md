@@ -949,13 +949,18 @@ Read more: [`data-model.md`](data-model.md), [`docs/drafts/legacy-upgrade-01.md`
 - **Quotas are per Google project and per model,** and the daily quota resets at midnight Pacific (14:00 or 15:00 WIB). Two keys from one project share one quota.
 - **Consent.** The second and later keys need an explicit consent tick, because rotating several free projects may count as circumventing limits; the risk is the teacher's. SIGRAK never creates projects or keys for teachers (D-023).
 - **Selection.** Round robin over the teacher's usable keys, filtered by state and per-model cooldown, with a sticky key per generation, failover on failover-class errors, a circuit breaker per key, and backup keys last (D-119). At most 2 running generations per teacher.
-- **Daily counter.** SIGRAK counts each key's requests per model per day in Redis and skips a key at its limit until the reset; *Kunci AI Saya* and the wizard show "sekitar N RPM lagi hari ini" (D-128). Any 429 that still arrives gets a 60-second cooldown.
+- **Daily counter.** SIGRAK counts each key's requests per model per day in Redis and skips a key at its limit until the reset; *Kunci AI Saya* and the wizard show "sekitar N RPM lagi hari ini" (D-128). A per-minute 429 that still arrives gets a 60-second cooldown. A daily 429 cools the key on that model until midnight Pacific and follows the model chain (D-684).
 - **Errors** are classified once (rate limited per minute or per day, bad request, project unavailable, key invalid, model unavailable, transient, timeout, blocked, malformed output), and each class has one action. At most 4 attempts and 5 minutes per step.
 - **Duplicates.** Gemini has no idempotency key, so a timeout retries once on the same key before failing over, every attempt is logged, a step's output is accepted exactly once, and double clicks are stopped by a client token.
 
 ### 7.3 Free tier and models
 
-The default model is Gemini 3.8 Flash; its free-tier limits when checked were 5 requests per minute, 250,000 tokens per minute, and 20 requests per day per project (D-117). Templates name a **purpose** (for example `document_long`, `repair`), never a model. The app config holds the starting purpose-to-model map; an admin sets the active model and an ordered fallback list per purpose in the console, logged (D-315). No `temperature`, `top_p`, or `top_k` is sent. Generations use as few calls as possible: no background pings, no automatic regeneration, stable models only.
+Every purpose uses one automatic model chain, set by Tim SIGRAK in the console: `gemini-helium` first, then `gemini-3.8-flash`, then `gemini-3.5-flash-lite` as the last fallback (D-117, D-684). Teachers never pick a model. A daily limit on a key moves to the teacher's next key on the same model; the step moves to the next model only when that model's daily quota is used up on every usable key. A per-minute 429 waits out its cooldown and never changes the model. Free-tier limits, checked on 2026-12-19, apply per project and per model:
+
+- Helium and 3.8 Flash: 5 requests per minute, 250,000 tokens per minute, and 20 requests per day.
+- 3.5 Flash-Lite: 15 requests per minute, 250,000 tokens per minute, and 500 requests per day.
+
+Templates name a **purpose** (for example `document_long`, `repair`), never a model. The app config holds the starting purpose-to-model map; an admin sets the active model and an ordered fallback list per purpose in the console, logged (D-315). No `temperature`, `top_p`, or `top_k` is sent. Generations use as few calls as possible: no background pings, no automatic regeneration, stable models only.
 
 ### 7.4 Where student-related AI is allowed
 
