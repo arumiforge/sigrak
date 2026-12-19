@@ -80,6 +80,14 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 | R2 | Who gives Guru piket, Wakil kepala and Guru BK? | The operator; logged, the principal is notified | D-682, D-182 |
 | R3 | How long is an unused WhatsApp invitation's number kept? | Deleted 7 days after it expires; Pemilik-only setting | D-688 |
 | R3 | Reset scope wider than R1 (operator any eligible teacher, console any school account)? | Keep it wide, and send a notice to the confirmed email on every reset | D-688, D-183 |
+| B1 | Merge rights across base roles (principal who also teaches)? | No, the role switch stays; only added roles join the teacher role | D-690 |
+| B1 | Who edits the school matrix? | The operator proposes, the principal approves | D-690 |
+| B1 | May the operator give an added role to themselves? | No; Tim SIGRAK gives it from the console | D-691 |
+| B1 | Operator reset of a Guru BK account (could read counselling notes)? | Allowed; the principal and the Guru BK's confirmed email are notified | D-691 |
+| B2 | Roles in the SD and MI profiles | All three listed; only Guru piket on by default, Wakil kepala and Guru BK off but switchable per school or several schools | D-690 |
+| B2 | Principal's notice channel | Persetujuan only, no email | D-691 |
+| B2 | Wakil kepala's powers | §11.1 only | D-690 |
+| B2 | Locked columns and a national default matrix | Principal, operator and counselling access locked in code; national matrix later | D-690 |
 
 ## Next session
 
