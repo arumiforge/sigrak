@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { Link } from '@inertiajs/react'
 import {
   DndContext,
@@ -234,8 +234,19 @@ function SortableFavorites({ label, ...rowProps }: RowProps & { label: string })
     onDragCancel: ({ active }) => t('console.favorites.dnd_cancelled', { name: name(active.id) }),
   }
 
+  /**
+   * Set when a drop reorders the list: dnd-kit slides the rows after a
+   * drop itself, so the rows skip their own slide on that one render.
+   */
+  const dropped = useRef(false)
+  // Child layout effects run first, so the flag is cleared after the rows read it.
+  useLayoutEffect(() => {
+    dropped.current = false
+  })
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
+    dropped.current = true
     place(String(active.id), String(over.id))
   }
 
@@ -251,9 +262,15 @@ function SortableFavorites({ label, ...rowProps }: RowProps & { label: string })
       }}
     >
       <SortableContext items={keys} strategy={verticalListSortingStrategy}>
-        <ul aria-label={label} className="flex flex-col gap-0.5">
+        <ul aria-label={label} className="relative flex flex-col gap-0.5">
           {items.map((item, index) => (
-            <SortableFavorite key={item.key} {...rowProps} item={item} index={index} />
+            <SortableFavorite
+              key={item.key}
+              {...rowProps}
+              item={item}
+              index={index}
+              dropped={dropped}
+            />
           ))}
         </ul>
       </SortableContext>
@@ -262,15 +279,21 @@ function SortableFavorites({ label, ...rowProps }: RowProps & { label: string })
 }
 
 /**
- * One sortable row. The rows around a drag, and a move from the menu,
- * slide with the motion tokens; under reduced motion they jump to their
- * place. The dragged row follows the pointer (direct manipulation).
+ * One sortable row. The dragged row follows the pointer (direct
+ * manipulation); after a drop dnd-kit slides it into its slot (its
+ * default layout animation, which only runs after a drag). Every other
+ * change of place (Naikkan, Turunkan, a failed save putting the list
+ * back, a pin added or removed) slides from the row's last measured
+ * offset in the list (FLIP), since dnd-kit measures rows only while
+ * dragging. Both use the motion tokens; under reduced motion rows jump
+ * to their place.
  */
 function SortableFavorite({
   item,
   index,
+  dropped,
   ...rowProps
-}: RowProps & { item: NavItem; index: number }) {
+}: RowProps & { item: NavItem; index: number; dropped: RefObject<boolean> }) {
   const t = useT()
   const reduced = useReducedMotionPreference()
   const {
@@ -284,15 +307,41 @@ function SortableFavorite({
   } = useSortable({
     id: item.key,
     transition: reduced ? null : SORT_TRANSITION,
-    animateLayoutChanges: (args) =>
-      !reduced && defaultAnimateLayoutChanges({ ...args, wasDragging: true }),
+    animateLayoutChanges: (args) => !reduced && defaultAnimateLayoutChanges(args),
     attributes: { roleDescription: t('console.favorites.drag_role') },
   })
   const name = t(item.label)
 
+  const row = useRef<HTMLLIElement | null>(null)
+  const setRowRef = useCallback(
+    (node: HTMLLIElement | null) => {
+      row.current = node
+      setNodeRef(node)
+    },
+    [setNodeRef]
+  )
+  /** The row's offset in the list (the `relative` ul) after the last render; transforms do not count. */
+  const lastTop = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const node = row.current
+    // Hidden (the sidebar below `lg`): nothing to measure, so no slide from a fake place.
+    if (!node || node.offsetParent === null) {
+      lastTop.current = null
+      return
+    }
+    const top = node.offsetTop
+    const from = lastTop.current
+    lastTop.current = top
+    if (from === null || from === top || reduced || dropped.current || isDragging) return
+    node.animate([{ transform: `translateY(${from - top}px)` }, { transform: 'none' }], {
+      duration: SORT_TRANSITION.duration,
+      easing: SORT_TRANSITION.easing,
+    })
+  })
+
   return (
     <li
-      ref={setNodeRef}
+      ref={setRowRef}
       style={{ transform: CSS.Translate.toString(transform), transition: transition ?? undefined }}
       className={cn(
         'group/fav relative rounded-lg',
@@ -309,7 +358,7 @@ function SortableFavorite({
           {...attributes}
           {...listeners}
           className={cn(
-            'absolute top-0 right-11 inline-flex h-11 w-8 cursor-grab touch-none items-center justify-center rounded-lg text-sidebar-foreground/70 opacity-0 outline-none hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring active:cursor-grabbing group-focus-within/fav:opacity-100 group-hover/fav:opacity-100 pointer-coarse:opacity-100',
+            'absolute top-0 right-11 inline-flex h-11 w-8 pointer-coarse:w-11 cursor-grab touch-none items-center justify-center rounded-lg text-sidebar-foreground/70 opacity-0 outline-none hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring active:cursor-grabbing group-focus-within/fav:opacity-100 group-hover/fav:opacity-100 pointer-coarse:opacity-100',
             isDragging && 'opacity-100'
           )}
         >
@@ -351,10 +400,10 @@ function FavoriteRow({
         rowClass,
         collapsed && 'justify-center px-0',
         !collapsed && 'pr-11',
-        // Room for the drag handle only while it shows, so names stay whole at rest.
+        // Room for the drag handle only while it shows (44 px on touch), so names stay whole at rest.
         !collapsed &&
           handleSpace &&
-          'group-focus-within/fav:pr-19 group-hover/fav:pr-19 pointer-coarse:pr-19',
+          'group-focus-within/fav:pr-19 group-hover/fav:pr-19 pointer-coarse:pr-22',
         active
           ? 'bg-sidebar-accent text-sidebar-accent-foreground'
           : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
