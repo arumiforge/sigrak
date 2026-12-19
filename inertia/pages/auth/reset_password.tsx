@@ -6,6 +6,8 @@ import { useT } from '~/lib/i18n'
 type Props = {
   valid: boolean
   email: string | null
+  /** A school account may have only a username (D-681): a link the operator sent by WhatsApp. */
+  username?: string | null
   /** admin.: a staff member's set-password link (R2-01), 12 characters and no self-service request. */
   staff?: boolean
 }
@@ -14,7 +16,7 @@ type Props = {
  * /kata-sandi-baru/{token}: set a new password from the mailed link.
  * An unknown, used or expired link shows one neutral message.
  */
-export default function ResetPassword({ valid, email, staff = false }: Props) {
+export default function ResetPassword({ valid, email, username = null, staff = false }: Props) {
   const t = useT()
   const { url } = usePage()
 
@@ -46,7 +48,9 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
         {t('auth.titles.reset_password')}
       </h1>
       <p className="mt-2 text-muted-foreground">
-        {t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '' })}
+        {!staff && !email && username
+          ? t('auth.reset.intro_username', { username })
+          : t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '' })}
       </p>
 
       <Form
@@ -59,9 +63,9 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
           <>
             {/* Lets password managers save the new password for the right account. */}
             <input
-              type="email"
+              type="text"
               name="username"
-              value={email ?? ''}
+              value={email ?? username ?? ''}
               autoComplete="username"
               readOnly
               hidden

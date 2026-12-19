@@ -14,7 +14,7 @@ import {
   PrincipalTakenError,
   UsernameTakenError,
 } from '#accounts/errors'
-import { backWithFieldError, propsForUpdatedPage } from '#accounts/http'
+import { backWithFieldError } from '#accounts/http'
 import { attemptLogin } from '#services/login_attempts'
 import { Turnstile, turnstileProblem } from '#services/turnstile'
 import { backWithErrors } from '#early_access/http'
@@ -56,23 +56,20 @@ export default class InvitationController {
     }
     const { invitation } = open
     const mode = await this.#modeFor(ctx, open)
-    return ctx.inertia.render(
-      'auth/invitation',
-      propsForUpdatedPage({
-        invitation: {
-          channel: invitation.channel as 'email' | 'whatsapp',
-          mode,
-          email: invitation.email,
-          schoolName: open.school.name,
-          role: invitation.role,
-          // A WhatsApp link (D-681): the name the operator typed and a username to start from.
-          name: invitation.name,
-          suggestedUsername:
-            mode === 'new_username' ? await suggestUsername(invitation.name ?? '') : null,
-        },
-        turnstile: needsTurnstile(mode) ? await Turnstile.widget() : null,
-      })
-    )
+    return ctx.inertia.render('auth/invitation', {
+      invitation: {
+        channel: invitation.channel as 'email' | 'whatsapp',
+        mode,
+        email: invitation.email,
+        schoolName: open.school.name,
+        role: invitation.role,
+        // A WhatsApp link (D-681): the name the operator typed and a username to start from.
+        name: invitation.name,
+        suggestedUsername:
+          mode === 'new_username' ? await suggestUsername(invitation.name ?? '') : null,
+      },
+      turnstile: needsTurnstile(mode) ? await Turnstile.widget() : null,
+    })
   }
 
   /**

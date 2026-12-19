@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import hash from '@adonisjs/core/services/hash'
 import { activeMembershipsOf } from '#accounts/memberships'
 import { trialOf } from '#accounts/trial'
-import { backWithFieldError, schoolUser, propsForUpdatedPage } from '#accounts/http'
+import { backWithFieldError, schoolUser } from '#accounts/http'
 import { keepSignedIn } from '#accounts/user_sessions'
 import { changePasswordValidator, profileValidator } from '#validators/accounts'
 import { communityLinksFor } from '#publishing/community_links'
@@ -22,36 +22,33 @@ export default class AccountController {
       communityLinksFor(user.id),
     ])
 
-    return ctx.inertia.render(
-      'accounts/account',
-      propsForUpdatedPage({
-        profile: {
-          name: user.name,
-          // Either may be null: an account has an email, a username or both (D-681).
-          email: user.email,
-          username: user.username,
-          nip: user.nip,
-          emailVerified: user.emailVerifiedAt !== null,
-        },
-        memberships: memberships.map((membership) => ({
-          ...membership,
-          active: membership.publicId === ctx.membership?.publicId,
-        })),
-        trial: {
-          // A school-wide extension (D-469) also counts as a started trial.
-          started: trial.endsAt !== null,
-          active: trial.active,
-          days: trial.days,
-          daysLeft: trial.daysLeft,
-          endsAt: trial.endsAt?.toISO() ?? null,
-          // The free beta month (RS-32, D-498); the trial starts when it ends.
-          inBeta: trial.inBeta,
-          betaEndsAt: trial.betaEndsAt?.toISO() ?? null,
-        },
-        // "Komunitas SIGRAK" (D-502): links for the person's role and region.
-        communityLinks,
-      })
-    )
+    return ctx.inertia.render('accounts/account', {
+      profile: {
+        name: user.name,
+        // Either may be null: an account has an email, a username or both (D-681).
+        email: user.email,
+        username: user.username,
+        nip: user.nip,
+        emailVerified: user.emailVerifiedAt !== null,
+      },
+      memberships: memberships.map((membership) => ({
+        ...membership,
+        active: membership.publicId === ctx.membership?.publicId,
+      })),
+      trial: {
+        // A school-wide extension (D-469) also counts as a started trial.
+        started: trial.endsAt !== null,
+        active: trial.active,
+        days: trial.days,
+        daysLeft: trial.daysLeft,
+        endsAt: trial.endsAt?.toISO() ?? null,
+        // The free beta month (RS-32, D-498); the trial starts when it ends.
+        inBeta: trial.inBeta,
+        betaEndsAt: trial.betaEndsAt?.toISO() ?? null,
+      },
+      // "Komunitas SIGRAK" (D-502): links for the person's role and region.
+      communityLinks,
+    })
   }
 
   async updateProfile(ctx: HttpContext) {

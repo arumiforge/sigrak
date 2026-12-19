@@ -19,7 +19,7 @@ import {
   ResetNotAllowedError,
   UsernameTakenError,
 } from '#accounts/errors'
-import { backWithFieldError, requireRole, schoolUser, propsForUpdatedPage } from '#accounts/http'
+import { backWithFieldError, requireRole, schoolUser } from '#accounts/http'
 import { logSystemActivity } from '#accounts/activity_log'
 import { sendEmailConfirmation } from '#accounts/email_confirmation'
 import { maskPhone } from '#accounts/phone'
@@ -79,33 +79,30 @@ export default class TeachersController {
     })
     const leaderIds = new Set(data.leaders.map((row: { user_id: number }) => Number(row.user_id)))
 
-    return ctx.inertia.render(
-      'accounts/teachers',
-      propsForUpdatedPage({
-        creationMethods: data.creationMethods,
-        teachers: data.teachers.map((teacher) => ({
-          publicId: teacher.publicId,
-          name: teacher.user.name,
-          email: teacher.user.email,
-          username: teacher.user.username,
-          startedOn: teacher.startedOn.toISODate()!,
-          // From what this school sees; an account that is also a member of another school is
-          // refused on submit with `accounts.errors.reset_not_allowed`.
-          canReset: !leaderIds.has(teacher.userId),
-        })),
-        invitations: data.invitations.map((invitation) => ({
-          publicId: invitation.publicId,
-          channel: invitation.channel as 'email' | 'whatsapp',
-          email: invitation.email,
-          name: invitation.name,
-          whatsapp: maskPhone(invitation.whatsapp),
-          state: invitation.state,
-          sentAt: invitation.sentAt.toISO()!,
-          expiresAt: invitation.expiresAt.toISO()!,
-        })),
-        ...onceShownProps(ctx),
-      })
-    )
+    return ctx.inertia.render('accounts/teachers', {
+      creationMethods: data.creationMethods,
+      teachers: data.teachers.map((teacher) => ({
+        publicId: teacher.publicId,
+        name: teacher.user.name,
+        email: teacher.user.email,
+        username: teacher.user.username,
+        startedOn: teacher.startedOn.toISODate()!,
+        // From what this school sees; an account that is also a member of another school is
+        // refused on submit with `accounts.errors.reset_not_allowed`.
+        canReset: !leaderIds.has(teacher.userId),
+      })),
+      invitations: data.invitations.map((invitation) => ({
+        publicId: invitation.publicId,
+        channel: invitation.channel as 'email' | 'whatsapp',
+        email: invitation.email,
+        name: invitation.name,
+        whatsapp: maskPhone(invitation.whatsapp),
+        state: invitation.state,
+        sentAt: invitation.sentAt.toISO()!,
+        expiresAt: invitation.expiresAt.toISO()!,
+      })),
+      ...onceShownProps(ctx),
+    })
   }
 
   async invite(ctx: HttpContext) {

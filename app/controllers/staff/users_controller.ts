@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { propsForUpdatedPage } from '#accounts/http'
 import vine from '@vinejs/vine'
 import User from '#models/user'
 import { authorizeTrialChange, changeUserTrial } from '#accounts/console'
@@ -80,17 +79,14 @@ export default class UsersController {
       // Password resets of any school account (D-681); the user's scope is checked on submit.
       resetPasswords: staffCan(staff, 'invitations.manage'),
     }
-    return ctx.inertia.render(
-      'console/users',
-      propsForUpdatedPage({
-        q: q ?? '',
-        users: rows,
-        can,
-        trialExtendMaxDays: await trialExtendMaxDays(),
-        extendDefaultDays: await extendDefaultDays(),
-        ...onceShownProps(ctx),
-      })
-    )
+    return ctx.inertia.render('console/users', {
+      q: q ?? '',
+      users: rows,
+      can,
+      trialExtendMaxDays: await trialExtendMaxDays(),
+      extendDefaultDays: await extendDefaultDays(),
+      ...onceShownProps(ctx),
+    })
   }
 
   /**

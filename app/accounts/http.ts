@@ -46,14 +46,3 @@ export function backWithFieldError(ctx: HttpContext, path: string, field: string
   ctx.session.flash('inputErrorsBag', { [field]: [message] })
   return ctx.response.redirect().toPath(path)
 }
-
-/**
- * RS-92 hand-off between the backend and frontend steps: the props a
- * page takes once its component is updated (frontend step 2: nullable
- * `email`, `username`, WhatsApp invitations, once-shown results). The
- * page's current prop type is not checked here; remove this wrapper at
- * each call when the page changes, so the check applies again.
- */
-export function propsForUpdatedPage<T extends Record<string, unknown>>(props: T): never {
-  return props as never
-}

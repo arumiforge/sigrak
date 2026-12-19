@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { findResetUser, requestPasswordReset, resetPassword } from '#accounts/password_reset'
-import { propsForUpdatedPage } from '#accounts/http'
 import { forgotPasswordValidator, resetPasswordValidator } from '#validators/accounts'
 
 /**
@@ -26,14 +25,11 @@ export default class PasswordResetController {
 
   async edit({ inertia, params }: HttpContext) {
     const user = await findResetUser(params.token)
-    return inertia.render(
-      'auth/reset_password',
-      propsForUpdatedPage({
-        valid: user !== null,
-        email: user?.email ?? null,
-        username: user?.username ?? null,
-      })
-    )
+    return inertia.render('auth/reset_password', {
+      valid: user !== null,
+      email: user?.email ?? null,
+      username: user?.username ?? null,
+    })
   }
 
   async update({ request, params, session, i18n, response }: HttpContext) {

@@ -39,7 +39,7 @@
     "members_empty": "Belum ada anggota. Undang operator atau kepala sekolah pertama.",
     "invitations_title": "Undangan yang belum diterima",
     "invitations_empty": "Tidak ada undangan yang menunggu.",
-    "invite_title": "Undang anggota",
+    "invite_title": "Tambah anggota",
     "invite_intro": "Biasanya operator atau kepala sekolah pertama. Tautan berlaku {days} hari.",
     "invite_intro_plain": "Biasanya operator atau kepala sekolah pertama.",
     "invite_action": "Kirim undangan",
@@ -77,11 +77,11 @@
   },
   "users": {
     "title": "Pengguna",
-    "intro": "Cari guru, kepala sekolah, atau operator lewat nama atau email.",
+    "intro": "Cari guru, kepala sekolah, atau operator lewat nama, email, atau nama pengguna.",
     "search_label": "Cari pengguna",
-    "search_placeholder": "Nama atau email",
+    "search_placeholder": "Nama, email, atau nama pengguna",
     "empty": "Tidak ada pengguna yang cocok.",
-    "hint": "Tulis nama atau email, lalu tekan Cari."
+    "hint": "Tulis nama, email, atau nama pengguna, lalu tekan Cari."
   },
   "settings": {
     "trial_title": "Lama uji coba bawaan",

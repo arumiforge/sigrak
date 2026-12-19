@@ -466,3 +466,25 @@
     }
   }
 }
+
+/*
+ * Printing one part of a page (the initial-password sheet on Guru and
+ * the console, D-681): while `html[data-print-scope]` is set, only the
+ * element marked `data-print-area` is printed; everything else on the
+ * page, the shell included, is left off the paper.
+ */
+@media print {
+  html[data-print-scope] body * {
+    visibility: hidden;
+  }
+
+  html[data-print-scope] [data-print-area],
+  html[data-print-scope] [data-print-area] * {
+    visibility: visible;
+  }
+
+  html[data-print-scope] [data-print-area] {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+}

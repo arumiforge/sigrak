@@ -34,7 +34,7 @@ import {
   PrincipalTakenError,
   UsernameTakenError,
 } from '#accounts/errors'
-import { backWithFieldError, propsForUpdatedPage } from '#accounts/http'
+import { backWithFieldError } from '#accounts/http'
 import { defaultTrialDays, extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
 import { applySchoolScope, authorizeStaff, schoolScopeOf, withinScope } from '#staff/access'
 import { mayViewHistory, parseCompare, resourceHistory } from '#configuration/resource_history'
@@ -234,46 +234,43 @@ export default class SchoolsController {
       })
     }
 
-    return ctx.inertia.render(
-      'console/school',
-      propsForUpdatedPage({
-        ...header,
-        defaultTrialDays: await defaultTrialDays(),
-        trialExtendMaxDays: await trialExtendMaxDays(),
-        extendDefaultDays: await extendDefaultDays(),
-        supportSessionHours: await supportSessionHours(),
-        // Role the invite form starts with (`console.school.invite_default_role`).
-        inviteDefaultRole: await settings.get<'operator' | 'principal' | 'teacher'>(
-          'console.school.invite_default_role'
-        ),
-        invitationValidDays: data.invitationValidDays,
-        creationMethods: data.creationMethods,
-        members: data.members.map((member) => ({
-          publicId: member.publicId,
-          // For the password reset on Pengguna (`/pengguna/:user/atur-ulang-kata-sandi`).
-          userId: member.userId,
-          name: member.user.name,
-          // Either may be null: an account has an email, a username or both (D-681).
-          email: member.user.email,
-          username: member.user.username,
-          role: member.role,
-          status: member.status,
-          startedOn: member.startedOn.toISODate()!,
-        })),
-        invitations: data.invitations.map((invitation) => ({
-          publicId: invitation.publicId,
-          channel: invitation.channel as 'email' | 'whatsapp',
-          email: invitation.email,
-          name: invitation.name,
-          whatsapp: maskPhone(invitation.whatsapp),
-          role: invitation.role,
-          state: invitation.state,
-          sentAt: invitation.sentAt.toISO()!,
-          expiresAt: invitation.expiresAt.toISO()!,
-        })),
-        ...onceShownProps(ctx),
-      })
-    )
+    return ctx.inertia.render('console/school', {
+      ...header,
+      defaultTrialDays: await defaultTrialDays(),
+      trialExtendMaxDays: await trialExtendMaxDays(),
+      extendDefaultDays: await extendDefaultDays(),
+      supportSessionHours: await supportSessionHours(),
+      // Role the invite form starts with (`console.school.invite_default_role`).
+      inviteDefaultRole: await settings.get<'operator' | 'principal' | 'teacher'>(
+        'console.school.invite_default_role'
+      ),
+      invitationValidDays: data.invitationValidDays,
+      creationMethods: data.creationMethods,
+      members: data.members.map((member) => ({
+        publicId: member.publicId,
+        // For the password reset on Pengguna (`/pengguna/:user/atur-ulang-kata-sandi`).
+        userId: member.userId,
+        name: member.user.name,
+        // Either may be null: an account has an email, a username or both (D-681).
+        email: member.user.email,
+        username: member.user.username,
+        role: member.role,
+        status: member.status,
+        startedOn: member.startedOn.toISODate()!,
+      })),
+      invitations: data.invitations.map((invitation) => ({
+        publicId: invitation.publicId,
+        channel: invitation.channel as 'email' | 'whatsapp',
+        email: invitation.email,
+        name: invitation.name,
+        whatsapp: maskPhone(invitation.whatsapp),
+        role: invitation.role,
+        state: invitation.state,
+        sentAt: invitation.sentAt.toISO()!,
+        expiresAt: invitation.expiresAt.toISO()!,
+      })),
+      ...onceShownProps(ctx),
+    })
   }
 
   async invite(ctx: HttpContext) {

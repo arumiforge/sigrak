@@ -1,42 +1,52 @@
-import { Form } from '@inertiajs/react'
+import { useState } from 'react'
 import { Section } from '~/components/section'
-import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
-import { ConfirmAction } from '~/components/patterns/confirm_dialog'
+import { Icon } from '~/components/icon'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
-import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
+import { AccountCreation } from '~/components/accounts/account_creation'
+import { InvitationList, type OpenInvitation } from '~/components/accounts/invitation_list'
+import { OnceShownResults } from '~/components/accounts/once_shown'
+import { ResetPasswordDialog } from '~/components/accounts/reset_password_dialog'
+import type { CreationMethod, OnceShownProps } from '~/components/accounts/types'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 
-type Teacher = { publicId: string; name: string; email: string; startedOn: string }
-
-type Invitation = {
+type Teacher = {
   publicId: string
-  email: string
-  state: 'open' | 'expired' | 'accepted'
-  sentAt: string
-  expiresAt: string
+  name: string
+  /** An account has an email, a username or both (D-681). */
+  email: string | null
+  username: string | null
+  startedOn: string
+  /** False for a teacher who is also the principal or an operator here: Tim SIGRAK resets them. */
+  canReset: boolean
 }
 
-type Props = {
+type Props = OnceShownProps & {
+  creationMethods: CreationMethod[]
   teachers: Teacher[]
-  invitations: Invitation[]
-}
-
-const stateTone: Record<Invitation['state'], StatusTone> = {
-  open: 'neutral',
-  expired: 'warning',
-  accepted: 'success',
+  invitations: OpenInvitation[]
 }
 
 /**
- * /guru (operator, D-182): invite teachers by email, send an invitation
- * again, cancel it, and see who has joined.
+ * /guru (operator, D-182, D-681): make teacher accounts in the ways the
+ * school allows (email invitation, WhatsApp link, username with an
+ * initial password), see the open invitations (send again, a new
+ * WhatsApp link, cancel) and the active teachers, and reset a teacher's
+ * password. A new initial password or WhatsApp link shows once at the
+ * top of the page.
  */
-export default function Teachers({ teachers, invitations }: Props) {
+export default function Teachers({
+  creationMethods,
+  teachers,
+  invitations,
+  issuedPassword,
+  whatsAppLink,
+}: Props) {
   const t = useT()
+  const [resetting, setResetting] = useState<Teacher | null>(null)
 
   const columns: DataColumn<Teacher>[] = [
     {
@@ -47,10 +57,19 @@ export default function Teachers({ teachers, invitations }: Props) {
       cell: (teacher) => <span className="font-semibold">{teacher.name}</span>,
     },
     {
-      id: 'email',
-      header: t('auth.fields.email'),
-      value: (teacher) => teacher.email,
-      cell: (teacher) => <span className="break-all">{teacher.email}</span>,
+      id: 'account',
+      header: t('accounts.teachers.account_title'),
+      value: (teacher) => [teacher.username, teacher.email].filter(Boolean).join(' '),
+      cell: (teacher) => (
+        <span className="flex flex-col gap-0.5">
+          {teacher.username && (
+            <span className="font-mono text-sm break-all">{teacher.username}</span>
+          )}
+          {teacher.email && (
+            <span className="break-all text-muted-foreground">{teacher.email}</span>
+          )}
+        </span>
+      ),
     },
     {
       id: 'joined',
@@ -66,110 +85,69 @@ export default function Teachers({ teachers, invitations }: Props) {
     <>
       <PageHeader title={t('accounts.teachers.title')} description={t('accounts.teachers.intro')} />
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
+      <OnceShownResults issuedPassword={issuedPassword} whatsAppLink={whatsAppLink} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t('accounts.teachers.invite_title')} className="self-start">
-          <Form
-            action="/guru/undangan"
-            method="post"
-            data-page-create
-            resetOnSuccess
-            options={{ preserveScroll: true }}
-            className="space-y-4"
-          >
-            {({ errors, processing }) => (
-              <>
-                <TextField
-                  label={t('auth.fields.email')}
-                  name="email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="off"
-                  required
-                  hint={t('accounts.teachers.email_hint')}
-                  error={errors.email}
-                />
-                <Button type="submit" disabled={processing} className="w-full sm:w-auto">
-                  {processing
-                    ? t('accounts.teachers.inviting')
-                    : t('accounts.teachers.invite_action')}
-                </Button>
-              </>
-            )}
-          </Form>
+          <AccountCreation
+            methods={creationMethods}
+            base="/guru"
+            emailHint={t('accounts.teachers.email_hint')}
+          />
         </Section>
 
-        <div className="min-w-0 space-y-4">
-          <Section title={t('accounts.teachers.invitations_title')}>
-            {invitations.length === 0 ? (
-              <EmptyState
-                compact
-                icon="mail"
-                description={t('accounts.teachers.invitations_empty')}
-              />
-            ) : (
-              <ul className="divide-y">
-                {invitations.map((invitation) => (
-                  <li
-                    key={invitation.publicId}
-                    className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-3"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="font-semibold break-all">{invitation.email}</p>
-                      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                        <StatusChip tone={stateTone[invitation.state]}>
-                          {t(`accounts.invitation_states.${invitation.state}`)}
-                        </StatusChip>
-                        {invitation.state === 'expired'
-                          ? t('accounts.teachers.sent_on', {
-                              date: formatShortDate(invitation.sentAt),
-                            })
-                          : t('accounts.teachers.expires_on', {
-                              date: formatShortDate(invitation.expiresAt),
-                            })}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Form
-                        action={`/guru/undangan/${invitation.publicId}/kirim-ulang`}
-                        method="post"
-                        options={{ preserveScroll: true }}
-                      >
-                        {({ processing }) => (
-                          <Button type="submit" variant="outline" size="sm" disabled={processing}>
-                            {t('accounts.teachers.resend')}
-                          </Button>
-                        )}
-                      </Form>
-                      <ConfirmAction
-                        action={`/guru/undangan/${invitation.publicId}/batal`}
-                        label={t('accounts.teachers.cancel')}
-                        variant="ghost"
-                        size="sm"
-                        title={t('accounts.teachers.cancel_confirm', { email: invitation.email })}
-                        description={t('accounts.teachers.cancel_confirm_body')}
-                        confirmLabel={t('accounts.teachers.cancel_confirm_action')}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+        <Section title={t('accounts.teachers.invitations_title')} className="min-w-0 self-start">
+          <InvitationList invitations={invitations} base="/guru" />
+        </Section>
 
-          <Section title={t('accounts.teachers.list_title')}>
-            <DataTable
-              id="school_teachers"
-              rows={teachers}
-              columns={columns}
-              getRowId={(teacher) => teacher.publicId}
-              caption={t('accounts.teachers.list_title')}
-              empty={
-                <EmptyState compact icon="teachers" description={t('accounts.teachers.empty')} />
-              }
-            />
-          </Section>
-        </div>
+        <Section
+          className="min-w-0 lg:col-span-2"
+          title={t('accounts.teachers.list_title')}
+          description={
+            teachers.some((teacher) => !teacher.canReset)
+              ? t('accounts.teachers.reset_by_staff')
+              : undefined
+          }
+        >
+          <DataTable
+            id="school_teachers"
+            rows={teachers}
+            columns={columns}
+            getRowId={(teacher) => teacher.publicId}
+            caption={t('accounts.teachers.list_title')}
+            rowActions={(teacher) =>
+              teacher.canReset ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={t('accounts.reset.action_for', { name: teacher.name })}
+                  onClick={() => setResetting(teacher)}
+                  data-testid="teacher-reset"
+                >
+                  <Icon name="key" />
+                  {t('accounts.reset.action_short')}
+                </Button>
+              ) : null
+            }
+            empty={
+              <EmptyState compact icon="teachers" description={t('accounts.teachers.empty')} />
+            }
+          />
+        </Section>
       </div>
+
+      <ResetPasswordDialog
+        target={
+          resetting
+            ? {
+                action: `/guru/${resetting.publicId}/atur-ulang-kata-sandi`,
+                name: resetting.name,
+              }
+            : null
+        }
+        onClose={() => setResetting(null)}
+      />
     </>
   )
 }
