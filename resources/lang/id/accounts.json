@@ -2,7 +2,10 @@
   "roles": {
     "principal": "Kepala sekolah",
     "operator": "Operator sekolah",
-    "teacher": "Guru"
+    "teacher": "Guru",
+    "guru_piket": "Guru piket",
+    "wakil_kepala": "Wakil kepala sekolah",
+    "guru_bk": "Guru BK"
   },
   "statuses": {
     "active": "Aktif",

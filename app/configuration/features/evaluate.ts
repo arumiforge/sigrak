@@ -21,7 +21,11 @@ import type { TargetKind } from './entries.js'
  * 8. Rollout: with a percent and a subject, `bucket(f, s) < percent` → on,
  *    else off (§6.2, stable per school, a teacher without a school per
  *    person). A public page has no subject: the step is skipped.
- * 9. Global: the Global target's on, else the code default.
+ * 9. Global: the Global target's on, else the code default. A switch
+ *    with `levelDefaults` (an added school role, D-690) takes the code
+ *    default of the subject's levels from the Profil Jenjang (several
+ *    levels: on when any is on, D-576); a level, region or school target
+ *    above still overrides it.
  *
  * Plan cap, after every step: an add-on feature (`features.plan_mapping`)
  * that the subject's add-ons do not hold stays off; a target cannot turn
@@ -98,6 +102,8 @@ export interface FeatureInput {
   /** The add-on code of `features.plan_mapping`, null for a core feature. */
   addOn: string | null
   targets: readonly TargetRow[]
+  /** Level code → the code default for a school of that level (D-690); unset: `defaultValue`. */
+  levelDefaults?: Readonly<Record<string, boolean>>
 }
 
 export interface Evaluation {
@@ -181,7 +187,16 @@ function decide(input: FeatureInput, subject: Subject): { on: boolean; source: F
   }
 
   if (global) return { on: isOn(global), source: { kind: 'global' } }
-  return { on: input.defaultValue, source: { kind: 'default' } }
+  return { on: defaultFor(input, subject), source: { kind: 'default' } }
+}
+
+/** The code default, or the profile's for the subject's levels (D-690). */
+function defaultFor(input: FeatureInput, subject: Subject) {
+  const known = input.levelDefaults
+    ? subject.levels.filter((level) => input.levelDefaults![level] !== undefined)
+    : []
+  if (known.length === 0) return input.defaultValue
+  return known.some((level) => input.levelDefaults![level])
 }
 
 /** Whether the feature is on for the subject, and why (§6.1). */

@@ -18,9 +18,11 @@ export const controllers = {
     PasswordReset: () => import('#controllers/school/password_reset_controller'),
     RoleSwitch: () => import('#controllers/school/role_switch_controller'),
     SchoolPrint: () => import('#controllers/school/school_print_controller'),
+    SchoolRoles: () => import('#controllers/school/school_roles_controller'),
     SchoolSettings: () => import('#controllers/school/school_settings_controller'),
     Session: () => import('#controllers/school/session_controller'),
     SignUp: () => import('#controllers/school/sign_up_controller'),
+    TeacherRoles: () => import('#controllers/school/teacher_roles_controller'),
     Teachers: () => import('#controllers/school/teachers_controller'),
   },
   staff: {

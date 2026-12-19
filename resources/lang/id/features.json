@@ -22,5 +22,17 @@
   "student_custom_columns": {
     "label": "Kolom tambahan data murid",
     "help": "Sekolah bisa menambah kolom sendiri pada data murid, paling banyak sesuai batas yang diatur Tim SIGRAK."
+  },
+  "role_guru_piket": {
+    "label": "Peran guru piket",
+    "help": "Operator bisa memberikan peran guru piket kepada guru di sekolahnya. Bawaannya menyala untuk semua jenjang."
+  },
+  "role_wakil_kepala": {
+    "label": "Peran wakil kepala sekolah",
+    "help": "Operator bisa memberikan peran wakil kepala sekolah kepada guru di sekolahnya. Bawaannya menyala untuk SMP dan MTs, mati untuk SD dan MI."
+  },
+  "role_guru_bk": {
+    "label": "Peran guru BK",
+    "help": "Operator bisa memberikan peran guru BK kepada guru di sekolahnya. Bawaannya menyala untuk SMP dan MTs, mati untuk SD dan MI."
   }
 }

@@ -72,6 +72,23 @@ router
       .as('schools.cancel')
       .where('school', id)
       .where('invitation', uuid)
+    // Added school roles for an active teacher (D-691), per-account limited.
+    router
+      .post('/sekolah/:school/anggota/:membership/peran', [SchoolsController, 'giveRole'])
+      .as('schools.give_role')
+      .where('school', id)
+      .where('membership', uuid)
+      .use(accountChangesThrottle)
+    router
+      .post('/sekolah/:school/anggota/:membership/peran/:peran/cabut', [
+        SchoolsController,
+        'removeRole',
+      ])
+      .as('schools.remove_role')
+      .where('school', id)
+      .where('membership', uuid)
+      .where('peran', /^(guru-piket|wakil-kepala|guru-bk)$/)
+      .use(accountChangesThrottle)
     router
       .post('/sekolah/:school/uji-coba', [SchoolsController, 'updateTrial'])
       .as('schools.trial')
@@ -181,6 +198,8 @@ router
       'texts',
       // Template items show their body changes with `templates.*` (D-585).
       'templates',
+      // The added school roles on a school's member list (D-691).
+      'school_roles',
       // Resource pages and the log component (RS-77 part c).
       'console_resource',
       'activity',

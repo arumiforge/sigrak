@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import type { MembershipRole } from '#models/school_membership'
+import type { BaseRole } from '#models/school_membership'
 import { LayerRuleException } from './layer_rules.js'
 import LayerNotice from './models/layer_notice.js'
 import type { NoticeAudience } from './types.js'
@@ -9,14 +9,14 @@ import type { NoticeAudience } from './types.js'
  * Teachers get none: they hear about decisions on their own proposals
  * on the Usulan page.
  */
-const audiences: Record<MembershipRole, NoticeAudience[]> = {
+const audiences: Record<BaseRole, NoticeAudience[]> = {
   operator: ['operator', 'all'],
   principal: ['principal', 'all'],
   teacher: [],
 }
 
 export const Notices = {
-  async unread(role: MembershipRole) {
+  async unread(role: BaseRole) {
     const allowed = audiences[role]
     if (allowed.length === 0) return []
     const rows = await LayerNotice.query()
