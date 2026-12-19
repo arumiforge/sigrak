@@ -12,8 +12,12 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  *   link (prefills the acceptance form and the link message); optional.
  * - The channel's address is present: an email row has an email and no
  *   number; a WhatsApp row has its number until it is accepted. The
- *   number is personal data (UU PDP) and is cleared on acceptance;
- *   cancelling deletes the row.
+ *   number is personal data (UU PDP): it is cleared on acceptance,
+ *   cancelling deletes the row, and a WhatsApp invitation never accepted
+ *   is deleted `accounts.whatsapp_invitation_retention_days` days
+ *   (default 7) after `expires_at` by the daily
+ *   `whatsapp-invitations-prune` job (D-688,
+ *   app/accounts/invitation_retention.ts).
  * - At most one open row per school, channel address and role: the
  *   single `invitations_open_unique` index is replaced by one partial
  *   unique index per channel.
