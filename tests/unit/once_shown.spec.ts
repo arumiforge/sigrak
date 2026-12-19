@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
@@ -6,7 +7,8 @@ import { mayEncryptHistory } from '#accounts/once_shown'
 
 /**
  * History encryption of once-shown secrets (D-688) is asked for only
- * where the browser has Web Crypto: https, or localhost on plain http.
+ * where the browser has Web Crypto: https, or localhost on plain http;
+ * production always asks for it.
  */
 async function contextFor(host: string, secure = false) {
   const socket = new Socket()
@@ -29,5 +31,19 @@ test.group('Accounts | once-shown history encryption needs a secure context', ()
     for (const host of ['app.sigrak.test', '192.168.1.20:3333', 'localhost.evil.test']) {
       assert.isFalse(mayEncryptHistory(await contextFor(host)), host)
     }
+  })
+
+  test('production always encrypts, even when the request looks like plain http', async ({
+    assert,
+  }) => {
+    // An own property shadows the getter for this test only.
+    Object.defineProperty(app, 'inProduction', { value: true, configurable: true })
+    try {
+      assert.isTrue(mayEncryptHistory(await contextFor('app.sigrak.id')))
+      assert.isTrue(mayEncryptHistory(await contextFor('10.0.0.5:3333')))
+    } finally {
+      delete (app as { inProduction?: boolean }).inProduction
+    }
+    assert.isFalse(mayEncryptHistory(await contextFor('app.sigrak.id')))
   })
 })

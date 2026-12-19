@@ -1,11 +1,13 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
+import mail from '@adonisjs/mail/services/main'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { sessionCookieNames } from '#config/session'
 import { settings } from '#configuration/settings'
 import type { ActionMail } from '#mails/action_mail'
+import InvitationMail from '#mails/invitation_mail'
 import PasswordResetNoticeMail from '#mails/password_reset_notice_mail'
 import SchoolAccountConfirmationMail from '#mails/school_account_confirmation_mail'
 import type School from '#models/school'
@@ -21,6 +23,7 @@ import {
   inertiaPage,
   postForm,
   signIn,
+  tokenOf,
   type Session,
 } from '#tests/accounts'
 
@@ -132,6 +135,36 @@ test.group('Accounts | a reset sends a notice to a confirmed email (D-688)', (gr
     assert.lengthOf(fake.mails.queued(), 1)
   })
 
+  test('a notice that cannot be queued is logged; the reset still shows its password', async ({
+    client,
+    assert,
+  }) => {
+    fakeMail()
+    const { school, session } = await operatorSchool(client, 'SD Antrean Mati')
+    const row = await joinSchool(school, await usernameUser('guru.rina', 'rina@uji.test', true))
+    // An own property shadows the manager's method for this test only.
+    Object.defineProperty(mail, 'sendLater', {
+      value: async () => {
+        throw new Error('queue down')
+      },
+      configurable: true,
+    })
+    try {
+      const { response } = await guru(
+        client,
+        session,
+        `/guru/${row.publicId}/atur-ulang-kata-sandi`,
+        { method: 'initial_password' }
+      )
+      assert.equal(response.header('location'), '/guru')
+    } finally {
+      delete (mail as { sendLater?: unknown }).sendLater
+    }
+    const page = await inertiaPage(client, session, '/guru')
+    assert.isString(page.inertiaProps.issuedPassword?.password)
+    assert.match(page.body().flash?.success ?? '', /Rina Lestari/)
+  })
+
   test('a console reset names Tim SIGRAK and leaves the link out', async ({ client, assert }) => {
     const { fake } = fakeMail()
     const school = await createSchool('SD Konsol Pemberitahuan')
@@ -181,6 +214,8 @@ test.group('Accounts | the confirmation mail of an account a school made (D-688)
     assert.include(byOperator.content.paragraphs[0], 'SD Buatan Operator')
     assert.include(byOperator.content.paragraphs[0], 'operator sekolah')
     assert.include(byOperator.content.action!.url, '/konfirmasi-email/')
+    // The address is not confirmed yet, so the mail carries no name (UU PDP).
+    assert.notInclude(textOf(byOperator), 'Budi')
     assert.isTrue(
       byOperator.content.footnotes.some((line) => line.includes('abaikan email ini')),
       'an ignore line'
@@ -200,6 +235,7 @@ test.group('Accounts | the confirmation mail of an account a school made (D-688)
     assert.instanceOf(byStaff, SchoolAccountConfirmationMail)
     assert.include(byStaff.content.paragraphs[0], 'SD Buatan Konsol')
     assert.include(byStaff.content.paragraphs[0], 'Tim SIGRAK')
+    assert.notInclude(textOf(byStaff), 'Sari')
   })
 })
 
@@ -245,6 +281,11 @@ test.group('Accounts | WhatsApp links and a signed-in account (D-688)', (group) 
   }) => {
     const { school, token, session } = await inviteBudi(client)
 
+    const forGuest = await inertiaPage(client, await guest(client), `/undangan/${token}`)
+    assert.isTrue(forGuest.inertiaProps.invitation.mayJoin)
+    const forInviter = await inertiaPage(client, session, `/undangan/${token}`)
+    assert.isFalse(forInviter.inertiaProps.invitation.mayJoin)
+
     const byInviter = await postForm(client, session, `/undangan/${token}`, {})
     assert.equal(byInviter.response.header('location'), `/undangan/${token}`)
     const refused = await inertiaPage(client, byInviter.session, `/undangan/${token}`)
@@ -255,6 +296,8 @@ test.group('Accounts | WhatsApp links and a signed-in account (D-688)', (group) 
 
     const { user: member } = await createMember(school, 'teacher')
     const memberSession = await signIn(client, 'app', member.email)
+    const forMember = await inertiaPage(client, memberSession, `/undangan/${token}`)
+    assert.isFalse(forMember.inertiaProps.invitation.mayJoin)
     const byMember = await postForm(client, memberSession, `/undangan/${token}`, {})
     assert.equal(byMember.response.header('location'), `/undangan/${token}`)
     const [open] = await allInvitations()
@@ -263,6 +306,8 @@ test.group('Accounts | WhatsApp links and a signed-in account (D-688)', (group) 
 
     const { user: outsider } = await createMember(await createSchool('SD Lain'), 'teacher')
     const outsiderSession = await signIn(client, 'app', outsider.email)
+    const forOutsider = await inertiaPage(client, outsiderSession, `/undangan/${token}`)
+    assert.isTrue(forOutsider.inertiaProps.invitation.mayJoin)
     const joined = await postForm(client, outsiderSession, `/undangan/${token}`, {})
     assert.equal(joined.response.header('location'), '/')
     const membership = await SchoolMembership.query({ connection: 'owner' })
@@ -387,5 +432,41 @@ test.group('Accounts | one sign-in failure budget per account (D-183)', (group) 
     const neutral = await loginError(client, unknown.sessionId!)
     assert.notMatch(neutral ?? '', /Terlalu banyak percobaan/)
     assert.match(neutral ?? '', /salah/)
+  })
+
+  test('failures on /masuk and on the invitation page share the account’s count', async ({
+    client,
+    assert,
+  }) => {
+    const { fake, restore } = fakeMail()
+    try {
+      const rina = await usernameUser('guru.rina', 'rina@uji.test', true)
+      const { session } = await operatorSchool(client, 'SD Hitungan Undangan')
+      await guru(client, session, '/guru/undangan', { email: 'rina@uji.test' })
+      const [invitation] = fake.mails.queued((queued) => queued instanceof InvitationMail)
+      const token = tokenOf(invitation)
+      await limiter.clear(['memory'])
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await login(client, 'app', { login: 'guru.rina', password: 'salah-sekali' })
+      }
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await postForm(client, await guest(client), `/undangan/${token}`, {
+          password: 'salah-sekali',
+        })
+      }
+      const blocked = await postForm(client, await guest(client), `/undangan/${token}`, {
+        password: PASSWORD,
+      })
+      assert.equal(blocked.response.header('location'), `/undangan/${token}`)
+      const page = await inertiaPage(client, blocked.session, `/undangan/${token}`)
+      assert.match(page.inertiaProps.errors?.password ?? '', /Terlalu banyak percobaan/)
+      assert.lengthOf(
+        await SchoolMembership.query({ connection: 'owner' }).where('user_id', rina.id),
+        0
+      )
+    } finally {
+      restore()
+    }
   })
 })

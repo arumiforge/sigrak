@@ -608,7 +608,7 @@
       },
       "school_account_confirmation": {
         "subject": "Konfirmasi email akun SIGRAK",
-        "heading": "Halo, {name}",
+        "heading": "Konfirmasi email akun SIGRAK",
         "body": "Akun SIGRAK Anda di {school} dibuat oleh {by} dengan email ini. Tekan tombol di bawah untuk memastikan email ini milik Anda.",
         "action": "Konfirmasi email",
         "expires": "Tautan ini hanya bisa dipakai sekali, sampai {expires_at}.",

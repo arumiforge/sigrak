@@ -30,6 +30,12 @@ type Props = {
      * the person sees which account joins.
      */
     signedInAs?: string | null
+    /**
+     * False when the signed-in account may not spend this WhatsApp link
+     * (it made the invitation or is already active in the school): the
+     * page says so instead of offering to join.
+     */
+    mayJoin?: boolean
   } | null
   /** Cloudflare Turnstile on the forms without a session while it is on (D-504). */
   turnstile?: { siteKey: string } | null
@@ -93,6 +99,8 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
           <p>{t('accounts.invitation.other_account_body', values)}</p>
           <SignOutButton />
         </div>
+      ) : mode === 'join' && invitation.mayJoin === false ? (
+        <p className="mt-6">{t('accounts.invitation.already_member')}</p>
       ) : (
         <Form
           action={url}

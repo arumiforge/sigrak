@@ -1,6 +1,7 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
+import logger from '@adonisjs/core/services/logger'
 import { randomBytes } from 'node:crypto'
 import { areaUrl } from '#config/hosts'
 import type Invitation from '#models/invitation'
@@ -222,9 +223,26 @@ export type ResetBy = { by: 'operator'; schoolId: number; schoolName: string } |
  * it was unexpected; never the new password or link. An unconfirmed
  * address may be mistyped (D-688), so it gets nothing. Call after the
  * reset has committed. True when a mail was queued.
+ *
+ * The reset has already happened, so a queue that fails is logged
+ * (without the address or name) and the caller carries on: the
+ * once-shown password or link is still flashed.
  */
 export async function mailResetNotice(user: User, resetBy: ResetBy, at: DateTime) {
   if (user.email === null || user.emailVerifiedAt === null) return false
+  try {
+    await queueResetNotice(user, user.email, resetBy, at)
+    return true
+  } catch (error) {
+    logger.error(
+      { userId: user.id, by: resetBy.by, error: error instanceof Error ? error.name : 'unknown' },
+      'Password reset notice could not be queued'
+    )
+    return false
+  }
+}
+
+async function queueResetNotice(user: User, email: string, resetBy: ResetBy, at: DateTime) {
   const writer = await messageTemplates.writerFor(
     resetBy.by === 'operator' ? resetBy.schoolId : null
   )
@@ -234,11 +252,10 @@ export async function mailResetNotice(user: User, resetBy: ResetBy, at: DateTime
       : writer.t('configuration.templates.email.by.staff')
   await mail.sendLater(
     new PasswordResetNoticeMail(
-      { email: user.email, name: user.name, by, at: await linkExpiryText(at) },
+      { email, name: user.name, by, at: await linkExpiryText(at) },
       writer
     )
   )
-  return true
 }
 
 /** Throws ResetNotAllowedError unless `operatorMayReset`. */

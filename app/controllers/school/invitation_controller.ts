@@ -65,6 +65,11 @@ export default class InvitationController {
     if (await this.#redirectedSession(ctx, `/undangan/${ctx.params.token}`)) return
     const { invitation } = open
     const mode = await this.#modeFor(ctx, open)
+    // A WhatsApp link the signed-in account may not spend (store refuses it too): the page says so.
+    const mayJoin =
+      mode !== 'join' ||
+      open.invitation.channel !== 'whatsapp' ||
+      !(await mayNotJoin(open, ctx.auth.use('web').user as User))
     return ctx.inertia.render('auth/invitation', {
       invitation: {
         channel: invitation.channel as 'email' | 'whatsapp',
@@ -78,6 +83,7 @@ export default class InvitationController {
           mode === 'new_username' ? await suggestUsername(invitation.name ?? '') : null,
         // The account on this device, so the person sees who joins or must sign out first.
         signedInAs: signedInLabel(ctx),
+        mayJoin,
       },
       turnstile: needsTurnstile(mode) ? await Turnstile.widget() : null,
     })
@@ -126,13 +132,16 @@ export default class InvitationController {
         accepted = await acceptInvitation(token, { user })
       } else if (mode === 'sign_in') {
         const { password } = await ctx.request.validateUsing(acceptExistingAccountValidator)
+        // Counted per account like /masuk (D-183, D-479): failures here and there share one budget.
+        const known = await User.findForAuth(['email', 'username'], email)
         const result = await attemptLogin(
           ctx,
           'app',
           email,
           'password',
           ctx.i18n.t('accounts.invitation.wrong_password'),
-          () => User.verifyCredentials(email, password).catch(() => null)
+          () => User.verifyCredentials(email, password).catch(() => null),
+          known?.id ?? null
         )
         if (!result.ok) return backWithFieldError(ctx, back, result.field, result.message)
         accepted = await acceptInvitation(token, { user: result.account })

@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import app from '@adonisjs/core/services/app'
 import type { IssuedPassword } from '#accounts/school_accounts'
 import type { WhatsAppLink } from '#accounts/invitations'
 
@@ -68,10 +69,12 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
  * `*.localhost`) and the loopback address on plain http. On a plain-http
  * development host (a LAN address, a `*.test` name) the page would fail
  * to store its history entry and the once-shown panel would be lost, so
- * encryption is asked for only where the browser can do it. Production is always https.
+ * encryption is asked for only where the browser can do it. Production is
+ * always https and always encrypts, whatever the request looks like behind
+ * the proxy.
  */
 export function mayEncryptHistory(ctx: HttpContext) {
-  if (ctx.request.secure()) return true
+  if (app.inProduction || ctx.request.secure()) return true
   const host = ctx.request.hostname()?.toLowerCase() ?? null
   return host !== null && (LOOPBACK_HOSTS.has(host) || host.endsWith('.localhost'))
 }

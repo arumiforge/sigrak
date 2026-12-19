@@ -78,16 +78,16 @@ const DEFINITIONS: MessageTemplateDef[] = [
     defaultBody: linkMail('auth.mail.reset'),
   },
   {
-    // An account made by the operator or Tim SIGRAK with an optional email (RS-92, D-688).
+    // An account made by the operator or Tim SIGRAK with an optional email (RS-92, D-688). The
+    // address is not confirmed yet and may be mistyped, so the mail carries no name (UU PDP).
     key: 'email.school_account_confirmation',
     channel: 'email',
-    fields: [field('nama'), field('nama_sekolah', true), field('oleh'), field('batas_waktu', true)],
+    fields: [field('nama_sekolah', true), field('oleh'), field('batas_waktu', true)],
     hasAction: true,
     regional: true,
     previewSource: null,
     defaultBody: (t) => {
       const values = {
-        name: '{nama}',
         school: '{nama_sekolah}',
         by: '{oleh}',
         expires_at: '{batas_waktu}',

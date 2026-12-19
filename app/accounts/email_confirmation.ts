@@ -57,7 +57,6 @@ export async function sendEmailConfirmation(user: User, madeBy?: AccountMadeBy):
       new SchoolAccountConfirmationMail(
         {
           email,
-          name: user.name,
           school: madeBy.schoolName,
           by: writer.t(`configuration.templates.email.created_by.${madeBy.by}`),
           url,
