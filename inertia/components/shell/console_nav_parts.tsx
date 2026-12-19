@@ -235,8 +235,11 @@ function SortableFavorites({ label, ...rowProps }: RowProps & { label: string })
   }
 
   /**
-   * Set when a drop reorders the list: dnd-kit slides the rows after a
-   * drop itself, so the rows skip their own slide on that one render.
+   * Set when a drop reorders the list. By then the other rows already
+   * stand in their new places (dnd-kit moved them during the drag), and
+   * the dropped row snaps the rest of the way from where it was let go
+   * (dnd-kit 10 has no slide on the drop render); a slide from the old
+   * slot would replay the move, so the rows skip it on that one render.
    */
   const dropped = useRef(false)
   // Child layout effects run first, so the flag is cleared after the rows read it.
@@ -279,14 +282,13 @@ function SortableFavorites({ label, ...rowProps }: RowProps & { label: string })
 }
 
 /**
- * One sortable row. The dragged row follows the pointer (direct
- * manipulation); after a drop dnd-kit slides it into its slot (its
- * default layout animation, which only runs after a drag). Every other
- * change of place (Naikkan, Turunkan, a failed save putting the list
- * back, a pin added or removed) slides from the row's last measured
- * offset in the list (FLIP), since dnd-kit measures rows only while
- * dragging. Both use the motion tokens; under reduced motion rows jump
- * to their place.
+ * One sortable row. While dragging, the dragged row follows the pointer
+ * (direct manipulation) and the others make room with the motion
+ * tokens; on the drop the dragged row snaps into its slot (no drop
+ * animation). Every other change of place (Naikkan, Turunkan, a failed
+ * save putting the list back, a pin added or removed) slides from where
+ * the row was shown (FLIP), since dnd-kit measures rows only while
+ * dragging. Under reduced motion rows jump to their place.
  */
 function SortableFavorite({
   item,
@@ -304,6 +306,7 @@ function SortableFavorite({
     transform,
     transition,
     isDragging,
+    isSorting,
   } = useSortable({
     id: item.key,
     transition: reduced ? null : SORT_TRANSITION,
@@ -320,20 +323,30 @@ function SortableFavorite({
     },
     [setNodeRef]
   )
-  /** The row's offset in the list (the `relative` ul) after the last render; transforms do not count. */
+  /** The row's layout offset in the list (the `relative` ul) after the last render; transforms do not count. */
   const lastTop = useRef<number | null>(null)
   useLayoutEffect(() => {
+    // dnd-kit moves the rows during a drag; the drop render measures again.
+    if (isSorting) return
     const node = row.current
+    const list = node?.parentElement
     // Hidden (the sidebar below `lg`): nothing to measure, so no slide from a fake place.
-    if (!node || node.offsetParent === null) {
+    if (!node || !list || node.offsetParent === null) {
       lastTop.current = null
       return
     }
     const top = node.offsetTop
-    const from = lastTop.current
+    const before = lastTop.current
     lastTop.current = top
-    if (from === null || from === top || reduced || dropped.current || isDragging) return
-    node.animate([{ transform: `translateY(${from - top}px)` }, { transform: 'none' }], {
+    if (before === null || before === top || reduced || dropped.current) return
+    // Where the row is shown now, against its new layout: a slide still running (two quick
+    // Naikkan, a rollback mid-slide) moves it, so the next slide starts there, not from a jump.
+    const shift = node.getBoundingClientRect().top - list.getBoundingClientRect().top - top
+    const from = before + shift - top
+    for (const running of node.getAnimations()) if (running.id === SLIDE_ID) running.cancel()
+    if (Math.abs(from) < 1) return
+    node.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], {
+      id: SLIDE_ID,
       duration: SORT_TRANSITION.duration,
       easing: SORT_TRANSITION.easing,
     })
@@ -358,7 +371,7 @@ function SortableFavorite({
           {...attributes}
           {...listeners}
           className={cn(
-            'absolute top-0 right-11 inline-flex h-11 w-8 pointer-coarse:w-11 cursor-grab touch-none items-center justify-center rounded-lg text-sidebar-foreground/70 opacity-0 outline-none hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring active:cursor-grabbing group-focus-within/fav:opacity-100 group-hover/fav:opacity-100 pointer-coarse:opacity-100',
+            'absolute top-0 right-11 inline-flex h-11 w-8 any-pointer-coarse:w-11 cursor-grab touch-none items-center justify-center rounded-lg text-sidebar-foreground/70 opacity-0 outline-none hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring active:cursor-grabbing group-focus-within/fav:opacity-100 group-hover/fav:opacity-100 any-pointer-coarse:opacity-100',
             isDragging && 'opacity-100'
           )}
         >
@@ -368,6 +381,9 @@ function SortableFavorite({
     </li>
   )
 }
+
+/** The FLIP slide of a row, so a newer slide can cancel it. */
+const SLIDE_ID = 'favorite-slide'
 
 /** `--duration-base` with `--ease-standard`, as dnd-kit wants it. */
 const SORT_TRANSITION = {
@@ -403,7 +419,7 @@ function FavoriteRow({
         // Room for the drag handle only while it shows (44 px on touch), so names stay whole at rest.
         !collapsed &&
           handleSpace &&
-          'group-focus-within/fav:pr-19 group-hover/fav:pr-19 pointer-coarse:pr-22',
+          'group-focus-within/fav:pr-19 group-hover/fav:pr-19 any-pointer-coarse:pr-22',
         active
           ? 'bg-sidebar-accent text-sidebar-accent-foreground'
           : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
