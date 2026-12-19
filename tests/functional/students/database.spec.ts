@@ -514,6 +514,38 @@ test.group('Students | keys and composite foreign keys', (group) => {
     await createStudent(a.school, { parent_whatsapp: '+6281234567890' })
   })
 
+  test('NIS is unique per school ignoring letter case, among filled-in values', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+
+    await createStudent(a.school, { nis: '4a-001' })
+    await assertDbError(
+      assert,
+      createStudent(a.school, { nis: '4A-001', name: 'Murid Kembar' }),
+      UNIQUE,
+      'students_school_nis_unique'
+    )
+    // Outer spaces never reach the index: the NIS check refuses them.
+    await assertDbError(
+      assert,
+      createStudent(a.school, { nis: ' 4a-001 ', name: 'Murid Spasi' }),
+      CHECK,
+      'students_nis_check'
+    )
+    // The same NIS in another school, and pupils without NIS, are fine.
+    await createStudent(b.school, { nis: '4A-001' })
+    await createStudent(a.school, { nis: null, name: 'Tanpa NIS Satu' })
+    await createStudent(a.school, { nis: null, name: 'Tanpa NIS Dua' })
+
+    // The index trims as well, in case the NIS check ever loosens.
+    const index = await owner().rawQuery(
+      `SELECT pg_get_indexdef('students_school_nis_unique'::regclass) AS definition`
+    )
+    assert.include(index.rows[0].definition, 'lower(btrim((nis)::text))')
+    assert.include(index.rows[0].definition, 'WHERE (nis IS NOT NULL)')
+  })
+
   test('children stay inside their pupil’s school', async ({ assert }) => {
     const { a, b } = await createTwoSchools()
     const own = await seedSchool(a.school)

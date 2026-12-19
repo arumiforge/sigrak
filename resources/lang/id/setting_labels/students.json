@@ -5,6 +5,12 @@
         "label": "Batas kolom tambahan data murid",
         "help": "Jumlah kolom tambahan paling banyak yang bisa dipakai sekolah pada data murid. Nilai sekolah diatur oleh Tim SIGRAK."
       }
+    },
+    "import": {
+      "max_rows": {
+        "label": "Batas baris impor data murid",
+        "help": "Jumlah baris data murid paling banyak dalam satu berkas impor. Nilai sekolah diatur oleh Tim SIGRAK."
+      }
     }
   }
 }
