@@ -41,12 +41,16 @@ import { enrollmentDbError, StudentRuleError } from './errors.js'
  * closed school year is read-only (D-318). Dates are WIB dates (D-165).
  *
  * **Locks.** Every write first locks the pupil's `students` row
- * (`lockStudent`), then the enrolment rows it changes, always in that
- * order, so concurrent writes for one pupil (enrol, move, end, "Salah
- * input") run one after the other and each sees the others' rows: the
- * `later_enrollment` check cannot miss an enrolment written at the same
- * time. A caller that joins with its own transaction must not lock the
- * pupil's enrolments before calling in.
+ * (`lockStudent`, FOR NO KEY UPDATE), then the enrolment rows it changes,
+ * always in that order, so concurrent writes for one pupil (enrol, move,
+ * end, "Salah input") run one after the other and each sees the others'
+ * rows: the `later_enrollment` check cannot miss an enrolment written at
+ * the same time. FOR NO KEY UPDATE, not FOR UPDATE: inserts that reference
+ * the pupil (custom values, photos, data logs) take FOR KEY SHARE on the
+ * row, which FOR UPDATE would block (and could deadlock with); the weaker
+ * lock still conflicts with itself and with any UPDATE of the row. A
+ * caller that joins with its own transaction must not lock the pupil's
+ * enrolments before calling in.
  */
 
 /** Reasons that take the pupil off the roll for good: never dated after today. */
@@ -156,12 +160,16 @@ async function openClass(classId: number) {
 }
 
 /**
- * Locks the pupil's row for the rest of the transaction (FOR UPDATE),
- * scoped to the context's school like every `Student` query. The first
- * lock of every enrolment write; see "Locks" above.
+ * Locks the pupil's row for the rest of the transaction (FOR NO KEY
+ * UPDATE), scoped to the context's school like every `Student` query. The
+ * first lock of every enrolment write; see "Locks" above. Lucid has no
+ * `forNoKeyUpdate`, so the lock is set on the underlying knex builder of
+ * the same scoped query.
  */
 async function lockStudent(studentId: number): Promise<Student> {
-  return Student.query().where('id', studentId).forUpdate().firstOrFail()
+  const query = Student.query().where('id', studentId)
+  query.knexQuery.forNoKeyUpdate()
+  return query.firstOrFail()
 }
 
 function coveringQuery(studentId: number, date: DateTime) {
