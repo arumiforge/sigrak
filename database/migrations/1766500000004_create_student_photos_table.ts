@@ -2,7 +2,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
 import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 
 /**
- * Pupil photos (attendance design §3; D-613, D-684): one row per pupil
+ * Pupil photos (attendance design §3; D-613, D-685): one row per pupil
  * with the storage key of the file on the private disk (purpose
  * `pupil_photo`, personal data). The table exists whatever the switch
  * says; `features.student_photos` gates upload and display. Never used

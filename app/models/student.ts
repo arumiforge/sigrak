@@ -17,13 +17,13 @@ export const RELIGIONS = ['islam', 'kristen', 'katolik', 'hindu', 'buddha', 'kho
 export type Religion = (typeof RELIGIONS)[number]
 
 /**
- * A pupil of a school (D-684): a record, never an account. No status:
+ * A pupil of a school (D-685): a record, never an account. No status:
  * whether the pupil is on the roll on a date comes from the dated
  * enrolments (`app/students/enrollments.ts`). `nisn` is a field, never a
  * key. `parentWhatsapp` is stored as `+628…`, masked in lists and in the
- * change log (D-608). Deleting the record takes enrolments, custom
- * values, the photo row and the log along (the photo file is the
- * service's job).
+ * change log, never in application logs (D-608). Deleting the record
+ * takes enrolments, custom values, the photo row and the log along (the
+ * photo file is the service's job).
  */
 export default class Student extends compose(StudentSchema, withPublicId, withSchoolScope) {
   declare gender: Gender

@@ -4,7 +4,7 @@ import { SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
- * The change log of pupil data (D-684, attendance design §9): one row
+ * The change log of pupil data (D-685, attendance design §9): one row
  * per change, in the same transaction as the change. Parent numbers
  * never reach it in full (D-608): values under a phone-like key are
  * masked, and any mobile number left in a string is masked too, in

@@ -9,7 +9,7 @@ import { logStudentData } from './data_log.js'
 import { enrollmentDbError, StudentRuleError } from './errors.js'
 
 /**
- * Dated enrolments (D-615, D-684; attendance design §3): the rules on
+ * Dated enrolments (D-615, D-685; attendance design §3): the rules on
  * top of what the database enforces (no overlap per pupil while
  * uncancelled, dates in order and inside the class's school year).
  *

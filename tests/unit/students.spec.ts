@@ -7,7 +7,7 @@ import { maskChanges } from '../../app/students/data_log.js'
 import { enrollmentDbError, StudentRuleError } from '../../app/students/errors.js'
 
 /**
- * Pure parts of the pupil data (RS-91 part a, D-684): database errors
+ * Pure parts of the pupil data (RS-91 part a, D-685): database errors
  * mapped to rule errors, parent numbers masked for the change log, and
  * the registry entries of attendance design §12.2–12.3.
  */

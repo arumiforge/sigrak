@@ -12,7 +12,7 @@ import { SchoolContext } from '#tenancy/school_context'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 
 /**
- * Database walls of the pupil tables (RS-91 part a, D-684): RLS between
+ * Database walls of the pupil tables (RS-91 part a, D-685): RLS between
  * schools, the enrolment invariants (no overlap while uncancelled,
  * dates in order and inside the class's school year), NISN unique per
  * school, composite foreign keys and the append-only change log. Rows

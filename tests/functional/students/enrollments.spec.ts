@@ -42,7 +42,7 @@ import {
 import SchoolClass from '../../../app/school_year/models/school_class.js'
 
 /**
- * The enrolment service and the pupil models (RS-91 part a, D-684):
+ * The enrolment service and the pupil models (RS-91 part a, D-685):
  * on the roll on a date, enrol with the year's end as default, moving
  * class in one transaction, ending with a reason, "Salah input",
  * backdating, the change log with masked parent numbers, and the

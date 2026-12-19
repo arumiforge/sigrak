@@ -5,7 +5,7 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 /**
  * Columns of `student_custom_values` the read-only staff role (support,
  * D-469) may read: all but `value`, free text a school may fill with
- * health or family details (D-684). Column grants are a snapshot: a
+ * health or family details (D-685). Column grants are a snapshot: a
  * later column it may read needs its own `GRANT SELECT (<column>) ON
  * student_custom_values TO sigrak_staff_readonly`.
  */
@@ -20,7 +20,7 @@ const CUSTOM_VALUE_STAFF_READ_COLUMNS = [
 
 /**
  * Custom pupil columns a school adds itself (attendance design §3;
- * D-614, D-684).
+ * D-614, D-685).
  *
  * `student_custom_fields`:
  * - `kind` ∈ {`text`,`number`,`date`,`choice`}; `choices` is a JSON

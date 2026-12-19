@@ -5,7 +5,7 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 /**
  * Columns the read-only staff role (support, D-469) may read: all but
  * `changes`, whose before and after values hold religion, the birth
- * date and the address of edited pupils (D-684). Column grants are a
+ * date and the address of edited pupils (D-685). Column grants are a
  * snapshot: a later column it may read needs its own `GRANT SELECT
  * (<column>) ON student_data_logs TO sigrak_staff_readonly`.
  */
@@ -22,7 +22,7 @@ const LOG_STAFF_READ_COLUMNS = [
 ] as const
 
 /**
- * Change log of pupil data (attendance design §9; D-684): pupil data
+ * Change log of pupil data (attendance design §9; D-685): pupil data
  * and enrolment changes, custom column changes, photo upload and
  * deletion, written in the same transaction as the change.
  *

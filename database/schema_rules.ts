@@ -55,7 +55,7 @@ export default {
         state: { tsType: `'on' | 'off'`, decorators: [{ name: '@column' }] },
       },
     },
-    // Pupil records (RS-91, D-684): religion (D-036), the parent's number (D-608), the
+    // Pupil records (RS-91, D-685): religion (D-036), the parent's number (D-608), the
     // address and the birth date never leave through serialize(); presenters pick fields.
     students: {
       columns: {

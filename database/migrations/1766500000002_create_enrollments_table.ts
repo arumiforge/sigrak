@@ -5,7 +5,7 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
 /**
  * Columns the read-only staff role (support, D-469) may read: all but
  * `end_note`, free text a school may fill with health or family
- * details (D-684). Column grants are a snapshot: a later column it may
+ * details (D-685). Column grants are a snapshot: a later column it may
  * read needs its own `GRANT SELECT (<column>) ON enrollments TO
  * sigrak_staff_readonly`.
  */
@@ -27,7 +27,7 @@ const ENROLLMENT_STAFF_READ_COLUMNS = [
 
 /**
  * Dated enrolments: which class a pupil is in, from which day to which
- * day (attendance design §3; D-614, D-615, D-684). Replaces the old
+ * day (attendance design §3; D-614, D-615, D-685). Replaces the old
  * `status` design of the data model.
  *
  * - Pupil and class of the same school: composite foreign keys on

@@ -24,7 +24,7 @@ const STUDENT_STAFF_READ_COLUMNS = [
 
 /**
  * Pupils of a school (data model: School year, classes, students;
- * attendance design §3; D-613, D-614, D-684).
+ * attendance design §3; D-613, D-614, D-685).
  *
  * - **A record, never an account.** No status column: whether a pupil
  *   is on the roll on a date comes from `enrollments`.
@@ -35,8 +35,8 @@ const STUDENT_STAFF_READ_COLUMNS = [
  *   (not recorded yet).
  * - `parent_whatsapp` stored as `+628…` (web baseline §5 phone rule,
  *   `app/accounts/phone.ts`); masked in lists (D-608), never in
- *   application logs, only masked in the change log (D-684).
- * - `address`: free text; never shown outside the school (D-684). A
+ *   application logs, only masked in the change log (D-685).
+ * - `address`: free text; never shown outside the school (D-685). A
  *   desa region code may come later with Dapodik (P4-01).
  * - `(id, school_id)` is unique so enrolments, custom values, photos
  *   and logs can point at a pupil of their own school only (composite
