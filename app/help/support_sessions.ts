@@ -5,6 +5,7 @@ import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { settings } from '#configuration/settings'
+import { BASE_ROLES } from '../school_roles/roles.js'
 import SupportSession from './models/support_session.js'
 
 /**
@@ -251,10 +252,14 @@ export async function readSchoolView(
       .first()
     if (!school) throw new NoSupportSessionException()
 
+    // Base-role rows only (D-690): an added role (Guru piket, Wakil
+    // kepala, Guru BK) is a membership row that rides on the base row,
+    // like the role switch and the console school list.
     const members = await trx
       .from('school_memberships as m')
       .join('users as u', 'u.id', 'm.user_id')
       .where('m.school_id', schoolId)
+      .whereIn('m.role', [...BASE_ROLES])
       .orderBy('m.status', 'asc')
       .orderBy('m.role', 'asc')
       .orderBy('u.name', 'asc')

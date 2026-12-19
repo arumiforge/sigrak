@@ -1,10 +1,10 @@
 # RS-92 — School roles and accounts
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (part a done in #224; part b next)
+- **Status:** in-progress (part a done in #224; part b in progress)
 - **Tier:** high (D-542): sign-in, passwords, sessions, invitations and role powers
-- **Owner:** — (part a: igi/optimistic-clarke-ofobeu)
-- **Agents and skills:** orchestrator (main session); `Explore` for the code survey; `database` (migrations: username, must-change flag, invitation channel), `backend` (sign-in, invitations, first-sign-in password change, settings, Profil Jenjang roles and power defaults, Japa tests), `frontend` (sign-in, invitation, set-password and account-creation screens, Indonesian copy); `qa` and `security` reviews as separate agents; skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (sign-in, passwords, rate limits), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
+- **Owner:** igi/bold-planck-mgt608 (part b); part a: igi/optimistic-clarke-ofobeu
+- **Agents and skills:** orchestrator (main session); `Explore` for the code survey; `architect` (part b: school-role power matrix), `database` (migrations: username, must-change flag, invitation channel; part b: roles), `backend` (sign-in, invitations, first-sign-in password change, settings, Profil Jenjang roles and power defaults, Japa tests), `frontend` (sign-in, invitation, set-password and account-creation screens, Indonesian copy); `qa` and `security` reviews as separate agents; skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (sign-in, passwords, rate limits), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (product and security; the developer of the area for the code, D-541)
 - **Approving PR:** part a #224; part b its own PR
 - **Depends on:** RS-90 (D-615…D-617, `docs/drafts/attendance-design.md` §11.1), RS-73…RS-77 (registry, power matrix), RS-45 (Profil Jenjang)
@@ -28,7 +28,9 @@ School staff accounts as D-610…D-612 decide: Guru piket and Wakil kepala are s
 The code survey found no school-role power matrix (the RS-74 matrix covers staff roles only), no `username` column, a required `email`, and sessions with an idle limit only. The task is split (D-556):
 
 - **Part a (this session): accounts and sign-in.** Username sign-in, the three ways to create an account with the allowed-ways setting, the initial password changed at the first sign-in, operator and console password resets, session defaults (8 h idle, 7 days at most) and password rules (minimum 8, common-password check, no letter-and-digit rule for school accounts).
-- **Part b (next session): school roles.** `guru_piket`, `wakil_kepala` and `guru_bk` (D-522, D-682) as membership roles; the Profil Jenjang lists the school roles; a school-role power matrix with the §11.1 defaults, editable by the school (D-610, D-559); the operator gives and removes the roles, the principal is notified; `docs/final/data-model.md` roles rows. Needs an `architect` pass on the school-role matrix first.
+- **Part b: school roles** (design `docs/drafts/school-role-powers.md`, decisions D-690, D-691). Split again (D-556):
+  - **b1 (this PR):** `guru_piket`, `wakil_kepala`, `guru_bk` as membership rows with the database trigger and `school_role_events`; availability switches with the per-level profile default; the code catalogue with §11.1 defaults and `schoolCan`/`requirePower`; the operator and console give and remove roles (no self-grant); the principal's "Perubahan peran" list on Persetujuan; the Guru BK reset event; a read-only matrix page; `docs/final/data-model.md` rows. File lists: design note §6 b1.
+  - **b2 (next PR, after b1 merges):** `school_role_powers`, the change-flow subject `school_role_power` (operator proposes, principal approves) and the editable matrix. File lists: design note §6 b2.
 
 ## Part a plan (developer's choices, D-541)
 
@@ -80,6 +82,14 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 | R2 | Who gives Guru piket, Wakil kepala and Guru BK? | The operator; logged, the principal is notified | D-682, D-182 |
 | R3 | How long is an unused WhatsApp invitation's number kept? | Deleted 7 days after it expires; Pemilik-only setting | D-688 |
 | R3 | Reset scope wider than R1 (operator any eligible teacher, console any school account)? | Keep it wide, and send a notice to the confirmed email on every reset | D-688, D-183 |
+| B1 | Merge rights across base roles (principal who also teaches)? | No, the role switch stays; only added roles join the teacher role | D-690 |
+| B1 | Who edits the school matrix? | The operator proposes, the principal approves | D-690 |
+| B1 | May the operator give an added role to themselves? | No; Tim SIGRAK gives it from the console | D-691 |
+| B1 | Operator reset of a Guru BK account (could read counselling notes)? | Allowed; the principal and the Guru BK's confirmed email are notified | D-691 |
+| B2 | Roles in the SD and MI profiles | All three listed; only Guru piket on by default, Wakil kepala and Guru BK off but switchable per school or several schools | D-690 |
+| B2 | Principal's notice channel | Persetujuan only, no email | D-691 |
+| B2 | Wakil kepala's powers | §11.1 only | D-690 |
+| B2 | Locked columns and a national default matrix | Principal, operator and counselling access locked in code; national matrix later | D-690 |
 
 ## Next session
 

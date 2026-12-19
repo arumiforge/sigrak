@@ -216,6 +216,7 @@ test.group('Staff | area scopes (D-338)', (group) => {
     const props = await propsOf(client, session, page)
     assert.deepEqual(props.can, {
       manageInvitations: false,
+      manageRoles: false,
       manageTrials: false,
       extendTrials: true,
       openSchool: false,

@@ -1778,7 +1778,7 @@ Reason: teachers without email can still get an account, and no one types or sha
 ### D-682 — Guru piket, Wakil kepala and Guru BK are fixed roles the operator gives
 Accepted · 2026-12-19 · RS-92 · owner's choice (interview 2026-12-19) · refines D-610, D-522, D-182
 - Guru piket is a fixed role, not tied to a duty day: the operator gives it to every teacher on the duty rota. A daily duty schedule may come later as its own task.
-- The operator gives and removes the Guru piket, Wakil kepala and Guru BK roles for teachers who already have an account; each change is logged and the principal is notified. An account's rights are the union of its roles.
+- The operator gives and removes the Guru piket, Wakil kepala and Guru BK roles for teachers who already have an account; each change is logged and the principal is notified (D-691). An account's rights are the union of its active base role and its added roles (D-690).
 Reason: schools rotate duty often, so a fixed role keeps the first release simple, and the operator already manages teacher accounts.
 
 ### D-686 — Pupil import: matching, class placement, preview, empty cells
@@ -1788,3 +1788,19 @@ Accepted · 2026-12-19 · RS-91 · owner's choice (interview 2026-12-19) · refi
 - **Wrong rows:** the operator first sees a preview: how many rows add, how many update, and each wrong row with its reason. *Simpan* then saves the correct rows and skips the wrong ones.
 - **Empty cells:** an empty cell leaves the stored value unchanged; clearing a value is done on the pupil page.
 Reason: schools import repeatedly from their own sheets; a typo must not move or wipe pupils, and a few wrong rows must not hold up the rest.
+
+### D-690 — School roles as membership rows, a school power matrix and availability per level
+Accepted · 2026-12-19 · RS-92 part b · owner's choice (interview 2026-12-19) for the rules; the developer's design (`docs/drafts/school-role-powers.md`) for the storage · refines D-610, D-682, D-522, D-559
+- **Roles:** Guru piket, Wakil kepala and Guru BK are added roles, one `school_memberships` row each, given only to an account with an active Guru membership in the same school and ended with it. They are not choices in the role switch: principal, operator and teacher stay base roles picked through the switch, with no merged view. Wali kelas comes from the homeroom assignment and is never stored. A request's rights are its active base role's plus its added roles and Wali kelas in that school.
+- **Matrix:** school powers are a catalogue in code; each cell holds a scope (none, counts, today, own class, all within the backdating limit, all dates), with the defaults of `docs/drafts/attendance-design.md` §11.1. Wakil kepala gets §11.1 only. A school changes a cell through the change flow: the operator proposes, the principal approves. Only changed cells are stored; every other cell follows the code default. A check needs the power's feature switch on and one of the request's roles with a scope that covers the target.
+- **Locked in code:** the principal and operator columns, giving roles and managing accounts, and access to counselling content (only the responsible Guru BK and the principal, D-522). No matrix edit changes them. A national default matrix that Tim SIGRAK edits comes later as its own task.
+- **Availability per level:** every Profil Jenjang (SD, MI, SMP, MTs) lists the three added roles with a default availability. SMP and MTs turn all three on. SD and MI turn on only Guru piket; Wakil kepala and Guru BK are listed but off. Each added role's availability is a feature switch (D-559), so Tim SIGRAK can turn it on for one school, several schools or a whole level, and the role then works in full. A role whose switch is off cannot be given; existing holders keep their rows, but the role grants nothing while it is off. Adding the role lists to the signed SD and MI profiles is a small edit under this decision, with no new data review.
+Reason: one row per role reuses the membership history, row-level security and the change flow; untouched cells keep following the code default while most powers ship before their screens; SD and MI schools rarely have a Wakil kepala or Guru BK, but some do.
+
+### D-691 — Giving school roles: log, principal's notice and limits
+Accepted · 2026-12-19 · RS-92 part b · owner's choice (interview 2026-12-19) · refines D-682, D-182, D-688
+- Giving or removing Guru piket, Wakil kepala or Guru BK writes a log row the school can read and an entry in the staff audit log.
+- The principal is notified on Persetujuan only: a "Perubahan peran" list, counted in the header badge until read. No email for role changes.
+- The operator cannot give an added role to themselves; Tim SIGRAK gives it from the console at the school's request.
+- An operator's password reset of a Guru BK account stays allowed: the principal sees it on Persetujuan, and the Guru BK's confirmed email gets the usual reset notice (D-688).
+Reason: a log and a notice keep role changes visible without new mail; refusing self-grants stops anyone raising their own rights.

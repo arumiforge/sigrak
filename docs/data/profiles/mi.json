@@ -9,7 +9,7 @@
     "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/catalogs-profiles.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the profile in the console Validator (RS-62)."
   },
   "verify_by": "Tim Validasi SIGRAK re-checks in the console Validator (RS-62, D-547)",
-  "decisions": ["D-126", "D-354", "D-355", "D-356", "D-359", "D-452", "D-469"],
+  "decisions": ["D-126", "D-354", "D-355", "D-356", "D-359", "D-452", "D-469", "D-690"],
   "versions": [
     {
       "code": "PROFIL-MI-2026",
@@ -78,7 +78,12 @@
         { "code": "akmi", "status": "to_verify" }
       ],
       "calendar_source": "kanwil_kemenag",
-      "data_of_record": "emis"
+      "data_of_record": "emis",
+      "school_roles": [
+        { "role": "guru_piket", "available": true },
+        { "role": "wakil_kepala", "available": false },
+        { "role": "guru_bk", "available": false }
+      ]
     }
   ]
 }

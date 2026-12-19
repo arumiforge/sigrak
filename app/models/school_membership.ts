@@ -9,7 +9,12 @@ import { withPublicId } from '#models/mixins/with_public_id'
 import { TENANT_CONNECTION } from '#tenancy/database_roles'
 import { TenancyAdapter } from '#tenancy/tenancy_adapter'
 
-export type MembershipRole = 'principal' | 'operator' | 'teacher'
+/** Roles picked with the role switch; one is active per request (D-690). */
+export type BaseRole = 'principal' | 'operator' | 'teacher'
+/** Roles an operator or Tim SIGRAK adds to a teacher; never in the role switch (D-682, D-690). */
+export type AddedRole = 'guru_piket' | 'wakil_kepala' | 'guru_bk'
+/** Every stored `school_memberships.role`. Wali kelas is derived, never stored. */
+export type MembershipRole = BaseRole | AddedRole
 export type MembershipStatus = 'active' | 'ended'
 
 /**

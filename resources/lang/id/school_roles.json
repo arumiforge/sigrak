@@ -1,0 +1,131 @@
+{
+  "roles": {
+    "principal": "Kepala sekolah",
+    "operator": "Operator sekolah",
+    "teacher": "Guru",
+    "wali_kelas": "Wali kelas",
+    "guru_piket": "Guru piket",
+    "wakil_kepala": "Wakil kepala sekolah",
+    "guru_bk": "Guru BK"
+  },
+  "inactive": "Nonaktif",
+  "inactive_help": "Peran ini sedang tidak aktif di sekolah ini. Pemegangnya tidak mendapat hak peran ini sampai Tim SIGRAK menyalakannya.",
+  "unavailable": "Belum tersedia",
+  "locked": "Ditetapkan SIGRAK",
+  "flash": {
+    "granted": "{name} sekarang memegang peran {role}.",
+    "already": "{name} sudah memegang peran {role}.",
+    "removed": "Peran {role} dicabut dari {name}.",
+    "seen": "Perubahan peran sudah ditandai dibaca."
+  },
+  "errors": {
+    "self": "Anda tidak bisa memberi atau mencabut peran untuk akun sendiri. Minta Tim SIGRAK melakukannya.",
+    "unavailable": "Peran {role} belum aktif di sekolah ini. Hubungi Tim SIGRAK untuk menyalakannya.",
+    "not_held": "Guru ini tidak memegang peran {role}. Muat ulang halaman."
+  },
+  "events": {
+    "grant": "Peran diberikan",
+    "remove": "Peran dicabut",
+    "ended_with_teacher": "Peran berakhir karena keanggotaan guru berakhir",
+    "bk_password_reset": "Kata sandi guru BK diatur ulang"
+  },
+  "actors": {
+    "staff": "Tim SIGRAK",
+    "system": "SIGRAK",
+    "former_user": "Pengguna lama"
+  },
+  "groups": {
+    "attendance": "Kehadiran",
+    "accounts": "Akun dan peran",
+    "counselling": "Bimbingan dan konseling"
+  },
+  "scopes": {
+    "none": "Tidak ada",
+    "numbers": "Jumlah saja",
+    "today": "Hari ini",
+    "own_class": "Kelas sendiri",
+    "all": "Semua, dalam batas mundur",
+    "all_any_date": "Semua",
+    "yes": "Ya"
+  },
+  "powers": {
+    "attendance_board_totals": {
+      "label": "Papan hari ini: jumlah per status"
+    },
+    "attendance_board_names": {
+      "label": "Papan hari ini: nama murid"
+    },
+    "attendance_class_list": {
+      "label": "Daftar kelas per tanggal"
+    },
+    "attendance_recap": {
+      "label": "Rekap, riwayat murid, dan unduhan"
+    },
+    "attendance_homeroom_record": {
+      "label": "Catatan kehadiran wali kelas"
+    },
+    "attendance_manual_entry": {
+      "label": "Isi kehadiran manual"
+    },
+    "attendance_correction": {
+      "label": "Koreksi kehadiran"
+    },
+    "attendance_leave": {
+      "label": "Izin: isi, batalkan, persingkat, perpanjang"
+    },
+    "attendance_leave_view": {
+      "label": "Izin: lihat"
+    },
+    "attendance_leave_verify": {
+      "label": "Izin: verifikasi"
+    },
+    "attendance_leave_attachments": {
+      "label": "Lampiran izin"
+    },
+    "attendance_schedule_change": {
+      "label": "Ubah jadwal hari ini"
+    },
+    "attendance_emergency_mode": {
+      "label": "Mode darurat: nyalakan dan matikan"
+    },
+    "attendance_emergency_ticking": {
+      "label": "Centang kehadiran saat darurat"
+    },
+    "attendance_scan_review": {
+      "label": "Pindaian yang perlu diperiksa"
+    },
+    "attendance_log": {
+      "label": "Log kehadiran"
+    },
+    "attendance_station_status": {
+      "label": "Status stasiun pindai"
+    },
+    "attendance_stations_manage": {
+      "label": "Stasiun pindai: pasangkan dan cabut"
+    },
+    "attendance_cards_block": {
+      "label": "Blokir kartu"
+    },
+    "attendance_cards_manage": {
+      "label": "Kartu: buat dan cetak"
+    },
+    "attendance_settings": {
+      "label": "Pola gerbang, jadwal khusus, dan pengaturan kehadiran"
+    },
+    "accounts_manage": {
+      "label": "Buat akun dan atur ulang kata sandi"
+    },
+    "accounts_school_roles": {
+      "label": "Beri dan cabut peran guru piket, wakil kepala sekolah, dan guru BK"
+    },
+    "accounts_matrix_propose": {
+      "label": "Usulkan perubahan hak peran"
+    },
+    "accounts_matrix_approve": {
+      "label": "Setujui perubahan hak peran"
+    },
+    "counselling_records": {
+      "label": "Catatan konseling (hanya guru BK yang menangani dan kepala sekolah)"
+    }
+  }
+}

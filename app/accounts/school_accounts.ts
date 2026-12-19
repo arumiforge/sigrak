@@ -140,7 +140,9 @@ function issuedFor(user: User, password: string): IssuedPassword {
 /**
  * Whether the operator of `schoolId` may reset this account (D-688):
  * an active teacher of the school, with no active membership in another
- * school and no principal or operator role. Run in a tenant
+ * school and no principal or operator role. Added roles (Guru piket,
+ * Wakil kepala, Guru BK) never block it; a Guru BK's reset is logged for
+ * the principal (D-691). Run in a tenant
  * transaction whose user is the account (`tenantTransaction(…, {
  * schoolId, userId: target })`), so row-level security shows the
  * account's memberships in every school and nothing else of them.

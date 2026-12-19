@@ -9,7 +9,7 @@
     "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/catalogs-profiles.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the profile in the console Validator (RS-62)."
   },
   "verify_by": "Tim Validasi SIGRAK re-checks in the console Validator (RS-62, D-547)",
-  "decisions": ["D-354", "D-355", "D-356", "D-368", "D-383", "D-452"],
+  "decisions": ["D-354", "D-355", "D-356", "D-368", "D-383", "D-452", "D-690"],
   "versions": [
     {
       "code": "PROFIL-SD-2026",
@@ -70,7 +70,12 @@
         { "code": "tka", "status": "confirmed" }
       ],
       "calendar_source": "provincial_kaldik",
-      "data_of_record": "dapodik"
+      "data_of_record": "dapodik",
+      "school_roles": [
+        { "role": "guru_piket", "available": true },
+        { "role": "wakil_kepala", "available": false },
+        { "role": "guru_bk", "available": false }
+      ]
     }
   ]
 }

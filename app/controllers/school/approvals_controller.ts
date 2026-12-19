@@ -7,6 +7,9 @@ import { settingTypeOf } from '#controllers/school/school_settings_controller'
 import { schoolLog } from '#configuration/history'
 import { labelKey } from '#configuration/types'
 import { defaultTextOf } from '#configuration/texts'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { markRoleChangesSeen, roleChangesFor } from '../../school_roles/events.js'
+import { markRoleChangesSeenValidator } from '#validators/school_roles'
 
 /**
  * Sekolah: Persetujuan (RS-73 part b, configuration-model §7.1). The
@@ -19,6 +22,12 @@ import { defaultTextOf } from '#configuration/texts'
  * see what changed in their school's settings, including Global and
  * Wilayah changes that reach it and the changes the principal rejected.
  * Tim SIGRAK shows by role, never by name (D-568).
+ *
+ * Perubahan peran (RS-92 part b1, D-691): the principal also sees the
+ * school's role changes (Guru piket, Wakil kepala, Guru BK given,
+ * removed or ended with the teacher row, and an operator's reset of a
+ * Guru BK), unread first, and marks them read; unread ones count in the
+ * header badge. No email.
  */
 
 const PATH = '/persetujuan'
@@ -37,11 +46,24 @@ export default class ApprovalsController {
         ...view,
         items: view.items.map((item) => ({ ...item, type: settingTypeOf(item) })),
       }))
+    const roleChanges = await tenantTransaction((trx) => roleChangesFor(trx, membership.schoolId))
     return ctx.inertia.render('school/approvals', {
       waiting: typed(requests.waiting),
       scheduled: typed(requests.scheduled),
       decided: typed(requests.decided),
+      roleChanges,
+      // The newest unread row, sent back with "Tandai sudah dibaca"; null when all are read.
+      roleChangesThrough: roleChanges.find((change) => !change.seen)?.publicId ?? null,
     })
+  }
+
+  /** `POST /persetujuan/perubahan-peran/tandai-dibaca` (body `through`, optional). */
+  async markRoleChangesSeen(ctx: HttpContext) {
+    const membership = requireRole(ctx, 'principal')
+    const { through } = await ctx.request.validateUsing(markRoleChangesSeenValidator)
+    await tenantTransaction((trx) => markRoleChangesSeen(trx, membership.schoolId, through))
+    ctx.session.flash('success', ctx.i18n.t('school_roles.flash.seen'))
+    return ctx.response.redirect().toPath(PATH)
   }
 
   async log(ctx: HttpContext) {

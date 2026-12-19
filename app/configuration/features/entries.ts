@@ -1,6 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import type { ADD_ON_CODES } from '../registry/business.js'
 import type { Group } from '../types.js'
+import type { AddedRole } from '#models/school_membership'
 
 /**
  * The feature switches (RS-74 part a, D-559, D-576;
@@ -44,6 +45,13 @@ export interface FeatureEntry {
   addOn?: AddOnCode
   /** Seconds a process may reuse its answer before comparing the stamp (§16); default 30. */
   cacheTtl?: number
+  /**
+   * An added school role whose availability this switch is (D-690): for
+   * a school, the code default is the Profil Jenjang's `available` for
+   * the school's level in the current school year (`levelDefaults` in
+   * `evaluate.ts`); `default` stays the answer without a level.
+   */
+  profileRole?: AddedRole
 }
 
 /** Every target kind: for features that reach schools. */
@@ -94,6 +102,29 @@ export const FEATURE_ENTRIES: readonly FeatureEntry[] = [
     group: 'schools_users',
     default: true,
     targets: ['global', 'school'],
+  },
+  // D-690, RS-92: the added school roles. The default for a school comes from its Profil Jenjang
+  // (SMP and MTs all on; SD and MI Guru piket only); Tim SIGRAK sets a level, region or school.
+  {
+    key: 'features.role_guru_piket',
+    group: 'schools_users',
+    default: true,
+    targets: ['global', 'level', 'region', 'school'],
+    profileRole: 'guru_piket',
+  },
+  {
+    key: 'features.role_wakil_kepala',
+    group: 'schools_users',
+    default: false,
+    targets: ['global', 'level', 'region', 'school'],
+    profileRole: 'wakil_kepala',
+  },
+  {
+    key: 'features.role_guru_bk',
+    group: 'schools_users',
+    default: false,
+    targets: ['global', 'level', 'region', 'school'],
+    profileRole: 'guru_bk',
   },
 ]
 

@@ -56,6 +56,18 @@ import {
   trialChangeValidator,
 } from '#validators/accounts'
 import { betaExtendValidator } from '#validators/early_access'
+import { giveRoleValidator } from '#validators/school_roles'
+import type { AddedRole } from '#models/school_membership'
+import {
+  addedRolesByUser,
+  giveRole,
+  removeRole,
+  roleAvailabilityFor,
+  RoleNotHeldError,
+  RoleUnavailableError,
+  type GrantResult,
+} from '../../school_roles/grants.js'
+import { ADDED_ROLES, BASE_ROLES, roleOfSlug } from '../../school_roles/roles.js'
 import { extendBeta } from '#early_access/beta'
 import { NoBetaPeriodError } from '#early_access/errors'
 
@@ -91,9 +103,10 @@ export default class SchoolsController {
                 `(SELECT (v.value #>> '{}')::int FROM setting_values v WHERE v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id) AS trial_days`
               )
             )
+            // People, not rows: an added role is a second row of the same person (D-690).
             .select(
               trx.raw(
-                `(SELECT count(*)::int FROM school_memberships m WHERE m.school_id = s.id AND m.status = 'active') AS members`
+                `(SELECT count(DISTINCT m.user_id)::int FROM school_memberships m WHERE m.school_id = s.id AND m.status = 'active') AS members`
               )
             )
             .orderBy('s.name', 'asc')
@@ -172,10 +185,14 @@ export default class SchoolsController {
           invitations: [],
           invitationValidDays: null,
           creationMethods: [],
+          availability: null,
+          addedRoles: new Map(),
         }
       }
+      // Added roles join the person's teacher row in the list (D-690).
       const members = await SchoolMembership.query({ client: trx })
         .where('school_id', school.id)
+        .whereIn('role', [...BASE_ROLES])
         .preload('user')
         .orderBy('status', 'asc')
         .orderBy('role', 'asc')
@@ -192,7 +209,17 @@ export default class SchoolsController {
       })
       // The ways this school allows (D-688): the console offers only these too.
       const creationMethods = await allowedCreationMethods(school.id)
-      return { school, members, invitations, invitationValidDays, creationMethods }
+      const availability = await roleAvailabilityFor(school.id)
+      const addedRoles = await addedRolesByUser(trx, school.id, availability)
+      return {
+        school,
+        members,
+        invitations,
+        invitationValidDays,
+        creationMethods,
+        availability,
+        addedRoles,
+      }
     })
 
     const header = {
@@ -214,6 +241,8 @@ export default class SchoolsController {
         extendTrials: await withinScope(staff, 'trials.extend', schoolId),
         // "Lihat sekolah ini": a read-only support session (R2-06, D-341).
         openSchool: await withinScope(staff, 'support_sessions.start', schoolId),
+        // Giving and removing added roles, under the invitations power (D-691).
+        manageRoles: await withinScope(staff, 'invitations.manage', schoolId),
       },
     }
     if (tab === 'pengaturan' && settingsContext) {
@@ -258,6 +287,16 @@ export default class SchoolsController {
         role: member.role,
         status: member.status,
         startedOn: member.startedOn.toISODate()!,
+        // An active teacher row carries the person's added roles (D-690, D-691).
+        addedRoles:
+          member.role === 'teacher' && member.status === 'active'
+            ? (data.addedRoles.get(member.userId) ?? [])
+            : [],
+      })),
+      // The added roles in the fixed order; only an available one may be given (D-690).
+      roleChoices: ADDED_ROLES.map((role) => ({
+        role,
+        available: data.availability?.[role] ?? false,
       })),
       invitations: data.invitations.map((invitation) => ({
         publicId: invitation.publicId,
@@ -524,6 +563,25 @@ export default class SchoolsController {
     return ctx.response.redirect().toPath(`/sekolah/${schoolId}`)
   }
 
+  /**
+   * `POST /sekolah/:school/anggota/:membership/peran` (body `role`): Tim
+   * SIGRAK gives an added role to an active teacher of the school (D-691),
+   * also to an operator or principal who teaches, at the school's
+   * request. Under `invitations.manage` within scope; logged, and an
+   * event for the principal's "Perubahan peran".
+   */
+  async giveRole(ctx: HttpContext) {
+    const { role } = await ctx.request.validateUsing(giveRoleValidator)
+    return changeRole(ctx, role, 'grant')
+  }
+
+  /** `POST /sekolah/:school/anggota/:membership/peran/:peran/cabut`. */
+  async removeRole(ctx: HttpContext) {
+    const role = roleOfSlug(String(ctx.params.peran))
+    if (!role) return ctx.response.notFound()
+    return changeRole(ctx, role, 'remove')
+  }
+
   /** An open invitation of the school in the URL, else 404. */
   async #invitation(ctx: HttpContext) {
     return Invitation.query()
@@ -536,5 +594,56 @@ export default class SchoolsController {
 
 function methodRefused(ctx: HttpContext, back: string) {
   ctx.session.flash('error', ctx.i18n.t('accounts.errors.method_not_allowed'))
+  return ctx.response.redirect().toPath(back)
+}
+
+async function changeRole(ctx: HttpContext, role: AddedRole, action: 'grant' | 'remove') {
+  const schoolId = Number(ctx.params.school)
+  const staff = await authorizeStaff(ctx, 'invitations.manage', schoolId)
+  const back = `/sekolah/${schoolId}`
+  const roleName = ctx.i18n.t(`school_roles.roles.${role}`)
+  let result: GrantResult
+  try {
+    result = await staffTransaction(
+      async (trx) => {
+        const input = {
+          schoolId,
+          teacherMembership: String(ctx.params.membership),
+          role,
+          actor: { kind: 'staff' as const, staffId: staff.id },
+        }
+        const done = action === 'grant' ? await giveRole(trx, input) : await removeRole(trx, input)
+        if (done.changed) {
+          await logStaffActivity(
+            staff,
+            `school_role.${action}`,
+            'user',
+            done.userId,
+            { school_id: schoolId, role },
+            trx
+          )
+        }
+        return done
+      },
+      { staffId: staff.id }
+    )
+  } catch (error) {
+    const key =
+      error instanceof RoleUnavailableError
+        ? 'school_roles.errors.unavailable'
+        : error instanceof RoleNotHeldError
+          ? 'school_roles.errors.not_held'
+          : null
+    if (!key) throw error
+    ctx.session.flash('error', ctx.i18n.t(key, { role: roleName }))
+    return ctx.response.redirect().toPath(back)
+  }
+  const flash =
+    action === 'remove'
+      ? 'school_roles.flash.removed'
+      : result.changed
+        ? 'school_roles.flash.granted'
+        : 'school_roles.flash.already'
+  ctx.session.flash('success', ctx.i18n.t(flash, { role: roleName, name: result.name }))
   return ctx.response.redirect().toPath(back)
 }

@@ -18,6 +18,7 @@ import { savePost } from '#publishing/posts'
 import { addToAgenda, planMeeting } from '#problems/forum'
 import { createGoodPractice } from '#problems/good_practices'
 import { addAnalysis, helpRequestToProblem, moveProblem, recordProblem } from '#problems/problems'
+import { BASE_ROLES, isBaseRole } from '../../app/school_roles/roles.js'
 import { loadStaffAccess } from '#staff/access'
 import { addAllowlistEntry } from '#staff/ip_allowlist'
 import type { ActiveMembership } from '#tenancy/active_membership'
@@ -337,11 +338,16 @@ export async function seedConsoleDemo(input: {
   })
 }
 
-/** The demo user's active membership at a school, as a request would carry it. */
+/**
+ * The demo user's active base-role membership at a school, as a request
+ * would carry it; added roles never become the active role (D-690).
+ */
 async function membershipOf(user: User, school: School): Promise<ActiveMembership> {
   const row = await SchoolMembership.query({ connection: OWNER_CONNECTION })
     .where({ user_id: user.id, school_id: school.id, status: 'active' })
+    .whereIn('role', [...BASE_ROLES])
     .firstOrFail()
+  if (!isBaseRole(row.role)) throw new Error(`Not a base role: ${row.role}`)
   return {
     id: row.id,
     publicId: row.publicId,

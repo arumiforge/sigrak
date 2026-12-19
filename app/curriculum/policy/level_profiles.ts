@@ -40,6 +40,11 @@ export interface ProfileVersion {
   external_assessments: { code: string; status: string }[]
   calendar_source: string
   data_of_record: string
+  /**
+   * The added school roles the level lists, with a default availability
+   * (D-690); read by `app/school_roles/availability.ts`.
+   */
+  school_roles?: { role: string; available: boolean }[]
   [key: string]: unknown
 }
 

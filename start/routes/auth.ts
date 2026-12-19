@@ -42,6 +42,10 @@ const FirstPasswordController = () => import('#controllers/school/first_password
 const RoleSwitchController = () => import('#controllers/school/role_switch_controller')
 const TeachersController = () => import('#controllers/school/teachers_controller')
 const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
+const TeacherRolesController = () => import('#controllers/school/teacher_roles_controller')
+const SchoolRolesController = () => import('#controllers/school/school_roles_controller')
+/** The URL names of the added school roles (D-149, D-690). */
+const addedRoleSlug = /^(guru-piket|wakil-kepala|guru-bk)$/
 const SchoolSettingsController = () => import('#controllers/school/school_settings_controller')
 const SchoolPrintController = () => import('#controllers/school/school_print_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
@@ -195,12 +199,36 @@ router
           .post('/guru/undangan/:invitation/batal', [TeachersController, 'cancel'])
           .as('cancel')
           .where('invitation', uuid)
+        // Guru piket, Wakil kepala, Guru BK (D-691): never on the operator's own account.
+        router
+          .post('/guru/:membership/peran', [TeacherRolesController, 'give'])
+          .as('give_role')
+          .where('membership', uuid)
+          .use(accountChangesThrottle)
+        router
+          .post('/guru/:membership/peran/:peran/cabut', [TeacherRolesController, 'remove'])
+          .as('remove_role')
+          .where('membership', uuid)
+          .where('peran', addedRoleSlug)
+          .use(accountChangesThrottle)
       })
       .as('teachers')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts']),
+        middleware.translations(['accounts', 'school_roles']),
+      ])
+
+    /*
+    | Operator and principal: Peran sekolah, the school power matrix (D-690), read only until b2.
+    */
+    router
+      .get('/peran-sekolah', [SchoolRolesController, 'index'])
+      .as('school_roles.index')
+      .use([
+        middleware.auth({ guard: 'web' }),
+        middleware.school(),
+        middleware.translations(['accounts', 'school_roles']),
       ])
 
     /*
@@ -221,6 +249,13 @@ router
           .as('reject')
           .where('request', router.matchers.number())
           .use(textChecksThrottle)
+        // Perubahan peran (D-691): "Tandai sudah dibaca".
+        router
+          .post('/persetujuan/perubahan-peran/tandai-dibaca', [
+            SchoolApprovalsController,
+            'markRoleChangesSeen',
+          ])
+          .as('role_changes_seen')
       })
       .as('school_approvals')
       .use([
@@ -229,6 +264,7 @@ router
         middleware.translations([
           'accounts',
           'configuration',
+          'school_roles',
           'settings',
           'settings_editor',
           'staff',
