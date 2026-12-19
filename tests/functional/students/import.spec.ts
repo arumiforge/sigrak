@@ -514,43 +514,74 @@ test.group('Students | import', (group) => {
     assert.lengthOf(await pupils(target), 1)
   })
 
-  test('a pupil who left this year is not placed again; another NISN for a NIS match is refused', async ({
+  test('pupils who left the school are not placed; NISN or NIS differing from the match is refused', async ({
     client,
     assert,
   }) => {
     const { school: target, year } = await school()
+    const previous = await createYear(target, startYear() - 1)
     const operator = await signInAs(client, target)
     const classA = await createClass(target, year, { name: '4A' })
-    const left = await addPupil(target, { name: 'Budi', nisn: '0012345678' })
+    const classB = await createClass(target, year, { name: '4B' })
+    const earlier = await createClass(target, previous, { name: '3A' })
+    const budi = await addPupil(target, { name: 'Budi', nisn: '0012345678' })
+    const dani = await addPupil(target, { name: 'Dani', nisn: '0033333333' })
+    const eka = await addPupil(target, { name: 'Eka', nisn: '0044444444', gender: 'p' })
     await asSchool(target, async () => {
-      await enrol({ studentId: left.id, classId: classA.id, startedOn: year.startsOn })
-      await endEnrollment({ studentId: left.id, endedOn: year.startsOn, reason: 'transferred_out' })
+      // Left this year.
+      await enrol({ studentId: budi.id, classId: classA.id, startedOn: year.startsOn })
+      await endEnrollment({ studentId: budi.id, endedOn: year.startsOn, reason: 'transferred_out' })
+      // Left last year.
+      await enrol({ studentId: dani.id, classId: earlier.id, startedOn: previous.startsOn })
+      await endEnrollment({ studentId: dani.id, endedOn: previous.startsOn, reason: 'left' })
+      // Promotion recorded ahead of time: still in 4B this year.
+      await enrol({ studentId: eka.id, classId: classB.id, startedOn: year.startsOn })
+      await endEnrollment({ studentId: eka.id, endedOn: year.endsOn, reason: 'promoted' })
     })
     await addPupil(target, { name: 'Citra', nis: 'C-1', nisn: '0011111111', gender: 'p' })
+    const born = DateTime.fromISO('2015-01-01')
+    await addPupil(target, { name: 'Fajar', nisn: '0055555555', birthDate: born })
+    await addPupil(target, { name: 'Gita', nis: 'G-1', gender: 'p', birthDate: born })
 
+    const kelas = (name: string, nisn: string, gender: string) =>
+      [name, nisn, null, gender, null, null, null, null, null, '4A'] as Row
     const report = await save(client, operator, [
-      ['Budi', '0012345678', null, 'Laki-laki', null, null, null, null, null, '4A'],
+      kelas('Budi', '0012345678', 'Laki-laki'),
+      kelas('Dani', '0033333333', 'Laki-laki'),
+      kelas('Eka', '0044444444', 'Perempuan'),
       ['Citra', '0022222222', 'c-1', 'Perempuan'],
+      ['Fajar', '0066666666', null, 'Laki-laki', '01/01/2015'],
+      ['Gita', null, 'G-2', 'Perempuan', '01/01/2015'],
     ])
 
-    assert.deepInclude(ofReason(report, 'left_this_year')[0], {
-      row: 2,
-      column: 'Kelas',
-      kind: 'warning',
-      message: t('students.import.reasons.left_this_year', { year: year.name }),
-    })
-    assert.deepInclude(ofReason(report, 'nisn_differs')[0], {
-      row: 3,
-      column: 'NISN',
-      kind: 'error',
-    })
-    assert.lengthOf(ofReason(report, 'keys_conflict'), 0)
-    assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 1, wrong: 1, placed: 0 })
-    assert.deepEqual(await enrolledClass(target, left), [classA.id])
-    const enrollments = await asSchool(target, () =>
-      Enrollment.query().where('student_id', left.id)
+    assert.deepEqual(
+      ofReason(report, 'left_school').map((issue) => [issue.row, issue.column, issue.kind]),
+      [
+        [2, 'Kelas', 'warning'],
+        [3, 'Kelas', 'warning'],
+      ]
     )
-    assert.lengthOf(enrollments, 1)
+    assert.equal(
+      ofReason(report, 'left_school')[0].message,
+      t('students.import.reasons.left_school')
+    )
+    assert.deepInclude(ofReason(report, 'class_differs')[0], { row: 4, kind: 'warning' })
+    assert.deepEqual(
+      ofReason(report, 'nisn_differs').map((issue) => [issue.row, issue.column]),
+      [
+        [5, 'NISN'],
+        [6, 'NISN'],
+      ]
+    )
+    assert.deepInclude(ofReason(report, 'nis_differs')[0], { row: 7, column: 'NIS', kind: 'error' })
+    assert.lengthOf(ofReason(report, 'keys_conflict'), 0)
+    assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 3, wrong: 3, placed: 0 })
+    for (const pupil of [budi, dani, eka]) {
+      const enrollments = await asSchool(target, () =>
+        Enrollment.query().where('student_id', pupil.id)
+      )
+      assert.lengthOf(enrollments, 1, pupil.name)
+    }
   })
 })
 

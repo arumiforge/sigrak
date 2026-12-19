@@ -22,6 +22,8 @@ const refuse = <T>(reason: string, params?: Record<string, string | number>): Pa
   params ? { ok: false, reason, params } : { ok: false, reason }
 
 const SPACES = /[\s\u00a0\u2007\u202f]+/g
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
+const CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 
 /** One space between words, no outer spaces; letter case kept. */
 export function squeeze(value: string) {
@@ -63,6 +65,9 @@ export function textOf(
   if (typeof cell === 'string') text = cell
   else if (cell instanceof NumberText) text = cell.text
   else return refuse('not_text')
+  // NUL and other control characters (raw or Excel's `_x0000_`) cannot
+  // be stored; tab and line breaks are fine (names squeeze them).
+  if (CONTROL_CHARS.test(text)) return refuse('control_chars')
   text = options.squeezeSpaces ? squeeze(text) : text.trim()
   if (text.length > options.max) return refuse('too_long', { max: options.max })
   return ok(text)

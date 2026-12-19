@@ -1,7 +1,7 @@
 import { readSheet } from 'read-excel-file/universal-single-thread'
 import { ImportFileError } from './errors.js'
 import { type Cell, NumberText, headingKey, isBlank } from './values.js'
-import { checkXlsxContents, checkXlsxUpload, MAX_FILE_BYTES } from './xlsx_guard.js'
+import { checkXlsxContents, checkXlsxUpload, MAX_CELL_TEXT, MAX_FILE_BYTES } from './xlsx_guard.js'
 
 /**
  * The shared reader of import sheets (D-150, D-687): the first sheet of
@@ -42,6 +42,23 @@ export interface ReadOptions {
 
 /** The heading row is looked for among the first rows, so a title above it is fine. */
 const HEADING_SEARCH_ROWS = 10
+
+/**
+ * `isBlank` remembered per text: one shared string referenced by many
+ * cells is the same string, so it is looked at once.
+ */
+function blankCheck() {
+  const known = new Map<string, boolean>()
+  return (cell: Cell | undefined) => {
+    if (typeof cell !== 'string') return isBlank(cell)
+    let answer = known.get(cell)
+    if (answer === undefined) {
+      answer = isBlank(cell)
+      known.set(cell, answer)
+    }
+    return answer
+  }
+}
 
 async function cellsOf(bytes: Buffer): Promise<Cell[][]> {
   try {
@@ -92,16 +109,25 @@ export async function readImportSheet<K extends string>(
   checkXlsxUpload(bytes, fileName, options.maxBytes ?? MAX_FILE_BYTES)
   checkXlsxContents(bytes)
   const data = await cellsOf(bytes)
+  // Before any regular expression runs on a cell (each is linear in it).
+  for (const row of data) {
+    for (const cell of row) {
+      const length =
+        typeof cell === 'string' ? cell.length : cell instanceof NumberText ? cell.text.length : 0
+      if (length > MAX_CELL_TEXT) throw new ImportFileError('text_too_long', { max: MAX_CELL_TEXT })
+    }
+  }
   const lookup = lookupOf(columns)
   const required = columns.filter((column) => column.required)
 
   // The heading row: the first of the first non-empty rows that has
   // every required heading; else the first non-empty row, to name
   // what is missing.
-  const candidates = data
-    .map((row, index) => ({ row, index }))
-    .filter(({ row }) => row.some((cell) => !isBlank(cell)))
-    .slice(0, HEADING_SEARCH_ROWS)
+  const blank = blankCheck()
+  const candidates: { row: Cell[]; index: number }[] = []
+  for (let index = 0; index < data.length && candidates.length < HEADING_SEARCH_ROWS; index++) {
+    if (data[index].some((cell) => !blank(cell))) candidates.push({ row: data[index], index })
+  }
   if (candidates.length === 0) throw new ImportFileError('empty')
   const heading =
     candidates.find(({ row }) => {
@@ -129,7 +155,7 @@ export async function readImportSheet<K extends string>(
     for (const [key, position] of found) {
       const cell = line[position] ?? null
       cells[key] = cell
-      if (!isBlank(cell)) filled = true
+      if (!blank(cell)) filled = true
     }
     if (!filled) continue
     rows.push({ row: index + 1, cells })

@@ -28,6 +28,14 @@ const MAX_UNPACKED_BYTES = 30 * 1024 * 1024
 /** The last sheet row and column the reader builds. */
 export const MAX_SHEET_ROWS = 50_000
 export const MAX_SHEET_COLUMNS = 100
+/**
+ * The longest text a cell may hold: above every column's length, and a
+ * bound on the work per cell (one long shared string can be referenced
+ * by thousands of cells).
+ */
+export const MAX_CELL_TEXT = 1000
+/** The raw XML text of one string or value: entities may spell a character in up to 10. */
+const MAX_RAW_TEXT = MAX_CELL_TEXT * 10
 
 const LOCAL_HEADER = 0x04034b50
 const CENTRAL_HEADER = 0x02014b50
@@ -284,9 +292,64 @@ export function checkXlsxContents(bytes: Buffer) {
   let sheets = 0
   for (const entry of zipEntries(bytes)) {
     const xml = entryBytes(bytes, entry).toString('utf8')
-    if (!/<(?:[A-Za-z_][\w.-]*:)?sheetData[\s/>]/.test(xml)) continue
+    const isSheet = /<(?:[A-Za-z_][\w.-]*:)?sheetData[\s/>]/.test(xml)
+    if (isSheet || /<(?:[A-Za-z_][\w.-]*:)?sst[\s/>]/.test(xml)) checkTextLengths(xml)
+    if (!isSheet) continue
     sheets++
     checkSheetBounds(xml)
   }
   if (sheets === 0) unreadable()
+}
+
+const TEXT_GROUP = /^(\/?)(?:[A-Za-z_][\w.-]*:)?(si|is|v)(?=[\s/>]|$)/
+
+/**
+ * Refuses a shared string (`<si>`, all its runs together), an inline
+ * string (`<is>`) or a value (`<v>`) whose raw text, CDATA included, is
+ * over `MAX_RAW_TEXT`, and any single text run over it. One pass.
+ */
+export function checkTextLengths(xml: string) {
+  const tooLong = () => {
+    throw new ImportFileError('text_too_long', { max: MAX_CELL_TEXT })
+  }
+  let at = 0
+  let depth = 0
+  let groupText = 0
+  const text = (length: number) => {
+    if (length > MAX_RAW_TEXT) tooLong()
+    if (depth > 0) {
+      groupText += length
+      if (groupText > MAX_RAW_TEXT) tooLong()
+    }
+  }
+  while (at < xml.length) {
+    const open = xml.indexOf('<', at)
+    text((open === -1 ? xml.length : open) - at)
+    if (open === -1) return
+    if (xml.startsWith('<![CDATA[', open)) {
+      const end = xml.indexOf(']]>', open)
+      if (end === -1) unreadable()
+      text(end - open - 9)
+      at = end + 3
+      continue
+    }
+    if (xml.startsWith('<!--', open)) {
+      const end = xml.indexOf('-->', open)
+      if (end === -1) unreadable()
+      at = end + 3
+      continue
+    }
+    const close = xml.indexOf('>', open)
+    if (close === -1) unreadable()
+    const tag = TEXT_GROUP.exec(xml.slice(open + 1, Math.min(close, open + 64)))
+    if (tag) {
+      if (tag[1]) {
+        depth = Math.max(0, depth - 1)
+      } else if (xml[close - 1] !== '/') {
+        if (depth === 0) groupText = 0
+        depth++
+      }
+    }
+    at = close + 1
+  }
 }

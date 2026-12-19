@@ -16,7 +16,12 @@ import {
   textOf,
   yesNoOf,
 } from '../../app/imports/values.js'
-import { checkSheetBounds, MAX_SHEET_COLUMNS } from '../../app/imports/xlsx_guard.js'
+import {
+  checkSheetBounds,
+  checkTextLengths,
+  MAX_CELL_TEXT,
+  MAX_SHEET_COLUMNS,
+} from '../../app/imports/xlsx_guard.js'
 
 /**
  * The shared import reader (D-150, D-687): headings matched without
@@ -97,13 +102,22 @@ function storedZip(files: Record<string, string>) {
 }
 
 /** A minimal workbook whose one sheet lives at `sheetPath` (under `xl/`). */
-function workbookWithSheet(sheetPath: string, sheetData: string) {
+function workbookWithSheet(sheetPath: string, sheetData: string, sharedStrings?: string[]) {
   const main = 'http://schemas.openxmlformats.org'
+  const strings: Record<string, string> = sharedStrings
+    ? {
+        'xl/sharedStrings.xml': `<?xml version="1.0"?><sst xmlns="${main}/spreadsheetml/2006/main">${sharedStrings.map((text) => `<si><t xml:space="preserve">${text}</t></si>`).join('')}</sst>`,
+      }
+    : {}
+  const stringsLink = sharedStrings
+    ? `<Relationship Id="rId2" Type="${main}/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>`
+    : ''
   return storedZip({
+    ...strings,
     '[Content_Types].xml': `<?xml version="1.0"?><Types xmlns="${main}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>`,
     '_rels/.rels': `<?xml version="1.0"?><Relationships xmlns="${main}/package/2006/relationships"><Relationship Id="rId1" Type="${main}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     'xl/workbook.xml': `<?xml version="1.0"?><workbook xmlns="${main}/spreadsheetml/2006/main" xmlns:r="${main}/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<?xml version="1.0"?><Relationships xmlns="${main}/package/2006/relationships"><Relationship Id="rId1" Type="${main}/officeDocument/2006/relationships/worksheet" Target="${sheetPath}"/></Relationships>`,
+    'xl/_rels/workbook.xml.rels': `<?xml version="1.0"?><Relationships xmlns="${main}/package/2006/relationships"><Relationship Id="rId1" Type="${main}/officeDocument/2006/relationships/worksheet" Target="${sheetPath}"/>${stringsLink}</Relationships>`,
     [`xl/${sheetPath}`]: `<?xml version="1.0"?><worksheet xmlns="${main}/spreadsheetml/2006/main"><sheetData>${sheetData}</sheetData></worksheet>`,
   })
 }
@@ -404,5 +418,67 @@ test.group('Imports | file checks', () => {
     const near = `${header}<row r="2"><c r="A2" t="inlineStr"><is><t>Ani</t></is></c></row>`
     const sheet = await read(workbookWithSheet('worksheets/s.xml.rels', near))
     assert.lengthOf(sheet.rows, 1)
+  })
+  test('a long text is refused before any cell is looked at, also a shared one', async ({
+    assert,
+  }) => {
+    const header = '<row><c t="s"><v>0</v></c></row>'
+    const many = '<row><c t="s"><v>1</v></c></row>'.repeat(2000)
+    // Over the raw cap: refused by the guard without reading the sheet.
+    const huge = workbookWithSheet('worksheets/sheet1.xml', header + many, [
+      'Nama',
+      ' '.repeat(50_000) + 'x',
+    ])
+    const params = await refusedWith(assert, read(huge), 'text_too_long')
+    assert.deepEqual(params, { max: MAX_CELL_TEXT })
+    // Under the raw cap but over the cell cap once read: refused before any squeeze.
+    const long = workbookWithSheet('worksheets/sheet1.xml', header + many, [
+      'Nama',
+      '&amp;'.repeat(1500),
+    ])
+    const started = performance.now()
+    await refusedWith(assert, read(long), 'text_too_long')
+    assert.isBelow(performance.now() - started, 2000)
+    // An inline string, rich-text runs together, CDATA: all counted.
+    const raw = 'a'.repeat(10_001)
+    for (const xml of [
+      `<sheetData><row><c t="inlineStr"><is><t>${raw}</t></is></c></row></sheetData>`,
+      `<sst><si>${'<r><t>aaaaaaaaaa</t></r>'.repeat(1001)}</si></sst>`,
+      `<sst><si><t><![CDATA[${'a<'.repeat(5001)}]]></t></si></sst>`,
+    ]) {
+      await refusedWith(assert, () => checkTextLengths(xml), 'text_too_long')
+    }
+    assert.doesNotThrow(() => checkTextLengths(`<sst><si><t>${'a'.repeat(1000)}</t></si></sst>`))
+    // A cell of exactly the cap is read.
+    const fits = workbookWithSheet(
+      'worksheets/sheet1.xml',
+      header + '<row><c t="s"><v>1</v></c></row>',
+      ['Nama', 'b'.repeat(MAX_CELL_TEXT)]
+    )
+    const fitting = await read(fits)
+    assert.lengthOf(fitting.rows, 1)
+  })
+
+  test('control characters in text are refused; tabs and line breaks are not', async ({
+    assert,
+  }) => {
+    assert.deepEqual(textOf('Jl\u0000an', { max: 50 }), { ok: false, reason: 'control_chars' })
+    assert.deepEqual(textOf('a\u001fb', { max: 50 }), { ok: false, reason: 'control_chars' })
+    assert.deepEqual(textOf('Jalan\nMelati', { max: 50 }), { ok: true, value: 'Jalan\nMelati' })
+    assert.deepEqual(textOf('Budi\tSantoso', { max: 50, squeezeSpaces: true }), {
+      ok: true,
+      value: 'Budi Santoso',
+    })
+    // Excel's escape `_x0000_` is read as NUL by the library and refused here.
+    const sheet = await read(
+      workbookWithSheet(
+        'worksheets/sheet1.xml',
+        '<row><c t="inlineStr"><is><t>Nama</t></is></c></row><row><c t="inlineStr"><is><t>Jl_x0000_an</t></is></c></row>'
+      )
+    )
+    assert.deepEqual(textOf(sheet.rows[0].cells.name!, { max: 50 }), {
+      ok: false,
+      reason: 'control_chars',
+    })
   })
 })

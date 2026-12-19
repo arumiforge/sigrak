@@ -13,6 +13,8 @@ export type ImportFileReason =
   | 'too_large'
   /** A zip that does not unpack as a workbook, or one that unpacks far beyond its size. */
   | 'unreadable'
+  /** A cell's text longer than any column takes (`params.max`). */
+  | 'text_too_long'
   /** No rows below the headings. */
   | 'empty'
   /** More data rows than the import's row cap (`params.max`). */

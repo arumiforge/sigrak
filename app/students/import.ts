@@ -24,7 +24,7 @@ import { currentYear, today, yearsOfSchool } from '../school_year/academic_years
 import type AcademicYear from '../school_year/models/academic_year.js'
 import SchoolClass from '../school_year/models/school_class.js'
 import { logStudentData } from './data_log.js'
-import { enrol } from './enrollments.js'
+import { enrol, LEAVING_REASONS } from './enrollments.js'
 import { studentDbError } from './errors.js'
 
 /**
@@ -34,9 +34,9 @@ import { studentDbError } from './errors.js'
  * - **Same pupil (D-686):** NISN, else NIS (ignoring letter case), else
  *   name (ignoring letter case and extra spaces) with birth date. A key
  *   stronger than the one that matched may be filled in but not changed:
- *   a row matched by NIS whose NISN differs from the pupil's stored NISN
- *   is refused (`nisn_differs`), one matched by name and birth date with
- *   a different NISN or NIS too (`keys_conflict`), as is a row whose NISN and NIS point at
+ *   a row matched by NIS, or by name and birth date, whose NISN or NIS
+ *   differs from the pupil's stored one is refused (`nisn_differs`,
+ *   `nis_differs`), as is a row whose NISN and NIS point at
  *   two pupils, a name and birth date shared by several pupils, a NISN or
  *   NIS used twice in the file, and two rows for one pupil.
  * - **Empty cells** keep the stored value; a filled cell that differs
@@ -44,8 +44,10 @@ import { studentDbError } from './errors.js'
  * - **Kelas** places the pupil in that class of the current school year
  *   (D-241) only when the pupil has no class in that year: from today,
  *   or from the year's first day when it has not started. A different
- *   class is a warning and changes nothing; without a running year the
- *   cell is a warning and the rest of the row is saved.
+ *   class is a warning and changes nothing, as is a pupil who left the
+ *   school (`left_school`: the latest enrolment ended with a leaving
+ *   reason other than graduation); without a running year the cell is a
+ *   warning and the rest of the row is saved.
  * - **Preview and *Simpan* (D-687):** both read the uploaded bytes in
  *   the request; the preview saves nothing; *Simpan* reads the file
  *   again, takes the school's import lock, and saves the rows that pass
@@ -409,10 +411,13 @@ interface SchoolState {
   classes: Map<string, SchoolClass>
   /** The class each pupil has in the current year (latest uncancelled enrolment). */
   classOf: Map<number, SchoolClass>
-  /** Pupils whose latest enrolment this year ended with a reason (left the school). */
-  leftThisYear: Set<number>
+  /** Pupils whose latest uncancelled enrolment (any year) ended with a leaving reason. */
+  leftSchool: Set<number>
   startsOn: DateTime
 }
+
+/** Leaving reasons that take a pupil out of the school (not graduation). */
+const LEFT_SCHOOL = new Set<string>(LEAVING_REASONS.filter((reason) => reason !== 'graduated'))
 
 const nameBirthKey = (name: string, birth: DateTime | null | undefined) =>
   birth ? `${nameKey(name)}|${isoOf(birth)}` : null
@@ -428,7 +433,7 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     yearProblem: null,
     classes: new Map(),
     classOf: new Map(),
-    leftThisYear: new Set(),
+    leftSchool: new Set(),
     startsOn: now,
   }
   for (const student of students) {
@@ -437,6 +442,22 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     state.names.add(nameKey(student.name))
     const key = nameBirthKey(student.name, student.birthDate)
     if (key) state.byNameAndBirth.set(key, [...(state.byNameAndBirth.get(key) ?? []), student])
+  }
+
+  // A pupil whose latest enrolment ended with a leaving reason left the
+  // school; graduation and an end recorded ahead of time (promoted,
+  // retained) do not count. Re-entry goes through the entering and
+  // leaving flow, never through the import.
+  const latest = await Enrollment.query()
+    .select('student_id', 'end_reason')
+    .whereNull('cancelled_at')
+    .distinctOn('student_id')
+    .orderBy('student_id', 'asc')
+    .orderBy('started_on', 'desc')
+  for (const enrollment of latest) {
+    if (enrollment.endReason && LEFT_SCHOOL.has(enrollment.endReason)) {
+      state.leftSchool.add(enrollment.studentId)
+    }
   }
 
   const year = currentYear(await yearsOfSchool(), now)
@@ -460,13 +481,6 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
       .orderBy('started_on', 'asc')
     for (const enrollment of enrollments) {
       state.classOf.set(enrollment.studentId, byId.get(enrollment.classId)!)
-      // A later enrolment follows a class move; an end with another reason
-      // means the pupil left this year (re-entry is on the pupil's page).
-      if (enrollment.endReason && enrollment.endReason !== 'moved_class') {
-        state.leftThisYear.add(enrollment.studentId)
-      } else {
-        state.leftThisYear.delete(enrollment.studentId)
-      }
     }
   }
   return state
@@ -504,11 +518,11 @@ function match(plan: RowPlan, state: SchoolState) {
   const [student] = found
   if (!student) return
   if (values.nisn && student.nisn && student.nisn !== values.nisn) {
-    addError(plan, 'nisn', 'keys_conflict')
+    addError(plan, 'nisn', 'nisn_differs')
     return
   }
   if (values.nis && student.nis && nisKey(student.nis) !== nisKey(values.nis)) {
-    addError(plan, 'nis', 'keys_conflict')
+    addError(plan, 'nis', 'nis_differs')
     return
   }
   plan.student = student
@@ -551,8 +565,8 @@ function placement(plan: RowPlan, state: SchoolState) {
     addError(plan, 'className', 'class_not_found', { name, year: state.year!.name })
     return
   }
-  if (plan.student && state.leftThisYear.has(plan.student.id)) {
-    addWarning(plan, 'className', 'left_this_year', { year: state.year!.name })
+  if (plan.student && state.leftSchool.has(plan.student.id)) {
+    addWarning(plan, 'className', 'left_school')
     return
   }
   const current = plan.student ? state.classOf.get(plan.student.id) : undefined
