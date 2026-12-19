@@ -1,14 +1,14 @@
 /**
  * A pupil-data rule a change broke (RS-91, D-685). `reason` is stable
- * for callers and tests; `key` is the lang key the message will use
- * (`students.errors.<reason>`, added with the screens in parts b and c);
+ * for callers and tests; `key` is its lang key
+ * (`students.errors.<reason>` in resources/lang/id/students.json);
  * `field` is the form field the message belongs to, or null for a
  * page-level message.
  *
  * A reason mapped from a database error (`overlap`,
- * `outside_school_year`, `ends_before_start`, `class_has_enrollments`)
- * arrives after PostgreSQL
- * aborted the transaction: let it roll back, do not continue in it.
+ * `outside_school_year`, `ends_before_start`, `class_has_enrollments`,
+ * `nisn_taken`, `nis_taken`) arrives after PostgreSQL aborted the
+ * transaction: let it roll back, do not continue in it.
  */
 export type StudentRuleReason =
   /** Another uncancelled enrolment of the pupil covers one of the dates (`enrollments_no_overlap`). */
@@ -43,6 +43,10 @@ export type StudentRuleReason =
   | 'custom_columns_full'
   /** A class still has enrolments, so it cannot be deleted (`enrollments_class_school_foreign`). */
   | 'class_has_enrollments'
+  /** Another pupil of the school has this NISN (`students_school_nisn_unique`). */
+  | 'nisn_taken'
+  /** Another pupil of the school has this NIS, ignoring letter case (`students_school_nis_unique`). */
+  | 'nis_taken'
 
 export class StudentRuleError extends Error {
   readonly key: string
@@ -75,16 +79,37 @@ const DB_REASONS: Record<
     reason: 'class_has_enrollments',
     field: null,
   },
+  // A pupil write that clashes with another pupil of the school (D-687).
+  students_school_nisn_unique: { code: '23505', reason: 'nisn_taken', field: 'nisn' },
+  students_school_nis_unique: { code: '23505', reason: 'nis_taken', field: 'nis' },
 }
 
 /**
- * The rule error for a database error of an enrolment write (or of
- * deleting a class that has enrolments), or the error itself when it is
- * none of the mapped ones.
+ * Drops PostgreSQL's `detail` (and `where`) from a database error: for a
+ * unique or CHECK violation on pupil tables it repeats the values of the
+ * row (a NISN, a name, a parent number), which must reach neither the
+ * application log nor an answer (D-687, D-608).
+ */
+function withoutDetail(error: unknown): unknown {
+  if (error && typeof error === 'object') {
+    for (const key of ['detail', 'where'] as const) {
+      if (key in error) delete (error as Record<string, unknown>)[key]
+    }
+  }
+  return error
+}
+
+/**
+ * The rule error for a database error of a pupil or enrolment write (or
+ * of deleting a class that has enrolments), or the error itself, without
+ * its PostgreSQL `detail`, when it is none of the mapped ones.
  */
 export function enrollmentDbError(error: unknown): unknown {
   const { code, constraint } = (error ?? {}) as { code?: string; constraint?: string }
   const mapped = constraint ? DB_REASONS[constraint] : undefined
   if (mapped && mapped.code === code) return new StudentRuleError(mapped.reason, mapped.field)
-  return error
+  return withoutDetail(error)
 }
+
+/** `enrollmentDbError` under the name pupil writes read better with. */
+export const studentDbError = enrollmentDbError

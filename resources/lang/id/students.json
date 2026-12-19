@@ -1,0 +1,88 @@
+{
+  "errors": {
+    "overlap": "Murid sudah tercatat di kelas lain pada tanggal itu.",
+    "outside_school_year": "Tanggal harus berada di dalam tahun ajaran kelas.",
+    "ends_before_start": "Tanggal selesai tidak boleh sebelum tanggal mulai.",
+    "closed_year": "Tahun ajaran kelas ini sudah ditutup, jadi tidak bisa diubah.",
+    "not_on_roll": "Murid tidak tercatat di kelas mana pun pada tanggal itu.",
+    "already_ended": "Data kelas murid ini sudah diakhiri. Perbaiki dengan Salah input.",
+    "not_year_end": "Naik kelas atau tinggal kelas hanya dicatat pada hari terakhir tahun ajaran.",
+    "same_class": "Murid sudah berada di kelas ini.",
+    "move_on_first_day": "Murid baru masuk kelas ini pada hari itu. Batalkan dengan Salah input, lalu masukkan ke kelas yang benar.",
+    "leaving_in_future": "Tanggal keluar tidak boleh setelah hari ini.",
+    "later_enrollment": "Murid masih tercatat di kelas lain setelah tanggal itu.",
+    "use_move_class": "Untuk pindah kelas, pakai Pindah kelas.",
+    "nothing_to_cancel": "Tidak ada data kelas murid yang bisa dibatalkan.",
+    "custom_columns_off": "Kolom tambahan data murid belum aktif untuk sekolah ini.",
+    "custom_columns_full": "Sekolah sudah memakai {max} kolom tambahan, jumlah paling banyak.",
+    "class_has_enrollments": "Kelas ini masih berisi murid, jadi tidak bisa dihapus.",
+    "nisn_taken": "NISN ini sudah dipakai murid lain di sekolah ini.",
+    "nis_taken": "NIS ini sudah dipakai murid lain di sekolah ini."
+  },
+  "import": {
+    "page": {},
+    "columns": {
+      "name": "Nama",
+      "nisn": "NISN",
+      "nis": "NIS",
+      "gender": "Jenis Kelamin",
+      "birth_date": "Tanggal Lahir",
+      "religion": "Agama",
+      "parent_name": "Nama Orang Tua/Wali",
+      "parent_whatsapp": "Nomor WhatsApp Orang Tua",
+      "address": "Alamat",
+      "class_name": "Kelas"
+    },
+    "values": {
+      "gender": {
+        "l": "Laki-laki",
+        "p": "Perempuan"
+      },
+      "religion": {
+        "islam": "Islam",
+        "kristen": "Kristen",
+        "katolik": "Katolik",
+        "hindu": "Hindu",
+        "buddha": "Buddha",
+        "khonghucu": "Khonghucu"
+      }
+    },
+    "template": {
+      "sheet": "Data Murid",
+      "file_name": "templat-impor-data-murid"
+    },
+    "file_errors": {
+      "file_required": "Pilih berkas Excel (.xlsx) dulu.",
+      "not_xlsx": "Berkas harus berformat Excel (.xlsx). Simpan ulang berkas sebagai Excel Workbook, lalu unggah lagi.",
+      "too_large": "Ukuran berkas maksimal {max_mb} MB.",
+      "unreadable": "Berkas tidak bisa dibaca. Unduh templat, salin data ke sana, lalu unggah lagi.",
+      "empty": "Belum ada data murid di bawah baris judul kolom.",
+      "too_many_rows": "Berkas berisi lebih dari {max} baris data. Bagi data ke beberapa berkas.",
+      "too_wide": "Ada isi di luar {max} kolom pertama. Hapus isi yang tidak dipakai, lalu unggah lagi.",
+      "missing_columns": "Kolom wajib tidak ditemukan: {columns}. Pakai judul kolom dari templat.",
+      "duplicate_column": "Kolom {column} muncul dua kali. Hapus salah satunya.",
+      "throttle": "Terlalu banyak unggahan dalam satu jam. Coba lagi nanti."
+    },
+    "reasons": {
+      "required": "Wajib diisi.",
+      "not_text": "Isi dengan teks biasa.",
+      "too_long": "Paling banyak {max} karakter.",
+      "digits": "Harus {length} angka.",
+      "yes_no": "Isi dengan Ya atau Tidak.",
+      "not_in_list": "Pilih salah satu: {choices}.",
+      "date_format": "Tulis tanggal sebagai tanggal/bulan/tahun, misalnya 31/01/2015.",
+      "birth_date_range": "Tanggal lahir tidak boleh setelah hari ini atau sebelum tahun 1900.",
+      "name_format": "Nama minimal 2 huruf dan hanya berisi huruf, spasi, titik, tanda petik, atau tanda hubung.",
+      "phone_format": "Tulis nomor seluler Indonesia, misalnya 0812-3456-7890.",
+      "keys_conflict": "NISN atau NIS di baris ini milik murid lain yang sudah tercatat. Periksa lagi datanya.",
+      "several_matches": "Nama dan tanggal lahir ini cocok dengan {count} murid. Isi NISN atau NIS supaya jelas murid yang mana.",
+      "duplicate_in_file": "Data yang sama juga ada di baris {rows}.",
+      "same_pupil_twice": "Baris ini dan baris {rows} mengubah murid yang sama.",
+      "class_not_found": "Kelas {name} tidak ada di tahun ajaran {year}.",
+      "class_differs": "Murid sudah di kelas {name} pada tahun ajaran {year}. Kelas tidak diubah lewat impor.",
+      "no_current_year": "Belum ada tahun ajaran yang berjalan, jadi kolom Kelas dilewati.",
+      "year_closed": "Tahun ajaran {year} sudah ditutup, jadi kolom Kelas dilewati.",
+      "similar_name": "Sudah ada murid dengan nama yang sama. Baris ini tetap ditambahkan sebagai murid baru."
+    }
+  }
+}

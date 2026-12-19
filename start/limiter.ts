@@ -99,3 +99,24 @@ export const letterheadUploadThrottle = limiter.define('letterhead_upload', (ctx
       error.setMessage(ctx.i18n.t('configuration.templates.documents.upload_limit'))
     })
 })
+
+/** Pupil import uploads (preview and *Simpan*) an account may send in an hour. */
+export const STUDENT_IMPORTS_PER_HOUR = 60
+
+/**
+ * The pupil import's uploads (`POST /murid/impor/pratinjau` and
+ * `POST /murid/impor`, RS-91 part b): each one unpacks and checks a
+ * workbook of up to 2 MB, so an account has 60 an hour (D-479); an
+ * operator fixing a file previews it a few times.
+ */
+export const studentImportThrottle = limiter.define('student_import', (ctx) => {
+  const user = ctx.auth.user as { id: number } | undefined
+  const who = user ? `${ctx.auth.authenticatedViaGuard}_${user.id}` : `ip_${ctx.request.ip()}`
+  return limiter
+    .allowRequests(STUDENT_IMPORTS_PER_HOUR)
+    .every('1 hour')
+    .usingKey(`student_import_${who}`)
+    .limitExceeded((error) => {
+      error.setMessage(ctx.i18n.t('students.import.file_errors.throttle'))
+    })
+})
