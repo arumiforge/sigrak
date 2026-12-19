@@ -2135,9 +2135,9 @@ export class StudentPhotoSchema extends BaseModel {
 export class StudentSchema extends BaseModel {
   static $columns = ['address', 'birthDate', 'createdAt', 'gender', 'id', 'name', 'nis', 'nisn', 'parentName', 'parentWhatsapp', 'publicId', 'religion', 'schoolId', 'updatedAt'] as const
   $columns = StudentSchema.$columns
-  @column()
+  @column({ serializeAs: null })
   declare address: string | null
-  @column.date()
+  @column.date({ serializeAs: null })
   declare birthDate: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -2153,11 +2153,11 @@ export class StudentSchema extends BaseModel {
   declare nisn: string | null
   @column()
   declare parentName: string | null
-  @column()
+  @column({ serializeAs: null })
   declare parentWhatsapp: string | null
   @column()
   declare publicId: string
-  @column()
+  @column({ serializeAs: null })
   declare religion: string | null
   @column()
   declare schoolId: number

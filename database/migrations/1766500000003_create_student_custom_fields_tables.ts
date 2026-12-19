@@ -1,5 +1,22 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { STAFF_READ_ROLE } from '../../app/tenancy/database_roles.js'
 import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
+
+/**
+ * Columns of `student_custom_values` the read-only staff role (support,
+ * D-469) may read: all but `value`, free text a school may fill with
+ * health or family details (D-684). Column grants are a snapshot: a
+ * later column it may read needs its own `GRANT SELECT (<column>) ON
+ * student_custom_values TO sigrak_staff_readonly`.
+ */
+const CUSTOM_VALUE_STAFF_READ_COLUMNS = [
+  'id',
+  'school_id',
+  'student_id',
+  'field_id',
+  'created_at',
+  'updated_at',
+] as const
 
 /**
  * Custom pupil columns a school adds itself (attendance design §3;
@@ -19,7 +36,9 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
  * value is no row. Pupil and field of the same school: composite
  * foreign keys.
  *
- * Both school-owned, so RLS applies (D-398).
+ * Both school-owned, so RLS applies (D-398). The read-only staff role
+ * reads every field column but only `CUSTOM_VALUE_STAFF_READ_COLUMNS`
+ * of the values (column grants, as on `students`).
  */
 export default class extends BaseSchema {
   async up() {
@@ -93,6 +112,8 @@ export default class extends BaseSchema {
     for (const sql of [
       ...schoolRls('student_custom_fields'),
       ...schoolRls('student_custom_values'),
+      `REVOKE SELECT ON student_custom_values FROM ${STAFF_READ_ROLE}`,
+      `GRANT SELECT (${CUSTOM_VALUE_STAFF_READ_COLUMNS.join(', ')}) ON student_custom_values TO ${STAFF_READ_ROLE}`,
     ]) {
       this.schema.raw(sql)
     }

@@ -1,10 +1,12 @@
 import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import { randomUUID } from 'node:crypto'
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import testUtils from '@adonisjs/core/services/test_utils'
 import type School from '#models/school'
+import Student from '#models/student'
 import { assertRlsHides, asSchool, createTwoSchools } from '#tests/tenancy'
 import { SchoolContext } from '#tenancy/school_context'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
@@ -789,6 +791,162 @@ test.group('Students | read-only staff', (group) => {
     )
     assert.equal(staffView.rows[0].religion, 'islam')
     assert.equal(staffView.rows[0].address, 'Jalan Mawar 1')
+  })
+
+  test('support reads enrolments, custom values and the log without their free text', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const { classId, studentId } = await seedSchool(a.school)
+    await insert(
+      'enrollments',
+      enrollmentRow(a.school, studentId, classId, '2026-07-13', '2027-06-30', {
+        end_reason: 'other',
+        end_note: 'Dirawat di rumah sakit',
+      })
+    )
+    const fieldId = await insert('student_custom_fields', {
+      public_id: randomUUID(),
+      school_id: a.school.id,
+      label: 'Riwayat penyakit',
+      kind: 'text',
+      position: 0,
+      created_at: now(),
+      updated_at: now(),
+    })
+    await insert('student_custom_values', {
+      school_id: a.school.id,
+      student_id: studentId,
+      field_id: fieldId,
+      value: 'Asma',
+      created_at: now(),
+      updated_at: now(),
+    })
+    await insert('student_data_logs', {
+      school_id: a.school.id,
+      student_id: studentId,
+      action: 'student.updated',
+      subject_type: 'student',
+      subject_id: studentId,
+      changes: JSON.stringify({ religion: [null, 'islam'] }),
+    })
+
+    const walls = [
+      {
+        table: 'enrollments',
+        withheld: 'end_note',
+        readable: [
+          'cancelled_at',
+          'cancelled_by',
+          'class_id',
+          'created_at',
+          'end_reason',
+          'ended_on',
+          'id',
+          'movement_id',
+          'public_id',
+          'school_id',
+          'started_on',
+          'student_id',
+          'updated_at',
+        ],
+      },
+      {
+        table: 'student_custom_values',
+        withheld: 'value',
+        readable: ['created_at', 'field_id', 'id', 'school_id', 'student_id', 'updated_at'],
+      },
+      {
+        table: 'student_data_logs',
+        withheld: 'changes',
+        readable: [
+          'action',
+          'actor_user_id',
+          'created_at',
+          'group_id',
+          'id',
+          'school_id',
+          'student_id',
+          'subject_id',
+          'subject_type',
+        ],
+      },
+    ]
+
+    for (const { table, withheld, readable } of walls) {
+      const granted = await owner().rawQuery(
+        `SELECT column_name FROM information_schema.column_privileges
+          WHERE table_schema = 'public' AND table_name = ?
+            AND grantee = 'sigrak_staff_readonly' AND privilege_type = 'SELECT'
+          ORDER BY column_name`,
+        [table]
+      )
+      assert.deepEqual(
+        granted.rows.map((row: { column_name: string }) => row.column_name),
+        readable,
+        table
+      )
+
+      const visible = await staffReadTransaction((trx) =>
+        trx.rawQuery(`SELECT ${readable.join(', ')} FROM ${table}`)
+      )
+      assert.lengthOf(visible.rows, 1, table)
+
+      for (const column of [withheld, '*']) {
+        await assertDbError(
+          assert,
+          staffReadTransaction((trx) => trx.rawQuery(`SELECT ${column} FROM ${table}`)),
+          PRIVILEGE
+        )
+      }
+    }
+
+    // The school and full staff still read the free text.
+    const ownView = await asApp(
+      a.school,
+      `SELECT e.end_note, v.value, l.changes
+         FROM enrollments e, student_custom_values v, student_data_logs l`
+    )
+    assert.deepEqual(ownView.rows, [
+      { end_note: 'Dirawat di rumah sakit', value: 'Asma', changes: { religion: [null, 'islam'] } },
+    ])
+    const staffView = await staffTransaction((trx) =>
+      trx.rawQuery(
+        `SELECT e.end_note, v.value, l.changes
+           FROM enrollments e, student_custom_values v, student_data_logs l`
+      )
+    )
+    assert.equal(staffView.rows[0].end_note, 'Dirawat di rumah sakit')
+    assert.equal(staffView.rows[0].value, 'Asma')
+  })
+
+  test('serialize() leaves out religion, parent number, address and birth date', async ({
+    assert,
+  }) => {
+    const student = new Student()
+    student.merge({
+      name: 'Murid Uji',
+      gender: 'l',
+      religion: 'islam',
+      parentName: 'Ibu Uji',
+      parentWhatsapp: '+6281234567890',
+      address: 'Jalan Mawar 1',
+      birthDate: DateTime.fromISO('2016-05-04'),
+    })
+
+    const serialized = student.serialize()
+    assert.include(serialized, { name: 'Murid Uji', gender: 'l', parentName: 'Ibu Uji' })
+    for (const key of [
+      'religion',
+      'parent_whatsapp',
+      'parentWhatsapp',
+      'address',
+      'birth_date',
+      'birthDate',
+    ]) {
+      assert.notProperty(serialized, key)
+    }
+    assert.notInclude(JSON.stringify(student), '+6281234567890')
   })
 })
 

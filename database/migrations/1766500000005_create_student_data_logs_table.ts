@@ -1,6 +1,25 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { APP_ROLE, STAFF_ROLE } from '../../app/tenancy/database_roles.js'
+import { APP_ROLE, STAFF_READ_ROLE, STAFF_ROLE } from '../../app/tenancy/database_roles.js'
 import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
+
+/**
+ * Columns the read-only staff role (support, D-469) may read: all but
+ * `changes`, whose before and after values hold religion, the birth
+ * date and the address of edited pupils (D-684). Column grants are a
+ * snapshot: a later column it may read needs its own `GRANT SELECT
+ * (<column>) ON student_data_logs TO sigrak_staff_readonly`.
+ */
+const LOG_STAFF_READ_COLUMNS = [
+  'id',
+  'school_id',
+  'student_id',
+  'actor_user_id',
+  'group_id',
+  'action',
+  'subject_type',
+  'subject_id',
+  'created_at',
+] as const
 
 /**
  * Change log of pupil data (attendance design §9; D-684): pupil data
@@ -20,7 +39,8 @@ import { dropRls, schoolRls } from '../../app/tenancy/rls.js'
  *   there (D-608); a CHECK refuses any full `+62…` number as a last
  *   wall behind the service.
  *
- * School-owned, so RLS applies (D-398).
+ * School-owned, so RLS applies (D-398). The read-only staff role reads
+ * only `LOG_STAFF_READ_COLUMNS` (column grants, as on `students`).
  */
 export default class extends BaseSchema {
   protected tableName = 'student_data_logs'
@@ -74,6 +94,8 @@ export default class extends BaseSchema {
       ...schoolRls(this.tableName),
       `REVOKE UPDATE, DELETE, TRUNCATE ON student_data_logs FROM ${APP_ROLE}`,
       `REVOKE UPDATE, DELETE, TRUNCATE ON student_data_logs FROM ${STAFF_ROLE}`,
+      `REVOKE SELECT ON student_data_logs FROM ${STAFF_READ_ROLE}`,
+      `GRANT SELECT (${LOG_STAFF_READ_COLUMNS.join(', ')}) ON student_data_logs TO ${STAFF_READ_ROLE}`,
     ]) {
       this.schema.raw(sql)
     }
