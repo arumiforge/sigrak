@@ -29,12 +29,6 @@ import {
  */
 
 const PAGE = '/murid/impor'
-/**
- * The page component. The frontend part of RS-91 b1 adds
- * `inertia/pages/students/import.tsx`; until then the generated page
- * names do not list it, hence the cast (a no-op once the page exists).
- */
-const COMPONENT = 'students/import' as Parameters<HttpContext['inertia']['render']>[0]
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 function translate(ctx: HttpContext): Translate {
@@ -87,7 +81,7 @@ async function handle(
   const t = translate(ctx)
   try {
     const report = await work(await uploaded(ctx), t)
-    return ctx.inertia.render(COMPONENT, { ...(await pageProps()), report })
+    return ctx.inertia.render('students/import', { ...(await pageProps()), report })
   } catch (error) {
     if (error instanceof ImportFileError) {
       const message = t(`students.import.file_errors.${error.reason}`, error.params)
@@ -104,7 +98,7 @@ async function handle(
 export default class StudentImportController {
   async show(ctx: HttpContext) {
     requireRole(ctx, 'operator')
-    return ctx.inertia.render(COMPONENT, { ...(await pageProps()), report: null })
+    return ctx.inertia.render('students/import', { ...(await pageProps()), report: null })
   }
 
   async template(ctx: HttpContext) {
