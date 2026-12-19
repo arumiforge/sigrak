@@ -18,12 +18,17 @@ import { letterheadUploadThrottle, loginIpThrottle, textChecksThrottle } from '#
 import { hosts } from '#config/hosts'
 import { TOKEN_PATTERN } from '#accounts/tokens'
 import {
+  accountChangesThrottle,
   confirmEmailThrottle,
+  firstPasswordThrottle,
   invitationThrottle,
+  invitationUsernameIpThrottle,
+  invitationUsernameThrottle,
   resendConfirmationThrottle,
   resetLinkThrottle,
   resetPasswordThrottle,
   signUpThrottle,
+  usernameCheckThrottle,
 } from '#accounts/throttles'
 
 const SessionController = () => import('#controllers/school/session_controller')
@@ -33,6 +38,7 @@ const InvitationController = () => import('#controllers/school/invitation_contro
 const EmailConfirmationController = () =>
   import('#controllers/school/email_confirmation_controller')
 const AccountController = () => import('#controllers/school/account_controller')
+const FirstPasswordController = () => import('#controllers/school/first_password_controller')
 const RoleSwitchController = () => import('#controllers/school/role_switch_controller')
 const TeachersController = () => import('#controllers/school/teachers_controller')
 const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
@@ -96,6 +102,12 @@ router
           .as('invitations.accept')
           .where('token', token)
           .use(invitationThrottle)
+        // Username suggestion and availability on a WhatsApp link (D-688): own budgets per link and per IP.
+        router
+          .get('/undangan/:token/nama-pengguna', [InvitationController, 'usernames'])
+          .as('invitations.usernames')
+          .where('token', token)
+          .use([invitationUsernameIpThrottle, invitationUsernameThrottle])
 
         router
           .get('/konfirmasi-email/:token', [EmailConfirmationController, 'show'])
@@ -115,6 +127,14 @@ router
     router
       .group(() => {
         router.post('/keluar', [SessionController, 'destroy']).as('logout')
+        // The initial password's change (D-611); the auth middleware sends every other page here first.
+        router
+          .get('/akun/kata-sandi-awal', [FirstPasswordController, 'show'])
+          .as('account.first_password.show')
+        router
+          .post('/akun/kata-sandi-awal', [FirstPasswordController, 'update'])
+          .as('account.first_password.update')
+          .use(firstPasswordThrottle)
         router.get('/akun', [AccountController, 'show']).as('account.show')
         router.post('/akun', [AccountController, 'updateProfile']).as('account.update')
         router
@@ -138,16 +158,39 @@ router
       ])
 
     /*
-    | Operator only: Guru (invite, send again, cancel).
+    | Operator only: Guru (D-182, D-688): make a teacher account in the ways the school allows
+    | (email invitation, WhatsApp link, username with an initial password), send again, cancel,
+    | reset a password. Making, sending again and resets share a per-account limit.
     */
     router
       .group(() => {
         router.get('/guru', [TeachersController, 'index']).as('index')
-        router.post('/guru/undangan', [TeachersController, 'invite']).as('invite')
+        router
+          .post('/guru/undangan', [TeachersController, 'invite'])
+          .as('invite')
+          .use(accountChangesThrottle)
+        router
+          .post('/guru/undangan-whatsapp', [TeachersController, 'inviteWhatsApp'])
+          .as('invite_whatsapp')
+          .use(accountChangesThrottle)
+        router
+          .post('/guru/akun', [TeachersController, 'createAccount'])
+          .as('create_account')
+          .use(accountChangesThrottle)
+        router
+          .get('/guru/nama-pengguna', [TeachersController, 'usernames'])
+          .as('usernames')
+          .use(usernameCheckThrottle)
+        router
+          .post('/guru/:membership/atur-ulang-kata-sandi', [TeachersController, 'resetPassword'])
+          .as('reset_password')
+          .where('membership', uuid)
+          .use(accountChangesThrottle)
         router
           .post('/guru/undangan/:invitation/kirim-ulang', [TeachersController, 'resend'])
           .as('resend')
           .where('invitation', uuid)
+          .use(accountChangesThrottle)
         router
           .post('/guru/undangan/:invitation/batal', [TeachersController, 'cancel'])
           .as('cancel')

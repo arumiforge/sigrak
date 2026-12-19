@@ -1,6 +1,7 @@
 {
   "fields": {
     "email": "Email",
+    "login": "Email atau nama pengguna",
     "password": "Kata sandi",
     "password_confirmation": "Ulangi kata sandi",
     "username": "Nama pengguna",
@@ -100,6 +101,7 @@
     "quota": "Kuota",
     "enabled": "Akses awal",
     "whatsapp": "Nomor WhatsApp",
+    "method": "Cara",
     "url": "Alamat tautan",
     "audience_roles": "Peran",
     "sort_order": "Urutan",
@@ -159,13 +161,18 @@
     "database.unique": "{field} ini sudah dipakai.",
     "database.exists": "{field} tidak ditemukan.",
     "password": {
-      "regex": "Kata sandi harus memuat huruf dan angka."
+      "regex": "Kata sandi harus memuat huruf dan angka.",
+      "common": "Kata sandi ini terlalu umum dan mudah ditebak. Pilih kata sandi lain."
     },
     "nip": {
       "regex": "NIP harus 18 angka, tanpa spasi."
     },
     "npsn": {
       "regex": "NPSN harus 8 angka, tanpa spasi."
+    },
+    "username": {
+      "regex": "Nama pengguna 3–30 karakter, diawali huruf kecil, lalu huruf kecil, angka, titik, garis bawah, atau tanda hubung.",
+      "notIn": "Nama pengguna ini dipakai oleh sistem. Pilih nama pengguna lain."
     },
     "whatsapp": "Tulis nomor WhatsApp yang benar, misalnya 0812-3456-7890."
   }

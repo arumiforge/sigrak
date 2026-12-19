@@ -2,10 +2,13 @@ import { Form, Head, Link, usePage } from '@inertiajs/react'
 import { PasswordField } from '~/components/password_field'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 
 type Props = {
   valid: boolean
   email: string | null
+  /** A school account may have only a username (D-688): a link the operator sent by WhatsApp. */
+  username?: string | null
   /** admin.: a staff member's set-password link (R2-01), 12 characters and no self-service request. */
   staff?: boolean
 }
@@ -14,9 +17,11 @@ type Props = {
  * /kata-sandi-baru/{token}: set a new password from the mailed link.
  * An unknown, used or expired link shows one neutral message.
  */
-export default function ResetPassword({ valid, email, staff = false }: Props) {
+export default function ResetPassword({ valid, email, username = null, staff = false }: Props) {
   const t = useT()
-  const { url } = usePage()
+  const passwordHint = usePasswordHint()
+  const { url, props } = usePage()
+  const min = props.passwordMinLength
 
   if (!valid) {
     return (
@@ -46,7 +51,9 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
         {t('auth.titles.reset_password')}
       </h1>
       <p className="mt-2 text-muted-foreground">
-        {t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '' })}
+        {!staff && !email && username
+          ? t('auth.reset.intro_username', { username, min })
+          : t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '', min })}
       </p>
 
       <Form
@@ -59,9 +66,9 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
           <>
             {/* Lets password managers save the new password for the right account. */}
             <input
-              type="email"
+              type="text"
               name="username"
-              value={email ?? ''}
+              value={email ?? username ?? ''}
               autoComplete="username"
               readOnly
               hidden
@@ -72,7 +79,7 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
               autoComplete="new-password"
               required
               autoFocus
-              hint={staff ? undefined : t('auth.fields.password_hint')}
+              hint={staff ? undefined : passwordHint}
               error={errors.password}
             />
             <PasswordField

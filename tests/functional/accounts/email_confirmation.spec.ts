@@ -30,8 +30,8 @@ import {
 const SIGN_UP = {
   name: 'Bu Guru Mandiri',
   email: 'mandiri@uji.test',
-  password: 'rahasia123',
-  password_confirmation: 'rahasia123',
+  password: 'rahasia-guru-12',
+  password_confirmation: 'rahasia-guru-12',
 }
 
 async function signUp(client: ApiClient) {

@@ -48,9 +48,10 @@ export function cookieOf(session: Session) {
 export async function signIn(
   client: ApiClient,
   area: Area,
-  email: string,
+  email: string | null,
   password = PASSWORD
 ): Promise<Session> {
+  if (!email) throw new Error(`Sign-in on ${area} needs an email`)
   const { sessionId, response } = await login(client, area, { email, password })
   if (response.header('location') === '/masuk' || !sessionId) {
     throw new Error(`Sign-in of ${email} on ${area} failed`)

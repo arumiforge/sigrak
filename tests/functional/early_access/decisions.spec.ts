@@ -113,10 +113,10 @@ test.group('Early access | approve and decline', (group) => {
     assert.match(mail.content.action!.url, /\/kata-sandi-baru\/[\w-]{43}$/)
     const visitor = await guest(client)
     await postForm(client, visitor, `/kata-sandi-baru/${tokenOf(mail)}`, {
-      password: 'kataSandi123',
-      password_confirmation: 'kataSandi123',
+      password: 'kataSandiOperator9',
+      password_confirmation: 'kataSandiOperator9',
     })
-    const operator = await signIn(client, 'app', 'operator@uji.test', 'kataSandi123')
+    const operator = await signIn(client, 'app', 'operator@uji.test', 'kataSandiOperator9')
     const account = await inertiaPage(client, operator, '/akun')
     assert.isTrue(account.inertiaProps.trial.inBeta)
     assert.equal(account.inertiaProps.earlyAccessUntil, school.betaEndsAt!.toISO())

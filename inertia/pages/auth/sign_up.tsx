@@ -4,6 +4,7 @@ import { PasswordField } from '~/components/password_field'
 import { Button } from '~/components/ui/button'
 import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 
 type Props = {
   /** Cloudflare Turnstile while it is on (D-504: the instant sign-up too). */
@@ -15,6 +16,7 @@ type Props = {
  */
 export default function SignUp({ turnstile = null }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
 
   return (
     <>
@@ -54,7 +56,7 @@ export default function SignUp({ turnstile = null }: Props) {
               name="password"
               autoComplete="new-password"
               required
-              hint={t('auth.fields.password_hint')}
+              hint={passwordHint}
               error={errors.password}
             />
             <PasswordField

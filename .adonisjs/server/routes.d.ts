@@ -124,6 +124,9 @@ export type ScannedRoutes = {
     'admin.schools.index': { paramsTuple?: []; params?: {} }
     'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.schools.invite': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.invite_whatsapp': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.create_account': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.usernames': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
@@ -131,6 +134,7 @@ export type ScannedRoutes = {
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
     'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.users.reset_password': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
     'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
@@ -293,9 +297,12 @@ export type ScannedRoutes = {
     'app.sign_up.store': { paramsTuple?: []; params?: {} }
     'app.invitations.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.invitations.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.invitations.usernames': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.email_confirmation.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.email_confirmation.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.logout': { paramsTuple?: []; params?: {} }
+    'app.account.first_password.show': { paramsTuple?: []; params?: {} }
+    'app.account.first_password.update': { paramsTuple?: []; params?: {} }
     'app.account.show': { paramsTuple?: []; params?: {} }
     'app.account.update': { paramsTuple?: []; params?: {} }
     'app.account.password': { paramsTuple?: []; params?: {} }
@@ -306,6 +313,10 @@ export type ScannedRoutes = {
     'app.role_switch.store': { paramsTuple?: []; params?: {} }
     'app.teachers.index': { paramsTuple?: []; params?: {} }
     'app.teachers.invite': { paramsTuple?: []; params?: {} }
+    'app.teachers.invite_whatsapp': { paramsTuple?: []; params?: {} }
+    'app.teachers.create_account': { paramsTuple?: []; params?: {} }
+    'app.teachers.usernames': { paramsTuple?: []; params?: {} }
+    'app.teachers.reset_password': { paramsTuple: [ParamValue]; params: {'membership': ParamValue} }
     'app.teachers.resend': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.teachers.cancel': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.school_approvals.index': { paramsTuple?: []; params?: {} }
@@ -420,6 +431,7 @@ export type ScannedRoutes = {
     'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.schools.index': { paramsTuple?: []; params?: {} }
     'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.usernames': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
     'admin.settings.show': { paramsTuple?: []; params?: {} }
@@ -485,10 +497,13 @@ export type ScannedRoutes = {
     'app.password.reset': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.sign_up': { paramsTuple?: []; params?: {} }
     'app.invitations.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.invitations.usernames': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.email_confirmation.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.account.first_password.show': { paramsTuple?: []; params?: {} }
     'app.account.show': { paramsTuple?: []; params?: {} }
     'app.role_switch.show': { paramsTuple?: []; params?: {} }
     'app.teachers.index': { paramsTuple?: []; params?: {} }
+    'app.teachers.usernames': { paramsTuple?: []; params?: {} }
     'app.school_approvals.index': { paramsTuple?: []; params?: {} }
     'app.school_approvals.log': { paramsTuple?: []; params?: {} }
     'app.school_settings.index': { paramsTuple?: []; params?: {} }
@@ -577,6 +592,7 @@ export type ScannedRoutes = {
     'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.schools.index': { paramsTuple?: []; params?: {} }
     'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.usernames': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
     'admin.settings.show': { paramsTuple?: []; params?: {} }
@@ -642,10 +658,13 @@ export type ScannedRoutes = {
     'app.password.reset': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.sign_up': { paramsTuple?: []; params?: {} }
     'app.invitations.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.invitations.usernames': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.email_confirmation.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.account.first_password.show': { paramsTuple?: []; params?: {} }
     'app.account.show': { paramsTuple?: []; params?: {} }
     'app.role_switch.show': { paramsTuple?: []; params?: {} }
     'app.teachers.index': { paramsTuple?: []; params?: {} }
+    'app.teachers.usernames': { paramsTuple?: []; params?: {} }
     'app.school_approvals.index': { paramsTuple?: []; params?: {} }
     'app.school_approvals.log': { paramsTuple?: []; params?: {} }
     'app.school_settings.index': { paramsTuple?: []; params?: {} }
@@ -768,12 +787,15 @@ export type ScannedRoutes = {
     'admin.contact_messages.reopen': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.contact_messages.destroy': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.schools.invite': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.invite_whatsapp': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.create_account': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
     'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.users.reset_password': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
     'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
     'admin.settings.update': { paramsTuple?: []; params?: {} }
@@ -872,6 +894,7 @@ export type ScannedRoutes = {
     'app.invitations.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.email_confirmation.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.logout': { paramsTuple?: []; params?: {} }
+    'app.account.first_password.update': { paramsTuple?: []; params?: {} }
     'app.account.update': { paramsTuple?: []; params?: {} }
     'app.account.password': { paramsTuple?: []; params?: {} }
     'app.account.display': { paramsTuple?: []; params?: {} }
@@ -879,6 +902,9 @@ export type ScannedRoutes = {
     'app.account.confirmation': { paramsTuple?: []; params?: {} }
     'app.role_switch.store': { paramsTuple?: []; params?: {} }
     'app.teachers.invite': { paramsTuple?: []; params?: {} }
+    'app.teachers.invite_whatsapp': { paramsTuple?: []; params?: {} }
+    'app.teachers.create_account': { paramsTuple?: []; params?: {} }
+    'app.teachers.reset_password': { paramsTuple: [ParamValue]; params: {'membership': ParamValue} }
     'app.teachers.resend': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.teachers.cancel': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.school_approvals.approve': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }

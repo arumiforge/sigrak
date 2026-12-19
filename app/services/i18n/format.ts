@@ -67,6 +67,40 @@ export function formatDateTime(value: DateInput) {
   return `${formatShortDate(value)} ${formatTime(value)}`
 }
 
+/** The Indonesian name of each time zone `locale.timezone` may take. */
+const ZONE_NAMES: Record<string, string> = {
+  'Asia/Jakarta': 'WIB',
+  'Asia/Makassar': 'WITA',
+  'Asia/Jayapura': 'WIT',
+}
+
+const zoneFormats = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * "25/11/2026 15.30 WITA": an instant in one of Indonesia's time zones,
+ * with its name, for text sent outside the app (a WhatsApp message)
+ * where the reader's zone is not known. An unknown zone falls back to
+ * WIB.
+ */
+export function formatDateTimeInZone(value: Date, timeZone: string) {
+  const zone = ZONE_NAMES[timeZone] ? timeZone : APP_TIMEZONE
+  let format = zoneFormats.get(zone)
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    zoneFormats.set(zone, format)
+  }
+  const parts = Object.fromEntries(format.formatToParts(value).map((p) => [p.type, p.value]))
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}.${parts.minute} ${ZONE_NAMES[zone]}`
+}
+
 /** The WIB calendar date of an instant as "YYYY-MM-DD", e.g. today in WIB. */
 export function toJakartaDate(value: DateInput = new Date()) {
   const { year, month, day } = wallClock(value)

@@ -3,6 +3,7 @@ import hash from '@adonisjs/core/services/hash'
 import { activeMembershipsOf } from '#accounts/memberships'
 import { trialOf } from '#accounts/trial'
 import { backWithFieldError, schoolUser } from '#accounts/http'
+import { keepSignedIn } from '#accounts/user_sessions'
 import { changePasswordValidator, profileValidator } from '#validators/accounts'
 import { communityLinksFor } from '#publishing/community_links'
 
@@ -24,7 +25,9 @@ export default class AccountController {
     return ctx.inertia.render('accounts/account', {
       profile: {
         name: user.name,
+        // Either may be null: an account has an email, a username or both (D-688).
         email: user.email,
+        username: user.username,
         nip: user.nip,
         emailVerified: user.emailVerifiedAt !== null,
       },
@@ -71,6 +74,8 @@ export default class AccountController {
     }
     user.password = password
     await user.save()
+    // This session stays; the account's other sessions end (user_sessions.ts).
+    keepSignedIn(ctx, user)
     ctx.session.flash('success', ctx.i18n.t('accounts.account.password_saved'))
     return ctx.response.redirect().toPath('/akun')
   }

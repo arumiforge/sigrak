@@ -31,7 +31,13 @@
     "other_account": "Undangan ini untuk email lain. Keluar dulu, lalu buka tautannya lagi.",
     "account_exists": "Email ini sudah punya akun. Muat ulang halaman, lalu masukkan kata sandinya.",
     "wrong_password": "Kata sandi salah. Periksa lagi, atau pakai Lupa kata sandi.",
-    "joined": "Anda sudah bergabung dengan {school}."
+    "joined": "Anda sudah bergabung dengan {school}.",
+    "for_name": "Undangan untuk {name}",
+    "new_username": "Pilih nama pengguna dan kata sandi untuk masuk ke SIGRAK. Nomor WhatsApp Anda dihapus dari undangan setelah diterima.",
+    "join_whatsapp": "Anda sedang masuk di perangkat ini sebagai {account}. Gabungkan akun ini ke {school}? Dokumen dan kunci AI Anda tetap ada.",
+    "join_whatsapp_unknown": "Anda sedang masuk di perangkat ini. Gabungkan akun yang sedang dipakai ke {school}? Dokumen dan kunci AI Anda tetap ada.",
+    "join_whatsapp_other": "Bukan akun Anda? Keluar dulu, lalu buka tautan ini lagi.",
+    "already_member": "Akun ini sudah tergabung di sekolah ini atau dipakai untuk membuat undangan ini. Tautan ini untuk orang lain, jadi kirimkan kepada orang yang diundang."
   },
   "mail": {
     "invitation": {
@@ -75,7 +81,9 @@
     "nip": "NIP",
     "community_title": "Komunitas SIGRAK",
     "community_intro": "Gabung dengan sesama pengguna SIGRAK untuk berbagi kabar, tips, dan pertanyaan.",
-    "community_new_tab": "(membuka tab baru)"
+    "community_new_tab": "(membuka tab baru)",
+    "username_hint": "Nama pengguna dipakai untuk masuk. Untuk menggantinya, hubungi operator sekolah.",
+    "no_email": "Akun ini belum punya email. Kalau lupa kata sandi, minta operator sekolah mengatur ulang."
   },
   "switch_role": {
     "title": "Ganti peran",
@@ -88,13 +96,13 @@
   },
   "teachers": {
     "title": "Guru",
-    "intro": "Undang guru sekolah Anda lewat email. Tautan undangan berlaku 7 hari.",
-    "invite_title": "Undang guru",
+    "intro": "Buat akun untuk guru sekolah Anda. Pilih cara yang paling mudah bagi guru: email, tautan WhatsApp, atau nama pengguna dengan kata sandi awal.",
+    "invite_title": "Tambah guru",
     "invite_action": "Kirim undangan",
     "inviting": "Mengirim…",
     "email_hint": "Kalau guru sudah punya akun SIGRAK dengan email ini, akunnya langsung tergabung beserta dokumennya.",
     "list_title": "Guru aktif",
-    "empty": "Belum ada guru. Undang guru pertama lewat formulir di atas.",
+    "empty": "Belum ada guru. Tambahkan guru pertama lewat formulir Tambah guru.",
     "invitations_title": "Undangan yang belum diterima",
     "invitations_empty": "Tidak ada undangan yang menunggu.",
     "joined_on": "Bergabung {date}",
@@ -108,11 +116,110 @@
     "cancel_confirm_action": "Batalkan undangan",
     "invited": "Undangan sudah dikirim ke {email}.",
     "resent": "Undangan dikirim ulang ke {email}.",
-    "cancelled": "Undangan untuk {email} dibatalkan."
+    "cancelled": "Undangan untuk {email} dibatalkan.",
+    "cancelled_whatsapp": "Undangan WhatsApp untuk {name} dibatalkan.",
+    "created": "Akun {name} sudah dibuat. Salin atau cetak kata sandi awalnya sekarang karena hanya tampil sekali.",
+    "whatsapp_ready": "Tautan undangan untuk {name} sudah siap. Kirim lewat WhatsApp Anda.",
+    "whatsapp_resent": "Tautan undangan baru untuk {name} sudah siap. Tautan yang lama tidak berlaku lagi.",
+    "account_title": "Akun",
+    "new_link": "Buat tautan baru",
+    "new_link_for": "Buat tautan baru untuk {name}",
+    "resend_for": "Kirim ulang undangan untuk {email}",
+    "cancel_confirm_name": "Batalkan undangan untuk {name}?",
+    "cancel_confirm_body_whatsapp": "Tautan yang sudah Anda kirim tidak bisa dipakai lagi. Anda bisa membuat undangan baru kapan saja.",
+    "reset_by_staff": "Kata sandi guru yang juga kepala sekolah atau operator diatur ulang oleh Tim SIGRAK."
+  },
+  "reset": {
+    "initial_password": "Kata sandi {name} sudah diatur ulang. Salin atau cetak kata sandi awal yang baru sekarang karena hanya tampil sekali.",
+    "whatsapp_link": "Tautan kata sandi baru untuk {name} sudah siap. Kirim lewat WhatsApp Anda.",
+    "action": "Atur ulang kata sandi",
+    "action_for": "Atur ulang kata sandi {name}",
+    "title": "Atur ulang kata sandi {name}?",
+    "body": "{name} keluar dari semua perangkat. Pilih cara memberi kata sandi baru.",
+    "method_label": "Cara memberi kata sandi baru",
+    "initial_password_label": "Kata sandi awal baru",
+    "initial_password_help": "Tampil sekali di halaman ini untuk Anda berikan. Pemilik akun menggantinya saat masuk.",
+    "whatsapp_link_label": "Tautan lewat WhatsApp",
+    "whatsapp_link_help": "Anda mendapat tautan untuk dikirim ke WhatsApp pemilik akun. Dia membuat kata sandi sendiri lewat tautan itu.",
+    "submit": "Atur ulang",
+    "processing": "Mengatur ulang…",
+    "console_result_note": "Kata sandi awal atau tautannya tampil di halaman Pengguna.",
+    "action_short": "Atur ulang"
   },
   "errors": {
     "already_member": "Email ini sudah tergabung dengan peran yang sama di sekolah ini.",
     "principal_taken": "Sekolah ini sudah punya kepala sekolah aktif.",
-    "not_resendable": "Undangan ini tidak bisa dikirim ulang. Muat ulang halaman."
+    "not_resendable": "Undangan ini tidak bisa dikirim ulang. Muat ulang halaman.",
+    "method_not_allowed": "Cara membuat akun ini tidak diizinkan di sekolah ini. Pilih cara lain.",
+    "username_taken": "Nama pengguna ini sudah dipakai. Pilih nama pengguna lain.",
+    "email_taken": "Email ini sudah punya akun SIGRAK. Undang lewat email agar akun itu yang tergabung.",
+    "reset_not_allowed": "Kata sandi akun ini hanya bisa diatur ulang oleh Tim SIGRAK karena akun ini juga kepala sekolah, operator, atau anggota sekolah lain."
+  },
+  "channels": {
+    "email": "Email",
+    "whatsapp": "WhatsApp"
+  },
+  "create": {
+    "methods_label": "Cara membuat akun",
+    "methods": {
+      "email_invitation": "Email",
+      "whatsapp_link": "WhatsApp",
+      "username_password": "Nama pengguna"
+    },
+    "email_intro": "Tautan undangan dikirim ke email ini. Penerimanya membuat kata sandi sendiri.",
+    "whatsapp_intro": "Anda mendapat tautan untuk dikirim lewat WhatsApp Anda. Penerimanya memilih nama pengguna dan kata sandi sendiri.",
+    "username_intro": "Akun langsung aktif. SIGRAK membuat kata sandi awal yang tampil sekali untuk Anda berikan.",
+    "whatsapp_label": "Nomor WhatsApp",
+    "whatsapp_hint": "Dipakai untuk membuka WhatsApp Anda dengan pesan siap kirim. Nomor ini dihapus setelah undangan diterima.",
+    "email_optional_hint": "Boleh dikosongkan. Kalau diisi, kami mengirim tautan konfirmasi ke email ini.",
+    "whatsapp_action": "Buat tautan undangan",
+    "whatsapp_processing": "Membuat tautan…",
+    "username_action": "Buat akun",
+    "username_processing": "Membuat akun…",
+    "none_allowed": "Sekolah ini belum mengizinkan cara membuat akun mana pun. Ubah pilihannya di pengaturan akun sekolah."
+  },
+  "username": {
+    "hint": "3 sampai 30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung, diawali huruf.",
+    "suggested": "Saran dari nama. Anda boleh mengubahnya.",
+    "checking": "Memeriksa nama pengguna…",
+    "available": "Nama pengguna ini bisa dipakai.",
+    "taken": "Nama pengguna ini sudah dipakai.",
+    "invalid": "Pakai 3 sampai 30 huruf kecil, angka, titik, garis bawah, atau tanda hubung, diawali huruf.",
+    "use_suggestion": "Pakai {username}",
+    "too_many": "Terlalu banyak pemeriksaan. Tunggu 1 menit, lalu ketik lagi.",
+    "check_failed": "Nama pengguna belum bisa diperiksa sekarang. Anda tetap bisa menyimpan karena kami memeriksanya lagi saat disimpan."
+  },
+  "issued": {
+    "title_created": "Kata sandi awal untuk {name}",
+    "title_reset": "Kata sandi awal baru untuk {name}",
+    "once": "Hanya tampil sekali. Salin atau cetak sekarang karena setelah halaman dimuat ulang, kata sandi ini tidak bisa dilihat lagi.",
+    "next": "Saat masuk pertama kali, {name} diminta membuat kata sandi sendiri.",
+    "password_label": "Kata sandi awal",
+    "login_url_label": "Alamat masuk",
+    "copy": "Salin data masuk",
+    "done": "Selesai",
+    "print_title": "Akun SIGRAK untuk {name}",
+    "print_step_open": "Buka {url} di peramban.",
+    "print_step_sign_in": "Masuk dengan data di bawah.",
+    "print_step_change": "Buat kata sandi baru yang hanya Anda ketahui.",
+    "print_keep": "Simpan kertas ini di tempat aman, lalu sobek setelah Anda mengganti kata sandi."
+  },
+  "whatsapp_panel": {
+    "title_invitation": "Kirim tautan undangan ke {name}",
+    "title_password": "Kirim tautan kata sandi baru ke {name}",
+    "intro": "Tekan Buka WhatsApp untuk mengirim pesan di bawah dari WhatsApp Anda. Kalau WhatsApp tidak terbuka, salin tautannya dan kirim sendiri.",
+    "once_invitation": "Tautan ini hanya tampil sekali. Kalau terlewat, tekan Buat tautan baru pada undangan ini.",
+    "once_password": "Tautan ini hanya tampil sekali. Kalau terlewat, atur ulang kata sandinya lagi.",
+    "message_label": "Pesan yang dikirim",
+    "link_label": "Tautan",
+    "open": "Buka WhatsApp",
+    "copy_link": "Salin tautan",
+    "copy_message": "Salin pesan",
+    "new_tab": "(membuka tab baru)"
+  },
+  "copy": {
+    "copied": "Tersalin",
+    "copied_announce": "Sudah disalin.",
+    "failed": "Tidak bisa menyalin otomatis. Pilih teksnya, lalu salin sendiri."
   }
 }

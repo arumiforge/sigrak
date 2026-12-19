@@ -30,6 +30,7 @@ import {
 } from '#configuration/text_preview'
 import { schoolPreviewOf } from '#configuration/school_terms'
 import { withTermDrafts } from '#configuration/texts'
+import { passwordMinLength } from '#validators/password_policy'
 
 /** The switches that gate a menu entry, shared as the `features` prop (D-577). */
 const MENU_FEATURES = ['features.help_requests', 'features.map_trial'] as const
@@ -235,6 +236,13 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       consoleContext: () => (consoleStaff ? consoleContextProp(ctx) : null),
       /** The server environment, for the staging bar and tab title (D-567, D-569). */
       appEnvironment: ctx.inertia.always(appEnvironment()),
+      /**
+       * The password minimum for the "Minimal n karakter" hints (D-612):
+       * console accounts on admin., school accounts everywhere else
+       * (`security.password.min_length.*`).
+       */
+      passwordMinLength: () =>
+        passwordMinLength(areaForHost(request?.hostname()) === 'admin' ? 'staff' : 'user'),
       /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */
       features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
       /**

@@ -8,6 +8,12 @@ import { settings } from '#configuration/settings'
  * five failures in a minute block that account from that IP for five
  * minutes by default (`limits.sign_in_failures`, a Pemilik-only
  * safeguard). Successful sign-ins are not counted.
+ *
+ * The counter is keyed on the typed identifier, or on `accountId` when
+ * the caller found the account first: an account that signs in with an
+ * email or a username (D-688) then has one budget per IP, not one per
+ * identifier (D-183). An unknown identifier keeps its own key, so it
+ * gets the same answers as a known one.
  */
 async function failedLogins() {
   const { failures, window, block } = await settings.get<{
@@ -31,9 +37,12 @@ export async function attemptLogin<T>(
   identifier: string,
   field: string,
   failedMessage: string,
-  verify: () => Promise<T | null>
+  verify: () => Promise<T | null>,
+  accountId: number | null = null
 ): Promise<LoginResult<T>> {
-  const key = `login_${area}_${ctx.request.ip()}_${identifier.toLowerCase()}`
+  // `#` never occurs in an email or a username, so the two kinds of key never meet.
+  const subject = accountId === null ? identifier.toLowerCase() : `#user_${accountId}`
+  const key = `login_${area}_${ctx.request.ip()}_${subject}`
 
   const failures = await failedLogins()
   const [blocked, account] = await failures

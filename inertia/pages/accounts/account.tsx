@@ -8,12 +8,20 @@ import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { DisplaySettings } from '~/components/display_settings'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 import { formatShortDate } from '~/lib/format'
 
 type Role = 'principal' | 'operator' | 'teacher'
 
 type Props = {
-  profile: { name: string; email: string; nip: string | null; emailVerified: boolean }
+  profile: {
+    name: string
+    /** An account has an email, a username or both (D-688). */
+    email: string | null
+    username: string | null
+    nip: string | null
+    emailVerified: boolean
+  }
   memberships: { publicId: string; role: Role; schoolName: string; active: boolean }[]
   trial: {
     started: boolean
@@ -35,6 +43,7 @@ type Props = {
  */
 export default function Account({ profile, memberships, trial, communityLinks = [] }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
 
   return (
     <>
@@ -58,17 +67,32 @@ export default function Account({ profile, memberships, trial, communityLinks = 
                   required
                   error={errors.name}
                 />
-                <TextField
-                  label={t('auth.fields.email')}
-                  type="email"
-                  value={profile.email}
-                  readOnly
-                  hint={
-                    profile.emailVerified
-                      ? t('accounts.account.email_hint')
-                      : `${t('accounts.account.email_hint')} ${t('accounts.account.email_unverified')}`
-                  }
-                />
+                {profile.username && (
+                  <TextField
+                    label={t('auth.fields.username')}
+                    value={profile.username}
+                    readOnly
+                    className="font-mono"
+                    hint={t('accounts.account.username_hint')}
+                  />
+                )}
+                {profile.email ? (
+                  <TextField
+                    label={t('auth.fields.email')}
+                    type="email"
+                    value={profile.email}
+                    readOnly
+                    hint={
+                      profile.emailVerified
+                        ? t('accounts.account.email_hint')
+                        : `${t('accounts.account.email_hint')} ${t('accounts.account.email_unverified')}`
+                    }
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground" data-testid="account-no-email">
+                    {t('accounts.account.no_email')}
+                  </p>
+                )}
                 <TextField
                   label={t('accounts.account.nip')}
                   name="nip"
@@ -84,7 +108,7 @@ export default function Account({ profile, memberships, trial, communityLinks = 
               </>
             )}
           </Form>
-          {!profile.emailVerified && (
+          {profile.email && !profile.emailVerified && (
             <Form
               action="/akun/konfirmasi-email"
               method="post"
@@ -194,9 +218,9 @@ export default function Account({ profile, memberships, trial, communityLinks = 
             {({ errors, processing }) => (
               <>
                 <input
-                  type="email"
+                  type="text"
                   name="username"
-                  value={profile.email}
+                  value={profile.email ?? profile.username ?? ''}
                   autoComplete="username"
                   readOnly
                   hidden
@@ -213,7 +237,7 @@ export default function Account({ profile, memberships, trial, communityLinks = 
                   name="password"
                   autoComplete="new-password"
                   required
-                  hint={t('auth.fields.password_hint')}
+                  hint={passwordHint}
                   error={errors.password}
                 />
                 <PasswordField

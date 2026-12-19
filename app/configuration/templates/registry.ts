@@ -55,6 +55,8 @@ function linkMail(prefix: string): (t: MailTranslate) => TemplateBody {
 }
 
 const EA = 'early_access.mail'
+/** Mail texts kept with the template texts (RS-92). */
+const CT = 'configuration.templates.email'
 
 const DEFINITIONS: MessageTemplateDef[] = [
   {
@@ -74,6 +76,57 @@ const DEFINITIONS: MessageTemplateDef[] = [
     regional: false,
     previewSource: null,
     defaultBody: linkMail('auth.mail.reset'),
+  },
+  {
+    // An account made by the operator or Tim SIGRAK with an optional email (RS-92, D-688). The
+    // address is not confirmed yet and may be mistyped, so the mail carries no name (UU PDP).
+    key: 'email.school_account_confirmation',
+    channel: 'email',
+    fields: [field('nama_sekolah', true), field('oleh'), field('batas_waktu', true)],
+    hasAction: true,
+    regional: true,
+    previewSource: null,
+    defaultBody: (t) => {
+      const values = {
+        school: '{nama_sekolah}',
+        by: '{oleh}',
+        expires_at: '{batas_waktu}',
+      }
+      return {
+        subject: t(`${CT}.school_account_confirmation.subject`),
+        heading: t(`${CT}.school_account_confirmation.heading`, values),
+        paragraphs: [t(`${CT}.school_account_confirmation.body`, values)],
+        actionLabel: t(`${CT}.school_account_confirmation.action`),
+        footnotes: [
+          t(`${CT}.school_account_confirmation.expires`, values),
+          t(`${CT}.school_account_confirmation.ignore`, values),
+        ],
+      }
+    },
+  },
+  {
+    // After a reset by the operator or Tim SIGRAK (RS-92, D-688): who and when, never the
+    // new password or its link; only to a confirmed email.
+    key: 'email.password_reset_notice',
+    channel: 'email',
+    fields: [field('nama'), field('oleh', true), field('waktu', true)],
+    hasAction: false,
+    regional: true,
+    previewSource: null,
+    defaultBody: (t) => {
+      const values = { name: '{nama}', by: '{oleh}', at: '{waktu}' }
+      return {
+        subject: t(`${CT}.password_reset_notice.subject`),
+        heading: t(`${CT}.password_reset_notice.heading`, values),
+        paragraphs: [
+          t(`${CT}.password_reset_notice.body`, values),
+          t(`${CT}.password_reset_notice.next`),
+          t(`${CT}.password_reset_notice.unexpected`),
+        ],
+        actionLabel: null,
+        footnotes: [t(`${CT}.password_reset_notice.never`)],
+      }
+    },
   },
   {
     key: 'email.school_invitation',
@@ -297,6 +350,46 @@ const DEFINITIONS: MessageTemplateDef[] = [
     previewSource: 'early_access',
     defaultBody: (t) => ({
       text: t('configuration.templates.whatsapp.early_access_reply', { name: '{nama}' }),
+    }),
+  },
+  {
+    // A WhatsApp invitation link (RS-92, D-688): the operator or Tim SIGRAK sends it from their own WhatsApp.
+    key: 'whatsapp.school_invitation',
+    channel: 'whatsapp',
+    fields: [
+      field('nama'),
+      field('nama_sekolah', true),
+      field('peran'),
+      field('tautan', true),
+      field('batas_waktu', true),
+    ],
+    hasAction: false,
+    regional: true,
+    previewSource: null,
+    defaultBody: (t) => ({
+      text: t('configuration.templates.whatsapp.school_invitation', {
+        name: '{nama}',
+        school: '{nama_sekolah}',
+        role: '{peran}',
+        link: '{tautan}',
+        expires_at: '{batas_waktu}',
+      }),
+    }),
+  },
+  {
+    // A set-password link after a reset (RS-92, D-688), for an account without an email.
+    key: 'whatsapp.password_link',
+    channel: 'whatsapp',
+    fields: [field('nama'), field('tautan', true), field('batas_waktu', true)],
+    hasAction: false,
+    regional: true,
+    previewSource: null,
+    defaultBody: (t) => ({
+      text: t('configuration.templates.whatsapp.password_link', {
+        name: '{nama}',
+        link: '{tautan}',
+        expires_at: '{batas_waktu}',
+      }),
     }),
   },
 ]

@@ -5,10 +5,22 @@ import School, { type SchoolLevel } from '#models/school'
 import SchoolMembership from '#models/school_membership'
 import {
   cancelInvitation,
+  inviteByWhatsApp,
   inviteToSchool,
   mailInvitation,
   resendInvitation,
+  whatsAppInvitationLink,
 } from '#accounts/invitations'
+import {
+  allowedCreationMethods,
+  assertCreationMethod,
+  createUsernameAccount,
+  creationMethodOf,
+} from '#accounts/school_accounts'
+import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#accounts/once_shown'
+import { usernameAnswer } from '#accounts/username_endpoint'
+import { sendEmailConfirmation } from '#accounts/email_confirmation'
+import { maskPhone } from '#accounts/phone'
 import { logStaffActivity } from '#accounts/activity_log'
 import { authorizeTrialChange, changeSchoolTrial } from '#accounts/console'
 import { ChangeRefusedException } from '#configuration/changes'
@@ -17,8 +29,11 @@ import { refusalMessage } from '#controllers/staff/setting_changes_controller'
 import { consoleContextOf, contextUsable } from '#configuration/shared/console_context'
 import {
   AlreadyMemberError,
+  CreationMethodNotAllowedError,
+  EmailTakenError,
   InvitationUnavailableError,
   PrincipalTakenError,
+  UsernameTakenError,
 } from '#accounts/errors'
 import { backWithFieldError } from '#accounts/http'
 import { defaultTrialDays, extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
@@ -34,7 +49,12 @@ import {
 } from '#staff/activity/tabs'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { supportSessionHours } from '#help/support_sessions'
-import { staffInviteValidator, trialChangeValidator } from '#validators/accounts'
+import {
+  staffCreateUsernameAccountValidator,
+  staffInviteValidator,
+  staffWhatsAppInviteValidator,
+  trialChangeValidator,
+} from '#validators/accounts'
 import { betaExtendValidator } from '#validators/early_access'
 import { extendBeta } from '#early_access/beta'
 import { NoBetaPeriodError } from '#early_access/errors'
@@ -146,7 +166,13 @@ export default class SchoolsController {
     const data = await staffReadTransaction(async (trx) => {
       const school = await School.findOrFail(schoolId, { client: trx })
       if (tab !== 'ringkasan') {
-        return { school, members: [], invitations: [], invitationValidDays: null }
+        return {
+          school,
+          members: [],
+          invitations: [],
+          invitationValidDays: null,
+          creationMethods: [],
+        }
       }
       const members = await SchoolMembership.query({ client: trx })
         .where('school_id', school.id)
@@ -164,7 +190,9 @@ export default class SchoolsController {
         schoolId: school.id,
         client: trx,
       })
-      return { school, members, invitations, invitationValidDays }
+      // The ways this school allows (D-688): the console offers only these too.
+      const creationMethods = await allowedCreationMethods(school.id)
+      return { school, members, invitations, invitationValidDays, creationMethods }
     })
 
     const header = {
@@ -218,22 +246,31 @@ export default class SchoolsController {
         'console.school.invite_default_role'
       ),
       invitationValidDays: data.invitationValidDays,
+      creationMethods: data.creationMethods,
       members: data.members.map((member) => ({
         publicId: member.publicId,
+        // For the password reset on Pengguna (`/pengguna/:user/atur-ulang-kata-sandi`).
+        userId: member.userId,
         name: member.user.name,
+        // Either may be null: an account has an email, a username or both (D-688).
         email: member.user.email,
+        username: member.user.username,
         role: member.role,
         status: member.status,
         startedOn: member.startedOn.toISODate()!,
       })),
       invitations: data.invitations.map((invitation) => ({
         publicId: invitation.publicId,
+        channel: invitation.channel as 'email' | 'whatsapp',
         email: invitation.email,
+        name: invitation.name,
+        whatsapp: maskPhone(invitation.whatsapp),
         role: invitation.role,
         state: invitation.state,
         sentAt: invitation.sentAt.toISO()!,
         expiresAt: invitation.expiresAt.toISO()!,
       })),
+      ...onceShownProps(ctx),
     })
   }
 
@@ -246,6 +283,7 @@ export default class SchoolsController {
     let pending
     try {
       pending = await staffTransaction(async (trx) => {
+        await assertCreationMethod(schoolId, 'email_invitation')
         const school = await School.findOrFail(schoolId, { client: trx })
         const invited = await inviteToSchool({ school, email, role, inviter: { staff } })
         await logStaffActivity(
@@ -259,6 +297,7 @@ export default class SchoolsController {
         return invited
       })
     } catch (error) {
+      if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx, back)
       if (error instanceof AlreadyMemberError) {
         return backWithFieldError(ctx, back, 'email', ctx.i18n.t('accounts.errors.already_member'))
       }
@@ -277,23 +316,41 @@ export default class SchoolsController {
     const back = `/sekolah/${Number(ctx.params.school)}`
     try {
       const pending = await staffTransaction(async (trx) => {
-        const resent = await resendInvitation(await this.#invitation(ctx), { staff })
+        const invitation = await this.#invitation(ctx)
+        // The school may have turned this way off since the invitation went out.
+        await assertCreationMethod(invitation.schoolId, creationMethodOf(invitation))
+        const resent = await resendInvitation(invitation, { staff })
         await logStaffActivity(
           staff,
           'invitation.resend',
           'invitation',
           resent.invitation.publicId,
-          { school_id: Number(ctx.params.school), email: resent.invitation.email },
+          {
+            school_id: Number(ctx.params.school),
+            channel: resent.invitation.channel,
+            email: resent.invitation.email,
+          },
           trx
         )
         return resent
       })
-      await mailInvitation(pending)
-      ctx.session.flash(
-        'success',
-        ctx.i18n.t('console.school.resent', { email: pending.invitation.email })
-      )
+      if (pending.invitation.channel === 'whatsapp') {
+        const name = pending.invitation.name ?? ''
+        flashWhatsAppLink(ctx, {
+          purpose: 'invitation',
+          name,
+          ...(await whatsAppInvitationLink(pending)),
+        })
+        ctx.session.flash('success', ctx.i18n.t('accounts.teachers.whatsapp_resent', { name }))
+      } else {
+        await mailInvitation(pending)
+        ctx.session.flash(
+          'success',
+          ctx.i18n.t('console.school.resent', { email: pending.invitation.email })
+        )
+      }
     } catch (error) {
+      if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx, back)
       if (!(
         error instanceof AlreadyMemberError ||
         error instanceof InvitationUnavailableError ||
@@ -308,21 +365,129 @@ export default class SchoolsController {
 
   async cancel(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'invitations.manage', Number(ctx.params.school))
-    const email = await staffTransaction(async (trx) => {
-      const invitation = await this.#invitation(ctx)
-      await cancelInvitation(invitation)
+    const invitation = await staffTransaction(async (trx) => {
+      const found = await this.#invitation(ctx)
+      await cancelInvitation(found)
       await logStaffActivity(
         staff,
         'invitation.cancel',
         'invitation',
-        invitation.publicId,
-        { school_id: invitation.schoolId, email: invitation.email },
+        found.publicId,
+        { school_id: found.schoolId, channel: found.channel, email: found.email },
         trx
       )
-      return invitation.email
+      return found
     })
-    ctx.session.flash('success', ctx.i18n.t('console.school.cancelled', { email }))
+    ctx.session.flash(
+      'success',
+      invitation.channel === 'whatsapp'
+        ? ctx.i18n.t('accounts.teachers.cancelled_whatsapp', { name: invitation.name ?? '' })
+        : ctx.i18n.t('console.school.cancelled', { email: invitation.email })
+    )
     return ctx.response.redirect().toPath(`/sekolah/${Number(ctx.params.school)}`)
+  }
+
+  /** A WhatsApp invitation link for any role (D-688); the page shows the wa.me link once. */
+  async inviteWhatsApp(ctx: HttpContext) {
+    const schoolId = Number(ctx.params.school)
+    const staff = await authorizeStaff(ctx, 'invitations.manage', schoolId)
+    const back = `/sekolah/${schoolId}`
+    const { name, whatsapp, role } = await ctx.request.validateUsing(staffWhatsAppInviteValidator)
+
+    let pending
+    try {
+      pending = await staffTransaction(async (trx) => {
+        await assertCreationMethod(schoolId, 'whatsapp_link')
+        const school = await School.findOrFail(schoolId, { client: trx })
+        const invited = await inviteByWhatsApp({ school, name, whatsapp, role, inviter: { staff } })
+        // Never the number in the log (UU PDP).
+        await logStaffActivity(
+          staff,
+          'invitation.create',
+          'invitation',
+          invited.invitation.publicId,
+          { school_id: school.id, channel: 'whatsapp', role },
+          trx
+        )
+        return invited
+      })
+    } catch (error) {
+      if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx, back)
+      if (error instanceof PrincipalTakenError) {
+        return backWithFieldError(ctx, back, 'role', ctx.i18n.t('accounts.errors.principal_taken'))
+      }
+      throw error
+    }
+    flashWhatsAppLink(ctx, {
+      purpose: 'invitation',
+      name,
+      ...(await whatsAppInvitationLink(pending)),
+    })
+    ctx.session.flash('success', ctx.i18n.t('accounts.teachers.whatsapp_ready', { name }))
+    return ctx.response.redirect().toPath(back)
+  }
+
+  /** A username account with an initial password for any role (D-688); shown once. */
+  async createAccount(ctx: HttpContext) {
+    const schoolId = Number(ctx.params.school)
+    const staff = await authorizeStaff(ctx, 'invitations.manage', schoolId)
+    const back = `/sekolah/${schoolId}`
+    const data = await ctx.request.validateUsing(staffCreateUsernameAccountValidator)
+
+    let created
+    try {
+      created = await staffTransaction(async (trx) => {
+        await assertCreationMethod(schoolId, 'username_password')
+        const school = await School.findOrFail(schoolId, { client: trx })
+        const made = await createUsernameAccount({
+          school,
+          role: data.role,
+          name: data.name,
+          username: data.username,
+          email: data.email,
+        })
+        await logStaffActivity(
+          staff,
+          'account.create',
+          'user',
+          made.user.id,
+          { school_id: school.id, role: data.role, method: 'username_password' },
+          trx
+        )
+        return { ...made, school }
+      })
+    } catch (error) {
+      if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx, back)
+      if (error instanceof UsernameTakenError) {
+        return backWithFieldError(
+          ctx,
+          back,
+          'username',
+          ctx.i18n.t('accounts.errors.username_taken')
+        )
+      }
+      if (error instanceof EmailTakenError) {
+        return backWithFieldError(ctx, back, 'email', ctx.i18n.t('accounts.errors.email_taken'))
+      }
+      if (error instanceof PrincipalTakenError) {
+        return backWithFieldError(ctx, back, 'role', ctx.i18n.t('accounts.errors.principal_taken'))
+      }
+      throw error
+    }
+    await sendEmailConfirmation(created.user, {
+      by: 'staff',
+      schoolId: created.school.id,
+      schoolName: created.school.name,
+    })
+    flashIssuedPassword(ctx, { purpose: 'created', ...created.issued })
+    ctx.session.flash('success', ctx.i18n.t('accounts.teachers.created', { name: data.name }))
+    return ctx.response.redirect().toPath(back)
+  }
+
+  /** `GET /sekolah/:school/nama-pengguna` (JSON): as the Guru page's endpoint. */
+  async usernames(ctx: HttpContext) {
+    await authorizeStaff(ctx, 'invitations.manage', Number(ctx.params.school))
+    return ctx.response.json(await usernameAnswer(ctx))
   }
 
   async updateTrial(ctx: HttpContext) {
@@ -367,4 +532,9 @@ export default class SchoolsController {
       .whereNull('accepted_at')
       .firstOrFail()
   }
+}
+
+function methodRefused(ctx: HttpContext, back: string) {
+  ctx.session.flash('error', ctx.i18n.t('accounts.errors.method_not_allowed'))
+  return ctx.response.redirect().toPath(back)
 }

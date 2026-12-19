@@ -391,7 +391,7 @@ test.group('Early access | community links in the app', (group) => {
     const withSchool = await User.create({
       name: 'Guru Mandiri',
       email: 'guru.mandiri@uji.test',
-      password: 'rahasia123',
+      password: 'rahasia-guru-12',
       nip: null,
     })
     await db.connection('owner').table('teacher_home_schools').insert({
@@ -409,7 +409,7 @@ test.group('Early access | community links in the app', (group) => {
     const alone = await User.create({
       name: 'Guru Sendiri',
       email: 'sendiri@uji.test',
-      password: 'rahasia123',
+      password: 'rahasia-guru-12',
       nip: null,
     })
     await addLink({ label: 'Saluran SIGRAK' })

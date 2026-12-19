@@ -205,8 +205,8 @@ test.group('Accounts | accepting an invitation', (group) => {
 
     const { response, session } = await postForm(client, visitor, `/undangan/${token}`, {
       name: 'Bu Guru Baru',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     })
     assert.equal(response.header('location'), '/')
 
@@ -249,8 +249,8 @@ test.group('Accounts | accepting an invitation', (group) => {
 
     await postForm(client, visitor, `/undangan/${token}`, {
       name: 'Terlambat',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     })
     assert.isNull(await User.findBy('email', 'lama@uji.test'))
   })
@@ -264,8 +264,8 @@ test.group('Accounts | accepting an invitation', (group) => {
     await postForm(client, visitor, '/daftar', {
       name: 'Pak Mandiri',
       email: 'mandiri@uji.test',
-      password: 'rahasia123',
-      password_confirmation: 'rahasia123',
+      password: 'rahasia-guru-12',
+      password_confirmation: 'rahasia-guru-12',
     })
     const teacher = await User.findByOrFail('email', 'mandiri@uji.test')
     const [key] = await createAiKeys(teacher, 1)
@@ -302,7 +302,7 @@ test.group('Accounts | accepting an invitation', (group) => {
     )
 
     const { response } = await postForm(client, await guest(client), `/undangan/${token}`, {
-      password: 'rahasia123',
+      password: 'rahasia-guru-12',
     })
     assert.equal(response.header('location'), '/')
 
@@ -402,17 +402,31 @@ test.group('Accounts | accepting an invitation', (group) => {
     assert.isNull(await User.findBy('email', 'tujuan@uji.test'))
   })
 
-  test('a new account needs a password with letters and numbers', async ({ client, assert }) => {
+  test('a new account may not use a common password (D-612)', async ({ client, assert }) => {
     const { token } = await invited(client, 'lemah@uji.test')
     const visitor = await guest(client)
     const { session } = await postForm(client, visitor, `/undangan/${token}`, {
       name: 'Lemah',
+      password: 'Sayang123',
+      password_confirmation: 'Sayang123',
+    })
+    const page = await inertiaPage(client, session, `/undangan/${token}`)
+    assert.equal(
+      page.inertiaProps.errors.password,
+      'Kata sandi ini terlalu umum dan mudah ditebak. Pilih kata sandi lain.'
+    )
+    assert.isNull(await User.findBy('email', 'lemah@uji.test'))
+  })
+
+  test('a new account may use a password of letters only (D-612)', async ({ client, assert }) => {
+    const { token } = await invited(client, 'huruf@uji.test')
+    const visitor = await guest(client)
+    await postForm(client, visitor, `/undangan/${token}`, {
+      name: 'Huruf Saja',
       password: 'hanyahuruf',
       password_confirmation: 'hanyahuruf',
     })
-    const page = await inertiaPage(client, session, `/undangan/${token}`)
-    assert.equal(page.inertiaProps.errors.password, 'Kata sandi harus memuat huruf dan angka.')
-    assert.isNull(await User.findBy('email', 'lemah@uji.test'))
+    assert.isNotNull(await User.findBy('email', 'huruf@uji.test'))
   })
 })
 

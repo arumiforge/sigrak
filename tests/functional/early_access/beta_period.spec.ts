@@ -158,7 +158,7 @@ test.group('Early access | beta month and trial', (group) => {
     const user = await User.create({
       name: 'Guru Beta',
       email: 'guru.beta@uji.test',
-      password: 'rahasia123',
+      password: 'rahasia-guru-12',
       nip: null,
       betaStartedAt: DateTime.now().minus({ days: 40 }),
       betaEndsAt: DateTime.now().minus({ days: 10 }),
@@ -180,7 +180,7 @@ test.group('Early access | beta month and trial', (group) => {
     const user = await User.create({
       name: 'Guru Mandiri',
       email: 'guru.mandiri@uji.test',
-      password: 'rahasia123',
+      password: 'rahasia-guru-12',
       nip: null,
       trialStartedAt: DateTime.now(),
       betaStartedAt: DateTime.now(),

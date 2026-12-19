@@ -69,7 +69,16 @@ test.group('Message templates | registry and defaults', () => {
         .all()
         .filter((definition) => definition.regional)
         .map((definition) => definition.key),
-      ['email.school_invitation', HELP]
+      // The WhatsApp invitation and set-password links, the confirmation of an account a school
+      // made and the reset notice speak for one school too (D-688).
+      [
+        'email.school_account_confirmation',
+        'email.password_reset_notice',
+        'email.school_invitation',
+        HELP,
+        'whatsapp.school_invitation',
+        'whatsapp.password_link',
+      ]
     )
   })
 

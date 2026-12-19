@@ -256,7 +256,7 @@ test.group('SSR: sign-in pages', (group) => {
   group.each.setup(() => limiter.clear(['memory']))
 
   for (const [path, text] of [
-    ['/masuk', 'Masuk dengan email dan kata sandi akun SIGRAK Anda.'],
+    ['/masuk', 'Masuk dengan email atau nama pengguna dan kata sandi akun SIGRAK Anda.'],
     ['/daftar', 'Daftar'],
     ['/lupa-kata-sandi', 'Lupa kata sandi'],
   ] as const) {

@@ -159,6 +159,9 @@ import archiveSvg from '~/icons/hugeicons/rounded-stroke/files-folders/archive-0
 import toggleSvg from '~/icons/hugeicons/rounded-stroke/settings/toggle-on.svg?raw'
 import toggleSolidSvg from '~/icons/hugeicons/rounded-solid/settings/toggle-on.svg?raw'
 import emergencyOffSvg from '~/icons/hugeicons/rounded-stroke/image-camera-video/flash-off.svg?raw'
+import copySvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/copy-01.svg?raw'
+import whatsappSvg from '~/icons/hugeicons/rounded-stroke/brand-logo/whatsapp.svg?raw'
+import userAddSvg from '~/icons/hugeicons/rounded-stroke/users/user-add-01.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -269,6 +272,9 @@ const strokeIcons = {
   'toggle': toggleSvg,
   'emergency-off': emergencyOffSvg,
   'star': starSvg,
+  'copy': copySvg,
+  'whatsapp': whatsappSvg,
+  'user-add': userAddSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons
