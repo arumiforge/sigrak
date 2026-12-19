@@ -3,9 +3,11 @@ import { readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { DateTime } from 'luxon'
 import type { ApiClient } from '@japa/api-client'
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
+import { SessionCollection } from '@adonisjs/session'
 import db from '@adonisjs/lucid/services/db'
 import writeXlsxFile, { type Row } from 'write-excel-file/node'
 import { readSheet } from 'read-excel-file/universal-single-thread'
@@ -486,6 +488,7 @@ test.group('Students | import', (group) => {
   }) => {
     const { school: target } = await school()
     const operator = await signInAs(client, target)
+    const sessions = await app.container.make(SessionCollection)
     for (const [path, send] of [
       [`${PAGE}/pratinjau`, 'json'],
       [PAGE, 'json'],
@@ -502,9 +505,15 @@ test.group('Students | import', (group) => {
         .withCookie(name, sessionId)
         .redirects(0)
         .withInertia()
-      const body = { file: 'Ani;Perempuan' }
+      const body = { file: 'Ani;Perempuan', name: 'Ani Rahasia', nisn: '0099999999' }
       const response = await (send === 'json' ? request.json(body) : request.form(body))
       assert.equal(response.header('location'), PAGE, `${path} ${send}`)
+      // Only the error is flashed: none of the posted fields reach the session.
+      const stored = JSON.stringify(await sessions.get(sessionId))
+      assert.include(stored, 'inputErrorsBag', `${path} ${send}`)
+      for (const value of ['Ani;Perempuan', 'Ani Rahasia', '0099999999']) {
+        assert.notInclude(stored, value, `${path} ${send}`)
+      }
       const after = await inertiaPage(client, { area: 'app', sessionId } as Session, PAGE)
       assert.equal(after.body().props.errors.file, t('students.import.file_errors.file_required'))
     }
@@ -522,9 +531,9 @@ test.group('Students | import', (group) => {
       const { response } = await upload(client, operator, path, file, 'data.xlsx', {
         csrf: false,
       })
-      assert.include([302, 403, 419], response.status(), path)
-      assert.notEqual(response.status(), 200, path)
-      assert.notProperty(response.body()?.props ?? {}, 'report', path)
+      // Shield sends the form back (no Referer here, so the home page).
+      assert.equal(response.status(), 302, path)
+      assert.equal(response.header('location'), '/', path)
     }
     assert.lengthOf(await pupils(target), 0)
     assert.lengthOf(await db.connection('owner').from('student_data_logs'), 0)

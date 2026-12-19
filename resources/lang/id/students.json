@@ -144,7 +144,7 @@
       "date_format": "Tulis tanggal sebagai tanggal/bulan/tahun, misalnya 31/01/2015.",
       "birth_date_range": "Tanggal lahir tidak boleh setelah hari ini atau sebelum tahun 1900.",
       "name_format": "Nama minimal 2 huruf dan hanya berisi huruf, spasi, titik, tanda petik, atau tanda hubung.",
-      "parent_name_format": "Nama minimal 2 huruf dan hanya berisi huruf, spasi, titik, koma, tanda petik, atau tanda hubung.",
+      "parent_name_format": "Nama orang tua atau wali minimal 2 huruf dan hanya berisi huruf, spasi, titik, koma, tanda petik, atau tanda hubung.",
       "phone_format": "Tulis nomor seluler Indonesia, misalnya 0812-3456-7890.",
       "keys_conflict": "NISN atau NIS di baris ini milik murid lain yang sudah tercatat. Periksa lagi datanya.",
       "nisn_differs": "NISN di berkas berbeda dengan NISN murid ini yang sudah tercatat. Periksa lagi NISN di berkas.",

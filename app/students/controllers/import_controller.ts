@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { backWithFieldError, requireRole } from '#accounts/http'
+import { requireRole } from '#accounts/http'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { contentDisposition } from '#services/storage/files_controller'
 import { ImportFileError } from '../../imports/errors.js'
@@ -108,7 +108,11 @@ async function handle(
   } catch (error) {
     if (error instanceof ImportFileError) {
       const message = t(`students.import.file_errors.${error.reason}`, error.params)
-      return backWithFieldError(ctx, PAGE, 'file', message)
+      // Only the error: the page has no fields to restore, and a JSON or
+      // form body must not land in the session (`backWithFieldError`
+      // flashes the input).
+      ctx.session.flash('inputErrorsBag', { file: [message] })
+      return ctx.response.redirect().toPath(PAGE)
     }
     if (error instanceof StudentRuleError) {
       ctx.session.flash('error', t(error.key, error.params))
