@@ -1,12 +1,12 @@
 # RS-92 — School roles and accounts
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress
+- **Status:** in-progress (part a done in #224; part b next)
 - **Tier:** high (D-542): sign-in, passwords, sessions, invitations and role powers
-- **Owner:** igi/optimistic-clarke-ofobeu
+- **Owner:** — (part a: igi/optimistic-clarke-ofobeu)
 - **Agents and skills:** orchestrator (main session); `Explore` for the code survey; `database` (migrations: username, must-change flag, invitation channel), `backend` (sign-in, invitations, first-sign-in password change, settings, Profil Jenjang roles and power defaults, Japa tests), `frontend` (sign-in, invitation, set-password and account-creation screens, Indonesian copy); `qa` and `security` reviews as separate agents; skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (sign-in, passwords, rate limits), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (product and security; the developer of the area for the code, D-541)
-- **Approving PR:** — (this task's PR)
+- **Approving PR:** part a #224; part b its own PR
 - **Depends on:** RS-90 (D-615…D-617, `docs/drafts/attendance-design.md` §11.1), RS-73…RS-77 (registry, power matrix), RS-45 (Profil Jenjang)
 - **Can run in parallel with:** RS-91 (pupils: owns `registry/students.ts`, students routes and lang), RS-46 part d, RS-130
 - **Context budget:** medium (100–200K); the code survey and the build go to sub-agents, files are read by excerpt. If the estimate goes above 200K, the task is split into parts below and part a is done in this session.
@@ -89,4 +89,4 @@ Follow-ups from part a: the Indonesian `docs/pdf/src/data-model.md` `invitations
 
 ## Result
 
-Filled in on finish.
+**Part a (PR #224):** sign-in by email or username (`login` field), the three ways to create an account on Guru and in the console with `accounts.creation_methods` enforced on the server, username suggestion and availability (reserved names refused), the initial password shown once (history encrypted and scrubbed), WhatsApp links through `wa.me` with "Salin tautan", the first-sign-in change at `/akun/kata-sandi-awal`, operator and console resets with a notice mail to a confirmed email, a password stamp per session that ends other sessions on any change, sessions 480 min idle and 7 days at most, the common-password list (SecLists, MIT), per-account limits, unused WhatsApp invitations deleted 7 days after expiry (`whatsapp-invitations-prune`). Decisions D-688 (new), D-682 (part b), D-182 and D-183 rewritten. Checks, reviews and screenshots: PR body. Part b: *Next session*.
