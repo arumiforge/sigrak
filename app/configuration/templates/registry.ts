@@ -299,6 +299,46 @@ const DEFINITIONS: MessageTemplateDef[] = [
       text: t('configuration.templates.whatsapp.early_access_reply', { name: '{nama}' }),
     }),
   },
+  {
+    // A WhatsApp invitation link (RS-92, D-681): the operator or Tim SIGRAK sends it from their own WhatsApp.
+    key: 'whatsapp.school_invitation',
+    channel: 'whatsapp',
+    fields: [
+      field('nama'),
+      field('nama_sekolah', true),
+      field('peran'),
+      field('tautan', true),
+      field('batas_waktu', true),
+    ],
+    hasAction: false,
+    regional: true,
+    previewSource: null,
+    defaultBody: (t) => ({
+      text: t('configuration.templates.whatsapp.school_invitation', {
+        name: '{nama}',
+        school: '{nama_sekolah}',
+        role: '{peran}',
+        link: '{tautan}',
+        expires_at: '{batas_waktu}',
+      }),
+    }),
+  },
+  {
+    // A set-password link after a reset (RS-92, D-681), for an account without an email.
+    key: 'whatsapp.password_link',
+    channel: 'whatsapp',
+    fields: [field('nama'), field('tautan', true), field('batas_waktu', true)],
+    hasAction: false,
+    regional: true,
+    previewSource: null,
+    defaultBody: (t) => ({
+      text: t('configuration.templates.whatsapp.password_link', {
+        name: '{nama}',
+        link: '{tautan}',
+        expires_at: '{batas_waktu}',
+      }),
+    }),
+  },
 ]
 
 const BY_KEY = new Map(DEFINITIONS.map((definition) => [definition.key, definition]))

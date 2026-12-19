@@ -35,3 +35,24 @@ export class AlreadyMemberError extends AccountError {
 export class PrincipalTakenError extends AccountError {
   static code = 'E_PRINCIPAL_TAKEN'
 }
+
+/** A username someone already uses (unique across SIGRAK, D-681). */
+export class UsernameTakenError extends AccountError {
+  static code = 'E_USERNAME_TAKEN'
+}
+
+/** A way to make an account the school's `accounts.creation_methods` leaves out (D-611). */
+export class CreationMethodNotAllowedError extends AccountError {
+  static status = 403
+  static code = 'E_CREATION_METHOD_NOT_ALLOWED'
+}
+
+/**
+ * An operator reset of an account the operator may not reset: one with
+ * a membership in another school, or a principal or operator role
+ * (D-681); Tim SIGRAK resets those from the console.
+ */
+export class ResetNotAllowedError extends AccountError {
+  static status = 403
+  static code = 'E_RESET_NOT_ALLOWED'
+}

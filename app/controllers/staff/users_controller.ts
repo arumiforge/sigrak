@@ -1,12 +1,22 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { propsForUpdatedPage } from '#accounts/http'
 import vine from '@vinejs/vine'
 import User from '#models/user'
 import { authorizeTrialChange, changeUserTrial } from '#accounts/console'
 import { extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
 import { trialOf } from '#accounts/trial'
-import { applyUserScope, authorizeStaff, schoolScopeOf, staffCan } from '#staff/access'
-import { staffReadTransaction } from '#tenancy/tenant_transaction'
-import { trialChangeValidator } from '#validators/accounts'
+import {
+  applyUserScope,
+  authorizeStaff,
+  authorizeStaffForUser,
+  schoolScopeOf,
+  staffCan,
+} from '#staff/access'
+import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
+import { accountResetValidator, trialChangeValidator } from '#validators/accounts'
+import { logStaffActivity } from '#accounts/activity_log'
+import { resetAccountPassword, whatsAppPasswordLink } from '#accounts/school_accounts'
+import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#accounts/once_shown'
 import { betaExtendValidator } from '#validators/early_access'
 import { extendBeta } from '#early_access/beta'
 import { NoBetaPeriodError } from '#early_access/errors'
@@ -14,8 +24,8 @@ import { NoBetaPeriodError } from '#early_access/errors'
 const searchValidator = vine.create({ q: vine.string().trim().maxLength(254).optional() })
 
 /**
- * Konsol: find a school user by name or email and change their own
- * trial (D-459). Ability `users.view`; a staff member with an area sees
+ * Konsol: find a school user by name, email or username, change their
+ * own trial (D-459) and reset their password (D-681). Ability `users.view`; a staff member with an area sees
  * only users with an active membership in a school of that area
  * (D-338), or (D-502) individual teachers whose home school from the
  * beta application lies in it. The list is read as read-only staff (`staffReadTransaction`,
@@ -46,8 +56,9 @@ export default class UsersController {
             found.push({
               id: user.id,
               name: user.name,
-              // Until the page takes `string | null` (RS-92 frontend step).
-              email: user.email ?? '',
+              // Either may be null: an account has an email, a username or both (D-681).
+              email: user.email,
+              username: user.username,
               trial: {
                 started: trial.endsAt !== null,
                 active: trial.active,
@@ -63,16 +74,70 @@ export default class UsersController {
         })
       : []
 
-    return ctx.inertia.render('console/users', {
-      q: q ?? '',
-      users: rows,
-      can: {
-        manageTrials: staffCan(staff, 'trials.manage'),
-        extendTrials: staffCan(staff, 'trials.extend'),
-      },
-      trialExtendMaxDays: await trialExtendMaxDays(),
-      extendDefaultDays: await extendDefaultDays(),
+    const can = {
+      manageTrials: staffCan(staff, 'trials.manage'),
+      extendTrials: staffCan(staff, 'trials.extend'),
+      // Password resets of any school account (D-681); the user's scope is checked on submit.
+      resetPasswords: staffCan(staff, 'invitations.manage'),
+    }
+    return ctx.inertia.render(
+      'console/users',
+      propsForUpdatedPage({
+        q: q ?? '',
+        users: rows,
+        can,
+        trialExtendMaxDays: await trialExtendMaxDays(),
+        extendDefaultDays: await extendDefaultDays(),
+        ...onceShownProps(ctx),
+      })
+    )
+  }
+
+  /**
+   * Resets a school account's password (D-681): Tim SIGRAK does it for
+   * any account, notably a principal, an operator or an account of
+   * several schools, which the operator may not reset. A new initial
+   * password shown once, or a set-password link for the staff member's
+   * WhatsApp; every session of the account ends. Ability
+   * `invitations.manage` within the user's scope; logged.
+   */
+  async resetPassword(ctx: HttpContext) {
+    const userId = Number(ctx.params.user)
+    const staff = await authorizeStaffForUser(ctx, 'invitations.manage', userId)
+    const { method, whatsapp } = await ctx.request.validateUsing(accountResetValidator)
+
+    const { user, result } = await staffTransaction(async (trx) => {
+      const account = await User.query({ client: trx })
+        .where('id', userId)
+        .forUpdate()
+        .firstOrFail()
+      const reset = await resetAccountPassword(account, method)
+      await logStaffActivity(staff, 'account.password_reset', 'user', account.id, { method }, trx)
+      return { user: account, result: reset }
     })
+    const back = `/pengguna?q=${encodeURIComponent(userSearchKey(user))}`
+
+    if (result.kind === 'initial_password') {
+      flashIssuedPassword(ctx, { purpose: 'reset', ...result.issued })
+      ctx.session.flash(
+        'success',
+        ctx.i18n.t('accounts.reset.initial_password', { name: user.name })
+      )
+    } else {
+      flashWhatsAppLink(ctx, {
+        purpose: 'password',
+        name: user.name,
+        ...(await whatsAppPasswordLink({
+          user,
+          whatsapp: whatsapp!,
+          url: result.url,
+          expiresAt: result.expiresAt,
+          schoolId: null,
+        })),
+      })
+      ctx.session.flash('success', ctx.i18n.t('accounts.reset.whatsapp_link', { name: user.name }))
+    }
+    return ctx.response.redirect().toPath(back)
   }
 
   async updateTrial(ctx: HttpContext) {

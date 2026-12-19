@@ -108,11 +108,23 @@
     "cancel_confirm_action": "Batalkan undangan",
     "invited": "Undangan sudah dikirim ke {email}.",
     "resent": "Undangan dikirim ulang ke {email}.",
-    "cancelled": "Undangan untuk {email} dibatalkan."
+    "cancelled": "Undangan untuk {email} dibatalkan.",
+    "cancelled_whatsapp": "Undangan WhatsApp untuk {name} dibatalkan.",
+    "created": "Akun {name} sudah dibuat. Salin atau cetak kata sandi awalnya sekarang karena hanya tampil sekali.",
+    "whatsapp_ready": "Tautan undangan untuk {name} sudah siap. Kirim lewat WhatsApp Anda.",
+    "whatsapp_resent": "Tautan undangan baru untuk {name} sudah siap. Tautan yang lama tidak berlaku lagi."
+  },
+  "reset": {
+    "initial_password": "Kata sandi {name} sudah diatur ulang. Salin atau cetak kata sandi awal yang baru sekarang karena hanya tampil sekali.",
+    "whatsapp_link": "Tautan kata sandi baru untuk {name} sudah siap. Kirim lewat WhatsApp Anda."
   },
   "errors": {
     "already_member": "Email ini sudah tergabung dengan peran yang sama di sekolah ini.",
     "principal_taken": "Sekolah ini sudah punya kepala sekolah aktif.",
-    "not_resendable": "Undangan ini tidak bisa dikirim ulang. Muat ulang halaman."
+    "not_resendable": "Undangan ini tidak bisa dikirim ulang. Muat ulang halaman.",
+    "method_not_allowed": "Cara membuat akun ini tidak diizinkan di sekolah ini. Pilih cara lain.",
+    "username_taken": "Nama pengguna ini sudah dipakai. Pilih nama pengguna lain.",
+    "email_taken": "Email ini sudah punya akun SIGRAK. Undang lewat email agar akun itu yang tergabung.",
+    "reset_not_allowed": "Kata sandi akun ini hanya bisa diatur ulang oleh Tim SIGRAK karena akun ini juga kepala sekolah, operator, atau anggota sekolah lain."
   }
 }

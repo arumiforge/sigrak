@@ -3,6 +3,7 @@ import { messageTemplates } from '#configuration/templates/resolver'
 import limiter from '@adonisjs/limiter/services/main'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { areaUrl } from '#config/hosts'
 import PasswordResetToken from '#models/password_reset_token'
 import User from '#models/user'
@@ -56,24 +57,39 @@ function mayMailReset(user: User): user is User & { email: string } {
   return user.emailVerifiedAt !== null || user.username === null
 }
 
-async function sendResetLink(user: User & { email: string }) {
+/**
+ * A new reset link for the account (only its hash is stored), replacing
+ * any open one. Written in `client`'s transaction when given (an
+ * operator or console reset), else in its own.
+ */
+export async function issueResetLink(
+  user: User,
+  client?: TransactionClientContract
+): Promise<{ token: string; url: string; expiresAt: DateTime }> {
   const { token, hash } = newToken()
   const minutes = await settings.get<number>('accounts.password_reset_valid_minutes')
   const expiresAt = DateTime.now().plus({ minutes })
-  await db.transaction(async (trx) => {
+  const write = async (trx: TransactionClientContract) => {
     await PasswordResetToken.query({ client: trx }).where('user_id', user.id).delete()
     await PasswordResetToken.create(
       { userId: user.id, tokenHash: hash, expiresAt },
       { client: trx }
     )
-  })
+  }
+  if (client) await write(client)
+  else await db.transaction(write)
+  return { token, url: areaUrl('app', `/kata-sandi-baru/${token}`), expiresAt }
+}
+
+async function sendResetLink(user: User & { email: string }) {
+  const { url, expiresAt } = await issueResetLink(user)
 
   await mail.sendLater(
     new PasswordResetMail(
       {
         email: user.email,
         name: user.name,
-        url: areaUrl('app', `/kata-sandi-baru/${token}`),
+        url,
         expiresAt,
       },
       await messageTemplates.writerFor(null)
@@ -111,10 +127,14 @@ export async function resetPassword(token: string, password: string): Promise<Us
     }
     const user = await User.findOrFail(row.userId, { client: trx })
     user.password = password
-    user.emailVerifiedAt = user.emailVerifiedAt ?? DateTime.now()
+    // The person chose this password: no first-sign-in change (D-611).
+    user.passwordChangeRequired = false
+    // A mailed link confirms the email (D-469). A username account's link reaches it by mail only
+    // once its email is confirmed (mayMailReset); otherwise it came through WhatsApp (D-681).
+    if (user.username === null) user.emailVerifiedAt = user.emailVerifiedAt ?? DateTime.now()
     await user.save()
     await row.delete()
-    await spendConfirmationLinks(user.id, trx)
+    if (user.emailVerifiedAt) await spendConfirmationLinks(user.id, trx)
     return user
   })
 }

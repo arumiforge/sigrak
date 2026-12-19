@@ -508,6 +508,14 @@
         "early_access_reply": {
           "name": "Balasan lamaran akses awal",
           "description": "Pesan pembuka WhatsApp saat Tim SIGRAK menghubungi pelamar akses awal."
+        },
+        "school_invitation": {
+          "name": "Undangan sekolah lewat WhatsApp",
+          "description": "Pesan yang dikirim operator atau Tim SIGRAK dari WhatsApp mereka sendiri saat mengundang orang tanpa email."
+        },
+        "password_link": {
+          "name": "Tautan kata sandi baru lewat WhatsApp",
+          "description": "Pesan yang dikirim operator atau Tim SIGRAK saat mengatur ulang kata sandi akun dengan tautan WhatsApp."
         }
       },
       "print_frame": {
@@ -535,6 +543,7 @@
       "nama_sekolah": "Nama sekolah",
       "peran": "Peran di sekolah",
       "pengundang": "Nama pengundang",
+      "tautan": "Tautan",
       "untuk_siapa": "Untuk siapa",
       "catatan_kuota": "Catatan tempat penuh",
       "tanggal": "Akhir masa gratis",
@@ -572,7 +581,9 @@
     },
     "whatsapp": {
       "contact_reply": "Halo, {name}. Terima kasih sudah menghubungi SIGRAK. Kami membalas pesan Anda lewat WhatsApp ini.",
-      "early_access_reply": "Halo, {name}. Kami dari Tim SIGRAK ingin membahas lamaran akses awal Anda."
+      "early_access_reply": "Halo, {name}. Kami dari Tim SIGRAK ingin membahas lamaran akses awal Anda.",
+      "school_invitation": "Halo, {name}. {school} mengundang Anda bergabung di SIGRAK sebagai {role}. Buka tautan ini untuk memilih nama pengguna dan kata sandi: {link} Tautan berlaku sampai {expires_at} WIB.",
+      "password_link": "Halo, {name}. Buka tautan ini untuk membuat kata sandi baru akun SIGRAK Anda: {link} Tautan berlaku sampai {expires_at} WIB. Jangan bagikan tautan ini kepada siapa pun."
     },
     "preview_unavailable": "Data ini tidak bisa dipakai untuk pratinjau. Pilih data lain.",
     "documents": {

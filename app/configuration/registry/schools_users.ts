@@ -274,6 +274,27 @@ export const schoolsUsersEntries: SettingEntry[] = [
   },
   {
     ...staffSetting,
+    key: 'limits.username_check_per_account',
+    type: { kind: 'positive_count' },
+    // RS-92, D-479: username suggestions and availability checks as the operator types.
+    default: 60,
+  },
+  {
+    ...staffSetting,
+    key: 'limits.account_changes_per_account',
+    type: perWindow,
+    // RS-92, D-479: making accounts, sending invitations again and password resets.
+    default: { requests: 60, window: 10 },
+  },
+  {
+    ...ownerSafeguard,
+    key: 'limits.first_password_per_account',
+    type: perWindow,
+    // RS-92: the first-sign-in password change, 10 tries in 10 minutes.
+    default: { requests: 10, window: 10 },
+  },
+  {
+    ...staffSetting,
     key: 'limits.error_relay_per_ip',
     type: { kind: 'positive_count' },
     // The browser error relay (D-479 flood brake).

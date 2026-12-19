@@ -9,7 +9,7 @@ import type { Area } from '#config/hosts'
  * hostname. Staff sessions use SameSite=Strict (docs/fondasi/web-baseline.md §1).
  *
  * Lifetimes are the Pemilik-only settings `security.session_minutes.*`
- * (app 120, admin 60, exam 180 minutes by default), read once at server
+ * (app 480 per D-612, admin 60, exam 180 minutes by default), read once at server
  * start: AreaSessionMiddleware reads them on its first request and
  * builds each area's config with `sessionConfigFor(area, minutes)`. The
  * values below are those defaults, for the package's own uses (Japa).

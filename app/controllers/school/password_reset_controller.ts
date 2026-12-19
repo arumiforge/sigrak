@@ -1,10 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { findResetUser, requestPasswordReset, resetPassword } from '#accounts/password_reset'
+import { propsForUpdatedPage } from '#accounts/http'
 import { forgotPasswordValidator, resetPasswordValidator } from '#validators/accounts'
 
 /**
  * Lupa kata sandi (D-183): ask for a link by email, then set a new
- * password from the link. Works without a session.
+ * password from the link. Works without a session. A link an operator
+ * or Tim SIGRAK sent by WhatsApp (D-681) opens the same page; it shows
+ * the account's username, since such an account may have no email.
  */
 export default class PasswordResetController {
   async create({ inertia }: HttpContext) {
@@ -23,10 +26,14 @@ export default class PasswordResetController {
 
   async edit({ inertia, params }: HttpContext) {
     const user = await findResetUser(params.token)
-    return inertia.render('auth/reset_password', {
-      valid: user !== null,
-      email: user?.email ?? null,
-    })
+    return inertia.render(
+      'auth/reset_password',
+      propsForUpdatedPage({
+        valid: user !== null,
+        email: user?.email ?? null,
+        username: user?.username ?? null,
+      })
+    )
   }
 
   async update({ request, params, session, i18n, response }: HttpContext) {

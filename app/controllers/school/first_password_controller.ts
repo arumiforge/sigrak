@@ -6,11 +6,13 @@ import {
   setFirstPassword,
 } from '#accounts/first_password'
 import { keepSignedIn } from '#accounts/user_sessions'
+import { logSystemActivity } from '#accounts/activity_log'
 import { firstPasswordValidator } from '#validators/accounts'
 
 /**
  * Ganti kata sandi awal (D-611): the page an account with an initial
- * password sees after signing in, before any other page.
+ * password sees after signing in, before any other page. Saving is
+ * limited per account (`limits.first_password_per_account`) and logged.
  */
 export default class FirstPasswordController {
   async show(ctx: HttpContext) {
@@ -38,6 +40,8 @@ export default class FirstPasswordController {
       )
     }
     keepSignedIn(ctx, user)
+    // Ids only (never the password): the account replaced its initial password.
+    await logSystemActivity('account.first_password', 'user', user.id, {})
     ctx.session.flash('success', ctx.i18n.t('auth.first_password.done'))
     return ctx.response.redirect().toPath('/')
   }

@@ -67,3 +67,50 @@ export const resendConfirmationThrottle = limiter.define(
       })
   }
 )
+
+/**
+ * Per-account limits of the account pages (RS-92, D-479): keyed on the
+ * signed-in school user or staff member, so a school behind one IP
+ * never shares a budget. Each is a setting:
+ *
+ * - `limits.username_check_per_account` (a count a minute): username
+ *   suggestions and availability checks, typed as the operator writes;
+ * - `limits.account_changes_per_account` (requests in a window):
+ *   making accounts (any way), sending invitations again and resets;
+ * - `limits.first_password_per_account` (requests in a window): the
+ *   first-sign-in password change, so an initial password cannot be
+ *   used to try passwords against the common-password list endlessly.
+ */
+function accountKey(ctx: HttpContext) {
+  const user = ctx.auth.user as { id: number } | undefined
+  return user ? `${ctx.auth.authenticatedViaGuard}_${user.id}` : `ip_${ctx.request.ip()}`
+}
+
+export const usernameCheckThrottle = limiter.define('username_check', async (ctx: HttpContext) =>
+  limiter
+    .allowRequests(await settings.get<number>('limits.username_check_per_account'))
+    .every('1 minute')
+    .usingKey(`username_check_${accountKey(ctx)}`)
+    .limitExceeded((error) => {
+      error.setMessage(ctx.i18n.t('auth.throttle', { minutes: 1 }))
+    })
+)
+
+function perAccountWindow(name: string) {
+  return limiter.define(name, async (ctx: HttpContext) => {
+    const { requests, window } = await settings.get<{ requests: number; window: number }>(
+      `limits.${name}_per_account`
+    )
+    return limiter
+      .allowRequests(requests)
+      .every(`${window} minutes`)
+      .usingKey(`${name}_${accountKey(ctx)}`)
+      .limitExceeded((error) => {
+        error.setMessage(ctx.i18n.t('auth.throttle', { minutes: window }))
+      })
+  })
+}
+
+export const accountChangesThrottle = perAccountWindow('account_changes')
+
+export const firstPasswordThrottle = perAccountWindow('first_password')

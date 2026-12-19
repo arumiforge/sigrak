@@ -635,7 +635,8 @@ test.group('Message templates | Templat console', (group) => {
     )
     assert.deepEqual(
       props.rows.filter((row: any) => row.regional).map((row: any) => row.key),
-      ['email.school_invitation', HELP]
+      // RS-92: the WhatsApp invitation and set-password texts are sent on behalf of a school too.
+      ['email.school_invitation', HELP, 'whatsapp.school_invitation', 'whatsapp.password_link']
     )
     assert.isString(reset.updatedAt)
     assert.deepEqual(

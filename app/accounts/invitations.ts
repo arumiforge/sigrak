@@ -22,7 +22,11 @@ import {
   InvitationEmailMismatchError,
   InvitationUnavailableError,
   PrincipalTakenError,
+  UsernameTakenError,
 } from '#accounts/errors'
+import { formatDateTime } from '#services/i18n/format'
+import { whatsAppUrl } from '#accounts/phone'
+import { usernameAvailable } from '#accounts/usernames'
 
 /**
  * Invitations into a school (D-182):
@@ -109,6 +113,64 @@ export async function inviteToSchool(input: {
     throw new PrincipalTakenError()
   }
 
+  const open = await Invitation.query()
+    .where('school_id', input.school.id)
+    .where('channel', 'email')
+    .where('email', email)
+    .where('role', input.role)
+    .whereNull('accepted_at')
+    .forUpdate()
+    .first()
+
+  return saveInvitation(open, input, { channel: 'email', email, whatsapp: null, name: null })
+}
+
+/**
+ * A WhatsApp invitation link (D-681): the operator or Tim SIGRAK sends
+ * it from their own WhatsApp, so nothing is mailed. Sending again to
+ * the same school, number and role renews the open row with a new
+ * token. The number is kept only until the link is used (UU PDP);
+ * cancelling deletes the row.
+ */
+export async function inviteByWhatsApp(input: {
+  school: School
+  name: string
+  whatsapp: string
+  role: MembershipRole
+  inviter: Inviter
+}): Promise<PendingInvitationMail> {
+  const trx = openTransaction()
+  if (input.role === 'principal' && (await principalTaken(trx, input.school.id))) {
+    throw new PrincipalTakenError()
+  }
+  const open = await Invitation.query()
+    .where('school_id', input.school.id)
+    .where('channel', 'whatsapp')
+    .where('whatsapp', input.whatsapp)
+    .where('role', input.role)
+    .whereNull('accepted_at')
+    .forUpdate()
+    .first()
+
+  return saveInvitation(open, input, {
+    channel: 'whatsapp',
+    email: null,
+    whatsapp: input.whatsapp,
+    name: input.name,
+  })
+}
+
+/** Renews the open row with a new token and expiry, or makes a new one. */
+async function saveInvitation(
+  open: Invitation | null,
+  input: { school: School; role: MembershipRole; inviter: Inviter },
+  address: {
+    channel: 'email' | 'whatsapp'
+    email: string | null
+    whatsapp: string | null
+    name: string | null
+  }
+): Promise<PendingInvitationMail> {
   const { token, hash } = newToken()
   const now = DateTime.now()
   const validDays = await settings.get<number>('accounts.invitation_valid_days', {
@@ -119,13 +181,7 @@ export async function inviteToSchool(input: {
       ? { invitedBy: input.inviter.user.id, invitedByStaffId: null }
       : { invitedBy: null, invitedByStaffId: input.inviter.staff.id }
 
-  let invitation = await Invitation.query()
-    .where('school_id', input.school.id)
-    .where('email', email)
-    .where('role', input.role)
-    .whereNull('accepted_at')
-    .forUpdate()
-    .first()
+  let invitation = open
 
   if (invitation) {
     invitation.merge({
@@ -133,13 +189,14 @@ export async function inviteToSchool(input: {
       expiresAt: now.plus({ days: validDays }),
       sentAt: now,
       sendCount: invitation.sendCount + 1,
+      ...(address.name === null ? {} : { name: address.name }),
       ...inviterColumns,
     })
     await invitation.save()
   } else {
     invitation = await Invitation.create({
       schoolId: input.school.id,
-      email,
+      ...address,
       role: input.role,
       tokenHash: hash,
       expiresAt: now.plus({ days: validDays }),
@@ -168,11 +225,18 @@ export async function resendInvitation(
   if (invitation.acceptedAt) {
     throw new InvitationUnavailableError()
   }
-  // A WhatsApp invitation is sent again from its own page (RS-92 step 2).
-  if (invitation.email === null) {
-    throw new InvitationUnavailableError()
-  }
   const school = await School.findOrFail(invitation.schoolId, { client: openTransaction() })
+  if (invitation.channel === 'whatsapp') {
+    if (invitation.whatsapp === null) throw new InvitationUnavailableError()
+    return inviteByWhatsApp({
+      school,
+      name: invitation.name ?? '',
+      whatsapp: invitation.whatsapp,
+      role: invitation.role,
+      inviter,
+    })
+  }
+  if (invitation.email === null) throw new InvitationUnavailableError()
   return inviteToSchool({ school, email: invitation.email, role: invitation.role, inviter })
 }
 
@@ -185,6 +249,37 @@ export async function cancelInvitation(invitation: Invitation) {
     throw new InvitationUnavailableError()
   }
   await invitation.delete()
+}
+
+/** What the page shows once for a WhatsApp invitation or set-password link (D-681). */
+export type WhatsAppLink = {
+  /** The link itself, for "Salin tautan". */
+  url: string
+  /** The prefilled Indonesian message (template `whatsapp.school_invitation` or `whatsapp.password_link`). */
+  message: string
+  /** `https://wa.me/<number>?text=…`, opened in the operator's own WhatsApp. */
+  waUrl: string
+}
+
+/**
+ * The link and message of a WhatsApp invitation, built after its
+ * transaction has committed. The token lives only in this answer
+ * (flashed once to the page that made it); the row keeps its hash.
+ */
+export async function whatsAppInvitationLink(
+  pending: PendingInvitationMail
+): Promise<WhatsAppLink> {
+  const { invitation } = pending
+  const url = areaUrl('app', `/undangan/${pending.token}`)
+  const writer = await messageTemplates.writerFor(invitation.schoolId)
+  const message = writer.whatsAppText('whatsapp.school_invitation', {
+    nama: invitation.name,
+    nama_sekolah: pending.schoolName,
+    peran: writer.t(`accounts.roles.${invitation.role}`).toLowerCase(),
+    tautan: url,
+    batas_waktu: formatDateTime(invitation.expiresAt.toJSDate()),
+  })
+  return { url, message, waUrl: whatsAppUrl(invitation.whatsapp, message)! }
 }
 
 /**
@@ -291,9 +386,12 @@ export type AcceptedInvitation = {
  * the school's membership, carries the school's id. Copying older work
  * into the school is a separate, explicit action (open question).
  */
+export type NewInvitedAccount =
+  { name: string; password: string } | { name: string; username: string; password: string }
+
 export async function acceptInvitation(
   token: string,
-  account: { user: User } | { name: string; password: string }
+  account: { user: User } | NewInvitedAccount
 ): Promise<AcceptedInvitation> {
   const schoolId = await schoolIdForToken(token)
   if (schoolId === null) throw new InvitationUnavailableError()
@@ -304,34 +402,56 @@ export async function acceptInvitation(
       const open = await readOpenInvitation(trx, token, true)
       if (!open) throw new InvitationUnavailableError()
       const { invitation, school } = open
-      const invitedEmail = invitation.email
-      // Accepting a WhatsApp invitation comes in RS-92 step 2.
-      if (invitedEmail === null) throw new InvitationUnavailableError()
+      const invitedEmail = invitation.channel === 'email' ? invitation.email : null
+      if (invitation.channel === 'email' && invitedEmail === null) {
+        throw new InvitationUnavailableError()
+      }
       const now = DateTime.now()
 
       let user: User
       let createdAccount = false
       if (signedIn) {
-        if (signedIn.email === null || normalizeEmail(signedIn.email) !== invitedEmail) {
+        // An email link joins only the invited email's account; a WhatsApp link has no address to
+        // match, so the account that opens it while signed in joins (the token authorizes, D-182).
+        if (
+          invitedEmail !== null &&
+          (signedIn.email === null || normalizeEmail(signedIn.email) !== invitedEmail)
+        ) {
           throw new InvitationEmailMismatchError()
         }
         user = await User.findOrFail(signedIn.id, { client: trx })
-      } else {
+      } else if (invitedEmail !== null) {
         if (open.existingUser) throw new EmailTakenError()
-        const fresh = account as { name: string; password: string }
+        const fresh = account as NewInvitedAccount
         user = await User.create(
           { name: fresh.name, email: invitedEmail, password: fresh.password, nip: null },
           { client: trx }
         )
         createdAccount = true
+      } else {
+        // A WhatsApp link: the person picks a username (D-681).
+        const fresh = account as NewInvitedAccount
+        if (!('username' in fresh)) throw new InvitationUnavailableError()
+        user = await createUsernameUser(trx, {
+          name: fresh.name,
+          username: fresh.username,
+          email: null,
+          password: fresh.password,
+          passwordChangeRequired: false,
+        })
+        createdAccount = true
       }
 
       user.useTransaction(trx)
-      // The link reached this mailbox, so it also confirms the email (D-469).
-      user.emailVerifiedAt = user.emailVerifiedAt ?? now
+      if (invitedEmail !== null) {
+        // The link reached this mailbox, so it also confirms the email (D-469).
+        user.emailVerifiedAt = user.emailVerifiedAt ?? now
+      }
       user.trialStartedAt = user.trialStartedAt ?? now
       await user.save()
-      await EmailConfirmationToken.query({ client: trx }).where('user_id', user.id).delete()
+      if (invitedEmail !== null) {
+        await EmailConfirmationToken.query({ client: trx }).where('user_id', user.id).delete()
+      }
 
       if (invitation.role === 'principal' && (await principalTaken(trx, school.id))) {
         throw new PrincipalTakenError()
@@ -362,11 +482,56 @@ export async function acceptInvitation(
         )
       }
 
-      invitation.merge({ acceptedAt: now, acceptedUserId: user.id })
+      // The number is personal data and served its purpose (UU PDP): cleared on acceptance.
+      invitation.merge({ acceptedAt: now, acceptedUserId: user.id, whatsapp: null })
       await invitation.save()
 
       return { user, membership, school, createdAccount }
     },
     { schoolId, userId: signedIn?.id ?? null }
   )
+}
+
+/**
+ * A new account with a username (D-681), in the caller's transaction:
+ * refused with UsernameTakenError when the name is in use (checked
+ * first, and again by the unique `lower(username)` index on insert) or
+ * EmailTakenError when an optional email already has an account.
+ */
+export async function createUsernameUser(
+  trx: TransactionClientContract,
+  input: {
+    name: string
+    username: string
+    email: string | null
+    password: string
+    passwordChangeRequired: boolean
+  }
+): Promise<User> {
+  if (!(await usernameAvailable(input.username, trx))) throw new UsernameTakenError()
+  if (input.email !== null) {
+    const taken = await trx
+      .from('users')
+      .whereRaw('lower(email) = ?', [normalizeEmail(input.email)])
+      .first()
+    if (taken) throw new EmailTakenError()
+  }
+  try {
+    return await User.create(
+      {
+        name: input.name,
+        username: input.username,
+        email: input.email,
+        password: input.password,
+        passwordChangeRequired: input.passwordChangeRequired,
+        nip: null,
+      },
+      { client: trx }
+    )
+  } catch (error) {
+    const constraint = (error as { constraint?: string }).constraint
+    if (constraint === 'users_username_unique') throw new UsernameTakenError()
+    if (constraint === 'users_email_unique') throw new EmailTakenError()
+    throw error
+  }
 }

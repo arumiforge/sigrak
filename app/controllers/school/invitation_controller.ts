@@ -5,22 +5,30 @@ import {
   findOpenInvitation,
   normalizeEmail,
   type AcceptedInvitation,
+  type OpenInvitation,
 } from '#accounts/invitations'
 import {
   EmailTakenError,
   InvitationEmailMismatchError,
   InvitationUnavailableError,
   PrincipalTakenError,
+  UsernameTakenError,
 } from '#accounts/errors'
-import { backWithFieldError } from '#accounts/http'
+import { backWithFieldError, propsForUpdatedPage } from '#accounts/http'
 import { attemptLogin } from '#services/login_attempts'
 import { Turnstile, turnstileProblem } from '#services/turnstile'
 import { backWithErrors } from '#early_access/http'
 import { ACTIVE_MEMBERSHIP_SESSION_KEY } from '#tenancy/active_membership'
-import { acceptExistingAccountValidator, acceptNewAccountValidator } from '#validators/accounts'
+import {
+  acceptExistingAccountValidator,
+  acceptNewAccountValidator,
+  acceptWhatsAppAccountValidator,
+} from '#validators/accounts'
+import { suggestUsername } from '#accounts/usernames'
+import { usernameAnswer } from '#accounts/username_endpoint'
 import { signInUser } from '#accounts/user_sessions'
 
-type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account'
+type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username'
 
 /**
  * /undangan/{token} (D-182, D-459). Works with or without a session:
@@ -29,7 +37,10 @@ type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account'
  * - an account exists (a teacher who signed up alone): its password, or
  *   the open session of that account, joins it to the school, keeping
  *   everything it owns;
- * - signed in as someone else: the page asks to sign out first.
+ * - signed in as someone else: the page asks to sign out first;
+ * - a WhatsApp link (D-681): the person picks a username (suggested
+ *   from the name the operator typed) and a password, or the account
+ *   signed in on this device joins; the number is cleared on acceptance.
  *
  * An unknown, used or expired link shows one neutral page.
  *
@@ -40,35 +51,55 @@ type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account'
 export default class InvitationController {
   async show(ctx: HttpContext) {
     const open = await findOpenInvitation(ctx.params.token)
-    // A WhatsApp invitation has no email; its acceptance comes in RS-92 step 2.
-    const email = open?.invitation.email ?? null
-    if (!open || email === null) {
+    if (!open || (open.invitation.channel === 'email' && open.invitation.email === null)) {
       return ctx.inertia.render('auth/invitation', { invitation: null })
     }
-    const mode = await this.#modeFor(ctx, email, open.existingUser !== null)
-    return ctx.inertia.render('auth/invitation', {
-      invitation: {
-        mode,
-        email,
-        schoolName: open.school.name,
-        role: open.invitation.role,
-      },
-      turnstile: mode === 'new_account' || mode === 'sign_in' ? await Turnstile.widget() : null,
-    })
+    const { invitation } = open
+    const mode = await this.#modeFor(ctx, open)
+    return ctx.inertia.render(
+      'auth/invitation',
+      propsForUpdatedPage({
+        invitation: {
+          channel: invitation.channel as 'email' | 'whatsapp',
+          mode,
+          email: invitation.email,
+          schoolName: open.school.name,
+          role: invitation.role,
+          // A WhatsApp link (D-681): the name the operator typed and a username to start from.
+          name: invitation.name,
+          suggestedUsername:
+            mode === 'new_username' ? await suggestUsername(invitation.name ?? '') : null,
+        },
+        turnstile: needsTurnstile(mode) ? await Turnstile.widget() : null,
+      })
+    )
+  }
+
+  /**
+   * `GET /undangan/{token}/nama-pengguna` (JSON): username suggestion and
+   * availability for an open WhatsApp link only (D-681), under the
+   * invitation throttle; anything else is a 404.
+   */
+  async usernames(ctx: HttpContext) {
+    const open = await findOpenInvitation(ctx.params.token)
+    if (!open || open.invitation.channel !== 'whatsapp') {
+      return ctx.response.notFound({ error: 'not_found' })
+    }
+    return ctx.response.json(await usernameAnswer(ctx))
   }
 
   async store(ctx: HttpContext) {
     const token = ctx.params.token as string
     const back = `/undangan/${token}`
     const open = await findOpenInvitation(token)
-    const email = open?.invitation.email ?? null
-    if (!open || email === null) {
+    if (!open || (open.invitation.channel === 'email' && open.invitation.email === null)) {
       ctx.session.flash('error', ctx.i18n.t('accounts.invitation.unavailable'))
       return ctx.response.redirect().toPath(back)
     }
+    const email = open.invitation.email ?? ''
 
-    const mode = await this.#modeFor(ctx, email, open.existingUser !== null)
-    if (mode === 'new_account' || mode === 'sign_in') {
+    const mode = await this.#modeFor(ctx, open)
+    if (needsTurnstile(mode)) {
       const problem = await turnstileProblem(ctx)
       if (problem) return backWithErrors(ctx, back, { turnstile: problem })
     }
@@ -90,11 +121,24 @@ export default class InvitationController {
         )
         if (!result.ok) return backWithFieldError(ctx, back, result.field, result.message)
         accepted = await acceptInvitation(token, { user: result.account })
+      } else if (mode === 'new_username') {
+        const { name, username, password } = await ctx.request.validateUsing(
+          acceptWhatsAppAccountValidator
+        )
+        accepted = await acceptInvitation(token, { name, username, password })
       } else {
         const data = await ctx.request.validateUsing(acceptNewAccountValidator)
         accepted = await acceptInvitation(token, data)
       }
     } catch (error) {
+      if (error instanceof UsernameTakenError) {
+        return backWithFieldError(
+          ctx,
+          back,
+          'username',
+          ctx.i18n.t('accounts.errors.username_taken')
+        )
+      }
       const message = this.#messageFor(ctx, error)
       if (!message) throw error
       ctx.session.flash('error', message)
@@ -110,14 +154,22 @@ export default class InvitationController {
     return ctx.response.redirect().toPath('/')
   }
 
-  async #modeFor(ctx: HttpContext, invitedEmail: string, accountExists: boolean): Promise<Mode> {
-    if (await ctx.auth.use('web').check()) {
+  /**
+   * An email link: join with the invited email's open session, else sign
+   * in or make the account. A WhatsApp link (D-681) has no address: the
+   * signed-in account joins, else a new account picks a username.
+   */
+  async #modeFor(ctx: HttpContext, open: OpenInvitation): Promise<Mode> {
+    const signedIn = await ctx.auth.use('web').check()
+    if (open.invitation.channel === 'whatsapp') return signedIn ? 'join' : 'new_username'
+    const invitedEmail = open.invitation.email
+    if (signedIn) {
       const user = ctx.auth.use('web').user as User
       return user.email !== null && normalizeEmail(user.email) === invitedEmail
         ? 'join'
         : 'other_account'
     }
-    return accountExists ? 'sign_in' : 'new_account'
+    return open.existingUser !== null ? 'sign_in' : 'new_account'
   }
 
   #messageFor(ctx: HttpContext, error: unknown): string | null {
@@ -135,4 +187,9 @@ export default class InvitationController {
     }
     return null
   }
+}
+
+/** The forms without a session are guarded by Turnstile (D-504). */
+function needsTurnstile(mode: Mode) {
+  return mode === 'new_account' || mode === 'sign_in' || mode === 'new_username'
 }

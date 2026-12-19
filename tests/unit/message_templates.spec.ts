@@ -69,7 +69,8 @@ test.group('Message templates | registry and defaults', () => {
         .all()
         .filter((definition) => definition.regional)
         .map((definition) => definition.key),
-      ['email.school_invitation', HELP]
+      // The WhatsApp invitation and set-password links speak for one school too (D-681).
+      ['email.school_invitation', HELP, 'whatsapp.school_invitation', 'whatsapp.password_link']
     )
   })
 

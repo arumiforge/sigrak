@@ -167,6 +167,18 @@
       "label": "Batas pemeriksaan dan pratinjau teks",
       "help": "Jumlah pemeriksaan dan pratinjau di halaman Teks dan istilah per menit untuk satu akun."
     },
+    "username_check_per_account": {
+      "label": "Batas saran dan cek nama pengguna",
+      "help": "Jumlah saran dan pengecekan nama pengguna per menit untuk satu akun, saat membuat akun."
+    },
+    "account_changes_per_account": {
+      "label": "Batas pembuatan akun dan atur ulang kata sandi",
+      "help": "Berapa kali satu akun bisa membuat akun, mengundang, mengirim ulang undangan, atau mengatur ulang kata sandi dalam rentang menit tertentu."
+    },
+    "first_password_per_account": {
+      "label": "Batas percobaan ganti kata sandi awal",
+      "help": "Berapa kali satu akun bisa mencoba menyimpan kata sandi baru pada masuk pertama dalam rentang menit tertentu."
+    },
     "error_relay_per_ip": {
       "label": "Batas laporan galat peramban per alamat IP",
       "help": "Jumlah laporan galat dari peramban per menit dari satu alamat IP."

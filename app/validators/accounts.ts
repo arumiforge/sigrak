@@ -2,6 +2,8 @@ import vine from '@vinejs/vine'
 import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { MOTION_MODES } from '#accounts/display_settings'
 import { newPasswordField } from '#validators/password_policy'
+import { USERNAME_PATTERN } from '#accounts/usernames'
+import { whatsapp } from '#validators/early_access'
 
 /**
  * School account passwords: at least 8 characters and not a common
@@ -130,6 +132,72 @@ export const inviteTeacherValidator = vine.create({
 export const staffInviteValidator = vine.create({
   email: email(),
   role: vine.enum(['principal', 'operator', 'teacher'] as const),
+})
+
+/**
+ * A username (D-681): 3 to 30 characters, a lowercase letter first, then
+ * lowercase letters, digits, `.`, `_` or `-`; typed in any case.
+ */
+const username = () => vine.string().trim().toLowerCase().maxLength(30).regex(USERNAME_PATTERN)
+
+/** An optional email on a username account (D-681); empty means none. */
+const optionalEmail = () =>
+  vine
+    .string()
+    .trim()
+    .toLowerCase()
+    .email()
+    .maxLength(254)
+    .optional()
+    .transform((value) => value || null)
+
+const schoolRole = () => vine.enum(['principal', 'operator', 'teacher'] as const)
+
+/** Guru: a teacher account with a username and an initial password the app makes (D-681). */
+export const createUsernameAccountValidator = vine.create({
+  name: personName(),
+  username: username(),
+  email: optionalEmail(),
+})
+
+/** Console: the same for any role (D-681). */
+export const staffCreateUsernameAccountValidator = vine.create({
+  name: personName(),
+  username: username(),
+  email: optionalEmail(),
+  role: schoolRole(),
+})
+
+/** Guru: a WhatsApp invitation link for a teacher (D-681). */
+export const whatsAppInviteValidator = vine.create({
+  name: personName(),
+  whatsapp: whatsapp(),
+})
+
+/** Console: the same for any role. */
+export const staffWhatsAppInviteValidator = vine.create({
+  name: personName(),
+  whatsapp: whatsapp(),
+  role: schoolRole(),
+})
+
+/** A reset by the operator or Tim SIGRAK: a new initial password, or a WhatsApp link to that number. */
+export const accountResetValidator = vine.create({
+  method: vine.enum(['initial_password', 'whatsapp_link'] as const),
+  whatsapp: whatsapp().optional().requiredWhen('method', '=', 'whatsapp_link'),
+})
+
+/** The username endpoint: a suggestion for `nama`, the availability of `nama_pengguna`. */
+export const usernameQueryValidator = vine.create({
+  nama: vine.string().trim().maxLength(150).optional(),
+  nama_pengguna: vine.string().trim().toLowerCase().maxLength(60).optional(),
+})
+
+/** Accepting a WhatsApp invitation link: the person's name, username and password (D-681). */
+export const acceptWhatsAppAccountValidator = vine.create({
+  name: personName(),
+  username: username(),
+  password: newPassword(),
 })
 
 /** Type check only (D-559): whole days from 1, below the technical ceiling. */

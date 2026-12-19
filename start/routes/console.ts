@@ -16,6 +16,7 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { hosts } from '#config/hosts'
 import { featureCountThrottle, textChecksThrottle } from '#start/limiter'
+import { accountChangesThrottle, usernameCheckThrottle } from '#accounts/throttles'
 
 const SchoolsController = () => import('#controllers/staff/schools_controller')
 const UsersController = () => import('#controllers/staff/users_controller')
@@ -43,11 +44,29 @@ router
       .post('/sekolah/:school/undangan', [SchoolsController, 'invite'])
       .as('schools.invite')
       .where('school', id)
+      .use(accountChangesThrottle)
+    // Accounts in the ways the school allows (D-681), per-account limited.
+    router
+      .post('/sekolah/:school/undangan-whatsapp', [SchoolsController, 'inviteWhatsApp'])
+      .as('schools.invite_whatsapp')
+      .where('school', id)
+      .use(accountChangesThrottle)
+    router
+      .post('/sekolah/:school/akun', [SchoolsController, 'createAccount'])
+      .as('schools.create_account')
+      .where('school', id)
+      .use(accountChangesThrottle)
+    router
+      .get('/sekolah/:school/nama-pengguna', [SchoolsController, 'usernames'])
+      .as('schools.usernames')
+      .where('school', id)
+      .use(usernameCheckThrottle)
     router
       .post('/sekolah/:school/undangan/:invitation/kirim-ulang', [SchoolsController, 'resend'])
       .as('schools.resend')
       .where('school', id)
       .where('invitation', uuid)
+      .use(accountChangesThrottle)
     router
       .post('/sekolah/:school/undangan/:invitation/batal', [SchoolsController, 'cancel'])
       .as('schools.cancel')
@@ -71,6 +90,11 @@ router
       .post('/pengguna/:user/akses-awal', [UsersController, 'extendBeta'])
       .as('users.beta')
       .where('user', id)
+    router
+      .post('/pengguna/:user/atur-ulang-kata-sandi', [UsersController, 'resetPassword'])
+      .as('users.reset_password')
+      .where('user', id)
+      .use(accountChangesThrottle)
 
     router.get('/daftar-ip-sekolah', [IpAllowlistController, 'index']).as('ip_allowlist.index')
     router.post('/daftar-ip-sekolah', [IpAllowlistController, 'store']).as('ip_allowlist.store')
