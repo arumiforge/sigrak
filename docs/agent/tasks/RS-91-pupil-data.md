@@ -1,12 +1,12 @@
 # RS-91 — Pupil data for attendance
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (part a done; part b1 in progress; b2 and c todo)
+- **Status:** in-progress (parts a and b1 done; b2 and c todo)
 - **Tier:** high (D-542): personal data of children, RLS, migrations
-- **Owner:** part b1 igi/nice-noether-7in2b6 (part a done in igi/charming-curie-d3yn6n; b2 and c open)
+- **Owner:** open for b2 (part a done in igi/charming-curie-d3yn6n, b1 in igi/nice-noether-7in2b6)
 - **Agents and skills:** orchestrator; `database` (migrations, RLS, DB tests), `backend` (models, registry settings, enrolment service, import, routes, tests), `frontend` (import page, later the pupil pages); reviewers `qa` and `security` (D-542); skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (personal data, uploads, NISN, phone), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review` (D-540)
 - **Approver:** developer (database, backend, security, D-541); the owner merges
-- **Approving PR:** the part's PR (part a: arumiforge/sigrak#225; part b1: this session's PR)
+- **Approving PR:** the part's PR (part a: arumiforge/sigrak#225; part b1: arumiforge/sigrak#230)
 - **Depends on:** RS-90 (`docs/drafts/attendance-design.md` §3, §9, §12), RS-73…RS-77 (settings registry, feature switches), RS-45 (Profil Jenjang)
 - **Can run in parallel with:** RS-92 (owns `app/configuration/registry/schools_users.ts`), RS-46 part d, RS-130
 - **Context budget:** large overall, split into parts a, b, c (D-556); part a medium (100–200K) with the build in sub-agents. Part b estimated large (about 300K: a new import path with a library, validation and logs, plus list and detail pages with field rules), so it is split: **b1** import (medium, about 150K, build in sub-agents) and **b2** pupil list and detail pages (medium, 100–150K)
@@ -28,7 +28,7 @@ Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-61
 | Part | Scope | Status |
 |---|---|---|
 | a | Migrations with RLS (`students`, `enrollments`, `student_custom_fields`, `student_custom_values`, `student_photos`, `student_data_logs`), models, enrolment invariants, registry settings in `app/configuration/registry/students.ts`, `data-model.md` rows for students and enrollments, tests | done (#225) |
-| b1 | Excel import that adds and updates pupils (D-150, D-614, D-686, D-687): template with Indonesian headings, preview with a validation report, *Simpan*, NISN and phone rules, NIS unique index, `student_data_logs` with `group_id`, class placement; routes `start/routes/students.ts`, lang `resources/lang/id/students.json` (every `students.errors.*` reason), the import page; NISN clash and `deleteClass` 23001 mapped | in-progress |
+| b1 | Excel import that adds and updates pupils (D-150, D-614, D-686, D-687): template with Indonesian headings, preview with a validation report, *Simpan*, NISN and phone rules, NIS unique index, `student_data_logs` with `group_id`, class placement; routes `start/routes/students.ts`, lang `resources/lang/id/students.json` (every `students.errors.*` reason), the import page; NISN clash and `deleteClass` 23001 mapped | done |
 | b2 | Pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), nav item, link to the import, export of the pupil list in the import layout (D-150) | todo |
 | c | Leaving and entering through the D-304 draft with effective date and recount from it, "Salah input", custom column editor (cap per school, sensitive-word check), parent WhatsApp number masked (D-608), photos behind `features.student_photos` (private disk, metadata stripped, deleted on leaving, D-613) | todo |
 
@@ -39,12 +39,11 @@ Parts b1, b2 and c each need their own session; c may split again (draft flow vs
 - Routes resolve `public_id` and check the right and class scope (design §11.1, the D-614 wali kelas history setting) before calling `app/students/enrollments.ts`, which checks tenancy only.
 - Explicit presenters for pupils; never `serialize()` or a raw preload: parent number masked in lists (D-608), religion only for class teachers, operator and principal and never for supervisors or support (D-036), address never outside the school (D-685).
 - Part c: deleting a pupil writes a log row without personal data before the cascade and deletes the photo file (D-685); `movement_id` gets a composite FK `(movement_id, school_id)` to the draft table; adding a custom field takes a per-school lock so two adds cannot pass the cap together.
-- Part c: retention of left pupils' records and of `student_data_logs` (UU PDP, web baseline §3) is an owner choice: `sigrak-interview` and a D- entry before part c closes.
+- Part c: retention of left pupils' records and of `student_data_logs` (UU PDP, web baseline §3) is an owner choice: `sigrak-interview` and a D- entry before part c closes. The import's `created` log snapshot holds religion and address (D-685 allows it), so the retention choice covers it.
+- Part b2: the import refuses a NISN or NIS that differs from the stored one (`nisn_differs`, `nis_differs`) and names no screen; the pupil page is where they get corrected, and the import messages may point to it once it exists. Re-entering a pupil who left goes through the D-304 draft (part c), and the `left_school` message may point there then.
+- Part b2: new upload or import routes copy b1's pattern: `processManually` in `config/bodyparser.ts`, the role check before the body is read, `app/imports/xlsx_guard.ts` before any parser, nothing written to disk.
 - `features.student_photos` is switched by staff only (feature switches have no school-side changer yet); the principal switching it at school level (design §12.3) needs a feature-switch change, a follow-up task when part c starts.
-- Part b may need NIS as an import matching key (no unique index yet).
-- Lang keys in `resources/lang/id/students.json` for every `students.errors.*` reason of `app/students/errors.ts` (part b creates the file); `deleteClass` in `app/school_year/classes.ts` still passes the raw 23001 error up: map it with `class_has_enrollments` when the pupil screens land.
 - Part c calls `withCustomFieldRoom()` around the field insert or un-archive (it holds the per-school lock).
-- Part b: `app/students/errors.ts` passes unmapped database errors up unchanged; a clash on `students_school_nisn_unique` carries the NISN in the PostgreSQL `detail`. Map it (with a lang key) or strip `detail` before logging or answering.
 - Parts b and c: `actor_user_id`, `cancelled_by` and `student_photos.uploaded_by` point at `users` without a school check; set them only from the request context, never from input.
 - Part c: a promotion recorded ahead of time blocks a mid-year leave (`already_ended`); today only "Salah input" undoes it, which cancels the whole history. The D-304 draft must handle reopening such an ending.
 - Presenters and support views name columns: read-only staff get a permission error on `enrollments.end_note`, `student_custom_values.value` and `student_data_logs.changes` (D-685).
@@ -98,7 +97,7 @@ Parts b1, b2 and c each need their own session; c may split again (draft flow vs
 
 ## Next session
 
-Part b1 is in progress (branch igi/nice-noether-7in2b6). Next after it: part b2 in its own session and branch.
+Part b2 in its own session and branch: the pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), the nav item, a link to the import (`/murid/impor`), and the pupil list export in the import layout (`app/imports/template.ts`, D-150). Start from *Carried into parts b and c*; the import itself (b1) is done and needs no re-reading beyond `start/routes/students.ts` and `resources/lang/id/students.json`.
 
 ## Result
 
@@ -106,3 +105,9 @@ Part b1 is in progress (branch igi/nice-noether-7in2b6). Next after it: part b2 
 - Five migrations with `schoolRls()` and composite FKs for `students`, `enrollments`, `student_custom_fields`, `student_custom_values`, `student_photos`, `student_data_logs`; no-overlap exclusion and school-year triggers; append-only log with a masked-number CHECK; read-only staff column grants without religion, parent number, address, birth date, `end_note`, custom `value` and log `changes`.
 - Six models (`serializeAs: null` on the four sensitive pupil columns), `app/students/` (enrol, move, end, "Salah input", pupil row lock `FOR NO KEY UPDATE`, custom-field room, change log, errors), registry `students.custom_columns.max`, switches `features.student_photos` and `features.student_custom_columns`.
 - D-685; `data-model.md` rows. Reviews: qa and security, pass with notes at the final head (PR body); open notes carried above.
+
+**Part b1** (arumiforge/sigrak#230, high tier, approver developer; the owner's merge approves it):
+- Excel import at `/murid/impor` for operators: template download, preview with a validation report (counts, row/column/reason, at most 500 messages, no sensitive values), *Simpan* saves the correct rows in one transaction with one `group_id` in `student_data_logs`; matching by NISN, then NIS, then name + birth date (D-686); class placement only for pupils without a class this year.
+- `app/imports/` (zip and XML guard, D-150 value reading, sheet reading, template writing) for later imports; `read-excel-file` and `write-excel-file` (D-687), BlueOak-1.0.0 allowed (D-688); upload kept in memory only, 60 per hour per account, `students.import.max_rows` setting.
+- NIS unique per school (partial index); NISN and NIS clashes and `deleteClass` 23001 mapped to field reasons without the database detail; `resources/lang/id/students.json` with every `students.errors.*` reason.
+- Reviews: qa and security in three rounds, pass with notes at the final head (PR body).
