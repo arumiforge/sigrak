@@ -14,6 +14,19 @@ const store = () => redis.connection('ai')
 /** `daily`: until Pacific midnight after a daily 429; `short`: a per-minute wait. */
 export type CooldownKind = 'daily' | 'short'
 
+/** A cooldown longer than this, stored without its kind, was a daily one. */
+const LEGACY_DAILY_MIN_MS = 60 * 60_000
+
+/**
+ * The kind of a stored cooldown. Values written before the kind was kept
+ * hold an ISO time: one with more than an hour left was a daily 429
+ * (until Pacific midnight), since per-minute waits are short.
+ */
+function kindOf(stored: string | null, remainingMs: number): CooldownKind {
+  if (stored === 'daily' || stored === 'short') return stored
+  return remainingMs > LEGACY_DAILY_MIN_MS ? 'daily' : 'short'
+}
+
 /** The daily limit of a model (`ai.daily_limit_per_key`); undefined when it is not counted. */
 async function dailyLimitOf(model: string): Promise<number | undefined> {
   const limits = await settings.get<DailyLimit[]>(AI_DAILY_LIMIT_KEY)
@@ -84,10 +97,7 @@ export const keyHealth = {
     const key = `cooldown:${credentialId}:${model}`
     const [kind, ms] = await Promise.all([store().get(key), store().pttl(key)])
     if (ms <= 0) return null
-    return {
-      until: DateTime.now().plus({ milliseconds: ms }),
-      kind: kind === 'daily' ? 'daily' : 'short',
-    }
+    return { until: DateTime.now().plus({ milliseconds: ms }), kind: kindOf(kind, ms) }
   },
 
   /**

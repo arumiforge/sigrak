@@ -130,7 +130,10 @@ export class AIGateway {
             pinnedId = call.pinnedCredentialId ?? null
             continue
           }
-          if (availableAt || !lastFailure) {
+          // The chain's reset time only when this model is out for the day
+          // or its keys wait for a known time; a key excluded for another
+          // failure (e.g. an empty reply) reports that failure.
+          if (error.dailyOnly || error.availableAt || !lastFailure) {
             throw new AIGatewayError('no_usable_key', availableAt, attempts)
           }
           throw new AIGatewayError(lastFailure, null, attempts)

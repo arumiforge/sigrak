@@ -489,4 +489,46 @@ test.group('AI gateway | model chain', (group) => {
     )
     assert.closeTo(error.availableAt.toMillis(), nextPacificMidnight(), 1_000)
   })
+
+  test('a key excluded on the next model reports its own failure, not the reset time', async ({
+    assert,
+  }) => {
+    const { call } = await setup(1)
+    const provider = FakeProvider.sequence([daily, { kind: 'empty' }])
+
+    const error = await new AIGateway(provider).run(call).catch((caught) => caught)
+
+    assert.instanceOf(error, AIGatewayError)
+    assert.equal(error.failure, 'empty_reply')
+    assert.isNull(error.availableAt)
+    assert.equal(error.attempts, 2)
+  })
+
+  test('a daily cooldown stored before its kind was kept still counts as daily', async ({
+    assert,
+  }) => {
+    const { keys, call } = await setup(1)
+    const [key] = keys.map((entry) => entry.id)
+    // The old format: the ISO end time as the value, until Pacific midnight.
+    const until = DateTime.fromMillis(nextPacificMidnight())
+    await redis
+      .connection('ai')
+      .set(`cooldown:${key}:gemini-helium`, until.toISO()!, 'PX', until.diffNow().toMillis())
+    // A short legacy cooldown stays a per-minute one.
+    await redis
+      .connection('ai')
+      .set(`cooldown:${key}:gemini-3.8-flash`, DateTime.now().toISO()!, 'PX', 30_000)
+
+    const legacyDaily = await keyHealth.cooldown(key, 'gemini-helium')
+    const legacyShort = await keyHealth.cooldown(key, 'gemini-3.8-flash')
+    assert.equal(legacyDaily?.kind, 'daily')
+    assert.equal(legacyShort?.kind, 'short')
+
+    await redis.connection('ai').del(`cooldown:${key}:gemini-3.8-flash`)
+    const provider = FakeProvider.sequence([])
+    const result = await new AIGateway(provider).run(call)
+
+    assert.deepEqual(trail(provider), [[key, 'gemini-3.8-flash']])
+    assert.equal(result.attempts, 1)
+  })
 })
