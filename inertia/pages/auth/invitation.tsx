@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/button'
 import { TurnstileWidget } from '~/components/turnstile_widget'
 import { UsernameField } from '~/components/accounts/username_field'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 
 type Role = 'principal' | 'operator' | 'teacher'
 
@@ -38,6 +39,7 @@ type Props = {
  */
 export default function Invitation({ invitation, turnstile = null }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
   const { url } = usePage()
 
   if (!invitation) {
@@ -125,7 +127,7 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
                     name="password"
                     autoComplete="new-password"
                     required
-                    hint={t('auth.fields.password_hint')}
+                    hint={passwordHint}
                     error={errors.password}
                   />
                   <PasswordField
@@ -213,6 +215,7 @@ function NewUsernameFields({
   errors: Partial<Record<string, string>>
 }) {
   const t = useT()
+  const passwordHint = usePasswordHint()
   const [name, setName] = useState(initialName)
 
   return (
@@ -239,7 +242,7 @@ function NewUsernameFields({
         name="password"
         autoComplete="new-password"
         required
-        hint={t('auth.fields.password_hint')}
+        hint={passwordHint}
         error={errors.password}
       />
       <PasswordField

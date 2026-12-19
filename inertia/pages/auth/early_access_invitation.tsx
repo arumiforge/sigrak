@@ -6,6 +6,7 @@ import { ConsentField } from '~/components/early_access/consent_field'
 import { SchoolFields, type RegencyOptions } from '~/components/early_access/school_fields'
 import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 import { formatShortDate } from '~/lib/format'
 import { useRegionLabel, type RegionOption } from '~/components/publishing/target_editor'
 import type { SchoolLevel } from '../../../app/levels/school_levels'
@@ -40,6 +41,7 @@ export default function EarlyAccessInvitation({
   levelOptions = [],
 }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
   const regionLabel = useRegionLabel()
   const { url } = usePage()
 
@@ -142,7 +144,7 @@ export default function EarlyAccessInvitation({
                 name="password"
                 autoComplete="new-password"
                 required
-                hint={t('auth.fields.password_hint')}
+                hint={passwordHint}
                 error={errors.password}
               />
               <PasswordField

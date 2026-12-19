@@ -5,6 +5,7 @@ import { PasswordField } from '~/components/password_field'
 import { IconBox } from '~/components/patterns/icon_box'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 
 type Props = {
   name: string
@@ -24,6 +25,7 @@ type FieldName = (typeof FIELDS)[number]
  */
 export default function FirstPassword({ name, username }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
 
   return (
     <>
@@ -71,7 +73,7 @@ export default function FirstPassword({ name, username }: Props) {
               autoComplete="new-password"
               required
               autoFocus
-              hint={t('auth.fields.password_hint')}
+              hint={passwordHint}
               error={errors.password}
             />
             <PasswordField

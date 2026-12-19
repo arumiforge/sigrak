@@ -2,6 +2,7 @@ import { Form, Head, Link, usePage } from '@inertiajs/react'
 import { PasswordField } from '~/components/password_field'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 
 type Props = {
   valid: boolean
@@ -18,6 +19,7 @@ type Props = {
  */
 export default function ResetPassword({ valid, email, username = null, staff = false }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
   const { url } = usePage()
 
   if (!valid) {
@@ -76,7 +78,7 @@ export default function ResetPassword({ valid, email, username = null, staff = f
               autoComplete="new-password"
               required
               autoFocus
-              hint={staff ? undefined : t('auth.fields.password_hint')}
+              hint={staff ? undefined : passwordHint}
               error={errors.password}
             />
             <PasswordField

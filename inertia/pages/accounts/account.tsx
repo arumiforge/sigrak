@@ -8,6 +8,7 @@ import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { DisplaySettings } from '~/components/display_settings'
 import { useT } from '~/lib/i18n'
+import { usePasswordHint } from '~/lib/password_hint'
 import { formatShortDate } from '~/lib/format'
 
 type Role = 'principal' | 'operator' | 'teacher'
@@ -42,6 +43,7 @@ type Props = {
  */
 export default function Account({ profile, memberships, trial, communityLinks = [] }: Props) {
   const t = useT()
+  const passwordHint = usePasswordHint()
 
   return (
     <>
@@ -235,7 +237,7 @@ export default function Account({ profile, memberships, trial, communityLinks = 
                   name="password"
                   autoComplete="new-password"
                   required
-                  hint={t('auth.fields.password_hint')}
+                  hint={passwordHint}
                   error={errors.password}
                 />
                 <PasswordField
