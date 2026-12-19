@@ -28,7 +28,9 @@ School staff accounts as D-610…D-612 decide: Guru piket and Wakil kepala are s
 The code survey found no school-role power matrix (the RS-74 matrix covers staff roles only), no `username` column, a required `email`, and sessions with an idle limit only. The task is split (D-556):
 
 - **Part a (this session): accounts and sign-in.** Username sign-in, the three ways to create an account with the allowed-ways setting, the initial password changed at the first sign-in, operator and console password resets, session defaults (8 h idle, 7 days at most) and password rules (minimum 8, common-password check, no letter-and-digit rule for school accounts).
-- **Part b (next session): school roles.** `guru_piket`, `wakil_kepala` and `guru_bk` (D-522, D-682) as membership roles; the Profil Jenjang lists the school roles; a school-role power matrix with the §11.1 defaults, editable by the school (D-610, D-559); the operator gives and removes the roles, the principal is notified; `docs/final/data-model.md` roles rows. Needs an `architect` pass on the school-role matrix first.
+- **Part b: school roles** (design `docs/drafts/school-role-powers.md`, decisions D-690, D-691). Split again (D-556):
+  - **b1 (this PR):** `guru_piket`, `wakil_kepala`, `guru_bk` as membership rows with the database trigger and `school_role_events`; availability switches with the per-level profile default; the code catalogue with §11.1 defaults and `schoolCan`/`requirePower`; the operator and console give and remove roles (no self-grant); the principal's "Perubahan peran" list on Persetujuan; the Guru BK reset event; a read-only matrix page; `docs/final/data-model.md` rows. File lists: design note §6 b1.
+  - **b2 (next PR, after b1 merges):** `school_role_powers`, the change-flow subject `school_role_power` (operator proposes, principal approves) and the editable matrix. File lists: design note §6 b2.
 
 ## Part a plan (developer's choices, D-541)
 
