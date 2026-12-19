@@ -494,8 +494,9 @@ export async function acceptInvitation(
         )
       }
 
-      // The number is personal data and served its purpose (UU PDP): cleared on acceptance.
-      invitation.merge({ acceptedAt: now, acceptedUserId: user.id, whatsapp: null })
+      // The number and the typed name are personal data that served their purpose (UU PDP):
+      // cleared on acceptance; the account's own name lives on users.name.
+      invitation.merge({ acceptedAt: now, acceptedUserId: user.id, whatsapp: null, name: null })
       await invitation.save()
 
       return { user, membership, school, createdAccount }

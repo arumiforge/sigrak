@@ -7,8 +7,9 @@ import { areaUrl } from '#config/hosts'
 import EmailConfirmationToken from '#models/email_confirmation_token'
 import User from '#models/user'
 import EmailConfirmationMail from '#mails/email_confirmation_mail'
+import SchoolAccountConfirmationMail from '#mails/school_account_confirmation_mail'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
-import { normalizeEmail } from '#accounts/invitations'
+import { linkExpiryText, normalizeEmail } from '#accounts/invitations'
 import { settings } from '#configuration/settings'
 
 /**
@@ -23,11 +24,17 @@ import { settings } from '#configuration/settings'
  * and only for the address it was sent to.
  */
 
+/** Who made an account with an optional email (D-688): the operator or Tim SIGRAK, for a school. */
+export type AccountMadeBy = { by: 'operator' | 'staff'; schoolId: number; schoolName: string }
+
 /**
  * Mails a new confirmation link through the queue. Returns false, and
  * sends nothing, when the email is already confirmed or there is none.
+ * For an account the operator or Tim SIGRAK just made (`madeBy`), the
+ * mail names the school and who made it (`email.school_account_confirmation`),
+ * so the reader of a mistyped address knows to ignore it.
  */
-export async function sendEmailConfirmation(user: User): Promise<boolean> {
+export async function sendEmailConfirmation(user: User, madeBy?: AccountMadeBy): Promise<boolean> {
   // A username account without an email gets no mail (D-688).
   if (user.emailVerifiedAt || user.email === null) return false
 
@@ -43,14 +50,27 @@ export async function sendEmailConfirmation(user: User): Promise<boolean> {
     )
   })
 
+  const url = areaUrl('app', `/konfirmasi-email/${token}`)
+  if (madeBy) {
+    const writer = await messageTemplates.writerFor(madeBy.schoolId)
+    await mail.sendLater(
+      new SchoolAccountConfirmationMail(
+        {
+          email,
+          name: user.name,
+          school: madeBy.schoolName,
+          by: writer.t(`configuration.templates.email.created_by.${madeBy.by}`),
+          url,
+          expires: await linkExpiryText(expiresAt),
+        },
+        writer
+      )
+    )
+    return true
+  }
   await mail.sendLater(
     new EmailConfirmationMail(
-      {
-        email,
-        name: user.name,
-        url: areaUrl('app', `/konfirmasi-email/${token}`),
-        expiresAt,
-      },
+      { email, name: user.name, url, expiresAt },
       await messageTemplates.writerFor(null)
     )
   )

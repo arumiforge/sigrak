@@ -498,6 +498,14 @@
         "urgent_approval": {
           "name": "Usulan darurat",
           "description": "Dikirim ke setiap akun Pemilik saat anggota tim mengirim usulan darurat, misalnya mematikan fitur."
+        },
+        "password_reset_notice": {
+          "name": "Pemberitahuan kata sandi diatur ulang",
+          "description": "Dikirim ke email terkonfirmasi saat operator atau Tim SIGRAK mengatur ulang kata sandi sebuah akun. Tidak berisi kata sandi atau tautan."
+        },
+        "school_account_confirmation": {
+          "name": "Konfirmasi email akun buatan sekolah",
+          "description": "Dikirim saat operator atau Tim SIGRAK membuat akun dengan nama pengguna dan email, berisi tautan untuk memastikan alamat emailnya."
         }
       },
       "whatsapp": {
@@ -551,7 +559,9 @@
       "alasan": "Catatan penolakan",
       "sumber": "Sumber pengaturan email",
       "jenis_usulan": "Jenis usulan",
-      "peran_pengusul": "Peran pengusul"
+      "peran_pengusul": "Peran pengusul",
+      "oleh": "Yang mengatur ulang atau membuat akun",
+      "waktu": "Waktu kejadian"
     },
     "problems": {
       "empty": "Teks ini tidak boleh kosong.",
@@ -578,6 +588,32 @@
       "image_ratio": "Perbandingan lebar dan tinggi gambar harus antara {min}:1 dan {max}:1, kini {ratio}:1.",
       "image_rotated": "Gambar ini tersimpan dalam posisi diputar. Simpan ulang gambar dalam posisi tegak, lalu pilih lagi.",
       "image_missing": "Pilih gambar kop terlebih dahulu."
+    },
+    "email": {
+      "by": {
+        "operator": "operator {school}",
+        "staff": "Tim SIGRAK"
+      },
+      "created_by": {
+        "operator": "operator sekolah",
+        "staff": "Tim SIGRAK"
+      },
+      "password_reset_notice": {
+        "subject": "Kata sandi akun SIGRAK Anda diatur ulang",
+        "heading": "Halo, {name}",
+        "body": "Kata sandi akun SIGRAK Anda diatur ulang oleh {by} pada {at}. Akun ini sudah keluar dari semua perangkat.",
+        "next": "Kata sandi baru atau tautan untuk membuatnya diberikan langsung kepada Anda, tidak lewat email ini.",
+        "unexpected": "Kalau Anda tidak memintanya, segera hubungi operator sekolah Anda atau Tim SIGRAK.",
+        "never": "Email ini hanya pemberitahuan. SIGRAK tidak pernah mengirim kata sandi lewat email."
+      },
+      "school_account_confirmation": {
+        "subject": "Konfirmasi email akun SIGRAK",
+        "heading": "Halo, {name}",
+        "body": "Akun SIGRAK Anda di {school} dibuat oleh {by} dengan email ini. Tekan tombol di bawah untuk memastikan email ini milik Anda.",
+        "action": "Konfirmasi email",
+        "expires": "Tautan ini hanya bisa dipakai sekali, sampai {expires_at}.",
+        "ignore": "Kalau Anda tidak punya akun di {school}, abaikan email ini."
+      }
     },
     "whatsapp": {
       "contact_reply": "Halo, {name}. Terima kasih sudah menghubungi SIGRAK. Kami membalas pesan Anda lewat WhatsApp ini.",

@@ -34,8 +34,10 @@
     "joined": "Anda sudah bergabung dengan {school}.",
     "for_name": "Undangan untuk {name}",
     "new_username": "Pilih nama pengguna dan kata sandi untuk masuk ke SIGRAK. Nomor WhatsApp Anda dihapus dari undangan setelah diterima.",
-    "join_whatsapp": "Anda sedang masuk di perangkat ini. Gabungkan akun yang sedang dipakai ke {school}? Dokumen dan kunci AI Anda tetap ada.",
-    "join_whatsapp_other": "Bukan akun Anda? Keluar dulu, lalu buka tautan ini lagi."
+    "join_whatsapp": "Anda sedang masuk di perangkat ini sebagai {account}. Gabungkan akun ini ke {school}? Dokumen dan kunci AI Anda tetap ada.",
+    "join_whatsapp_unknown": "Anda sedang masuk di perangkat ini. Gabungkan akun yang sedang dipakai ke {school}? Dokumen dan kunci AI Anda tetap ada.",
+    "join_whatsapp_other": "Bukan akun Anda? Keluar dulu, lalu buka tautan ini lagi.",
+    "already_member": "Akun ini sudah tergabung di sekolah ini atau dipakai untuk membuat undangan ini. Tautan ini untuk orang lain, jadi kirimkan kepada orang yang diundang."
   },
   "mail": {
     "invitation": {

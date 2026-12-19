@@ -24,6 +24,12 @@ type Props = {
     name: string | null
     /** A free username for `name` (mode `new_username`). */
     suggestedUsername: string | null
+    /**
+     * Mode `join` on a WhatsApp link: the account signed in on this
+     * device, as its name with the username or email in brackets, so
+     * the person sees which account joins.
+     */
+    signedInAs?: string | null
   } | null
   /** Cloudflare Turnstile on the forms without a session while it is on (D-504). */
   turnstile?: { siteKey: string } | null
@@ -63,6 +69,7 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
     role: t(`accounts.roles.${role}`).toLowerCase(),
     email: email ?? '',
     name: invitation.name ?? '',
+    account: invitation.signedInAs ?? '',
   }
   const whatsapp = channel === 'whatsapp'
 
@@ -162,9 +169,11 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
               )}
               {mode === 'join' && (
                 <p>
-                  {whatsapp
-                    ? t('accounts.invitation.join_whatsapp', values)
-                    : t('accounts.invitation.join', values)}
+                  {!whatsapp
+                    ? t('accounts.invitation.join', values)
+                    : invitation.signedInAs
+                      ? t('accounts.invitation.join_whatsapp', values)
+                      : t('accounts.invitation.join_whatsapp_unknown', values)}
                 </p>
               )}
               {mode !== 'join' && <TurnstileWidget widget={turnstile} error={errors.turnstile} />}

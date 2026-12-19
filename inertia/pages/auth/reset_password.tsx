@@ -20,7 +20,8 @@ type Props = {
 export default function ResetPassword({ valid, email, username = null, staff = false }: Props) {
   const t = useT()
   const passwordHint = usePasswordHint()
-  const { url } = usePage()
+  const { url, props } = usePage()
+  const min = props.passwordMinLength
 
   if (!valid) {
     return (
@@ -51,8 +52,8 @@ export default function ResetPassword({ valid, email, username = null, staff = f
       </h1>
       <p className="mt-2 text-muted-foreground">
         {!staff && !email && username
-          ? t('auth.reset.intro_username', { username })
-          : t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '' })}
+          ? t('auth.reset.intro_username', { username, min })
+          : t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '', min })}
       </p>
 
       <Form

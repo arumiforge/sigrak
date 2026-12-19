@@ -635,8 +635,16 @@ test.group('Message templates | Templat console', (group) => {
     )
     assert.deepEqual(
       props.rows.filter((row: any) => row.regional).map((row: any) => row.key),
-      // RS-92: the WhatsApp invitation and set-password texts are sent on behalf of a school too.
-      ['email.school_invitation', HELP, 'whatsapp.school_invitation', 'whatsapp.password_link']
+      // RS-92: the WhatsApp links, the confirmation of an account a school made and the reset
+      // notice are sent on behalf of a school too.
+      [
+        'email.school_account_confirmation',
+        'email.password_reset_notice',
+        'email.school_invitation',
+        HELP,
+        'whatsapp.school_invitation',
+        'whatsapp.password_link',
+      ]
     )
     assert.isString(reset.updatedAt)
     assert.deepEqual(
@@ -656,7 +664,7 @@ test.group('Message templates | Templat console', (group) => {
     const searched = await inertiaPage(client, session, `${LIST}?q=PASSWORD_RESET`)
     assert.deepEqual(
       (searched.inertiaProps as any).rows.map((row: any) => row.key),
-      [RESET]
+      [RESET, 'email.password_reset_notice']
     )
 
     const editor = await inertiaPage(client, session, `${LIST}/${RESET}`)

@@ -57,14 +57,14 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 
 ## Done when
 
-- [ ] Owner choices settled (interview below), decisions recorded
-- [ ] Guru piket and Wakil kepala seeded with the §11.1 defaults, editable in the power matrix
-- [ ] Username sign-in for every school role, failures throttled per account and IP
-- [ ] WhatsApp invitation link and username-with-initial-password account creation; allowed ways per school
-- [ ] Initial password changed at the first sign-in; nothing else reachable before
-- [ ] Session defaults 8 h idle and 7 days at most; password minimum 8 and common-password check
-- [ ] Tests, lint, typecheck and build green; screenshots at 360 and 1280 px
-- [ ] `qa` and `security` reviews in the PR body
+- [x] Owner choices settled (interview below), decisions recorded
+- [ ] Guru piket and Wakil kepala seeded with the §11.1 defaults, editable in the power matrix (part b)
+- [x] Username sign-in for every school role, failures throttled per account and IP
+- [x] WhatsApp invitation link and username-with-initial-password account creation; allowed ways per school
+- [x] Initial password changed at the first sign-in; nothing else reachable before
+- [x] Session defaults 8 h idle and 7 days at most; password minimum 8 and common-password check
+- [x] Tests, lint, typecheck and build green; screenshots at 360 and 1280 px
+- [x] `qa` and `security` reviews in the PR body
 
 ## Interview answers
 
@@ -78,24 +78,14 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 | R2 | Does the console use the three ways too? | Yes, and the school's allowed-ways setting applies | D-688 |
 | R2 | Guru piket: fixed role or daily duty schedule? | Fixed role; a duty schedule may come later | D-682 |
 | R2 | Who gives Guru piket, Wakil kepala and Guru BK? | The operator; logged, the principal is notified | D-682, D-182 |
+| R3 | How long is an unused WhatsApp invitation's number kept? | Deleted 7 days after it expires; Pemilik-only setting | D-688 |
+| R3 | Reset scope wider than R1 (operator any eligible teacher, console any school account)? | Keep it wide, and send a notice to the confirmed email on every reset | D-688, D-183 |
 
 ## Next session
 
-Paused on 2026-12-19 at the owner's request (usage limit); nothing is lost, all work is on the branch `igi/optimistic-clarke-ofobeu` and PR #224. Main was merged into the branch once (D-683 went to RS-46; D-688 and D-682 are ours).
+Part a is finished in PR #224 (see *Result*). Next: **part b** in a new session and a new PR, from the *Parts* bullet above: an `architect` pass on the school-role power matrix first, then `guru_piket`, `wakil_kepala` and `guru_bk` as membership roles (D-682), the Profil Jenjang role lists (`docs/data/profiles/*.json`), the matrix with the §11.1 defaults editable by the school (D-610, D-559), the operator giving and removing the roles with the principal notified (D-182), and the `docs/final/data-model.md` roles rows.
 
-Done in part a:
-- Interview (two rounds) and D-688, D-682; D-182 and D-183 rewritten in place.
-- Migrations (username, nullable email, `password_change_required`, invitation `channel`, `whatsapp`, `name`) with tests.
-- Backend step 1: sign-in by email or username (field `login`), first-sign-in change at `/akun/kata-sandi-awal` (page props `{ name, username }`), password stamp per session ends other sessions on any password change, sessions 480 min idle and `security.session_max_days.app` 7 days, `security.password.block_common` with the bundled list, letter-and-digit rule for staff only, setting `accounts.creation_methods` declared. Full test run was 1827/1828 before a fix to `tests/unit/configuration.spec.ts` (that file then passed); re-run the full suite.
-- Frontend step 1, **stopped before its checks**: `login.tsx` (school field `login`), new `inertia/pages/auth/first_password.tsx`, keys in `auth.json`. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, check the page against `sigrak-ui`/`sigrak-feedback`, and take screenshots of `/masuk` and `/akun/kata-sandi-awal` at 360 and 1280 px.
-
-Left in part a, in this order:
-1. **Backend step 2** (had not changed any file when stopped): username account creation and WhatsApp invitation links by the operator (teachers) and the console (any role), username suggestion and availability, initial password flashed once, `accounts.creation_methods` enforced, WhatsApp acceptance (person picks username, number cleared), operator and console resets (operator only for accounts whose every membership is in the school and holds no principal or operator role), log and throttle the first-sign-in change, per-account rate limits, page props with `email`/`username` nullable (step 1 sends `''` for a null email on Akun, Guru, console school and console Pengguna), Japa tests. The brief is the "Creating accounts", "Resets" and "Rate limits" bullets above; keep it off `auth.json` and `inertia/pages/auth/*` if a frontend agent runs in parallel.
-2. **Frontend step 2:** Guru page (three ways, initial password shown once with copy/print, `wa.me` link and "Salin tautan", reset dialog), invitation page for WhatsApp links (username suggestion), console school page, null email and username on Akun and console Pengguna; screenshots.
-3. **Docs (`technical-writer`):** `docs/drafts/settings-inventory.md` rows (`accounts.creation_methods`, `security.session_max_days.app`, `security.password.block_common`, app session 480, letter-and-digit staff only), `THIRD_PARTY_NOTICES.md` (SecLists, MIT), `docs/final/data-model.md` accounts rows (username, nullable email, invitation channel).
-4. Full checks, then `qa` and `security` reviews as separate agents (`sigrak-review`), reports in the PR body; then finish part a and start part b in a new session.
-
-Known: the down migration `1766592000001` fails if users without an email exist (forward-only, D-085; acceptable).
+Follow-ups from part a: the Indonesian `docs/pdf/src/data-model.md` `invitations` row predates the WhatsApp columns (separate docs pass, D-156); the staff reset page shows no password hint (it would leave out the staff letter-and-digit rule); failed sign-ins per username could be watched later (security note).
 
 ## Result
 

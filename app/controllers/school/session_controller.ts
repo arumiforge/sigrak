@@ -28,15 +28,18 @@ export default class SessionController {
     }
     const { login, password } = await ctx.request.validateUsing(schoolLoginValidator)
 
-    // One neutral answer for an unknown account and a wrong password; failures are
-    // counted per identifier and IP (D-183, D-479).
+    // One neutral answer for an unknown account and a wrong password. Failures are counted
+    // per account and IP (D-183, D-479): an account's email and username share one budget;
+    // an identifier without an account is counted on its own, as it was typed.
+    const known = await User.findForAuth(['email', 'username'], login)
     const result = await attemptLogin(
       ctx,
       'app',
       login,
       'login',
       ctx.i18n.t('auth.failed_login'),
-      () => User.verifyCredentials(login, password).catch(() => null)
+      () => User.verifyCredentials(login, password).catch(() => null),
+      known?.id ?? null
     )
     if (!result.ok) {
       return backWithError(ctx, result.field, result.message)

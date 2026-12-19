@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
 import vine from '@vinejs/vine'
 import User from '#models/user'
 import { authorizeTrialChange, changeUserTrial } from '#accounts/console'
@@ -16,7 +17,11 @@ import {
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { accountResetValidator, trialChangeValidator } from '#validators/accounts'
 import { logStaffActivity } from '#accounts/activity_log'
-import { resetAccountPassword, whatsAppPasswordLink } from '#accounts/school_accounts'
+import {
+  mailResetNotice,
+  resetAccountPassword,
+  whatsAppPasswordLink,
+} from '#accounts/school_accounts'
 import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#accounts/once_shown'
 import { betaExtendValidator } from '#validators/early_access'
 import { extendBeta } from '#early_access/beta'
@@ -108,6 +113,7 @@ export default class UsersController {
     }
     const { method, whatsapp } = await ctx.request.validateUsing(accountResetValidator)
 
+    const resetAt = DateTime.now()
     const { user, result } = await staffTransaction(async (trx) => {
       const account = await User.query({ client: trx })
         .where('id', userId)
@@ -117,6 +123,7 @@ export default class UsersController {
       await logStaffActivity(staff, 'account.password_reset', 'user', account.id, { method }, trx)
       return { user: account, result: reset }
     })
+    await mailResetNotice(user, { by: 'staff' }, resetAt)
     const back = `/pengguna?q=${encodeURIComponent(userSearchKey(user))}`
 
     if (result.kind === 'initial_password') {

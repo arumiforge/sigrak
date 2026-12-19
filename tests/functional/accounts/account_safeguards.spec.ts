@@ -206,7 +206,9 @@ test.group('Accounts | once-shown secrets and browser history', (group) => {
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
-  test('the page that shows an initial password is history-encrypted; sign-out clears history', async ({
+  // The test host is plain http (app.sigrak.test), where browsers have no Web Crypto, so the
+  // page is not history-encrypted there; https and localhost are (tests/unit/once_shown.spec.ts).
+  test('an initial password is shown once; plain http skips history encryption; sign-out clears history', async ({
     client,
     assert,
   }) => {
@@ -223,7 +225,7 @@ test.group('Accounts | once-shown secrets and browser history', (group) => {
     )
     const shown = await inertiaPage(client, session, '/guru')
     assert.exists(shown.inertiaProps.issuedPassword)
-    assert.isTrue(shown.body().encryptHistory)
+    assert.notExists(shown.body().encryptHistory)
     const again = await inertiaPage(client, session, '/guru')
     assert.isNull(again.inertiaProps.issuedPassword)
     assert.notExists(again.body().encryptHistory)

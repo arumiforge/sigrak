@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
 import Invitation from '#models/invitation'
 import School from '#models/school'
 import SchoolMembership from '#models/school_membership'
@@ -27,7 +28,9 @@ import {
   allowedCreationMethods,
   assertCreationMethod,
   assertOperatorMayReset,
+  creationMethodOf,
   createUsernameAccount,
+  mailResetNotice,
   resetAccountPassword,
   whatsAppPasswordLink,
 } from '#accounts/school_accounts'
@@ -177,7 +180,7 @@ export default class TeachersController {
           },
           trx
         )
-        return made
+        return { ...made, school }
       })
     } catch (error) {
       if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx)
@@ -194,18 +197,24 @@ export default class TeachersController {
       }
       throw error
     }
-    await sendEmailConfirmation(created.user)
+    await sendEmailConfirmation(created.user, {
+      by: 'operator',
+      schoolId: created.school.id,
+      schoolName: created.school.name,
+    })
     flashIssuedPassword(ctx, { purpose: 'created', ...created.issued })
     ctx.session.flash('success', ctx.i18n.t('accounts.teachers.created', { name: data.name }))
     return ctx.response.redirect().toPath(BACK)
   }
 
   async resend(ctx: HttpContext) {
-    requireRole(ctx, 'operator')
+    const membership = requireRole(ctx, 'operator')
     const user = schoolUser(ctx)
     try {
       const pending = await tenantTransaction(async () => {
         const invitation = await this.#ownInvitation(ctx)
+        // The school may have turned this way off since the invitation went out.
+        await assertCreationMethod(membership.schoolId, creationMethodOf(invitation))
         return resendInvitation(invitation, { user })
       })
       if (pending.invitation.channel === 'whatsapp') {
@@ -224,6 +233,7 @@ export default class TeachersController {
         )
       }
     } catch (error) {
+      if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx)
       if (!(error instanceof AlreadyMemberError || error instanceof InvitationUnavailableError)) {
         throw error
       }
@@ -277,34 +287,42 @@ export default class TeachersController {
         .firstOrFail()
     )
 
-    let result
-    let user: User
     try {
-      ;({ result, user } = await tenantTransaction(
-        async (trx) => {
-          await assertOperatorMayReset(trx, membership.schoolId, target.userId)
-          const account = await User.query({ client: trx })
-            .where('id', target.userId)
-            .forUpdate()
-            .firstOrFail()
-          const reset = await resetAccountPassword(account, method)
-          await logSystemActivity(
-            'account.password_reset',
-            'user',
-            account.id,
-            { school_id: membership.schoolId, by_user_id: operator.id, method },
-            trx
-          )
-          return { result: reset, user: account }
-        },
-        // The account's own memberships in every school are visible only as that user (D-429).
+      // The account's memberships in every school are visible only as that user (D-429), so
+      // this one read runs as the target in its own transaction; nothing is written there.
+      await tenantTransaction(
+        (trx) => assertOperatorMayReset(trx, membership.schoolId, target.userId),
         { schoolId: membership.schoolId, userId: target.userId }
-      ))
+      )
     } catch (error) {
       if (!(error instanceof ResetNotAllowedError)) throw error
       ctx.session.flash('error', ctx.i18n.t('accounts.errors.reset_not_allowed'))
       return ctx.response.redirect().toPath(BACK)
     }
+
+    // The writes run as the operator in the operator's school.
+    const resetAt = DateTime.now()
+    const { result, user, school } = await tenantTransaction(async (trx) => {
+      const account = await User.query({ client: trx })
+        .where('id', target.userId)
+        .forUpdate()
+        .firstOrFail()
+      const reset = await resetAccountPassword(account, method)
+      await logSystemActivity(
+        'account.password_reset',
+        'user',
+        account.id,
+        { school_id: membership.schoolId, by_user_id: operator.id, method },
+        trx
+      )
+      const own = await School.findOrFail(membership.schoolId, { client: trx })
+      return { result: reset, user: account, school: own }
+    })
+    await mailResetNotice(
+      user,
+      { by: 'operator', schoolId: school.id, schoolName: school.name },
+      resetAt
+    )
 
     if (result.kind === 'initial_password') {
       flashIssuedPassword(ctx, { purpose: 'reset', ...result.issued })

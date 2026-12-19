@@ -15,6 +15,7 @@ import {
   allowedCreationMethods,
   assertCreationMethod,
   createUsernameAccount,
+  creationMethodOf,
 } from '#accounts/school_accounts'
 import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#accounts/once_shown'
 import { usernameAnswer } from '#accounts/username_endpoint'
@@ -315,7 +316,10 @@ export default class SchoolsController {
     const back = `/sekolah/${Number(ctx.params.school)}`
     try {
       const pending = await staffTransaction(async (trx) => {
-        const resent = await resendInvitation(await this.#invitation(ctx), { staff })
+        const invitation = await this.#invitation(ctx)
+        // The school may have turned this way off since the invitation went out.
+        await assertCreationMethod(invitation.schoolId, creationMethodOf(invitation))
+        const resent = await resendInvitation(invitation, { staff })
         await logStaffActivity(
           staff,
           'invitation.resend',
@@ -346,6 +350,7 @@ export default class SchoolsController {
         )
       }
     } catch (error) {
+      if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx, back)
       if (!(
         error instanceof AlreadyMemberError ||
         error instanceof InvitationUnavailableError ||
@@ -449,7 +454,7 @@ export default class SchoolsController {
           { school_id: school.id, role: data.role, method: 'username_password' },
           trx
         )
-        return made
+        return { ...made, school }
       })
     } catch (error) {
       if (error instanceof CreationMethodNotAllowedError) return methodRefused(ctx, back)
@@ -469,7 +474,11 @@ export default class SchoolsController {
       }
       throw error
     }
-    await sendEmailConfirmation(created.user)
+    await sendEmailConfirmation(created.user, {
+      by: 'staff',
+      schoolId: created.school.id,
+      schoolName: created.school.name,
+    })
     flashIssuedPassword(ctx, { purpose: 'created', ...created.issued })
     ctx.session.flash('success', ctx.i18n.t('accounts.teachers.created', { name: data.name }))
     return ctx.response.redirect().toPath(back)

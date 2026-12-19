@@ -1,7 +1,9 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
+import mail from '@adonisjs/mail/services/main'
 import { randomBytes } from 'node:crypto'
 import { areaUrl } from '#config/hosts'
+import type Invitation from '#models/invitation'
 import type School from '#models/school'
 import SchoolMembership, { type MembershipRole } from '#models/school_membership'
 import type User from '#models/user'
@@ -13,6 +15,7 @@ import { generateInitialPassword } from '#accounts/initial_password'
 import { createUsernameUser, linkExpiryText, type WhatsAppLink } from '#accounts/invitations'
 import { issueResetLink } from '#accounts/password_reset'
 import { whatsAppUrl } from '#accounts/phone'
+import PasswordResetNoticeMail from '#mails/password_reset_notice_mail'
 import {
   CreationMethodNotAllowedError,
   PrincipalTakenError,
@@ -38,7 +41,8 @@ import {
  *   changes, app/accounts/user_sessions.ts). The operator resets only an
  *   account whose every active membership is in the operator's school
  *   and holds no principal or operator role; Tim SIGRAK resets any
- *   account from the console.
+ *   account from the console. A confirmed email gets a notice of the
+ *   reset (`mailResetNotice`).
  *
  * Writes run in the caller's transaction: a tenant transaction of the
  * school (operator) or a staff transaction (console).
@@ -59,6 +63,11 @@ export async function allowedCreationMethods(schoolId: number): Promise<AccountC
 export async function assertCreationMethod(schoolId: number, method: AccountCreationMethod) {
   const allowed = await allowedCreationMethods(schoolId)
   if (!allowed.includes(method)) throw new CreationMethodNotAllowedError()
+}
+
+/** The way an invitation was made, as `accounts.creation_methods` names it. */
+export function creationMethodOf(invitation: Pick<Invitation, 'channel'>): AccountCreationMethod {
+  return invitation.channel === 'whatsapp' ? 'whatsapp_link' : 'email_invitation'
 }
 
 /** The once-shown result of making or resetting an account with an initial password. */
@@ -202,6 +211,34 @@ export async function whatsAppPasswordLink(input: {
     batas_waktu: await linkExpiryText(input.expiresAt),
   })
   return { url: input.url, message, waUrl: whatsAppUrl(input.whatsapp, message)! }
+}
+
+/** Who reset a password (D-688): the operator of a school, or Tim SIGRAK from the console. */
+export type ResetBy = { by: 'operator'; schoolId: number; schoolName: string } | { by: 'staff' }
+
+/**
+ * Queues the notice of a reset (D-183, D-688) to the account's email
+ * when it is confirmed: who reset it and when, and whom to contact when
+ * it was unexpected; never the new password or link. An unconfirmed
+ * address may be mistyped (D-688), so it gets nothing. Call after the
+ * reset has committed. True when a mail was queued.
+ */
+export async function mailResetNotice(user: User, resetBy: ResetBy, at: DateTime) {
+  if (user.email === null || user.emailVerifiedAt === null) return false
+  const writer = await messageTemplates.writerFor(
+    resetBy.by === 'operator' ? resetBy.schoolId : null
+  )
+  const by =
+    resetBy.by === 'operator'
+      ? writer.t('configuration.templates.email.by.operator', { school: resetBy.schoolName })
+      : writer.t('configuration.templates.email.by.staff')
+  await mail.sendLater(
+    new PasswordResetNoticeMail(
+      { email: user.email, name: user.name, by, at: await linkExpiryText(at) },
+      writer
+    )
+  )
+  return true
 }
 
 /** Throws ResetNotAllowedError unless `operatorMayReset`. */

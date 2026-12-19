@@ -28,6 +28,7 @@ import { suggestUsername } from '#accounts/usernames'
 import { usernameAnswer } from '#accounts/username_endpoint'
 import { signInUser, signOutIfEnded } from '#accounts/user_sessions'
 import { FIRST_PASSWORD_PATH } from '#accounts/first_password'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username'
 
@@ -75,6 +76,8 @@ export default class InvitationController {
         name: invitation.name,
         suggestedUsername:
           mode === 'new_username' ? await suggestUsername(invitation.name ?? '') : null,
+        // The account on this device, so the person sees who joins or must sign out first.
+        signedInAs: signedInLabel(ctx),
       },
       turnstile: needsTurnstile(mode) ? await Turnstile.widget() : null,
     })
@@ -115,7 +118,12 @@ export default class InvitationController {
       if (mode === 'other_account') {
         throw new InvitationEmailMismatchError()
       } else if (mode === 'join') {
-        accepted = await acceptInvitation(token, { user: ctx.auth.use('web').user as User })
+        const user = ctx.auth.use('web').user as User
+        if (open.invitation.channel === 'whatsapp' && (await mayNotJoin(open, user))) {
+          ctx.session.flash('error', ctx.i18n.t('accounts.invitation.already_member'))
+          return ctx.response.redirect().toPath(back)
+        }
+        accepted = await acceptInvitation(token, { user })
       } else if (mode === 'sign_in') {
         const { password } = await ctx.request.validateUsing(acceptExistingAccountValidator)
         const result = await attemptLogin(
@@ -214,6 +222,40 @@ export default class InvitationController {
     }
     return null
   }
+}
+
+/**
+ * The signed-in account as the invitation page names it: "Nama
+ * (nama.pengguna)", or with the email when it has no username; null
+ * without a session.
+ */
+function signedInLabel(ctx: HttpContext): string | null {
+  const user = ctx.auth.use('web').user as User | undefined
+  if (!user) return null
+  const handle = user.username ?? user.email
+  return handle ? `${user.name} (${handle})` : user.name
+}
+
+/**
+ * A WhatsApp link carries no address, so whoever is signed in on the
+ * device would join (D-688). Refused for the account that made the
+ * invitation (the operator opening the link to check it) and for an
+ * account already active in the school, so a link meant for someone
+ * else is not spent by mistake.
+ */
+async function mayNotJoin(open: OpenInvitation, user: User): Promise<boolean> {
+  if (open.invitation.invitedBy !== null && open.invitation.invitedBy === user.id) return true
+  const active = await tenantTransaction(
+    (trx) =>
+      trx
+        .from('school_memberships')
+        .where('school_id', open.invitation.schoolId)
+        .where('user_id', user.id)
+        .where('status', 'active')
+        .first(),
+    { schoolId: open.invitation.schoolId, userId: user.id }
+  )
+  return Boolean(active)
 }
 
 /** The forms without a session are guarded by Turnstile (D-504). */

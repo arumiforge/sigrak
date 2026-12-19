@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { Icon } from '~/components/icon'
 import { IconBox } from '~/components/patterns/icon_box'
@@ -14,13 +15,23 @@ import type { IssuedPassword } from './types'
  * takes focus and scrolls into view when it appears, offers "Salin data
  * masuk" (name, sign-in address, username or email, password) and
  * "Cetak", which prints a one-page sheet for the account holder and
- * nothing else of the page (`data-print-area`, app.css). "Selesai"
+ * nothing else of the page: the sheet is a direct child of `body`
+ * (`data-print-area`, app.css), so the rest is left out with
+ * `display: none` and a long page prints no blank pages. "Selesai"
  * closes it. Give it `key={issued.password}` so a new result opens again.
  */
+const noSubscribe = () => () => {}
+
 export function IssuedPasswordPanel({ issued }: { issued: IssuedPassword }) {
   const t = useT()
   const ref = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(true)
+  // The sheet goes into `body` through a portal, so only in the browser.
+  const mounted = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false
+  )
 
   useEffect(() => {
     ref.current?.scrollIntoView({ block: 'start' })
@@ -124,27 +135,47 @@ export function IssuedPasswordPanel({ issued }: { issued: IssuedPassword }) {
       </motion.section>
 
       {/* The printed sheet: only this reaches the paper while printing (app.css). */}
-      <div data-print-area className="hidden p-8 text-foreground print:block">
-        <h1 className="text-2xl font-bold">
-          {t('accounts.issued.print_title', { name: issued.name })}
-        </h1>
-        <ol className="mt-4 list-decimal space-y-1 pl-6">
-          <li>{t('accounts.issued.print_step_open', { url: issued.loginUrl })}</li>
-          <li>{t('accounts.issued.print_step_sign_in')}</li>
-          <li>{t('accounts.issued.print_step_change')}</li>
-        </ol>
-        <dl className="mt-6 space-y-3 rounded-lg border border-foreground p-4">
-          <div>
-            <dt className="text-sm">{loginLabel}</dt>
-            <dd className="font-mono text-xl font-bold">{login}</dd>
-          </div>
-          <div>
-            <dt className="text-sm">{t('accounts.issued.password_label')}</dt>
-            <dd className="font-mono text-xl font-bold tracking-wider">{issued.password}</dd>
-          </div>
-        </dl>
-        <p className="mt-6 text-sm">{t('accounts.issued.print_keep')}</p>
-      </div>
+      {mounted &&
+        createPortal(
+          <PrintSheet issued={issued} login={login} loginLabel={loginLabel} />,
+          document.body
+        )}
     </>
+  )
+}
+
+function PrintSheet({
+  issued,
+  login,
+  loginLabel,
+}: {
+  issued: IssuedPassword
+  login: string
+  loginLabel: string
+}) {
+  const t = useT()
+
+  return (
+    <div data-print-area className="hidden p-8 text-foreground">
+      <h1 className="text-2xl font-bold">
+        {t('accounts.issued.print_title', { name: issued.name })}
+      </h1>
+      <ol className="mt-4 list-decimal space-y-1 pl-6">
+        <li>{t('accounts.issued.print_step_open', { url: issued.loginUrl })}</li>
+        <li>{t('accounts.issued.print_step_sign_in')}</li>
+        <li>{t('accounts.issued.print_step_change')}</li>
+      </ol>
+      <dl className="mt-6 space-y-3 rounded-lg border border-foreground p-4">
+        <div>
+          <dt className="text-sm">{loginLabel}</dt>
+          <dd className="font-mono text-xl font-bold">{login}</dd>
+        </div>
+        <div>
+          <dt className="text-sm">{t('accounts.issued.password_label')}</dt>
+          <dd className="font-mono text-xl font-bold tracking-wider">{issued.password}</dd>
+        </div>
+      </dl>
+      <p className="mt-6 text-sm">{t('accounts.issued.print_keep')}</p>
+    </div>
   )
 }

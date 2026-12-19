@@ -470,21 +470,17 @@
 /*
  * Printing one part of a page (the initial-password sheet on Guru and
  * the console, D-688): while `html[data-print-scope]` is set, only the
- * element marked `data-print-area` is printed; everything else on the
- * page, the shell included, is left off the paper.
+ * element marked `data-print-area` is printed. It is a direct child of
+ * `body` (a portal), so everything else, the shell included, is taken
+ * out with `display: none`: a long page prints one sheet and no blank
+ * pages after it. Without the scope the sheet stays hidden on paper too.
  */
 @media print {
-  html[data-print-scope] body * {
-    visibility: hidden;
+  html[data-print-scope] body > :not([data-print-area]) {
+    display: none !important;
   }
 
-  html[data-print-scope] [data-print-area],
-  html[data-print-scope] [data-print-area] * {
-    visibility: visible;
-  }
-
-  html[data-print-scope] [data-print-area] {
-    position: absolute;
-    inset: 0 0 auto;
+  html[data-print-scope] body > [data-print-area] {
+    display: block;
   }
 }

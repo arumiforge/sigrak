@@ -54,6 +54,24 @@ export function onceShownProps(ctx: HttpContext) {
     issuedPassword: (ctx.session.flashMessages.get(ISSUED_KEY) ?? null) as OnceShownPassword | null,
     whatsAppLink: (ctx.session.flashMessages.get(LINK_KEY) ?? null) as OnceShownLink | null,
   }
-  if (props.issuedPassword !== null || props.whatsAppLink !== null) ctx.inertia.encryptHistory()
+  if ((props.issuedPassword !== null || props.whatsAppLink !== null) && mayEncryptHistory(ctx)) {
+    ctx.inertia.encryptHistory()
+  }
   return props
+}
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+
+/**
+ * Inertia encrypts history with the browser's Web Crypto (`crypto.subtle`),
+ * which exists only in a secure context: https, or localhost (also
+ * `*.localhost`) and the loopback address on plain http. On a plain-http
+ * development host (a LAN address, a `*.test` name) the page would fail
+ * to store its history entry and the once-shown panel would be lost, so
+ * encryption is asked for only where the browser can do it. Production is always https.
+ */
+export function mayEncryptHistory(ctx: HttpContext) {
+  if (ctx.request.secure()) return true
+  const host = ctx.request.hostname()?.toLowerCase() ?? null
+  return host !== null && (LOOPBACK_HOSTS.has(host) || host.endsWith('.localhost'))
 }
