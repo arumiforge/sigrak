@@ -10,6 +10,8 @@ import {
   authorizeStaffForUser,
   schoolScopeOf,
   staffCan,
+  StaffForbiddenException,
+  withinScopeForAllMemberships,
 } from '#staff/access'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { accountResetValidator, trialChangeValidator } from '#validators/accounts'
@@ -76,7 +78,7 @@ export default class UsersController {
     const can = {
       manageTrials: staffCan(staff, 'trials.manage'),
       extendTrials: staffCan(staff, 'trials.extend'),
-      // Password resets of any school account (D-688); the user's scope is checked on submit.
+      // Password resets of any school account (D-688); the scope of all its schools is checked on submit.
       resetPasswords: staffCan(staff, 'invitations.manage'),
     }
     return ctx.inertia.render('console/users', {
@@ -95,11 +97,15 @@ export default class UsersController {
    * several schools, which the operator may not reset. A new initial
    * password shown once, or a set-password link for the staff member's
    * WhatsApp; every session of the account ends. Ability
-   * `invitations.manage` within the user's scope; logged.
+   * `invitations.manage`, and an area-scoped staff member only for an
+   * account whose every active school lies in their area; logged.
    */
   async resetPassword(ctx: HttpContext) {
     const userId = Number(ctx.params.user)
     const staff = await authorizeStaffForUser(ctx, 'invitations.manage', userId)
+    if (!(await withinScopeForAllMemberships(staff, 'invitations.manage', userId))) {
+      throw new StaffForbiddenException()
+    }
     const { method, whatsapp } = await ctx.request.validateUsing(accountResetValidator)
 
     const { user, result } = await staffTransaction(async (trx) => {

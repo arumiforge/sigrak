@@ -3,7 +3,7 @@ import type { NextFn } from '@adonisjs/core/types/http'
 import type { Authenticators } from '@adonisjs/auth/types'
 import StaffUser from '#models/staff_user'
 import User from '#models/user'
-import { endedSession } from '#accounts/user_sessions'
+import { signOutIfEnded } from '#accounts/user_sessions'
 import { FIRST_PASSWORD_PATH, FIRST_PASSWORD_ROUTES } from '#accounts/first_password'
 import { loadStaffAccess } from '#staff/access'
 import { twoFactorEnabled, twoFactorRequired } from '#staff/two_factor'
@@ -53,15 +53,7 @@ export default class AuthMiddleware {
         return ctx.response.redirect().toPath(TWO_FACTOR_ENROL_PATH)
       }
     } else if (user instanceof User) {
-      const ended = await endedSession(ctx, user)
-      if (ended) {
-        await ctx.auth.use('web').logout()
-        ctx.session.flash(
-          'error',
-          ended.reason === 'max_age'
-            ? ctx.i18n.t('auth.signed_out_max_age', { days: ended.days })
-            : ctx.i18n.t('auth.signed_out_password_changed')
-        )
+      if (await signOutIfEnded(ctx, user)) {
         return ctx.response.redirect().toPath(this.redirectTo)
       }
       if (user.passwordChangeRequired && !FIRST_PASSWORD_ROUTES.has(ctx.route?.name ?? '')) {

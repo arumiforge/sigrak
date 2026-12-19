@@ -20,6 +20,10 @@
     "password_reset_valid_minutes": {
       "label": "Masa berlaku tautan atur ulang kata sandi",
       "help": "Berapa menit tautan dari Lupa kata sandi bisa dipakai."
+    },
+    "whatsapp_invitation_retention_days": {
+      "label": "Masa simpan undangan WhatsApp yang tidak dipakai",
+      "help": "Berapa hari undangan WhatsApp yang tidak pernah diterima tetap disimpan setelah kedaluwarsa. Setelah itu, undangan beserta nama dan nomor WhatsApp orang yang diundang dihapus."
     }
   },
   "security": {
@@ -127,6 +131,10 @@
       "label": "Batas menerima undangan per alamat IP",
       "help": "Jumlah percobaan menerima undangan sekolah per menit dari satu alamat IP."
     },
+    "invitation_username_per_ip": {
+      "label": "Batas pemeriksaan nama pengguna undangan per alamat IP",
+      "help": "Jumlah saran dan pemeriksaan nama pengguna dari tautan undangan WhatsApp per menit dari satu alamat IP. Batas per tautan mengikuti batas pemeriksaan nama pengguna per akun."
+    },
     "npsn_lookup_per_ip": {
       "label": "Batas cek NPSN per alamat IP",
       "help": "Jumlah pencarian NPSN per menit dari satu alamat IP."
@@ -169,7 +177,7 @@
     },
     "username_check_per_account": {
       "label": "Batas saran dan cek nama pengguna",
-      "help": "Jumlah saran dan pengecekan nama pengguna per menit untuk satu akun, saat membuat akun."
+      "help": "Jumlah saran dan pengecekan nama pengguna per menit untuk satu akun saat membuat akun, juga untuk satu tautan undangan WhatsApp."
     },
     "account_changes_per_account": {
       "label": "Batas pembuatan akun dan atur ulang kata sandi",

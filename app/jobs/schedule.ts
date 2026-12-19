@@ -3,6 +3,7 @@ import { regionsApplyChanges } from '#jobs/regions_apply_changes'
 import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { contactMessagesPrune } from '#jobs/contact_messages_prune'
 import { letterheadPrune } from '#jobs/letterhead_prune'
+import { whatsAppInvitationsPrune } from '#jobs/whatsapp_invitations_prune'
 import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 import { settings } from '#configuration/settings'
 
@@ -71,6 +72,14 @@ export const scheduledTasks: ScheduledTask[] = [
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: letterheadPrune.jobName,
+  },
+  {
+    // WhatsApp invitations never used, daily at 03:45 WIB (RS-92, D-688, app/accounts/invitation_retention.ts).
+    id: 'whatsapp-invitations-prune',
+    pattern: '45 3 * * *',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: whatsAppInvitationsPrune.jobName,
   },
   {
     // Scheduled setting changes (RS-73 part d, app/configuration/changes.ts).

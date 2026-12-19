@@ -22,6 +22,8 @@ import {
   confirmEmailThrottle,
   firstPasswordThrottle,
   invitationThrottle,
+  invitationUsernameIpThrottle,
+  invitationUsernameThrottle,
   resendConfirmationThrottle,
   resetLinkThrottle,
   resetPasswordThrottle,
@@ -100,12 +102,12 @@ router
           .as('invitations.accept')
           .where('token', token)
           .use(invitationThrottle)
-        // Username suggestion and availability on a WhatsApp link (D-688), under the same throttle.
+        // Username suggestion and availability on a WhatsApp link (D-688): own budgets per link and per IP.
         router
           .get('/undangan/:token/nama-pengguna', [InvitationController, 'usernames'])
           .as('invitations.usernames')
           .where('token', token)
-          .use(invitationThrottle)
+          .use([invitationUsernameIpThrottle, invitationUsernameThrottle])
 
         router
           .get('/konfirmasi-email/:token', [EmailConfirmationController, 'show'])

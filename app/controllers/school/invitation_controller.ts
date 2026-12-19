@@ -26,7 +26,8 @@ import {
 } from '#validators/accounts'
 import { suggestUsername } from '#accounts/usernames'
 import { usernameAnswer } from '#accounts/username_endpoint'
-import { signInUser } from '#accounts/user_sessions'
+import { signInUser, signOutIfEnded } from '#accounts/user_sessions'
+import { FIRST_PASSWORD_PATH } from '#accounts/first_password'
 
 type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username'
 
@@ -42,6 +43,12 @@ type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username
  *   from the name the operator typed) and a password, or the account
  *   signed in on this device joins; the number is cleared on acceptance.
  *
+ * An open session gets the auth middleware's checks first: a session
+ * that has ended (password changed elsewhere, past
+ * `security.session_max_days.app`) is signed out and the link opens
+ * again without it; an account that still has its initial password
+ * changes it on /akun/kata-sandi-awal before it can join (D-611, D-612).
+ *
  * An unknown, used or expired link shows one neutral page.
  *
  * The two forms without a session (a new account signs up at once, an
@@ -54,6 +61,7 @@ export default class InvitationController {
     if (!open || (open.invitation.channel === 'email' && open.invitation.email === null)) {
       return ctx.inertia.render('auth/invitation', { invitation: null })
     }
+    if (await this.#redirectedSession(ctx, `/undangan/${ctx.params.token}`)) return
     const { invitation } = open
     const mode = await this.#modeFor(ctx, open)
     return ctx.inertia.render('auth/invitation', {
@@ -74,8 +82,9 @@ export default class InvitationController {
 
   /**
    * `GET /undangan/{token}/nama-pengguna` (JSON): username suggestion and
-   * availability for an open WhatsApp link only (D-688), under the
-   * invitation throttle; anything else is a 404.
+   * availability for an open WhatsApp link only (D-688), limited per
+   * link and per IP apart from accepting (app/accounts/throttles.ts);
+   * anything else is a 404.
    */
   async usernames(ctx: HttpContext) {
     const open = await findOpenInvitation(ctx.params.token)
@@ -93,6 +102,7 @@ export default class InvitationController {
       ctx.session.flash('error', ctx.i18n.t('accounts.invitation.unavailable'))
       return ctx.response.redirect().toPath(back)
     }
+    if (await this.#redirectedSession(ctx, back)) return
     const email = open.invitation.email ?? ''
 
     const mode = await this.#modeFor(ctx, open)
@@ -149,6 +159,26 @@ export default class InvitationController {
       ctx.i18n.t('accounts.invitation.joined', { school: accepted.school.name })
     )
     return ctx.response.redirect().toPath('/')
+  }
+
+  /**
+   * The auth middleware's checks on an open session (this route has no
+   * auth middleware): an ended session is signed out and sent back to
+   * the link; an account with its initial password goes to the change
+   * page first. True when it redirected.
+   */
+  async #redirectedSession(ctx: HttpContext, back: string): Promise<boolean> {
+    if (!(await ctx.auth.use('web').check())) return false
+    const user = ctx.auth.use('web').user as User
+    if (await signOutIfEnded(ctx, user)) {
+      ctx.response.redirect().toPath(back)
+      return true
+    }
+    if (user.passwordChangeRequired) {
+      ctx.response.redirect().toPath(FIRST_PASSWORD_PATH)
+      return true
+    }
+    return false
   }
 
   /**

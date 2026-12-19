@@ -7,11 +7,10 @@ import SchoolMembership, { type MembershipRole } from '#models/school_membership
 import type User from '#models/user'
 import { settings } from '#configuration/settings'
 import { messageTemplates } from '#configuration/templates/resolver'
-import { formatDateTime } from '#services/i18n/format'
 import { SchoolContext } from '#tenancy/school_context'
 import { ACCOUNT_CREATION_METHODS, type AccountCreationMethod } from '#accounts/creation_methods'
 import { generateInitialPassword } from '#accounts/initial_password'
-import { createUsernameUser, type WhatsAppLink } from '#accounts/invitations'
+import { createUsernameUser, linkExpiryText, type WhatsAppLink } from '#accounts/invitations'
 import { issueResetLink } from '#accounts/password_reset'
 import { whatsAppUrl } from '#accounts/phone'
 import {
@@ -200,7 +199,7 @@ export async function whatsAppPasswordLink(input: {
   const message = writer.whatsAppText('whatsapp.password_link', {
     nama: input.user.name,
     tautan: input.url,
-    batas_waktu: formatDateTime(input.expiresAt.toJSDate()),
+    batas_waktu: await linkExpiryText(input.expiresAt),
   })
   return { url: input.url, message, waUrl: whatsAppUrl(input.whatsapp, message)! }
 }

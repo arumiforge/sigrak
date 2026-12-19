@@ -82,6 +82,13 @@ export const schoolsUsersEntries: SettingEntry[] = [
   },
   {
     ...ownerSafeguard,
+    key: 'accounts.whatsapp_invitation_retention_days',
+    type: { kind: 'duration_days' },
+    // D-688 (UU PDP): a WhatsApp invitation never used is deleted 7 days after it expired.
+    default: 7,
+  },
+  {
+    ...ownerSafeguard,
     key: 'accounts.password_reset_valid_minutes',
     type: { kind: 'duration_minutes' },
     // D-183: a reset link works once, for 60 minutes.
@@ -201,6 +208,13 @@ export const schoolsUsersEntries: SettingEntry[] = [
     type: { kind: 'positive_count' },
     // D-479: the operator invites the whole school at once.
     default: 120,
+  },
+  {
+    ...ownerSafeguard,
+    key: 'limits.invitation_username_per_ip',
+    type: { kind: 'positive_count' },
+    // RS-92, D-479: username checks on WhatsApp links, typed by a whole school behind one IP.
+    default: 600,
   },
   {
     ...staffSetting,

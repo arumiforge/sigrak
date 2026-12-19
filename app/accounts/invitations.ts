@@ -24,7 +24,7 @@ import {
   PrincipalTakenError,
   UsernameTakenError,
 } from '#accounts/errors'
-import { formatDateTime } from '#services/i18n/format'
+import { formatDateTimeInZone } from '#services/i18n/format'
 import { whatsAppUrl } from '#accounts/phone'
 import { usernameAvailable } from '#accounts/usernames'
 
@@ -129,8 +129,10 @@ export async function inviteToSchool(input: {
  * A WhatsApp invitation link (D-688): the operator or Tim SIGRAK sends
  * it from their own WhatsApp, so nothing is mailed. Sending again to
  * the same school, number and role renews the open row with a new
- * token. The number is kept only until the link is used (UU PDP);
- * cancelling deletes the row.
+ * token. The number is cleared when the link is used, the row is
+ * deleted when it is cancelled, and a link never used is deleted
+ * `accounts.whatsapp_invitation_retention_days` (7) days after it
+ * expired (UU PDP, app/accounts/invitation_retention.ts).
  */
 export async function inviteByWhatsApp(input: {
   school: School
@@ -262,6 +264,16 @@ export type WhatsAppLink = {
 }
 
 /**
+ * A link's end in a WhatsApp message (`{batas_waktu}`): the time in
+ * `locale.timezone` with the zone's name (WIB, WITA or WIT), since the
+ * message is read outside SIGRAK.
+ */
+export async function linkExpiryText(expiresAt: DateTime) {
+  const timeZone = await settings.get<string>('locale.timezone')
+  return formatDateTimeInZone(expiresAt.toJSDate(), timeZone)
+}
+
+/**
  * The link and message of a WhatsApp invitation, built after its
  * transaction has committed. The token lives only in this answer
  * (flashed once to the page that made it); the row keeps its hash.
@@ -277,7 +289,7 @@ export async function whatsAppInvitationLink(
     nama_sekolah: pending.schoolName,
     peran: writer.t(`accounts.roles.${invitation.role}`).toLowerCase(),
     tautan: url,
-    batas_waktu: formatDateTime(invitation.expiresAt.toJSDate()),
+    batas_waktu: await linkExpiryText(invitation.expiresAt),
   })
   return { url, message, waUrl: whatsAppUrl(invitation.whatsapp, message)! }
 }

@@ -78,3 +78,24 @@ export async function endedSession(ctx: HttpContext, user: User): Promise<EndedS
   }
   return null
 }
+
+/**
+ * Signs this request's session out when it has ended (`endedSession`),
+ * with the reason as the error toast. True when it signed out; the
+ * caller then redirects (the auth middleware to /masuk, an invitation
+ * link back to itself, D-688).
+ */
+export async function signOutIfEnded(ctx: HttpContext, user: User): Promise<boolean> {
+  const ended = await endedSession(ctx, user)
+  if (!ended) return false
+  await ctx.auth.use('web').logout()
+  // Drops the key of encrypted history entries (app/accounts/once_shown.ts).
+  ctx.inertia.clearHistory()
+  ctx.session.flash(
+    'error',
+    ended.reason === 'max_age'
+      ? ctx.i18n.t('auth.signed_out_max_age', { days: ended.days })
+      : ctx.i18n.t('auth.signed_out_password_changed')
+  )
+  return true
+}

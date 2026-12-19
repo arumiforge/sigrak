@@ -49,8 +49,10 @@ export default class SessionController {
       .toPath(result.account.passwordChangeRequired ? FIRST_PASSWORD_PATH : '/kalender')
   }
 
-  async destroy({ auth, response, session, i18n }: HttpContext) {
+  async destroy({ auth, inertia, response, session, i18n }: HttpContext) {
     await auth.use('web').logout()
+    // Drops the key of encrypted history entries, such as a once-shown password (app/accounts/once_shown.ts).
+    inertia.clearHistory()
     session.flash('success', i18n.t('common.toasts.signed_out'))
     return response.redirect().toPath('/masuk')
   }

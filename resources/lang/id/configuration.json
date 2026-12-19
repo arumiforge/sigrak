@@ -582,8 +582,8 @@
     "whatsapp": {
       "contact_reply": "Halo, {name}. Terima kasih sudah menghubungi SIGRAK. Kami membalas pesan Anda lewat WhatsApp ini.",
       "early_access_reply": "Halo, {name}. Kami dari Tim SIGRAK ingin membahas lamaran akses awal Anda.",
-      "school_invitation": "Halo, {name}. {school} mengundang Anda bergabung di SIGRAK sebagai {role}. Buka tautan ini untuk memilih nama pengguna dan kata sandi: {link} Tautan berlaku sampai {expires_at} WIB.",
-      "password_link": "Halo, {name}. Buka tautan ini untuk membuat kata sandi baru akun SIGRAK Anda: {link} Tautan berlaku sampai {expires_at} WIB. Jangan bagikan tautan ini kepada siapa pun."
+      "school_invitation": "Halo, {name}. {school} mengundang Anda bergabung di SIGRAK sebagai {role}. Buka tautan ini untuk memilih nama pengguna dan kata sandi: {link} Tautan berlaku sampai {expires_at}.",
+      "password_link": "Halo, {name}. Buka tautan ini untuk membuat kata sandi baru akun SIGRAK Anda: {link} Tautan berlaku sampai {expires_at}. Jangan bagikan tautan ini kepada siapa pun."
     },
     "preview_unavailable": "Data ini tidak bisa dipakai untuk pratinjau. Pilih data lain.",
     "documents": {

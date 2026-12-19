@@ -24,6 +24,11 @@ const MIN_LENGTH_KEYS: Record<PasswordAudience, string> = {
 const LETTER_AND_DIGIT_KEY = 'security.password.require_letter_and_digit'
 const BLOCK_COMMON_KEY = 'security.password.block_common'
 
+/** The minimum length in force for one audience, for the forms' hints. */
+export async function passwordMinLength(audience: PasswordAudience) {
+  return settings.get<number>(MIN_LENGTH_KEYS[audience])
+}
+
 /** The rules in force for one audience. */
 export async function passwordPolicy(audience: PasswordAudience) {
   const values = await settings.getMany([

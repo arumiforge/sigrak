@@ -1,6 +1,7 @@
 import limiter from '@adonisjs/limiter/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import { settings } from '#configuration/settings'
+import { hashToken } from '#accounts/tokens'
 
 /**
  * Loose per-IP limits on the forms that work without a session (D-183):
@@ -37,6 +38,28 @@ export const signUpThrottle = perIp('sign_up')
 
 /** Accepting an invitation: the operator invites the whole school at once. */
 export const invitationThrottle = perIp('invitation_accept')
+
+/**
+ * Username suggestions and checks on a WhatsApp invitation link (D-688,
+ * D-479), apart from accepting so typing never uses up the acceptance
+ * budget: per link (the token's hash, so the token itself is never a
+ * key), `limits.username_check_per_account` a minute like the
+ * operator's checks; per IP, `limits.invitation_username_per_ip` a
+ * minute as a loose flood brake for a school behind one IP.
+ */
+export const invitationUsernameThrottle = limiter.define(
+  'invitation_username',
+  async (ctx: HttpContext) =>
+    limiter
+      .allowRequests(await settings.get<number>('limits.username_check_per_account'))
+      .every('1 minute')
+      .usingKey(`invitation_username_${hashToken(String(ctx.params.token))}`)
+      .limitExceeded((error) => {
+        error.setMessage(ctx.i18n.t('auth.throttle', { minutes: 1 }))
+      })
+)
+
+export const invitationUsernameIpThrottle = perIp('invitation_username')
 
 /** The NPSN lookup on the application and invitation forms (RS-32). */
 export const npsnLookupThrottle = perIp('npsn_lookup')

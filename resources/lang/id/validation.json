@@ -171,7 +171,8 @@
       "regex": "NPSN harus 8 angka, tanpa spasi."
     },
     "username": {
-      "regex": "Nama pengguna 3–30 karakter, diawali huruf kecil, lalu huruf kecil, angka, titik, garis bawah, atau tanda hubung."
+      "regex": "Nama pengguna 3–30 karakter, diawali huruf kecil, lalu huruf kecil, angka, titik, garis bawah, atau tanda hubung.",
+      "notIn": "Nama pengguna ini dipakai oleh sistem. Pilih nama pengguna lain."
     },
     "whatsapp": "Tulis nomor WhatsApp yang benar, misalnya 0812-3456-7890."
   }

@@ -15,6 +15,32 @@ export const USERNAME_PATTERN = /^[a-z][a-z0-9._-]{2,29}$/
 
 export const USERNAME_MAX_LENGTH = 30
 
+/**
+ * Usernames no account may take, so no one poses as Tim SIGRAK or the
+ * system on the sign-in page or in a list of accounts. Refused by the
+ * validator and never suggested; the check ignores case.
+ */
+export const RESERVED_USERNAMES: readonly string[] = [
+  'admin',
+  'administrator',
+  'root',
+  'sigrak',
+  'tim.sigrak',
+  'timsigrak',
+  'support',
+  'operator',
+  'system',
+  'sistem',
+  'null',
+  'undefined',
+]
+
+const RESERVED = new Set(RESERVED_USERNAMES)
+
+export function isReservedUsername(username: string) {
+  return RESERVED.has(username.trim().toLowerCase())
+}
+
 /** Titles that open a name and do not make a good username (Dra. Hj. Siti → siti). */
 const LEADING_TITLES = new Set(['dr', 'dra', 'drs', 'hj', 'h', 'ir', 'prof', 'ust', 'ustadz'])
 
@@ -44,8 +70,9 @@ export function usernameBase(name: string): string {
   return base.slice(0, USERNAME_MAX_LENGTH - 4).replace(/[._-]+$/, '')
 }
 
-/** Whether no account uses this username yet (any case). */
+/** Whether no account uses this username yet (any case) and it is not reserved. */
 export async function usernameAvailable(username: string, client?: QueryClientContract) {
+  if (isReservedUsername(username)) return false
   const row = await clientOf(client)
     .from('users')
     .whereRaw('lower(username) = lower(?)', [username])
@@ -70,6 +97,7 @@ export async function suggestUsername(name: string, client?: QueryClientContract
         .limit(200)) as { username: string }[]
     ).map((row) => row.username.toLowerCase())
   )
+  for (const reserved of RESERVED_USERNAMES) taken.add(reserved)
   if (!taken.has(base)) return base
   for (let number = 2; number < 100; number++) {
     const candidate = `${base}${number}`

@@ -8,6 +8,19 @@ import type { WhatsAppLink } from '#accounts/invitations'
  * travel in the session flash to the next page view only (never in the
  * database or a log) and reach the page as props, so a reload no
  * longer shows them.
+ *
+ * Where they still sit for a short while:
+ *
+ * - the session store (Redis) holds the flash from the redirect until
+ *   the next page view reads it, normally well under a second, and at
+ *   most until the session expires when that view never comes;
+ * - the browser keeps a page's props in `window.history.state`, so a
+ *   page that carries one is sent with Inertia history encryption on
+ *   (`ctx.inertia.encryptHistory()`): the entry is encrypted with a key
+ *   held in the tab's sessionStorage, and signing out clears the
+ *   history (`ctx.inertia.clearHistory()`), which drops that key. The
+ *   page also replaces its history entry with these props nulled once
+ *   shown.
  */
 const ISSUED_KEY = 'accounts_issued_password'
 const LINK_KEY = 'accounts_whatsapp_link'
@@ -32,10 +45,15 @@ export function flashWhatsAppLink(ctx: HttpContext, value: OnceShownLink) {
   ctx.session.flash(LINK_KEY, value)
 }
 
-/** The props `issuedPassword` and `whatsAppLink` (null when nothing was just made). */
+/**
+ * The props `issuedPassword` and `whatsAppLink` (null when nothing was
+ * just made). A response that carries one is history-encrypted.
+ */
 export function onceShownProps(ctx: HttpContext) {
-  return {
+  const props = {
     issuedPassword: (ctx.session.flashMessages.get(ISSUED_KEY) ?? null) as OnceShownPassword | null,
     whatsAppLink: (ctx.session.flashMessages.get(LINK_KEY) ?? null) as OnceShownLink | null,
   }
+  if (props.issuedPassword !== null || props.whatsAppLink !== null) ctx.inertia.encryptHistory()
+  return props
 }

@@ -2,7 +2,7 @@ import vine from '@vinejs/vine'
 import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { MOTION_MODES } from '#accounts/display_settings'
 import { newPasswordField } from '#validators/password_policy'
-import { USERNAME_PATTERN } from '#accounts/usernames'
+import { RESERVED_USERNAMES, USERNAME_PATTERN } from '#accounts/usernames'
 import { whatsapp } from '#validators/early_access'
 
 /**
@@ -136,9 +136,18 @@ export const staffInviteValidator = vine.create({
 
 /**
  * A username (D-688): 3 to 30 characters, a lowercase letter first, then
- * lowercase letters, digits, `.`, `_` or `-`; typed in any case.
+ * lowercase letters, digits, `.`, `_` or `-`; typed in any case. A
+ * reserved one (`RESERVED_USERNAMES`: admin, sigrak, sistem, …) is
+ * refused with `username.notIn`.
  */
-const username = () => vine.string().trim().toLowerCase().maxLength(30).regex(USERNAME_PATTERN)
+const username = () =>
+  vine
+    .string()
+    .trim()
+    .toLowerCase()
+    .maxLength(30)
+    .regex(USERNAME_PATTERN)
+    .notIn([...RESERVED_USERNAMES])
 
 /** An optional email on a username account (D-688); empty means none. */
 const optionalEmail = () =>
