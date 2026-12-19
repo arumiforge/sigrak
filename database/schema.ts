@@ -1740,6 +1740,31 @@ export class SchoolPackageChoiceSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class SchoolRoleEventSchema extends BaseModel {
+  static $columns = ['action', 'byStaffId', 'byUserId', 'createdAt', 'id', 'principalSeenAt', 'publicId', 'role', 'schoolId', 'userId'] as const
+  $columns = SchoolRoleEventSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare byStaffId: number | null
+  @column()
+  declare byUserId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare principalSeenAt: DateTime | null
+  @column()
+  declare publicId: string
+  @column()
+  declare role: string
+  @column()
+  declare schoolId: number
+  @column()
+  declare userId: number
+}
+
 export class SchoolSchema extends BaseModel {
   static $columns = ['address', 'betaEndsAt', 'betaStartedAt', 'createdAt', 'district', 'districtId', 'id', 'level', 'name', 'npsn', 'regionCheckedAt', 'regionId', 'regionSource', 'trialDays', 'trialExtendedUntil', 'updatedAt'] as const
   $columns = SchoolSchema.$columns
