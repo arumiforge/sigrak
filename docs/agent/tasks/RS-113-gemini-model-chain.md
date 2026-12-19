@@ -1,12 +1,12 @@
 # RS-113 — Gemini free-tier re-check and the teacher AI model chain
 
 - **Phase:** R (before launch, D-669)
-- **Status:** in-progress
+- **Status:** review (the owner's console check is open)
 - **Tier:** medium (D-542): the default models in code change
 - **Owner:** igi/intelligent-tesla-f4mk8h
 - **Agents and skills:** orchestrator, Explore (inventory), `backend`, `technical-writer` (if `docs/final` or `docs/handbook` name the old default), `qa` (review); skills `sigrak-session`, `sigrak-ai`, `sigrak-review`
 - **Approver:** owner
-- **Approving PR:** — (this task's PR)
+- **Approving PR:** #227
 - **Depends on:** RS-103 (D-669)
 - **Can run in parallel with:** RS-91, RS-92, RS-46 part d, RS-130, RS-116 (none touch `config/ai.ts`, `app/integrations/` or `app/configuration/registry/ai.ts`)
 - **Context budget:** medium (under 120K); the code inventory goes to a sub-agent, files read by excerpt (D-556)
@@ -57,12 +57,12 @@ From the owner in the conversation on 2026-12-19; no new interview.
 
 ## Done when
 
-- [ ] Code defaults: chain `['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']` per purpose; daily limits 20 / 20 / 500; per-minute limits 5 / 5 / 15 where kept
-- [ ] A daily 429 (`quota_exceeded`) moves to the next model; a per-minute 429 waits per the existing cooldown; tests for the chain order and the daily switch
-- [ ] No auto-routed, preview, paid-only or shut-down id in code, seeders, tests or docs
-- [ ] D-117 rewritten; docs and the `sigrak-ai` skill updated
-- [ ] `qa` review in the PR body
-- [ ] Console checklist written; the owner sets the production values
+- [x] Code defaults: chain `['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']` per purpose; daily limits 20 / 20 / 500; per-minute limits 5 / 5 / 15 where kept
+- [x] A daily 429 (`quota_exceeded`) moves to the next model; a per-minute 429 waits per the existing cooldown; tests for the chain order and the daily switch
+- [x] No auto-routed, preview, paid-only or shut-down id in code, seeders, tests or docs
+- [x] D-117 rewritten; docs and the `sigrak-ai` skill updated
+- [x] `qa` review in the PR body
+- [ ] Console checklist written (done); the owner sets the production values (open, after deploy)
 
 ## Daftar periksa konsol (pemilik, produksi)
 
@@ -99,16 +99,13 @@ Pemilik mengerjakan ini sendiri di konsol produksi, **setelah PR ini di-deploy**
 
 ## Next session
 
-Paused on 2026-12-19 because of the owner's usage limit; everything is pushed on `igi/intelligent-tesla-f4mk8h` (PR #227). Do not re-read what is marked done.
-
-- **Done:** claim; D-684 (chain and switching order, owner's answer in the interview table); D-117 rewritten, D-128 aligned; console checklist; `sigrak-ai` skill; docs (`docs/final/ai-provider-engine.md`, `research-digest.md`, `developer-handbook.md` §7.2 and §7.3, `docs/drafts/settings-inventory.md`, the three `docs/pdf/src/` mirrors and their PDFs); demo and staging seeders (`database/demo/console_demo.ts`, `database/staging/console.ts`, `database/staging/exams_ai.ts`).
-- **Backend, work in progress, unverified** (last commit `feat(ai): RS-113 … work in progress, unverified`; the `backend` agent was stopped mid-way, before its own checks): `config/ai.ts` and `app/configuration/registry/ai.ts` defaults done; `gemini_provider.ts` reads `quota_exceeded` from ErrorInfo `reason`/`metadata`; `ai_gateway.ts` and `key_selector.ts` daily switch (D-684 order) and new tests in `tests/functional/ai_gateway.spec.ts` and `tests/unit/gemini_provider.spec.ts` drafted.
-- **Left:**
-  1. Call `backend` with this task file: review its own WIP diff (`git diff origin/main -- app config tests`), finish the D-684 switching (keys on the same model first, then the next model; keys excluded only for a daily limit eligible again on the next model; a pre-skipped key costs no attempt; per-minute 429 never changes the model; `max_attempts_per_step` unchanged), check `app/integrations/ai_models.ts` and `tests/functional/configuration/system_entries.spec.ts` (literal `gemini-3.8-flash`), then `pnpm typecheck`, `pnpm lint` and the tests. Postgres is not running in a fresh container: start `sigrak_test` per `docs/agent/cloud-environment.md`. Also run `tests/functional/staging/staging_seed.spec.ts` (seeders changed, not run yet).
-  2. `qa` review (medium tier) with only the diff, this task file and D-012, D-023, D-117, D-315, D-669, D-684; its report goes in the PR body.
-  3. Finish: tick *Done when*, fill *Result*; status `review` while the owner's console check (checklist above) is open, else `done`; PROGRESS row and handoff note.
-- **Not in scope, noted:** no OpenAI-compatible teacher adapter exists, so there is no 429 mapping to fix there; per-minute limits are not kept per model in code, so none were added.
+Only the owner's console check is left: after #227 is deployed, the owner works through *Daftar periksa konsol* above and tells an agent, which then sets this task to `done`, fills the console line in *Result* and deletes the PROGRESS row. No code work remains.
 
 ## Result
 
-Filled in on finish.
+- **Code:** chain `['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']` for every purpose, `ai.daily_limit_per_key` 20 / 20 / 500 (`config/ai.ts`, `app/configuration/registry/ai.ts`). `gemini_provider.ts` reads `quota_exceeded` as a daily limit; `key_selector.ts` and `ai_gateway.ts` switch per D-684 (other keys on the same model first, then the next model; a key out for the day is eligible again on the next model; a pre-skipped key costs no attempt; a per-minute 429 never changes the model; a key with an open circuit neither holds nor moves the step). Cooldowns store their kind; an old-format cooldown with more than an hour left reads as daily, so the deploy day switches too. A step that fails after a daily switch reports its own last error, not `no_usable_key`.
+- **Tests:** `tests/functional/ai_gateway.spec.ts`, `tests/unit/gemini_provider.spec.ts`; lint, typecheck and the AI, configuration and staging seed specs pass.
+- **Docs:** D-684, D-117 rewritten, D-128 aligned; `sigrak-ai` skill; `docs/final/ai-provider-engine.md` (attempt limit across the chain), `research-digest.md`, developer handbook §7.2–7.3, settings inventory, PDF mirrors; demo and staging seeders.
+- **Review:** `qa` (medium tier), report in the PR body.
+- **Console:** open, the owner sets the production values after deploy.
+- **Noted, not in scope:** `tests/functional/configuration/system_entries.spec.ts` leaves 2 staff users, so `staging_seed.spec.ts` fails after it in one process (order-dependence that predates this task; RS-136). No OpenAI-compatible teacher adapter exists, so there is no 429 mapping there.
