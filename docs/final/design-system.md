@@ -101,11 +101,11 @@ Eight category hues for template types, subjects and menu groups (D-503), tokens
 
 AA text in light mode pushes every hue towards the same lightness, so some hues stay close (smallest OKLab ΔE about 4, between `--category-3` and `--category-6` in light mode). That is accepted because D-503 makes the icon and the label the main cue; the hue only reinforces it. Use: `text-category-3` for the icon or label, `bg-category-3/14` for the box or badge fill.
 
-**Context picker markers (staff console, D-569):** the context picker in the top bar marks the active context with a colour dot and a 3 px line under the top bar. The colour only reinforces the icon and the level word ([admin-panel.md §5](../drafts/admin-panel.md#5-context-picker-global--wilayah--sekolah-d-565)). Owner to confirm (D-569).
+**Context picker markers (staff console, D-569):** the context picker in the top bar marks the active context with a colour dot and a 3 px line under the top bar. The colour only reinforces the icon and the level word ([admin-panel.md §5](../drafts/admin-panel.md#5-context-picker-nasional--wilayah--sekolah-d-565-d-588-d-594)). Owner to confirm (D-569).
 
 | Context | Token | Icon |
 |---|---|---|
-| Global | `--primary` | globe |
+| Nasional | `--primary` | globe |
 | Wilayah | `--category-4` | map |
 | Sekolah | `--category-5` | school |
 

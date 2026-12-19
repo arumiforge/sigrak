@@ -55,7 +55,7 @@ Code holds every entry (D-557): type, default, levels, rights. The database hold
 | `default` | value | Code default, used when no level sets a value; the "Bawaan SIGRAK" value |
 | `levels` | subset of `global`, `region`, `school`, `user` | Where a value may be set (D-558); `region` covers province, regency, district |
 | `lockable` | boolean | A higher level may lock the value so lower levels cannot override it (§4.3) |
-| `changeBy` | power per level | Staff power needed at global and region level (for example `settings.manage`); school level names `operator`, and `principal` where the principal may change it too |
+| `changeBy` | power per level | Staff power needed at national and region level (for example `settings.manage`); school level names `operator`, and `principal` where the principal may change it too |
 | `ownerOnly` | boolean | Only Pemilik proposes and applies (legal floors, security safeguards, D-557) |
 | `schoolApproval` | `none` \| `principal` | "Important" school change: the operator's change waits for the principal (D-558, D-561) |
 | `preview` | `none` \| `screen` \| `document` \| `message` | Whether and how a preview is shown (D-560) |
@@ -110,7 +110,7 @@ The result carries its source (`env`, `default`, level, area name, scope id), li
 
 ### 4.3 Locks
 
-- `locked` is set on a value at global or region level, only for `lockable` entries, by whoever may change that level (Pemilik-only for `ownerOnly`).
+- `locked` is set on a value at national or region level, only for `lockable` entries, by whoever may change that level (Pemilik-only for `ownerOnly`).
 - A lock makes lower values inert, not deleted: they show as "Tidak berlaku, dikunci oleh {level}" and apply again if the lock is lifted. Matches D-456 "hides become void" without destroying data.
 - A lower level cannot propose a value under a lock: "Nilai ini ditetapkan {level} dan tidak bisa diganti" (same copy as `regional-layers.md` §3.4).
 
@@ -136,7 +136,7 @@ Forward-only (D-085): new migrations copy data; old tables stay read-only for on
 
 | Today | Becomes | Migration path |
 |---|---|---|
-| `app_settings` (`trial.default_days`, `trial.extend_max_days`, `limits.*`) | Global rows in `setting_values`; ranges removed from the typed readers | Copy `key`, `value`; readers (`defaultTrialDays`, `signInLimit`) call `settings.get()`; the 30 s cache moves into §16 |
+| `app_settings` (`trial.default_days`, `trial.extend_max_days`, `limits.*`) | National-level rows in `setting_values`; ranges removed from the typed readers | Copy `key`, `value`; readers (`defaultTrialDays`, `signInLimit`) call `settings.get()`; the 30 s cache moves into §16 |
 | `integration_settings` (`mail`, `chatbot`, `storage`, `ai_team_key`, `turnstile`; one encrypted payload each) | One entry per field (`mail.host`, `mail.password` with `secret`); grouped in the panel as before | Decrypt each payload, write one row per field; secret fields go to `value_encrypted`; `env` names from `docs/fondasi/settings.md` |
 | `ai_purpose_models` (`models[1]` active, fallbacks) | `ai.purpose.<purpose>.models`, `non_empty_list(model_name)`, global | Copy; missing rows keep the code default in `config/ai.ts`; the 1–5 CHECK goes (*proposed default, owner to confirm*: drop the max of 5) |
 | `user_settings` (`motion`, `keyboard_shortcuts`, `sidebar_collapsed`) | User-level rows in `setting_values` | Copy non-default values only; absence = default, as today |
@@ -147,22 +147,22 @@ Forward-only (D-085): new migrations copy data; old tables stay read-only for on
 
 ## 6. Feature switches (Sakelar fitur)
 
-Each feature is a registry entry of kind `feature` (`feature.<key>`) with extra targeting (D-559). Targets: Global (on/off, the emergency switch-off is Global off), plan (D-211 mapping), level (`sd`, `mi`, `smp`, `mts`, D-520), Wilayah, single schools, gradual rollout (percent).
+Each feature is a registry entry of kind `feature` (`feature.<key>`) with extra targeting (D-559). Targets: national level (on/off, the emergency switch-off is a national off), plan (D-211 mapping), level (`sd`, `mi`, `smp`, `mts`, D-520), Wilayah, single schools, gradual rollout (percent).
 
 ### 6.1 Evaluation order
 
 For feature `f`, school `s` (or a teacher without a school):
 
 1. Env hard-off for the area (for example `AI_ENABLED=false`) → **off**, read-only.
-2. Emergency Global off → **off** (a Global off is always a lock).
+2. Emergency national off → **off** (a national off is always a lock).
 3. School: an explicit on/off for the school wins.
 4. Region (Wilayah), most specific first: kecamatan → kabupaten/kota → province. The first explicit on/off wins, unless a higher target is locked.
 5. Level (`sd`, `mi`, `smp`, `mts`).
 6. Plan (D-211 mapping). The plan is also a cap applied after the other steps: whatever a target decides, an add-on feature not in the school's plan or add-ons stays off; plan targeting cannot turn on what the plan does not include.
 7. Gradual rollout: when a percent is set and no target above decided, `bucket(f, s) < percent` (stable hash per school, §6.2) → on, else off.
-8. Global default (on/off) from the stored Global value or the code default.
+8. National default (on/off) from the stored national-level value or the code default.
 
-*Proposed default, owner to confirm (D-568):* this order (emergency Global off, then school, region, level, plan, rollout; rollout only fills what no target decided).
+*Proposed default, owner to confirm (D-568):* this order (emergency national off, then school, region, level, plan, rollout; rollout only fills what no target decided).
 
 ### 6.2 Stable rollout hash
 
@@ -241,7 +241,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 ### 11.2 School settings log (D-562)
 
-- The operator and the principal see, under "Pengaturan sekolah", every applied change to their school's values: who (person or "Tim SIGRAK"), what, when, old → new; also Wilayah or Global changes that changed a value their school uses (*proposed default, owner to confirm*: shown as "Perubahan dari Tim SIGRAK untuk wilayah Anda").
+- The operator and the principal see, under "Pengaturan sekolah", every applied change to their school's values: who (person or "Tim SIGRAK"), what, when, old → new; also national-level or Wilayah changes that changed a value their school uses (*proposed default, owner to confirm*: shown as "Perubahan dari Tim SIGRAK untuk wilayah Anda").
 - It reads `config_versions` with RLS on `school_id` (D-429). Staff names show as "Tim SIGRAK" plus role (*proposed default, owner to confirm*).
 - The support session log of D-341 is a different table and never shown to schools.
 
@@ -328,7 +328,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - **Letterhead checks (D-031):** read from the file's content, never its name or the browser's type: PNG or JPEG by the first bytes, width and height from the image header. At least 2,000 px and at most 8,000 px wide (`image_too_wide`, a bound on the memory Typst needs, not a D-031 rule), width 4 to 8 times the height, at most 2 MB. The school page shows the rules, the 8,000 px maximum included, and checks them in the browser before sending, reading width and height from the file's own header (the stored pixels, no EXIF orientation applied), so its numbers match the server's; an upload over 2 MB is refused by its size before the server reads it. Printed across the text width and at most 4 cm high.
 - **Signer checks:** 1 to 3 signers; the first is the principal (`role = principal`) and only the first. A title is one line of at most 150 characters with the copy checks and no field or address; a name is one line of 2 to 150 characters without braces; a NIP is exactly 18 digits or empty. The principal row's default title is "Kepala Sekolah" (`print.signers.principal_position` in `print.json`). No scanned signature image: documents are signed by hand after printing.
 - **Storage:** the letterhead is stored under the storage purpose `letterhead` (no personal data, private disk), as `letterheads/s<school>/<yyyy>/<mm>/<sha256>.png|jpg`, when the school member presses "Lanjut ke ringkasan", at most 10 uploads an hour per account. Before it is hashed and stored, the image loses its metadata: a PNG keeps only the chunks IHDR, PLTE, IDAT, IEND, tRNS, gAMA, cHRM and sRGB (text, time, EXIF and the ICC profile `iCCP` go); a JPEG drops APP1–APP13, APP15 and COM. An image whose EXIF orientation is anything but 1 (rotated or mirrored) is refused (`image_rotated`), so the preview, the stored file and every print show the same pixels; an image whose chunks or segments do not add up is refused (`image_unreadable`). A preview compiles the stripped bytes. A new upload or a reset that replaces a member's earlier unproposed upload never deletes that file, since another member's draft may name it; the daily job below removes it. A `school_letterhead` body must name a file under the school's own prefix `letterheads/s<schoolId>/`; any other path is refused as `invalid_value` on proposal and on apply. Only the school's own members read it, through `/pengaturan-sekolah/kop/:sha256/gambar` (`private, no-store`), and only for a file a version or a waiting request of the school names, or the member's own unsent draft while it lasts (for the Ringkasan); an image only a closed request or an expired draft names gets 404, and the school's log then shows "Gambar tidak tersedia lagi.". The renderer reads it too. A daily job (`letterhead-prune`) deletes letterhead files more than a day old that no version and no open request names: uploads never proposed and images of closed requests. A day is well past the two-hour draft lifetime, so no live draft loses its image.
-- **Print settings:** `print.paper` (`a4`, `f4` = 215 × 330 mm, default `a4`) and `print.font` (`arial`, `times_new_roman`, default `arial`, D-125) are ordinary registry settings at the Global and school levels, in the `settings` group: the operator changes them on the Pengaturan tab without approval, and Tim SIGRAK sets the Global default with `settings.manage`. The fonts print as Liberation Sans and Liberation Serif. The margin profiles and duplex of D-283 come with the first document that uses them (P5-04).
+- **Print settings:** `print.paper` (`a4`, `f4` = 215 × 330 mm, default `a4`) and `print.font` (`arial`, `times_new_roman`, default `arial`, D-125) are ordinary registry settings at the national and school levels, in the `settings` group: the operator changes them on the Pengaturan tab without approval, and Tim SIGRAK sets the national default with `settings.manage`. The fonts print as Liberation Sans and Liberation Serif. The margin profiles and duplex of D-283 come with the first document that uses them (P5-04).
 - **Changing:** a change item `template` (§15.1), with the part in the key. A frame part targets the national level only (`level_not_allowed` otherwise) and is proposed by Pemilik or by staff with `document_templates.manage` reaching every school; every change but Pemilik's waits for Pemilik. A school template targets its own school only: the operator or principal of that school proposes, never Tim SIGRAK (`no_power`); the operator's change waits for the principal, the principal's own applies after the Ringkasan (`schoolApproval = principal`). Row-level security lets a school write `template` items only for `school_letterhead` and `school_signers` of its own school (`1766200000001`), and read and write its versions only of those two templates with `part IS NULL` (`1766300000001`), so a school row can never carry a frame part. A letterhead or signers sent to the Ringkasan joins the member's draft next to the settings and terms already in it, and saving the Pengaturan tab keeps them there. The console's Riwayat versi leaves out the school letterhead and signer versions; the school's own log shows them.
 - **Compile on save:** every proposal and every apply compiles the sample page (`resources/typst/sample.typ`: the frame with a heading, two paragraphs of neutral text and the signature block, no pupil data) with the drafts laid over what is in force, as a PDF, with the Typst CLI (in the `web` role too until the first document preview of P5-04, D-450), never inside a database transaction: a proposal first refuses a template with an open item on the same target (`already_open`, unless a Pemilik change supersedes it), reads the page in a short transaction, compiles it and only then opens its write transaction; an apply compiles each request's page before the transaction that locks and writes it and takes the verdicts in. An apply compiles only requests in an open status (the one the decision or the job acts on), so a closed request costs no compile. A failed compile refuses the proposal (`compile_failed`) and closes a request at apply as `failed`. A letterhead whose stored file is gone is refused on a proposal as `letterhead_missing` ("upload it again") and closes a request at apply as `failed` with its own note. A busy compiler refuses with `compile_busy` ("try again later") and never closes a request: a proposal or a decision is refused before anything is written, and a scheduled request waits for the job's next run. Each check runs for the proposer's or decider's account, one at a time: a second check of the same account while the first runs or waits gets `compile_busy`; the scheduled job's checks name no account. The compiler (one compile at a time in the `web` role, two in the others, each waiting at most 20 seconds; the checks of proposals and applies go ahead of previews and are refused once eight checks wait, previews once eight compiles wait in all; one compile of the sample page with an 8000 × 2000 px letterhead peaks near 150 MB; only Typst's first diagnostic is logged, cut to 300 characters) is described in `developer-handbook.md` §5.5.
 - **Preview:** the same sample page as a PNG of its first page, made on the server: in the console for a frame part (with no letterhead and sample signers), and on the school page with the school's letterhead and signers or the drafts. A school without signers sees sample signers. One account has one preview at a time; a second while the first runs or waits gets `compile_busy`. A preview reads the page in a short transaction and compiles after it ends. The browser compiler (WASM) comes with the first document preview in P5-04. Check and preview share the per-account limit of the text checks, as do the signers proposal, the confirm of both Ringkasan (console and Pengaturan sekolah) and the principal's approve and reject routes; the letterhead upload has its own limit (above).
@@ -347,7 +347,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 ## 17. Data model (sketch, not a migration)
 
-RLS (D-398, D-429) on every table with `school_id`: the school connection reads its own school rows and the global and region rows it needs, and writes only its school's rows through the change service. Staff go through `staffTransaction()`.
+RLS (D-398, D-429) on every table with `school_id`: the school connection reads its own school rows and the national-level and region rows it needs, and writes only its school's rows through the change service. Staff go through `staffTransaction()`.
 
 | Table | Key columns |
 |---|---|
@@ -368,11 +368,11 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 
 - **Registry:** boot check (unique keys, default valid for its type, `labelKey` present in `resources/lang/id`, `secret` entries have no default value shown); every `env` name listed in `start/env.ts`.
 - **Resolver (pure, like `resolve_core`):** nearest level wins; lock stops the walk; lower value inert under a lock and back after unlock; env wins; default when empty; levels not in `levels` ignored; property test over random chains.
-- **Switches:** each step of §6.1 in order; Global off beats every target; plan cannot enable a missing add-on; rollout bucket stable across runs and monotonic when the percent rises.
+- **Switches:** each step of §6.1 in order; a national off beats every target; plan cannot enable a missing add-on; rollout bucket stable across runs and monotonic when the percent rises.
 - **Change flow:** each route of §7.1; non-Pemilik staff never apply directly (also with a forged request); `ownerOnly` refused for Admin; Pemilik without a fresh code refused; a reused TOTP step refused; `stale` on a moved base version; principal route; layer proposals reach `pending_owner` after area approval.
 - **Safety:** summary counts; restore creates a new version through the same route; scheduled apply at `starts_at` and on late approval; withdrawn scheduled request never applies.
 - **Secrets:** never in `staff_activity_logs`, `config_versions`, packages, Inertia props or logs (scan for a planted secret).
-- **RLS:** a school reads only its own rows and its log; cannot write another school's values or global rows (D-429 test pattern).
+- **RLS:** a school reads only its own rows and its log; cannot write another school's values or national-level rows (D-429 test pattern).
 - **Powers:** only Pemilik holds `access.manage` by default; a non-Pemilik holder's matrix or scope change waits for Pemilik; nobody but Pemilik edits a role they hold, their own assignments, the Pemilik role or a Pemilik's assignments; the last Pemilik cannot lose 2FA; the Pemilik column is fixed and refuses any edit (also a forged request); D-340 and D-339 checks hold under any matrix.
 - **Texts:** the shared checker refuses the cases the EYD tests refuse; placeholder mismatch refused; reset restores the file text; orphaned override flagged.
 - **Packages:** round trip staging → production without secrets; unknown keys skipped and listed; import needs approval.
@@ -390,7 +390,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 8. An `urgent` flag ("Darurat") on usulan; Pemilik gets an email only for urgent ones (§17).
 9. Previews use a real record the staff member may view, never invented data (§8).
 10. Secrets not versioned; restore keeps the current secret (§9).
-11. The school log also shows Wilayah/Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
+11. The school log also shows national-level and Wilayah changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
 12. Lock-out floor: the Pemilik role always holds every power and nobody edits its column; D-340 and D-339 stay code checks (§13.3).
 13. Overrides of changed or removed lang keys are flagged, not applied (§14); accepted in D-581.
 14. Message templates may vary by Wilayah (§15); default in force in D-585.
