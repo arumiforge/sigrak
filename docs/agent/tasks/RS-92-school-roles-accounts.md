@@ -1,10 +1,10 @@
 # RS-92 — School roles and accounts
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (part a done in #224; part b next)
+- **Status:** in-progress (part a done in #224; part b in progress)
 - **Tier:** high (D-542): sign-in, passwords, sessions, invitations and role powers
-- **Owner:** — (part a: igi/optimistic-clarke-ofobeu)
-- **Agents and skills:** orchestrator (main session); `Explore` for the code survey; `database` (migrations: username, must-change flag, invitation channel), `backend` (sign-in, invitations, first-sign-in password change, settings, Profil Jenjang roles and power defaults, Japa tests), `frontend` (sign-in, invitation, set-password and account-creation screens, Indonesian copy); `qa` and `security` reviews as separate agents; skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (sign-in, passwords, rate limits), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
+- **Owner:** igi/bold-planck-mgt608 (part b); part a: igi/optimistic-clarke-ofobeu
+- **Agents and skills:** orchestrator (main session); `Explore` for the code survey; `architect` (part b: school-role power matrix), `database` (migrations: username, must-change flag, invitation channel; part b: roles), `backend` (sign-in, invitations, first-sign-in password change, settings, Profil Jenjang roles and power defaults, Japa tests), `frontend` (sign-in, invitation, set-password and account-creation screens, Indonesian copy); `qa` and `security` reviews as separate agents; skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (sign-in, passwords, rate limits), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (product and security; the developer of the area for the code, D-541)
 - **Approving PR:** part a #224; part b its own PR
 - **Depends on:** RS-90 (D-615…D-617, `docs/drafts/attendance-design.md` §11.1), RS-73…RS-77 (registry, power matrix), RS-45 (Profil Jenjang)
