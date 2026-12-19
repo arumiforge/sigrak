@@ -60,10 +60,12 @@ Fields added to §3.1:
 |---|---|---|---|---|---|---|---|---|---|
 | `accounts.email_confirmation_valid_hours` | app/accounts/email_confirmation.ts:22, 72 | duration_hours | 72 | global | no | `settings.manage` | Pemilik | D-469 | RS-73 |
 | `accounts.invitation_valid_days` | app/accounts/invitations.ts:40 `INVITATION_VALID_DAYS = 7` | duration_days | 7 | global, school | no | `settings.manage`; operator | Pemilik; — | School invitation links | RS-73 |
+| `accounts.creation_methods` | app/accounts/creation_methods.ts:7 `ACCOUNT_CREATION_METHODS` | non_empty_list(enum) | email_invitation, whatsapp_link, username_password | global, school | no | `settings.manage`; operator | Pemilik; — | D-611, D-681: the ways offered on the Guru page and the console (email invitation, WhatsApp invitation link, username with an initial password) | RS-92 |
 | `accounts.password_reset_valid_minutes` | app/accounts/password_reset.ts:19, 60 | duration_minutes | 60 | global | yes | ownerOnly | — | Security safeguard (R4) | RS-73 |
 | `security.password.min_length.user` | app/validators/accounts.ts:12; app/validators/early_access.ts:53, `minLength(8)` | positive_count | 8 | global | yes | ownerOnly | — | | RS-73 |
 | `security.password.min_length.staff` | app/staff/validators.ts:36, `minLength(12)` | positive_count | 12 | global | yes | ownerOnly | — | | RS-73 |
-| `security.password.require_letter_and_digit` | app/validators/accounts.ts:14-15; app/validators/early_access.ts:55-56; app/staff/validators.ts:38-39 | boolean | true | global | yes | ownerOnly | — | | RS-73 |
+| `security.password.require_letter_and_digit` | app/validators/password_policy.ts:24, 36 | boolean | true | global | yes | ownerOnly | — | D-183, D-612: console accounts only; school accounts have no composition rule | RS-73 |
+| `security.password.block_common` | app/validators/password_policy.ts:25, 37; list app/accounts/data/common_passwords.txt | boolean | true | global | yes | ownerOnly | — | D-612: new passwords of school and console accounts are checked against the bundled list (SecLists 10k plus common Indonesian passwords) | RS-92 |
 | `staff.setup_link_valid_days` | app/staff/staff_accounts.ts:37 `STAFF_LINK_VALID_DAYS = 7` | duration_days | 7 | global | yes | ownerOnly | — | Staff "atur kata sandi" link | RS-73 |
 | `console.school.invite_default_role` | inertia/pages/console/school.tsx:138, `operator` | enum(operator, principal, teacher) | operator | global | no | `settings.manage` | Pemilik | Form default | RS-73 |
 
@@ -96,7 +98,8 @@ Fields added to §3.1:
 
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
-| `security.session_minutes.app` | config/session.ts:13 `2h`; config/app.ts:79 cookie `maxAge: '2h'` | duration_minutes | 120 | global | yes | ownerOnly | — | R4, no school level; cookie maxAge follows; appliesOn: restart | RS-73 |
+| `security.session_minutes.app` | config/session.ts:25, 30 | duration_minutes | 480 | global | yes | ownerOnly | — | R4, D-612: signed out after 8 hours without activity; no school level; cookie maxAge follows; appliesOn: restart | RS-73 |
+| `security.session_max_days.app` | app/accounts/user_sessions.ts:75, from the sign-in time kept in the session | duration_days | 7 | global | yes | ownerOnly | — | D-612: a school session ends 7 days after its sign-in, however active | RS-92 |
 | `security.session_minutes.admin` | config/session.ts:14 `60m` | duration_minutes | 60 | global | yes | ownerOnly | — | R4; appliesOn: restart | RS-73 |
 | `security.session_minutes.exam` | config/session.ts:15 `3h` | duration_minutes | 180 | global | yes | ownerOnly | — | R4; must exceed the longest exam session (D-027, D-046); appliesOn: restart | RS-73 |
 | `security.two_factor_roles` | app/staff/two_factor.ts:56-57 via `HIGH_ROLES` app/staff/roles.ts:62 | list(role) | [admin] | global | yes | ownerOnly | — | D-343, R21: Pemilik always has 2FA (code rule, D-568); this list covers the other roles | RS-73 |
