@@ -256,7 +256,7 @@ Jalankan semua langkah di dalam tmux ([terminal-safety.md](terminal-safety.md)).
      [--] The running Docker does not use daemon.json's address pools yet. In a maintenance window: sudo RESTART_DOCKER=1 SERVER_NAME=sigrak-1 DOMAIN=sigrak.com bash /opt/apps/sigrak/src/deploy/server/base/setup.sh (or: sudo systemctl restart docker), then check-app.
    ```
 
-   Baris `[--]` berarti langkah 2 masih menunggu. `check.sh` mengambil nama server dan domain dari jalan `setup.sh` yang terakhir. Bila keduanya tidak terbaca, perintahnya memuat `<name>` dan `<domain>`; ganti dengan `sigrak-1` dan `sigrak.com`.
+   Baris `[--]` berarti langkah 2 masih menunggu. `check.sh` mengambil nama server dan domain dari catatan `setup.sh` terakhir (`/opt/apps/.server-setup`). Bila salah satunya tidak terbaca, perintahnya memuat `<name>` atau `<domain>`; ganti dengan `sigrak-1` atau `sigrak.com`.
 
 **Langkah 2, di jendela perawatan: mulai ulang Docker**
 

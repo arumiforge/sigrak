@@ -1,7 +1,7 @@
 # RS-116 — Docker address pools that keep clear of SIGRAK's fixed subnets
 
 - **Phase:** R (side task)
-- **Status:** in-progress (paused for the account's usage limit; see *Next session*)
+- **Status:** done
 - **Tier:** medium (D-542); applying it on a running server is production work the owner runs (D-485, R3-10)
 - **Owner:** igi/ecstatic-euler-wgzv2o
 - **Agents and skills:** `devops` (setup.sh, check.sh, tests, Indonesian server guides); skills `sigrak-session`, `sigrak-interview`, `sigrak-server`, `sigrak-review`; reviewer `qa`
@@ -35,7 +35,7 @@
 - [x] `check.sh` shows the pools and flags a pool or network that covers SIGRAK's subnets
 - [x] A shell test covers the merge
 - [x] Indonesian guides describe it, with the steps for a running server and the expected output
-- [ ] `qa` review in the PR body (round 1 done, re-review of the fixes pending)
+- [x] `qa` review in the PR body (round 1 and round 2, pass with notes)
 
 ## Interview answers
 
@@ -53,23 +53,6 @@
 1. `devops`: `setup.sh` (pool in the `daemon.json` merge, `RESTART_DOCKER`), `check.sh` (pools and overlapping networks), a test in `deploy/server/test/`, the Indonesian guides (`server-setup-flow.md`, `panduan-sigrak-1.md`, `aplikasi-lain.md` where they describe `setup.sh`; a step for a running server with the expected output; `jadwal-perawatan.md` only if a check belongs there).
 2. `qa` review (medium tier) of the diff, this file and D-671, D-674, D-681.
 
-## Next session
-
-Done and pushed: claim, interview and D-681, the `devops` work (`4c316e78`), `qa` round 1 (pass with notes, report in the PR body and below), the fixes for its four findings (`da415e13`). The *Result* below is a draft for the finish.
-
-1. Run `qa` again (separate agent, `sigrak-review`) on the current head: the diff `4c316e78..<head>` fixes findings 1–4 below; rerun `docker-address-pools.test.sh`, `setup-ssh-close.test.sh`, `check-app.test.sh`, `bash -n`. Do not let it run `pip download` in the repository root.
-2. Put its report in the PR body's *Review* section (round 1 is already there), mark findings "fixed in `da415e13`".
-3. Finish: *Status* `done`, tick the last *Done when*, delete *Next session*, delete the RS-116 row from `PROGRESS.md` and add the handoff note (drafted below), commit, push, read the PR body back after `pr-footer`, wait for CI. Merge only when the owner asks.
-
-Handoff note draft for `PROGRESS.md`: "2026-12-19 (RS-116, PR #226) — Docker `default-address-pools` 172.24.0.0/14 per /24 from `setup.sh` (D-681), merged into `daemon.json`; Docker restarts while containers run only with `RESTART_DOCKER=1`; `check.sh` shows the pools and flags networks that cover 172.31.230–253. **Owner on `sigrak-1`:** `aplikasi-lain.md` \"Menerapkan rentang alamat di `sigrak-1`\": step 1 any time, step 2 (restart, `check-app`) in the maintenance window."
-
-`qa` round 1 findings (reviewed `4c316e78`, pass with notes), all fixed in `da415e13`:
-1. `check.sh` restart hint lacked `SERVER_NAME`/`DOMAIN` and used a relative path; an empty `DOMAIN` makes `setup.sh` rewrite Cockpit's config without `Origins` (low–medium).
-2. The test named another app's real network; now neutral (low).
-3. `sigrak_fixed_net` accepted a labelled `*-ops-ingest` network anywhere in 230–253; now only 230–239 (low).
-4. Exact compare of `docker info` pools would never match if Docker also reports an IPv6 pool; now IPv4 entries only, with a test (low, unsure).
-Process notes: PR title `chore(ops)` vs commits `feat(server)`; no CI job runs `deploy/server/test/*.test.sh` (predates this task).
-
 ## Result
 
 - **Approving PR:** #226. Decision D-681 (pool 172.24.0.0/14 per /24, merge, restart only with `RESTART_DOCKER=1`).
@@ -78,4 +61,5 @@ Process notes: PR title `chore(ops)` vs commits `feat(server)`; no CI job runs `
 - `deploy/server/test/docker-address-pools.test.sh` (79 checks). No CI job runs `deploy/server/test/*.test.sh`; that gap predates this task.
 - Guides: `aplikasi-lain.md` (rule, section on address pools, two-step rollout for `sigrak-1` with expected output), `server-setup-flow.md`, `panduan-sigrak-1.md` (remaining work row), `jadwal-perawatan.md` (weekly check line); `docs/fondasi/README.md` lists the changes.
 - **Owner on `sigrak-1` (R3-10):** step 1 now (pull, `setup.sh` without the flag, `check.sh`), step 2 in the Saturday maintenance window (`RESTART_DOCKER=1`, `check-app`, `docker info`, `check.sh`), both in `aplikasi-lain.md`. After step 2, confirm `docker info --format '{{json .DefaultAddressPools}}'` shows the pool.
+- `qa` round 1 (`4c316e78`): pass with notes, four low findings fixed in `da415e13`. Round 2 (`a5acd590`): pass with notes; the guide wording in `aplikasi-lain.md` fixed, the `<name>`/`<domain>` placeholders kept (same style as elsewhere in both scripts).
 - Open: SIGRAK checks in base `check.sh` rather than `check-app` (sigrak-server rule 2, F-015) follow D-681 as written.
