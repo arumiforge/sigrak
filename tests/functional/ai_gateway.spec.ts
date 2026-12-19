@@ -509,11 +509,11 @@ test.group('AI gateway | model chain', (group) => {
   }) => {
     const { keys, call } = await setup(1)
     const [key] = keys.map((entry) => entry.id)
-    // The old format: the ISO end time as the value, until Pacific midnight.
-    const until = DateTime.fromMillis(nextPacificMidnight())
-    await redis
-      .connection('ai')
-      .set(`cooldown:${key}:gemini-helium`, until.toISO()!, 'PX', until.diffNow().toMillis())
+    // The old format: the ISO end time as the value. A fixed 3 hours, so
+    // the test does not depend on the time left until Pacific midnight.
+    const ttl = 3 * 60 * 60_000
+    const until = DateTime.now().plus({ milliseconds: ttl })
+    await redis.connection('ai').set(`cooldown:${key}:gemini-helium`, until.toISO()!, 'PX', ttl)
     // A short legacy cooldown stays a per-minute one.
     await redis
       .connection('ai')
