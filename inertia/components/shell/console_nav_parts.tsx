@@ -350,7 +350,11 @@ function FavoriteRow({
       className={cn(
         rowClass,
         collapsed && 'justify-center px-0',
-        !collapsed && (handleSpace ? 'pr-19' : 'pr-11'),
+        !collapsed && 'pr-11',
+        // Room for the drag handle only while it shows, so names stay whole at rest.
+        !collapsed &&
+          handleSpace &&
+          'group-focus-within/fav:pr-19 group-hover/fav:pr-19 pointer-coarse:pr-19',
         active
           ? 'bg-sidebar-accent text-sidebar-accent-foreground'
           : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
