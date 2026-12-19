@@ -16,7 +16,7 @@ import { formatShortDate } from '~/lib/format'
 type Teacher = {
   publicId: string
   name: string
-  /** An account has an email, a username or both (D-681). */
+  /** An account has an email, a username or both (D-686). */
   email: string | null
   username: string | null
   startedOn: string
@@ -31,7 +31,7 @@ type Props = OnceShownProps & {
 }
 
 /**
- * /guru (operator, D-182, D-681): make teacher accounts in the ways the
+ * /guru (operator, D-182, D-686): make teacher accounts in the ways the
  * school allows (email invitation, WhatsApp link, username with an
  * initial password), see the open invitations (send again, a new
  * WhatsApp link, cancel) and the active teachers, and reset a teacher's

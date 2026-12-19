@@ -345,5 +345,15 @@
       "only_own": "Wewenang yang berbeda hanya ada pada peran Anda sendiri. Hanya Pemilik yang bisa mengembalikannya.",
       "nothing": "Tidak ada wewenang yang perlu dikembalikan. Wewenang yang masih menunggu persetujuan tidak ikut dikembalikan."
     }
+  },
+  "favorites": {
+    "drag": "Seret {name} untuk mengubah urutan",
+    "drag_hint": "Seret untuk mengubah urutan",
+    "drag_role": "pegangan seret",
+    "dnd_instructions": "Tekan Spasi untuk mengangkat layanan. Pakai panah atas atau bawah untuk memindahkannya, Spasi lagi untuk melepas, atau Esc untuk batal.",
+    "dnd_picked": "{name} diangkat.",
+    "dnd_over": "{name} ada di posisi {position} dari {total}.",
+    "dnd_dropped": "{name} dilepas di posisi {position} dari {total}.",
+    "dnd_cancelled": "Batal. {name} kembali ke tempatnya."
   }
 }

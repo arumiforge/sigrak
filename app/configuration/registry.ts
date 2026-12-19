@@ -6,6 +6,7 @@ import { contentCurriculumEntries } from './registry/content_curriculum.js'
 import { integrationEntries } from './registry/integrations.js'
 import { schoolsUsersEntries } from './registry/schools_users.js'
 import { settingsEntries } from './registry/settings.js'
+import { studentsEntries } from './registry/students.js'
 import { systemEntries } from './registry/system.js'
 import {
   GROUPS,
@@ -37,6 +38,7 @@ export const REGISTRY_FILES: Readonly<Record<string, readonly SettingEntry[]>> =
   system: systemEntries,
   integrations: integrationEntries,
   ai: aiEntries,
+  students: studentsEntries,
 }
 
 export const ENTRY_LISTS: readonly (readonly SettingEntry[])[] = Object.values(REGISTRY_FILES)

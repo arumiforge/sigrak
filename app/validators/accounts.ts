@@ -135,12 +135,12 @@ export const staffInviteValidator = vine.create({
 })
 
 /**
- * A username (D-681): 3 to 30 characters, a lowercase letter first, then
+ * A username (D-686): 3 to 30 characters, a lowercase letter first, then
  * lowercase letters, digits, `.`, `_` or `-`; typed in any case.
  */
 const username = () => vine.string().trim().toLowerCase().maxLength(30).regex(USERNAME_PATTERN)
 
-/** An optional email on a username account (D-681); empty means none. */
+/** An optional email on a username account (D-686); empty means none. */
 const optionalEmail = () =>
   vine
     .string()
@@ -153,14 +153,14 @@ const optionalEmail = () =>
 
 const schoolRole = () => vine.enum(['principal', 'operator', 'teacher'] as const)
 
-/** Guru: a teacher account with a username and an initial password the app makes (D-681). */
+/** Guru: a teacher account with a username and an initial password the app makes (D-686). */
 export const createUsernameAccountValidator = vine.create({
   name: personName(),
   username: username(),
   email: optionalEmail(),
 })
 
-/** Console: the same for any role (D-681). */
+/** Console: the same for any role (D-686). */
 export const staffCreateUsernameAccountValidator = vine.create({
   name: personName(),
   username: username(),
@@ -168,7 +168,7 @@ export const staffCreateUsernameAccountValidator = vine.create({
   role: schoolRole(),
 })
 
-/** Guru: a WhatsApp invitation link for a teacher (D-681). */
+/** Guru: a WhatsApp invitation link for a teacher (D-686). */
 export const whatsAppInviteValidator = vine.create({
   name: personName(),
   whatsapp: whatsapp(),
@@ -193,7 +193,7 @@ export const usernameQueryValidator = vine.create({
   nama_pengguna: vine.string().trim().toLowerCase().maxLength(60).optional(),
 })
 
-/** Accepting a WhatsApp invitation link: the person's name, username and password (D-681). */
+/** Accepting a WhatsApp invitation link: the person's name, username and password (D-686). */
 export const acceptWhatsAppAccountValidator = vine.create({
   name: personName(),
   username: username(),

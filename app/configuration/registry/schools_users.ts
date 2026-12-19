@@ -75,7 +75,7 @@ export const schoolsUsersEntries: SettingEntry[] = [
     ...staffSetting,
     key: 'accounts.creation_methods',
     type: { kind: 'non_empty_list', of: { kind: 'enum', values: ACCOUNT_CREATION_METHODS } },
-    // D-611, D-681: the ways a school account may be made, on the Guru page and the console.
+    // D-611, D-686: the ways a school account may be made, on the Guru page and the console.
     default: () => [...ACCOUNT_CREATION_METHODS],
     levels: ['global', 'school'],
     changeBy: { staff: 'settings.manage', school: 'operator' },

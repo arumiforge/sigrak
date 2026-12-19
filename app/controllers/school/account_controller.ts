@@ -25,7 +25,7 @@ export default class AccountController {
     return ctx.inertia.render('accounts/account', {
       profile: {
         name: user.name,
-        // Either may be null: an account has an email, a username or both (D-681).
+        // Either may be null: an account has an email, a username or both (D-686).
         email: user.email,
         username: user.username,
         nip: user.nip,

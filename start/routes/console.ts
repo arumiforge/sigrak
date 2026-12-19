@@ -45,7 +45,7 @@ router
       .as('schools.invite')
       .where('school', id)
       .use(accountChangesThrottle)
-    // Accounts in the ways the school allows (D-681), per-account limited.
+    // Accounts in the ways the school allows (D-686), per-account limited.
     router
       .post('/sekolah/:school/undangan-whatsapp', [SchoolsController, 'inviteWhatsApp'])
       .as('schools.invite_whatsapp')

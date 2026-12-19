@@ -9,8 +9,9 @@ import type { SettingEntry, SettingType } from '../types.js'
  */
 
 /**
- * `ai.purpose.<purpose>.models` (D-117, D-315, D-482): the active model
- * first and then the fallbacks the gateway tries on `model_unavailable`.
+ * `ai.purpose.<purpose>.models` (D-117, D-315, D-482, D-684): the chain,
+ * active model first and then the fallbacks the gateway moves to when a
+ * model's daily quota is spent on every key, or on `model_unavailable`.
  * No maximum count (D-572).
  */
 export function purposeModelsKey(purpose: string) {
@@ -85,8 +86,9 @@ export const aiEntries: SettingEntry[] = [
   // Consecutive transient or timeout failures that open a key's circuit, and for how long (D-119).
   entry(AI_CIRCUIT_BREAKER_KEYS.failureThreshold, { kind: 'positive_count' }, 5),
   entry(AI_CIRCUIT_BREAKER_KEYS.openMinutes, { kind: 'duration_minutes' }, 5),
-  // Requests per key per model per day (D-117, D-128; Google's free tier,
-  // re-checked at build). A model without a row is not counted against a
+  // Requests per key per model per day (D-117, D-128, D-684; Google's free
+  // tier, re-checked at build). A key at its count is skipped on that model
+  // as after a daily 429. A model without a row is not counted against a
   // limit. A list of rows, since the model names are free text.
   entry(
     AI_DAILY_LIMIT_KEY,
@@ -97,7 +99,11 @@ export const aiEntries: SettingEntry[] = [
         fields: { model: { kind: 'text' }, limit: { kind: 'positive_count' } },
       },
     },
-    [{ model: 'gemini-3.8-flash', limit: 20 }]
+    [
+      { model: 'gemini-helium', limit: 20 },
+      { model: 'gemini-3.8-flash', limit: 20 },
+      { model: 'gemini-3.5-flash-lite', limit: 500 },
+    ]
   ),
   // Generations a teacher may have queued or running at once (ai-provider-engine.md).
   entry(AI_MAX_ACTIVE_GENERATIONS_KEY, { kind: 'positive_count' }, 2),

@@ -8,7 +8,7 @@ import { Turnstile, TURNSTILE_FIELD, turnstileProblem } from '#services/turnstil
 
 /**
  * Sign-in for school users on app.: one field takes an email or a
- * username (D-681).
+ * username (D-686).
  */
 export default class SessionController {
   async create({ inertia }: HttpContext) {

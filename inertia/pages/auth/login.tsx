@@ -85,7 +85,7 @@ export default function Login({ kind, turnstile = null }: Props) {
                 error={errors.email}
               />
             ) : (
-              // School accounts sign in with an email or a username (D-681).
+              // School accounts sign in with an email or a username (D-686).
               <TextField
                 label={t('auth.fields.login')}
                 name="login"

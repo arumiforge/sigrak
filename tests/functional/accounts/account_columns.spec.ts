@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { createSchool } from '#tests/helpers'
 
 /**
- * RS-92 columns (D-611, D-681): an optional email, a unique username in
+ * RS-92 columns (D-611, D-686): an optional email, a unique username in
  * a fixed format, the initial-password flag, and WhatsApp invitations
  * with one open row per school, channel address and role.
  */

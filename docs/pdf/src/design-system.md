@@ -107,7 +107,7 @@ Syarat teks AA di mode terang mendorong semua rona ke kecerahan yang sama, jadi 
 
 | Konteks | Token | Ikon |
 |---|---|---|
-| Global | `--primary` | bola dunia |
+| Nasional | `--primary` | bola dunia |
 | Wilayah | `--category-4` | peta |
 | Sekolah | `--category-5` | sekolah |
 

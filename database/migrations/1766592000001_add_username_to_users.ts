@@ -2,7 +2,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
  * Username sign-in and initial passwords for school accounts (RS-92,
- * D-611, D-681).
+ * D-611, D-686).
  *
  * - `email` becomes optional: an account made with a username and an
  *   initial password, or through a WhatsApp link, may have no email.

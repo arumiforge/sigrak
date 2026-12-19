@@ -96,7 +96,7 @@ export async function seedConsoleDemo(input: {
   await applyFromServer(owner, [
     { key: 'trial.default_days', target: { level: 'global' }, value: 14 },
   ])
-  await setPurposeModels(owner, 'document_short', ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
+  await setPurposeModels(owner, 'document_short', ['gemini-3.8-flash', 'gemini-3.5-flash-lite'])
 
   // Minta bantuan from the demo schools.
   const sdTeacher = await membershipOf(teacher, sd)

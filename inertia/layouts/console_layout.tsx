@@ -16,7 +16,7 @@ import {
   FavoritesGroup,
 } from '~/components/shell/console_nav_parts'
 import { StagingBar } from '~/components/shell/staging_bar'
-import { CONTEXT_FILL, ContextPicker, useConsoleContext } from '~/components/shell/context_picker'
+import { ContextPicker, useConsoleContext } from '~/components/shell/context_picker'
 import { ScopeMissingPage, ScopeNotice } from '~/components/shell/scope_notice'
 import { canPickContext, followsContext, scopeProblemOf } from '~/lib/console_context'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
@@ -49,8 +49,9 @@ import { cn } from '~/lib/utils'
  * its count on top, the person's Favorit, "Semua layanan" at the top of
  * the list, breadcrumbs group › service › record › tab (one parent link
  * on phones), and the striped staging bar above everything on staging.
- * RS-77 part b (admin-panel.md §5): the context picker in the top bar
- * and a 3 px line in the context's colour under it.
+ * RS-77 part b (admin-panel.md §5): the context picker in the top bar;
+ * its button alone carries the context's colour, icon and level word,
+ * with no line under the bar (D-588, RS-84).
  *
  * RS-88 (D-594): Persetujuan (menu, top bar) only with the shared
  * `mayOpenApprovals`; staff whose region or school scope is gone or was
@@ -95,7 +96,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
   const badges = count && countLabel ? { approvals: { text: count, label: countLabel } } : {}
   const packagesHref = items.find((item) => item.key === 'setting_packages')?.href
   const found = useConsoleContext()
-  // Staff with an empty or gone scope have no context to pick: a notice instead, no line.
+  // Staff with an empty or gone scope have no context to pick: a notice instead.
   const consoleContext = canPickContext(found) ? found : null
   const scopeProblem = scopeProblemOf(found)
   // A page that follows the context draws nothing of its own then (D-594), not even placeholders.
@@ -138,7 +139,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
         tone="console"
         navExtras={{
           lead: <AllServicesButton collapsed={collapsed} />,
-          afterTop: <FavoritesGroup items={favorites} url={url} collapsed={collapsed} />,
+          afterTop: <FavoritesGroup items={favorites} url={url} collapsed={collapsed} sortable />,
           badges,
         }}
       />
@@ -170,7 +171,6 @@ function ConsoleShell({ children }: { children: ReactNode }) {
               <ScopeNotice problem={scopeProblem} />
             ) : undefined
           }
-          contextLine={consoleContext ? CONTEXT_FILL[consoleContext.kind] : undefined}
           actions={
             <>
               {approvals && (

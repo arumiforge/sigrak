@@ -57,8 +57,9 @@ export function startingModels(purpose: string): string[] {
 }
 
 /**
- * The models of a purpose in the order the gateway tries them on
- * `model_unavailable`: the console's choice, or the starting value.
+ * The models of a purpose in the order the gateway walks them (a daily
+ * quota spent on every key, or `model_unavailable`; D-684): the console's
+ * choice, or the starting value.
  */
 export async function purposeModels(purpose: string): Promise<string[]> {
   const starting = startingModels(purpose)

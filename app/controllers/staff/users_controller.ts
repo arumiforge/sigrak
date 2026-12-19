@@ -24,7 +24,7 @@ const searchValidator = vine.create({ q: vine.string().trim().maxLength(254).opt
 
 /**
  * Konsol: find a school user by name, email or username, change their
- * own trial (D-459) and reset their password (D-681). Ability `users.view`; a staff member with an area sees
+ * own trial (D-459) and reset their password (D-686). Ability `users.view`; a staff member with an area sees
  * only users with an active membership in a school of that area
  * (D-338), or (D-502) individual teachers whose home school from the
  * beta application lies in it. The list is read as read-only staff (`staffReadTransaction`,
@@ -55,7 +55,7 @@ export default class UsersController {
             found.push({
               id: user.id,
               name: user.name,
-              // Either may be null: an account has an email, a username or both (D-681).
+              // Either may be null: an account has an email, a username or both (D-686).
               email: user.email,
               username: user.username,
               trial: {
@@ -76,7 +76,7 @@ export default class UsersController {
     const can = {
       manageTrials: staffCan(staff, 'trials.manage'),
       extendTrials: staffCan(staff, 'trials.extend'),
-      // Password resets of any school account (D-681); the user's scope is checked on submit.
+      // Password resets of any school account (D-686); the user's scope is checked on submit.
       resetPasswords: staffCan(staff, 'invitations.manage'),
     }
     return ctx.inertia.render('console/users', {
@@ -90,7 +90,7 @@ export default class UsersController {
   }
 
   /**
-   * Resets a school account's password (D-681): Tim SIGRAK does it for
+   * Resets a school account's password (D-686): Tim SIGRAK does it for
    * any account, notably a principal, an operator or an account of
    * several schools, which the operator may not reset. A new initial
    * password shown once, or a set-password link for the staff member's

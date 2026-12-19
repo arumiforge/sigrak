@@ -469,7 +469,7 @@
 
 /*
  * Printing one part of a page (the initial-password sheet on Guru and
- * the console, D-681): while `html[data-print-scope]` is set, only the
+ * the console, D-686): while `html[data-print-scope]` is set, only the
  * element marked `data-print-area` is printed; everything else on the
  * page, the shell included, is left off the paper.
  */

@@ -9,7 +9,7 @@ import { CopyButton } from './copy_button'
 import type { WhatsAppLink } from './types'
 
 /**
- * A WhatsApp invitation or set-password link (D-681), shown once: "Buka
+ * A WhatsApp invitation or set-password link (D-686), shown once: "Buka
  * WhatsApp" opens `wa.me` with the prefilled message in the person's own
  * WhatsApp (a new tab); "Salin tautan" and "Salin pesan" are the
  * fallback when WhatsApp does not open (a laptop without WhatsApp

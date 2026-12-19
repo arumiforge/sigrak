@@ -22,7 +22,7 @@ import {
 
 /**
  * School accounts the operator (teachers) or Tim SIGRAK (any role) makes
- * and resets (D-611, D-681):
+ * and resets (D-611, D-686):
  *
  * - **Allowed ways:** `accounts.creation_methods` of the school decides
  *   which of the email invitation, WhatsApp link and username with an
@@ -129,7 +129,7 @@ function issuedFor(user: User, password: string): IssuedPassword {
 }
 
 /**
- * Whether the operator of `schoolId` may reset this account (D-681):
+ * Whether the operator of `schoolId` may reset this account (D-686):
  * an active teacher of the school, with no active membership in another
  * school and no principal or operator role. Run in a tenant
  * transaction whose user is the account (`tenantTransaction(…, {

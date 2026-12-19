@@ -92,6 +92,44 @@ test.group('Gemini provider', () => {
     assert.equal(day.errorClass, 'rate_limited_daily')
   })
 
+  test('a 429 naming quota_exceeded is per day, other 429 codes per minute', ({ assert }) => {
+    const coded = (reason: string, where: 'reason' | 'metadata', quotaId?: string) => ({
+      error: {
+        code: 429,
+        status: 'RESOURCE_EXHAUSTED',
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+            ...(where === 'reason' ? { reason } : { metadata: { code: reason } }),
+          },
+          ...(quotaId
+            ? [
+                {
+                  '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+                  'violations': [{ quotaId }],
+                },
+              ]
+            : []),
+        ],
+      },
+    })
+    const classOf = (body: unknown) => classifyGeminiError(429, body as never).errorClass
+
+    assert.equal(classOf(coded('quota_exceeded', 'reason')), 'rate_limited_daily')
+    assert.equal(classOf(coded('QUOTA_EXCEEDED', 'reason')), 'rate_limited_daily')
+    assert.equal(classOf(coded('quota_exceeded', 'metadata')), 'rate_limited_daily')
+    assert.equal(classOf(coded('rate_limit_exceeded', 'reason')), 'rate_limited')
+    assert.equal(classOf(coded('too_many_requests', 'metadata')), 'rate_limited')
+    // A per-day quota id wins over a per-minute code.
+    assert.equal(
+      classOf(
+        coded('rate_limit_exceeded', 'reason', 'GenerateRequestsPerDayPerProjectPerModel-FreeTier')
+      ),
+      'rate_limited_daily'
+    )
+    assert.equal(classOf({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }), 'rate_limited')
+  })
+
   test('maps HTTP errors to the error table', ({ assert }) => {
     const cases: [number, unknown, string][] = [
       [400, { error: { status: 'INVALID_ARGUMENT' } }, 'bad_request'],

@@ -1,6 +1,6 @@
 # Mesin Penyedia AI
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/ai-provider-engine.md</code> pada 7 Desember 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/ai-provider-engine.md</code> pada 19 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-04
@@ -148,8 +148,8 @@ Galat Gemini diklasifikasikan sekali di `GeminiProvider`, dan gateway bertindak 
 
 | Sinyal | Kelas | Ulang di kunci sama | Failover | Perubahan status kunci | Yang dilihat guru |
 |---|---|---|---|---|---|
-| 429, batas per menit | `rate_limited` | Sekali, bila jeda yang disarankan ≤ 20 dtk | Ya (selain itu) | Cooldown (kunci, model) sepanjang jeda, atau 60 dtk | Tidak ada, kecuali semua kunci gagal |
-| 429, batas per hari | `rate_limited_daily` | Tidak | Ya | Cooldown (kunci, model) sampai tengah malam Pasifik berikutnya | Halaman kunci: "Kuota harian project … habis sampai pukul …" |
+| 429, batas per menit | `rate_limited` | Sekali, bila jeda yang disarankan ≤ 20 dtk | Ya (selain itu), ke kunci lain pada model yang sama; tidak pernah ke model lain | Cooldown (kunci, model) sepanjang jeda, atau 60 dtk | Tidak ada, kecuali semua kunci gagal |
+| 429, batas per hari | `rate_limited_daily` | Tidak | Ya, ke kunci berikutnya yang bisa dipakai pada model yang sama; ke model berikutnya dalam rantai setelah kuota harian model itu habis di semua kunci yang bisa dipakai (D-684) | Cooldown (kunci, model) sampai tengah malam Pasifik berikutnya | Halaman kunci: "Kuota harian project … habis sampai pukul …" |
 | 400 `INVALID_ARGUMENT` | `bad_request` | Tidak | **Tidak** (kunci lain tidak memperbaiki request yang salah) | Tidak ada | "Belum berhasil dibuat. Tim Sigrak sudah diberi tahu." Galat dilaporkan ke tim |
 | 400 `FAILED_PRECONDITION` (penagihan, paket gratis tidak tersedia di wilayah itu) | `project_unavailable` | Tidak | Ya | `invalid` | Halaman kunci menjelaskan, dengan tautan ke AI Studio |
 | 401 / 403 `PERMISSION_DENIED` (kunci salah, bocor, atau diblokir; project dibatasi) | `key_invalid` | Tidak | Ya | `invalid` | Notifikasi: "Kunci AI '…' tidak bisa dipakai lagi" |
@@ -162,10 +162,10 @@ Galat Gemini diklasifikasikan sekali di `GeminiProvider`, dan gateway bertindak 
 
 Yang perlu dipastikan dengan respons sungguhan saat implementasi:
 
-- Cara membedakan 429 per menit dari per hari. Rencananya membaca id kuota di detail galat (`QuotaFailure`) dan jeda yang disarankan (`RetryInfo.retryDelay`).
+- Cara membedakan 429 per menit dari per hari. Dokumen galat Google mencantumkan tiga kode di bawah HTTP 429 `RESOURCE_EXHAUSTED`: `quota_exceeded` (harian), serta `rate_limit_exceeded` atau `too_many_requests` (per menit atau per detik). SIGRAK menganggap 429 sebagai batas harian bila id kuota di detail galat (`QuotaFailure`) menyebut batas per hari atau kodenya `quota_exceeded`. 429 lainnya dianggap batas per menit dan memakai jeda yang disarankan (`RetryInfo.retryDelay`). Yang tersisa: memastikan hal ini dengan respons sungguhan.
 - Nama status yang persis untuk `generateContent`.
 
-**Anggaran.** Paling banyak 4 percobaan per langkah di semua kunci, dan paling lama 5 menit per langkah. Bila anggaran habis, langkah gagal dengan pesan paling berguna yang ditemui. Misalnya, bila semua kunci sedang cooldown, pesannya menyebut waktu paling awal untuk mencoba lagi.
+**Anggaran.** Paling banyak 4 percobaan per langkah di semua kunci, dan paling lama 5 menit per langkah. Bila anggaran habis, langkah gagal dengan pesan paling berguna yang ditemui. Misalnya, bila semua kunci sedang cooldown, pesannya menyebut waktu paling awal untuk mencoba lagi. Batas percobaan, `max_attempts_per_step` (bawaan 4), menghitung setiap panggilan nyata di seluruh rantai model. Contohnya, dengan 2 kunci, 429 harian di `gemini-helium` dan `gemini-3.8-flash` menghabiskan keempat percobaan sebelum `gemini-3.5-flash-lite` dicoba. Langkah berikutnya melewati kunci yang kuotanya sudah habis hari itu tanpa memakai percobaan.
 
 **Circuit breaker** (per kunci; nilai konfigurasi):
 
@@ -191,10 +191,41 @@ Yang perlu dipastikan dengan respons sungguhan saat implementasi:
 
 ## Model dan request
 
-- Setiap **purpose** (misalnya `document_long`, `document_short`, `game_content`, `repair`) punya model aktif dan daftar cadangan berurutan. Templat menyebut purpose, tidak pernah model. Admin mengaturnya per purpose (bukan per templat) di konsol, dan disimpan di database; konfigurasi aplikasi hanya berisi nilai awal. Setiap perubahan dicatat (D-315, mengubah D-117). Tombol uji di konsol memanggil model dengan kunci Tim SIGRAK, tidak pernah kunci guru. Bawaannya **Gemini 3.8 Flash** (keluaran teks; paket gratis 5 RPM, 250 ribu TPM, 20 RPD per project, AI Studio 2026-10-31; D-117). Batasnya dicek ulang saat build dan saat Google mengubahnya.
+- Setiap **purpose** (misalnya `document_long`, `document_short`, `game_content`, `repair`) punya model aktif dan daftar cadangan berurutan. Templat menyebut purpose, tidak pernah model. Admin mengaturnya per purpose (bukan per templat) di konsol, dan disimpan di database; konfigurasi aplikasi hanya berisi nilai awal. Setiap perubahan dicatat (D-315, mengubah D-117). Tombol uji di konsol memanggil model dengan kunci Tim SIGRAK, tidak pernah kunci guru. Rantai model dan batasnya ada di bawah.
 - Keluaran terstruktur: `responseMimeType: application/json` dengan skema keluaran templat di kolom JSON schema yang didukung versi API saat ini.
 - Jangan kirim `temperature`, `top_p`, atau `top_k` (lihat Fakta penting).
 - Catatan guru dan teks kurikulum dimasukkan ke dalam blok data yang dibatasi dengan jelas. Instruksi hanya berasal dari templat. Keluaran hanya diterima lewat validasi skema. Inilah pengaman terhadap prompt injection.
+
+### Rantai model dan batas paket gratis
+
+Setiap purpose memakai satu rantai otomatis berisi model stabil berkeluaran teks. Tim SIGRAK mengaturnya di konsol; guru tidak pernah memilih model (D-117, D-684):
+
+1. `gemini-helium` (Gemini Helium) lebih dulu.
+2. `gemini-3.8-flash` (Gemini 3.8 Flash) bila kuota harian Helium sudah habis.
+3. `gemini-3.5-flash-lite` (Gemini 3.5 Flash-Lite) sebagai cadangan terakhir, dengan kuota harian terbesar.
+
+**Aturan perpindahan.**
+
+- Gateway menelusuri rantai satu model demi satu model. Pada setiap model, kunci dipilih menurut aturan pemilihan kunci di atas.
+- Batas harian pada sebuah kunci (429 per hari, atau hitungan `ai.daily_limit_per_key` kunci itu sudah tercapai) membuat gateway pindah ke kunci guru berikutnya yang bisa dipakai, pada model yang sama.
+- Langkah pindah ke model berikutnya hanya bila kuota harian model itu sudah habis di semua kunci yang bisa dipakai. Di model berikutnya, semua kunci dicoba lagi.
+- 429 per menit mengikuti barisnya di tabel galat (coba lagi dengan kunci yang sama, atau cooldown lalu kunci lain) dan tidak pernah mengganti model.
+
+**Batas paket gratis**, dicek pada 19 Desember 2026 di dokumentasi AI Studio Google dan dasbor Rate Limits AI Studio. Batas ini berlaku per project Google Cloud dan per model. RPD direset tengah malam waktu Pasifik.
+
+| Model | RPM | TPM | RPD |
+|---|---|---|---|
+| `gemini-helium` | 5 | 250 ribu | 20 |
+| `gemini-3.8-flash` | 5 | 250 ribu | 20 |
+| `gemini-3.5-flash-lite` | 15 | 250 ribu | 500 |
+
+**Pengaturan** (konsol, D-315):
+
+- `ai.purpose.<purpose>.models`: rantai model; bawaannya `[gemini-helium, gemini-3.8-flash, gemini-3.5-flash-lite]` untuk setiap purpose.
+- `ai.daily_limit_per_key`: jumlah request per kunci per model per hari (D-128); bawaannya `{gemini-helium: 20, gemini-3.8-flash: 20, gemini-3.5-flash-lite: 500}`.
+- Batas per menit tidak diatur per model di kode. 429 per menit ditangani oleh klasifikasi galat dan cooldown.
+
+Hanya model stabil yang masuk rantai. Id yang dialihkan Google ke model lain, serta id preview, khusus berbayar, atau yang sudah dimatikan, tidak pernah muncul di kode atau konsol (D-023, D-684). Batasnya dicek ulang sebelum peluncuran dan setiap kali Google mengubahnya.
 
 ## Antrean dan kemajuan
 
@@ -238,7 +269,7 @@ Masa simpan (D-118): baris rinci selama 1 bulan, ringkasan bulanan disimpan.
 
 ## Pertanyaan terbuka
 
-- [ ] Pastikan kolom detail 429 yang membedakan batas per menit dari per hari, dengan respons sungguhan.
+- [ ] Pastikan dengan respons sungguhan kolom 429 yang membedakan batas per menit dari per hari. Dokumen galat Google mencantumkan `quota_exceeded` (harian) serta `rate_limit_exceeded` atau `too_many_requests` (per menit) di bawah 429 `RESOURCE_EXHAUSTED`, dan SIGRAK sudah menganggap id kuota per hari atau `quota_exceeded` sebagai batas harian.
 - [x] Masa simpan log pemakaian: 1 bulan (D-118).
 - [x] Kunci cadangan: ya, hanya dipakai bila semua kunci biasa tidak tersedia (D-119).
-- [x] Model bawaan Gemini 3.8 Flash dengan batas paket gratisnya (D-117); dicek ulang saat build.
+- [x] Rantai model `gemini-helium` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` dengan batas paket gratisnya (D-117, D-684); dicek 19 Desember 2026, dicek ulang sebelum peluncuran.

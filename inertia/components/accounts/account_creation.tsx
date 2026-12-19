@@ -17,7 +17,7 @@ type RoleChoice = { options: readonly SchoolRole[]; defaultRole: SchoolRole }
 
 /**
  * Making an account in one of the ways the school allows
- * (`accounts.creation_methods`, D-681): an email invitation, a WhatsApp
+ * (`accounts.creation_methods`, D-686): an email invitation, a WhatsApp
  * invitation link, or a username with an initial password the app
  * makes. Only the allowed ways are offered (a tab each, no tabs for one
  * way); none allowed shows how to change that. `base` is the page that

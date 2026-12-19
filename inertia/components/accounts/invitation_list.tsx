@@ -29,7 +29,7 @@ const stateTone: Record<OpenInvitation['state'], StatusTone> = {
 }
 
 /**
- * Invitations not yet accepted (D-182, D-681), by email or WhatsApp
+ * Invitations not yet accepted (D-182, D-686), by email or WhatsApp
  * link: who, how, state and date, then "Kirim ulang" (email) or "Buat
  * tautan baru" (WhatsApp: the old link stops working and the new one
  * shows once) and "Batalkan". `base` is `/guru` or `/sekolah/{id}`.

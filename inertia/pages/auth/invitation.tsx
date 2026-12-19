@@ -13,7 +13,7 @@ type Role = 'principal' | 'operator' | 'teacher'
 type Props = {
   /** Null for an unknown, used or expired link (one neutral page). */
   invitation: {
-    /** `whatsapp`: a link the operator sent by WhatsApp (D-681); it has no email. */
+    /** `whatsapp`: a link the operator sent by WhatsApp (D-686); it has no email. */
     channel: 'email' | 'whatsapp'
     mode: 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username'
     email: string | null
@@ -29,7 +29,7 @@ type Props = {
 }
 
 /**
- * /undangan/{token} (D-182, D-459, D-681): accept an invitation with a
+ * /undangan/{token} (D-182, D-459, D-686): accept an invitation with a
  * new account, with the existing account of the invited email (it keeps
  * its documents), or with the open session of that account. A WhatsApp
  * link has no email: the person picks a username (suggested from the
@@ -198,7 +198,7 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
 }
 
 /**
- * A WhatsApp link (D-681): the name the operator typed (editable), a
+ * A WhatsApp link (D-686): the name the operator typed (editable), a
  * username suggested from it and checked while typing, and a password.
  */
 function NewUsernameFields({

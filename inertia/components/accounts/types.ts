@@ -1,5 +1,5 @@
 /**
- * Props the account pages share (D-681): the ways a school allows to
+ * Props the account pages share (D-686): the ways a school allows to
  * make an account, and what a page shows once after making or resetting
  * one (app/accounts/once_shown.ts). Both once-shown props travel in the
  * session flash, so a reload no longer has them.

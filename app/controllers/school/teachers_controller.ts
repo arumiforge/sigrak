@@ -44,7 +44,7 @@ import {
 const BACK = '/guru'
 
 /**
- * Guru (operator only, D-182, D-681): the school's teachers and open
+ * Guru (operator only, D-182, D-686): the school's teachers and open
  * invitations; a teacher account made in one of the ways the school
  * allows (`accounts.creation_methods`): an email invitation, a WhatsApp
  * invitation link, or a username with an initial password; send again,
@@ -63,7 +63,7 @@ export default class TeachersController {
         .where('status', 'active')
         .preload('user')
         .orderBy('started_on', 'asc')
-      // Teachers who are also the principal or an operator here: Tim SIGRAK resets them (D-681).
+      // Teachers who are also the principal or an operator here: Tim SIGRAK resets them (D-686).
       const leaders = await trx
         .from('school_memberships')
         .where('school_id', membership.schoolId)
@@ -127,7 +127,7 @@ export default class TeachersController {
     return ctx.response.redirect().toPath(BACK)
   }
 
-  /** A WhatsApp invitation link (D-681): the page shows the wa.me link and message once. */
+  /** A WhatsApp invitation link (D-686): the page shows the wa.me link and message once. */
   async inviteWhatsApp(ctx: HttpContext) {
     const membership = requireRole(ctx, 'operator')
     const user = schoolUser(ctx)
@@ -153,7 +153,7 @@ export default class TeachersController {
     return ctx.response.redirect().toPath(BACK)
   }
 
-  /** A username with an initial password (D-681): the page shows the password once. */
+  /** A username with an initial password (D-686): the page shows the password once. */
   async createAccount(ctx: HttpContext) {
     const membership = requireRole(ctx, 'operator')
     const operator = schoolUser(ctx)
@@ -258,7 +258,7 @@ export default class TeachersController {
   }
 
   /**
-   * Resets a teacher's password (D-681): a new initial password shown
+   * Resets a teacher's password (D-686): a new initial password shown
    * once, or a set-password link for the operator's WhatsApp. Only for
    * an account whose every active membership is a teacher one in this
    * school; every session of the account ends. Logged.

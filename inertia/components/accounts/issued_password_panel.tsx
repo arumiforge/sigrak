@@ -9,7 +9,7 @@ import { CopyButton } from './copy_button'
 import type { IssuedPassword } from './types'
 
 /**
- * The initial password of an account just made or reset (D-681), shown
+ * The initial password of an account just made or reset (D-686), shown
  * once: it came in the session flash, so a reload drops it. The panel
  * takes focus and scrolls into view when it appears, offers "Salin data
  * masuk" (name, sign-in address, username or email, password) and

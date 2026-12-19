@@ -52,7 +52,7 @@ const NOT_SCHOOL_OWNED: Record<string, string> = {
     'a mailed secret token that names its own school (invitation_school_id); tested in accounts/invitations.spec.ts',
   'app.email_confirmation.show': 'a mailed secret token of one account, not a record id',
   'app.invitations.usernames':
-    'the username check of a WhatsApp invitation link (D-681): the secret token names its own school; tested in accounts/school_accounts.spec.ts',
+    'the username check of a WhatsApp invitation link (D-686): the secret token names its own school; tested in accounts/school_accounts.spec.ts',
   'app.early_access.invitation':
     'an early-access link token (RS-32), no school yet; tested in early_access/invitations.spec.ts',
   'app.early_access.npsn':

@@ -18,7 +18,7 @@ type Props = OnceShownProps & {
   users: {
     id: number
     name: string
-    /** An account has an email, a username or both (D-681). */
+    /** An account has an email, a username or both (D-686). */
     email: string | null
     username: string | null
     trial: {
@@ -37,7 +37,7 @@ type Props = OnceShownProps & {
 
 /**
  * Konsol /pengguna: find a school user by name, email or username,
- * change their own trial (D-459) and reset their password (D-681): a
+ * change their own trial (D-459) and reset their password (D-686): a
  * new initial password or a WhatsApp set-password link, shown once at
  * the top of the page.
  */

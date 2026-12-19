@@ -311,7 +311,7 @@ export async function login(
 
 /**
  * GET and POST /masuk only, without the 2FA code step. On app. the
- * form's one field is `login` (an email or a username, D-681); an
+ * form's one field is `login` (an email or a username, D-686); an
  * `email` given here is sent as `login`.
  */
 export async function passwordStep(
