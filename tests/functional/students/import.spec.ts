@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
-import { readdir } from 'node:fs/promises'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import type { ApiClient } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
@@ -569,11 +570,21 @@ test.group('Students | import', (group) => {
   test('no temporary upload file is left behind, also when the request is refused', async ({
     client,
     assert,
+    cleanup,
   }) => {
     const { school: target } = await school()
     const operator = await signInAs(client, target)
     const teacher = await signInAs(client, target, 'teacher')
-    const before = new Set(await readdir(tmpdir()))
+    // A temporary folder of its own: other programs (Docker's runc) write to the shared one.
+    const sharedTmp = process.env.TMPDIR
+    const ownTmp = await mkdtemp(join(tmpdir(), 'sigrak-import-'))
+    cleanup(async () => {
+      if (sharedTmp === undefined) delete process.env.TMPDIR
+      else process.env.TMPDIR = sharedTmp
+      await rm(ownTmp, { recursive: true, force: true })
+    })
+    process.env.TMPDIR = ownTmp
+    assert.equal(tmpdir(), ownTmp)
     const file = await xlsx([['Ani', null, null, 'Perempuan']])
     await preview(client, operator, [['Ani', null, null, 'Perempuan']])
     await save(client, operator, [['Ani', null, null, 'Perempuan']])
@@ -595,9 +606,7 @@ test.group('Students | import', (group) => {
     ;({ response } = await upload(client, operator, PAGE, file))
     // The web throttle answers with a redirect back and its message.
     assert.equal(response.status(), 302)
-    const after = await readdir(tmpdir())
-    const left = after.filter((name) => !before.has(name))
-    assert.deepEqual(left, [])
+    assert.deepEqual(await readdir(ownTmp), [])
     assert.lengthOf(await pupils(target), 1)
   })
 
