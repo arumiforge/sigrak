@@ -482,6 +482,10 @@ test.group('School roles | effective roles and the matrix page (D-690)', (group)
     assert.isFalse(manual.available)
     assert.deepInclude(manual.cells, { role: 'guru_piket', scope: 'today', editable: true })
     assert.deepInclude(manual.cells, { role: 'operator', scope: 'all_any_date', editable: false })
+    const board = props.powers.find((power) => power.key === 'attendance.board_names')!
+    assert.deepInclude(board.cells, { role: 'guru_piket', scope: 'today', editable: true })
+    // The availability of added roles is on `roles`, not in a list of its own.
+    assert.notProperty(props, 'addedRoles')
     // Counselling: the Guru BK reads only the pupils they handle (D-522); the row is locked.
     const counselling = props.powers.find((power) => power.key === 'counselling.records')!
     assert.isTrue(counselling.locked)

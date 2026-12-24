@@ -43,11 +43,12 @@ Effective roles of a request = the active base membership's role ∪ the user's 
 
 ### 3.1 Catalogue and defaults (code)
 
-`app/school_roles/powers.ts`, one entry per power: `key`, `feature` (the feature switch the power belongs to), `group`, `scopes` (allowed cell values) and `defaults` per editable role.
+`app/school_roles/powers.ts`, one entry per power: `key`, `feature` (the feature switch the power belongs to; null: always on), `group`, `scopes` (allowed cell values), `defaults` per role, and optionally `undated` and `locked` (the whole row, §3.2).
 
 - **Cells hold a scope** (pack §5): `none`, `numbers` (counts only), `today`, `own_class` (wali kelas, within the backdating limit), `handled_pupils` (only pupils this person is the one responsible for, any date; refused unless the check's target says so; the Guru BK's counselling records, D-522), `all` (within the backdating limit), `all_any_date` (no limit), `yes` (no pupil data). A role missing from `defaults` is `none`.
+- **Dates fail closed:** `today`, `own_class` and `all` refuse a check without a date. Only the catalogue lifts this, never the caller: `undated: true` marks the powers that are not about one date and have no backdating limit in §11.1 (`attendance.recap`, `attendance.leave_attachments`, `attendance.log`). A date that is given is still checked.
 - **Editable columns:** `teacher` (the pack's "Staf"), `wali_kelas`, `guru_piket`, `wakil_kepala`, `guru_bk`.
-- **Defaults** are the §11.1 table, one power per row. Wakil kepala holds exactly its §11.1 column (owner).
+- **Defaults** are the §11.1 table; a row whose rights differ in kind is split into several powers (leave: enter, view, verify). Today's board with names (`attendance.board_names`) is `today`, and `own_class` for wali kelas. Wakil kepala holds exactly its §11.1 column (owner).
 - **Powers ship before their screens:** the attendance powers are declared now; the attendance build calls them. A power whose feature is not shipped shows in the matrix with "Belum tersedia".
 - **Labels** in the new `resources/lang/id/school_roles.json` (`powers.<key>`, `scopes.<scope>`); role names in `accounts.roles.*` and the D-563 term keys `terms.role.<role>`.
 
@@ -84,24 +85,26 @@ A new change subject `school_role_power`, key `<role>:<power>`, school level, va
 
 ```
 schoolCan(ctx, power, target?) =
-  features.enabled(power.feature, school, user)
+  (power.feature is null ∨ (it is a registered switch ∧ features.enabled(power.feature, school, user)))
   ∧ ∃ role ∈ effectiveRoles(ctx): covers(scopeOf(school, role, power), target)
-effectiveRoles: base role ∪ added roles whose availability switch is on ∪ wali_kelas
-covers: all_any_date → any pupil, any date; all → date ≥ today − backdating limit;
+effectiveRoles: the active base role; for `teacher` also ∪ added roles whose availability switch is on ∪ wali_kelas
+covers: all_any_date → any pupil, any date; all → date ≥ today − backdating limit (limit unknown: today only);
         own_class → target class ∈ the user's homeroom classes ∧ date window;
         handled_pupils → the target says the user is the one responsible, any date;
-        today → date = today (Asia/Jakarta); numbers → aggregate only; yes → no target
+        today → date = today (Asia/Jakarta); numbers → aggregate only; yes → no target;
+        today, own_class, all without a date → refused, unless the power is `undated`;
+        a date after today → refused (every scope but numbers and yes)
 ```
 
-`app/school_roles/access.ts` loads the school's cells once per request (stamp-checked cache per school in b2; code defaults only in b1). Menus and the palette hide what `schoolCan` refuses (as D-577). Existing `requireRole` checks stay for the locked operator/principal actions; new code uses `requirePower(ctx, power, target)`.
+`app/school_roles/access.ts` reads the effective roles once per request and uses the code defaults in b1; b2 adds the school's cells (stamp-checked cache per school). As the screens ship, menus and the palette hide what `schoolCan` refuses (as D-577). Existing `requireRole` checks stay for the locked operator/principal actions; new code uses `requirePower(ctx, power, target)`.
 
 ## 4. Giving and removing roles (D-691)
 
 - **Endpoints:** app (operator group, `start/routes/auth.ts`): `POST /guru/:membership/peran` (body `role`), `POST /guru/:membership/peran/:peran/cabut`, `:peran` ∈ `guru-piket`, `wakil-kepala`, `guru-bk`. Console (`start/routes/console.ts`): `POST /sekolah/:school/anggota/:membership/peran` and `…/peran/:peran/cabut`, under the power that guards console invitations today.
-- **Rules (`app/school_roles/grants.ts`, one tenant transaction):** the target is an active `teacher` row of this school; the role's switch is on for the school; giving an active role is a no-op, removing an absent one is refused neutrally; the operator never gives or removes a role on their own account (Tim SIGRAK does, from the console); rate limited per account (D-479). The operator needs no power of the role it gives (D-682 lets it give Guru BK, whose content it cannot read); the safeguards are the log and the principal's notice.
-- **Log:** a `school_role_events` row (`school_id`, `user_id`, `role`, `action` ∈ {`grant`, `remove`, `ended_with_teacher`, `bk_password_reset`}, `by_user_id` / `by_staff_id`, `created_at`, `principal_seen_at` nullable; RLS by school) plus `logSystemActivity('school_role.grant' | 'school_role.remove', …)`. Operator and principal read the events in the school's log page (D-562).
-- **Principal's notice:** Persetujuan only, no email (owner): a list "Perubahan peran" with "Tandai sudah dibaca", counted in the principal's existing header badge until `principal_seen_at` is set. The R5 notifications table may later feed the bell from the same rows.
-- **Guru BK reset (owner):** the operator's reset of an account that holds an active `guru_bk` row stays allowed; it writes a `bk_password_reset` event (the principal sees it on Persetujuan) and the Guru BK's confirmed email gets the existing reset notice (D-688).
+- **Rules (`app/school_roles/grants.ts`, one transaction: tenant in the app, staff in the console):** the target is an active `teacher` row of this school; giving needs the role's switch on for the school, removing does not; giving an active role is a no-op, removing an absent one is refused neutrally; the operator never gives or removes a role on their own account (Tim SIGRAK does, from the console); rate limited per account (D-479). The operator needs no power of the role it gives (D-682 lets it give Guru BK, whose content it cannot read); the safeguards are the log and the principal's notice.
+- **Log:** a `school_role_events` row (`school_id`, `user_id`, `role`, `action` ∈ {`grant`, `remove`, `ended_with_teacher`, `bk_password_reset`}, `by_user_id` / `by_staff_id`, `created_at`, `principal_seen_at` nullable; RLS by school) plus `logSystemActivity('school_role.grant' | 'school_role.remove', …)` (`logStaffActivity` in the console). Operator and principal read the events on Log pengaturan (`/log-pengaturan`, prop `roleChanges`: newest first, at most 100; D-562).
+- **Principal's notice:** Persetujuan only, no email (owner): a list "Perubahan peran" (at most 100 rows, unread first, plus the total unread count) with "Tandai sudah dibaca"; unread rows count in the principal's existing header badge until `principal_seen_at` is set. Marking (`POST /persetujuan/perubahan-peran/tandai-dibaca`) sends the ids of the unread rows listed (`ids`, 1 to 100), so rows the page never showed stay unread. The R5 notifications table may later feed the bell from the same rows.
+- **Guru BK reset (owner):** the operator's reset of an account with a `guru_bk` row in the school, active or ended, stays allowed (removing the role first does not hide the reset); it writes a `bk_password_reset` event (the principal sees it on Persetujuan) and the Guru BK's confirmed email gets the existing reset notice (D-688).
 - **Ending a teacher's membership** ends their added roles with an `ended_with_teacher` event.
 
 ## 5. `docs/final/data-model.md` rows (RS-92's rows)

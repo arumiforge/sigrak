@@ -9,7 +9,6 @@ import {
   type PowerGroup,
   type RoleScope,
 } from '~/components/accounts/added_roles'
-import type { AddedRoleState } from '~/components/accounts/types'
 import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { Icon } from '~/components/icon'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -37,7 +36,6 @@ type RoleColumn = {
 
 type Props = {
   roles: RoleColumn[]
-  addedRoles: AddedRoleState[]
   powers: MatrixPower[]
 }
 

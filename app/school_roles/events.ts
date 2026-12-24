@@ -6,10 +6,12 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
  * The log of added school roles (RS-92 part b1; D-691; design §4):
  * `school_role_events` rows for giving and removing a role, its ending
  * with the teacher row (written by the database trigger) and the
- * operator's password reset of a Guru BK. The principal reads them on
- * Persetujuan as "Perubahan peran"; unread rows count in the principal's
- * header badge until "Tandai sudah dibaca" sets `principal_seen_at`, the
- * only column the app may change. No email (owner).
+ * operator's password reset of an account that holds or once held Guru
+ * BK in the school. The principal reads them on Persetujuan as
+ * "Perubahan peran"; unread rows count in the principal's header badge
+ * until "Tandai sudah dibaca" sets `principal_seen_at`, the only column
+ * the app may change. Operator and principal read them in Log pengaturan
+ * (D-562). No email (owner).
  *
  * Every read and write runs in a tenant transaction of the school: the
  * table has row-level security by school (D-398).
@@ -20,8 +22,8 @@ export type RoleEventAction = 'grant' | 'remove' | 'ended_with_teacher' | 'bk_pa
 /** Who did it: a school user, a Tim SIGRAK staff member, or nobody known. */
 export type RoleEventActor = { userId: number } | { staffId: number } | null
 
-/** How many rows the Persetujuan list shows; unread ones count in full. */
-const LIST_LIMIT = 100
+/** How many rows a list shows, and one request marks read; unread ones count in full. */
+export const LIST_LIMIT = 100
 
 export async function recordRoleEvent(
   trx: QueryClientContract,
@@ -71,14 +73,22 @@ function iso(value: Date | string) {
   return (value instanceof Date ? value : new Date(value)).toISOString()
 }
 
-/** The school's role changes, unread first, then newest first (at most `LIST_LIMIT`). */
-export async function roleChangesFor(trx: QueryClientContract, schoolId: number) {
-  const rows = (await trx
+/**
+ * The school's role changes, newest first (at most `LIST_LIMIT`);
+ * `unreadFirst` lists the unread ones before the others (Persetujuan).
+ */
+export async function roleChangesFor(
+  trx: QueryClientContract,
+  schoolId: number,
+  { unreadFirst = false }: { unreadFirst?: boolean } = {}
+) {
+  const query = trx
     .from('school_role_events as e')
     .leftJoin('users as u', 'u.id', 'e.user_id')
     .leftJoin('users as a', 'a.id', 'e.by_user_id')
     .where('e.school_id', schoolId)
-    .orderByRaw('(e.principal_seen_at IS NULL) DESC')
+  if (unreadFirst) query.orderByRaw('(e.principal_seen_at IS NULL) DESC')
+  const rows = (await query
     .orderBy('e.created_at', 'desc')
     .orderBy('e.id', 'desc')
     .limit(LIST_LIMIT)
@@ -125,30 +135,23 @@ export async function unseenRoleChangeCount(schoolId: number, userId: number) {
 }
 
 /**
- * "Tandai sudah dibaca": marks the school's unread rows read, up to and
- * including `throughPublicId` (the newest row the page showed) in the
- * list's order (`created_at`, then `id`), so a change listed after it
- * stays unread. The database compares the stored times, because a
- * JavaScript date drops the microseconds. An unknown row marks nothing;
- * without `throughPublicId`, every unread row is marked. Returns how
- * many rows were marked.
+ * "Tandai sudah dibaca": marks the rows the page showed (`publicIds`)
+ * read. Only unread rows of this school change, so a change the list
+ * never showed (beyond `LIST_LIMIT`, or made after the page loaded)
+ * stays unread, and an unknown id or another school's marks nothing.
+ * Returns how many rows were marked.
  */
 export async function markRoleChangesSeen(
   trx: QueryClientContract,
   schoolId: number,
-  throughPublicId?: string
+  publicIds: readonly string[]
 ) {
-  const query = trx
-    .from('school_role_events')
-    .where('school_id', schoolId)
-    .whereNull('principal_seen_at')
-  if (throughPublicId) {
-    query.whereRaw(
-      `(created_at, id) <= (
-        SELECT shown.created_at, shown.id FROM school_role_events AS shown
-         WHERE shown.school_id = ? AND shown.public_id = ?)`,
-      [schoolId, throughPublicId]
-    )
-  }
-  return Number(await query.update({ principal_seen_at: trx.raw('now()') }))
+  return Number(
+    await trx
+      .from('school_role_events')
+      .where('school_id', schoolId)
+      .whereNull('principal_seen_at')
+      .whereIn('public_id', [...publicIds])
+      .update({ principal_seen_at: trx.raw('now()') })
+  )
 }

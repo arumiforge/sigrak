@@ -8,7 +8,11 @@ import { schoolLog } from '#configuration/history'
 import { labelKey } from '#configuration/types'
 import { defaultTextOf } from '#configuration/texts'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
-import { markRoleChangesSeen, roleChangesFor } from '../../school_roles/events.js'
+import {
+  markRoleChangesSeen,
+  roleChangesFor,
+  unseenRoleChangeCountIn,
+} from '../../school_roles/events.js'
 import { markRoleChangesSeenValidator } from '#validators/school_roles'
 
 /**
@@ -21,13 +25,14 @@ import { markRoleChangesSeenValidator } from '#validators/school_roles'
  * Log pengaturan (part d, §11.2): the school's operator and principal
  * see what changed in their school's settings, including Global and
  * Wilayah changes that reach it and the changes the principal rejected.
- * Tim SIGRAK shows by role, never by name (D-568).
+ * Tim SIGRAK shows by role, never by name (D-568). The page also lists
+ * the school's role changes, newest first (D-691).
  *
  * Perubahan peran (RS-92 part b1, D-691): the principal also sees the
  * school's role changes (Guru piket, Wakil kepala, Guru BK given,
  * removed or ended with the teacher row, and an operator's reset of a
- * Guru BK), unread first, and marks them read; unread ones count in the
- * header badge. No email.
+ * Guru BK), unread first, and marks the ones shown read; unread ones
+ * count in the header badge. No email.
  */
 
 const PATH = '/persetujuan'
@@ -46,22 +51,25 @@ export default class ApprovalsController {
         ...view,
         items: view.items.map((item) => ({ ...item, type: settingTypeOf(item) })),
       }))
-    const roleChanges = await tenantTransaction((trx) => roleChangesFor(trx, membership.schoolId))
+    const { roleChanges, roleChangesUnread } = await tenantTransaction(async (trx) => ({
+      roleChanges: await roleChangesFor(trx, membership.schoolId, { unreadFirst: true }),
+      roleChangesUnread: await unseenRoleChangeCountIn(trx, membership.schoolId),
+    }))
     return ctx.inertia.render('school/approvals', {
       waiting: typed(requests.waiting),
       scheduled: typed(requests.scheduled),
       decided: typed(requests.decided),
       roleChanges,
-      // The newest unread row, sent back with "Tandai sudah dibaca"; null when all are read.
-      roleChangesThrough: roleChanges.find((change) => !change.seen)?.publicId ?? null,
+      // Every unread change of the school, also those beyond the rows listed.
+      roleChangesUnread,
     })
   }
 
-  /** `POST /persetujuan/perubahan-peran/tandai-dibaca` (body `through`, optional). */
+  /** `POST /persetujuan/perubahan-peran/tandai-dibaca` (body `ids`: the rows the page showed). */
   async markRoleChangesSeen(ctx: HttpContext) {
     const membership = requireRole(ctx, 'principal')
-    const { through } = await ctx.request.validateUsing(markRoleChangesSeenValidator)
-    await tenantTransaction((trx) => markRoleChangesSeen(trx, membership.schoolId, through))
+    const { ids } = await ctx.request.validateUsing(markRoleChangesSeenValidator)
+    await tenantTransaction((trx) => markRoleChangesSeen(trx, membership.schoolId, ids))
     ctx.session.flash('success', ctx.i18n.t('school_roles.flash.seen'))
     return ctx.response.redirect().toPath(PATH)
   }
@@ -72,6 +80,7 @@ export default class ApprovalsController {
       throw new RoleRequiredException()
     }
     const entries = await schoolLog(membership.schoolId, membership.userId)
+    const roleChanges = await tenantTransaction((trx) => roleChangesFor(trx, membership.schoolId))
     return ctx.inertia.render('school/setting_log', {
       entries: entries.map((entry) => ({
         ...entry,
@@ -96,6 +105,7 @@ export default class ApprovalsController {
               : ctx.i18n.t('configuration.log.staff')
             : (entry.actor.name ?? ctx.i18n.t('configuration.log.former_user')),
       })),
+      roleChanges,
     })
   }
 

@@ -89,6 +89,30 @@ test.group('School roles | the power catalogue (D-690)', () => {
     assert.throws(() => powerEntry('attendance.nothing'), UnknownPowerError as never)
   })
 
+  test('today’s board with names is for today; Wali kelas sees their own class (§11.1)', ({
+    assert,
+  }) => {
+    const board = powerEntry('attendance.board_names')
+    assert.equal(defaultScopeOf(board, 'wali_kelas'), 'own_class')
+    assert.equal(defaultScopeOf(board, 'teacher'), 'none')
+    for (const role of [
+      'guru_piket',
+      'guru_bk',
+      'wakil_kepala',
+      'principal',
+      'operator',
+    ] as const) {
+      assert.equal(defaultScopeOf(board, role), 'today', role)
+    }
+  })
+
+  test('only the powers without a date limit in §11.1 are undated', ({ assert }) => {
+    assert.deepEqual(
+      POWERS.filter((power) => power.undated).map((power) => power.key),
+      ['attendance.recap', 'attendance.leave_attachments', 'attendance.log']
+    )
+  })
+
   test('principal and operator columns and the locked rows are never editable', ({ assert }) => {
     for (const power of POWERS) {
       assert.isFalse(isEditableCell(power, 'principal'), power.key)
@@ -139,6 +163,30 @@ test.group('School roles | covering a target (design §3.6)', () => {
     assert.isFalse(covers('all', { date: '2026-12-20', backdatingDays: 3 }, own, NOW))
     assert.isTrue(covers('all_any_date', { date: '2020-01-01' }, own, NOW))
     assert.isFalse(covers('all_any_date', { date: '2026-12-20' }, own, NOW))
+  })
+
+  test('without a date, the date-limited scopes refuse', ({ assert }) => {
+    assert.isFalse(covers('today', undefined, own, NOW))
+    assert.isFalse(covers('today', { classId: 4 }, own, NOW))
+    assert.isFalse(covers('own_class', { classId: 4 }, own, NOW))
+    assert.isFalse(covers('own_class', { classId: 4, backdatingDays: 7 }, own, NOW))
+    assert.isFalse(covers('all', undefined, own, NOW))
+    assert.isFalse(covers('all', { backdatingDays: 7 }, own, NOW))
+    assert.isFalse(covers('all', { date: '' }, own, NOW))
+    // No date limit to miss.
+    assert.isTrue(covers('all_any_date', undefined, own, NOW))
+  })
+
+  test('an undated power needs no date, but the class and a given date still count', ({
+    assert,
+  }) => {
+    assert.isTrue(covers('own_class', { classId: 4 }, own, NOW, true))
+    assert.isFalse(covers('own_class', { classId: 5 }, own, NOW, true))
+    assert.isFalse(covers('own_class', undefined, own, NOW, true))
+    assert.isTrue(covers('all', undefined, own, NOW, true))
+    assert.isFalse(covers('all', { date: '2026-12-18' }, own, NOW, true))
+    assert.isFalse(covers('own_class', { classId: 4, date: '2026-12-20' }, own, NOW, true))
+    assert.isFalse(covers('none', undefined, own, NOW, true))
   })
 
   test('handled pupils are refused unless the target says this person is responsible', ({

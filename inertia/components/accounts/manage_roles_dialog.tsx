@@ -43,6 +43,10 @@ export function ManageRolesDialog({
   const [sending, setSending] = useState<AddedRole | null>(null)
   const [confirming, setConfirming] = useState<AddedRole | null>(null)
   const [failed, setFailed] = useState(false)
+  // The dialog keeps its last teacher while it closes, so the title does not lose the name.
+  const [last, setLast] = useState(target)
+  if (target && target !== last) setLast(target)
+  const shown = target ?? last
 
   const close = () => {
     if (sending) return
@@ -78,8 +82,8 @@ export function ManageRolesDialog({
     )
   }
 
-  const name = target?.name ?? ''
-  const held = target?.held ?? []
+  const name = shown?.name ?? ''
+  const held = shown?.held ?? []
 
   return (
     <ResponsiveDialog
@@ -94,7 +98,7 @@ export function ManageRolesDialog({
       }
     >
       <div className="space-y-3">
-        {target?.readOnly && (
+        {shown?.readOnly && (
           <Alert variant="info" data-testid="roles-read-only">
             <AlertDescription>{t('school_roles.manage.self')}</AlertDescription>
           </Alert>
@@ -112,7 +116,7 @@ export function ManageRolesDialog({
               held={held}
               name={name}
               staff={staff}
-              readOnly={target?.readOnly ?? false}
+              readOnly={shown?.readOnly ?? false}
               busy={sending !== null}
               sending={sending === choice.role}
               confirming={confirming === choice.role}

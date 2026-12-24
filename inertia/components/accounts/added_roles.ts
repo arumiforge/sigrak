@@ -36,6 +36,20 @@ export function shownChanges<Change extends { seen: boolean }>(
   return changes.filter((change) => !change.seen || ++read <= READ_CHANGES_SHOWN)
 }
 
+/** The most ids one "Tandai sudah dibaca" sends (the server's list and limit). */
+export const MARK_SEEN_LIMIT = 100
+
+/**
+ * The unread rows on screen, whose ids "Tandai sudah dibaca" sends, so a
+ * change the page never showed stays unread. Folding hides read rows only.
+ */
+export function unreadIdsOf(changes: readonly { publicId: string; seen: boolean }[]): string[] {
+  return shownChanges(changes, false)
+    .filter((change) => !change.seen)
+    .slice(0, MARK_SEEN_LIMIT)
+    .map((change) => change.publicId)
+}
+
 /* ----------------------------------------------------------------------
  * The matrix (Peran sekolah)
  * -------------------------------------------------------------------- */

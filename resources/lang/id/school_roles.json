@@ -173,6 +173,7 @@
     "title": "Perubahan peran",
     "intro": "Peran guru piket, wakil kepala sekolah, dan guru BK yang diberikan atau dicabut di sekolah Anda.",
     "unread": "{count} belum dibaca",
+    "not_listed": "{count} perubahan lain yang belum dibaca belum tampil di sini. Perubahan itu muncul setelah Anda menandai daftar ini sudah dibaca.",
     "new": "Baru",
     "by": "Oleh {actor}",
     "mark_seen": "Tandai sudah dibaca",

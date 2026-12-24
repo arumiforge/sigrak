@@ -5,7 +5,7 @@ import { featureRegistry } from '#configuration/features/registry'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { roleAvailabilityFor } from '../../school_roles/grants.js'
 import { defaultScopeOf, isEditableCell, MATRIX_ROLES, POWERS } from '../../school_roles/powers.js'
-import { ADDED_ROLES, isAddedRole } from '../../school_roles/roles.js'
+import { isAddedRole } from '../../school_roles/roles.js'
 
 /**
  * Sekolah: Peran sekolah (RS-92 part b1; D-690; design §3): the school
@@ -44,7 +44,6 @@ export default class SchoolRolesController {
         // Added roles only: false is "Nonaktif" (the switch is off for this school).
         available: isAddedRole(role) ? availability[role] : true,
       })),
-      addedRoles: ADDED_ROLES.map((role) => ({ role, available: availability[role] })),
       powers: POWERS.map((power) => ({
         key: power.key,
         group: power.group,

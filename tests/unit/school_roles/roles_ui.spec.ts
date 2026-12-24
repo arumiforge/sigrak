@@ -18,11 +18,26 @@ const roles = (await import(modulePath)) as {
   READ_CHANGES_SHOWN: number
   roleActionOf: (choice: Held, held: Held[]) => string
   removeRolePath: (action: string, role: string) => string
+  MARK_SEEN_LIMIT: number
+  unreadIdsOf: (changes: { publicId: string; seen: boolean }[]) => string[]
   shownChanges: <T extends { seen: boolean }>(changes: T[], showAll: boolean) => T[]
   powerGroupsOf: (powers: Power[]) => Group[]
   heldGroupsOf: (groups: Group[], role: string) => Group[]
   scopeOf: (power: Power, role: string) => string
   usedScopesOf: (powers: Power[]) => string[]
+}
+
+type Item = { key: string; href: string; label: string }
+const navigationPath = '../../../inertia/lib/navigation.ts'
+const navigation = (await import(navigationPath)) as {
+  appNavFor: (role: string, menus: Record<string, string[]>) => Item[]
+  isActive: (item: Item, url: string) => boolean
+  crumbsFor: (
+    items: Item[],
+    url: string,
+    title: string,
+    translate: (key: string) => string
+  ) => { label: string; href?: string }[]
 }
 
 const power = (key: string, available: boolean, cells: Record<string, string>): Power => ({
@@ -73,9 +88,43 @@ test.group('Perubahan peran (RS-92 part b1)', () => {
     assert.deepEqual(roles.shownChanges(all, true), all)
     assert.lengthOf(roles.shownChanges(unread, false), 12)
   })
+
+  test('marking read sends only the unread rows on screen, at most the limit', ({ assert }) => {
+    const rows = (count: number, seen: boolean) =>
+      Array.from({ length: count }, (_, id) => ({
+        publicId: `${seen ? 'read' : 'new'}-${id}`,
+        seen,
+      }))
+    assert.deepEqual(roles.unreadIdsOf([...rows(2, false), ...rows(9, true)]), ['new-0', 'new-1'])
+    assert.deepEqual(roles.unreadIdsOf(rows(3, true)), [])
+    assert.lengthOf(
+      roles.unreadIdsOf(rows(roles.MARK_SEEN_LIMIT + 1, false)),
+      roles.MARK_SEEN_LIMIT
+    )
+  })
 })
 
 test.group('Peran sekolah matrix (RS-92 part b1)', () => {
+  test('the page belongs to Pengaturan sekolah in the menu and the breadcrumb', ({ assert }) => {
+    const items = navigation.appNavFor('operator', {
+      operator: ['teachers', 'setting_log', 'school_settings'],
+    })
+    const active = (url: string) =>
+      items.filter((item) => navigation.isActive(item, url)).map(({ key }) => key)
+    assert.deepEqual(active('/peran-sekolah'), ['school_settings'])
+    assert.deepEqual(active('/pengaturan-sekolah/kop'), ['school_settings'])
+    assert.deepEqual(active('/log-pengaturan'), ['setting_log'])
+    assert.deepEqual(active('/peran-sekolah-lain'), [])
+    assert.deepEqual(
+      navigation.crumbsFor(items, '/peran-sekolah', 'Peran sekolah', (key) => key),
+      [
+        { label: 'nav.sections.school' },
+        { label: 'nav.school_settings', href: '/pengaturan-sekolah' },
+        { label: 'Peran sekolah' },
+      ]
+    )
+  })
+
   test('powers group in the server order; a group is unavailable only as a whole', ({ assert }) => {
     const groups = roles.powerGroupsOf(POWERS)
     assert.deepEqual(

@@ -12,7 +12,7 @@ import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { transition } from '~/lib/motion'
 import { cn } from '~/lib/utils'
-import { shownChanges } from './added_roles'
+import { shownChanges, unreadIdsOf } from './added_roles'
 import type { AddedRole } from './types'
 
 /** `RoleChangeView` of app/school_roles/events.ts. */
@@ -39,29 +39,17 @@ const actionIcon: Record<RoleChange['action'], IconName> = {
 /**
  * "Perubahan peran" on the principal's Persetujuan (RS-92 part b1,
  * D-691): who got or lost an added role, and an operator's reset of a
- * Guru BK. Unread rows come first, say "Baru" and count in the header
- * badge until "Tandai sudah dibaca", which marks only what this page
- * showed (`through`). Read rows stay as a short log.
+ * Guru BK. Unread rows come first and say "Baru". `unread` is the
+ * school's total, the same number the header badge counts; the page
+ * lists at most 100 rows, so a line says how many unread ones are not
+ * listed yet. "Tandai sudah dibaca" sends the ids of the unread rows on
+ * screen, and only those are marked. Read rows stay as a short log.
  */
-export function RoleChanges({
-  changes,
-  through,
-}: {
-  changes: RoleChange[]
-  through: string | null
-}) {
+export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread: number }) {
   const t = useT()
-  const when = useFormatWhen()
-  const [showAll, setShowAll] = useState(false)
   const [marking, setMarking] = useState(false)
-  const unread = changes.filter((change) => !change.seen).length
-  const shown = shownChanges(changes, showAll)
-  const folded = shownChanges(changes, false).length < changes.length
-
-  const actorOf = ({ actor }: RoleChange) =>
-    actor.kind === 'user'
-      ? (actor.name ?? t('school_roles.actors.former_user'))
-      : t(`school_roles.actors.${actor.kind}`)
+  const ids = unreadIdsOf(changes)
+  const notListed = Math.max(0, unread - ids.length)
 
   return (
     <section aria-labelledby="role-changes-title" className="space-y-3" data-testid="role-changes">
@@ -80,18 +68,22 @@ export function RoleChanges({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{t('school_roles.changes.intro')}</p>
         </div>
-        {unread > 0 && (
+        {ids.length > 0 && (
           <Button
             type="button"
             size="sm"
             variant="outline"
             loading={marking}
             onClick={() =>
-              router.post(MARK_SEEN, through ? { through } : {}, {
-                preserveScroll: true,
-                onStart: () => setMarking(true),
-                onFinish: () => setMarking(false),
-              })
+              router.post(
+                MARK_SEEN,
+                { ids },
+                {
+                  preserveScroll: true,
+                  onStart: () => setMarking(true),
+                  onFinish: () => setMarking(false),
+                }
+              )
             }
             data-testid="mark-role-changes-seen"
           >
@@ -100,7 +92,55 @@ export function RoleChanges({
           </Button>
         )}
       </div>
+      {notListed > 0 && (
+        <p className="text-sm" data-testid="role-changes-not-listed">
+          {t('school_roles.changes.not_listed', { count: formatNumber(notListed) })}
+        </p>
+      )}
+      <RoleChangeList changes={changes} />
+    </section>
+  )
+}
 
+/**
+ * The same changes on Log pengaturan, for the operator and the principal
+ * (D-691): newest first and read only, so no row says "Baru" and nothing
+ * can be marked, whatever the principal has read.
+ */
+export function RoleChangeLog({ changes }: { changes: RoleChange[] }) {
+  const t = useT()
+  return (
+    <section
+      aria-labelledby="role-change-log-title"
+      className="space-y-3"
+      data-testid="role-change-log"
+    >
+      <div>
+        <h2 id="role-change-log-title" className="text-lg font-bold">
+          {t('school_roles.changes.title')}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t('school_roles.changes.intro')}</p>
+      </div>
+      <RoleChangeList changes={changes.map((change) => ({ ...change, seen: true }))} />
+    </section>
+  )
+}
+
+/** The rows, with the read ones folded after the first few, or the empty state. */
+function RoleChangeList({ changes }: { changes: RoleChange[] }) {
+  const t = useT()
+  const when = useFormatWhen()
+  const [showAll, setShowAll] = useState(false)
+  const shown = shownChanges(changes, showAll)
+  const folded = shownChanges(changes, false).length < changes.length
+
+  const actorOf = ({ actor }: RoleChange) =>
+    actor.kind === 'user'
+      ? (actor.name ?? t('school_roles.actors.former_user'))
+      : t(`school_roles.actors.${actor.kind}`)
+
+  return (
+    <>
       {changes.length === 0 ? (
         <EmptyState compact icon="access" description={t('school_roles.changes.empty')} />
       ) : (
@@ -160,6 +200,6 @@ export function RoleChanges({
             : t('school_roles.changes.show_all', { count: formatNumber(changes.length) })}
         </Button>
       )}
-    </section>
+    </>
   )
 }

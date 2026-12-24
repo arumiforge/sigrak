@@ -13,6 +13,8 @@ import { EDITABLE_ROLES, LOCKED_ROLES } from './roles.js'
  *   backdating limit); `handled_pupils` (only pupils this person is the
  *   one responsible for, any date; the check must say so); `all` (within the backdating limit);
  *   `all_any_date` (no limit); `yes` (an action without pupil data).
+ * - `today`, `own_class` and `all` are refused when a check names no
+ *   date, unless the power is marked `undated`.
  * - The editable columns are `teacher`, `wali_kelas`, `guru_piket`,
  *   `wakil_kepala` and `guru_bk`; a role missing from `defaults` is
  *   `none`. A school's changed cells come in b2 (`school_role_powers`).
@@ -56,6 +58,13 @@ export interface PowerEntry {
   scopes: readonly Scope[]
   /** The code default per role (§11.1); a role left out is `none`. */
   defaults: Partial<Record<EditableRole | LockedRole, Scope>>
+  /**
+   * The power is not about one date and §11.1 gives it no date limit, so
+   * a check may leave the date out. Left out, `today`, `own_class` and
+   * `all` refuse a check without a date (fail closed): only the
+   * catalogue says so, never the caller.
+   */
+  undated?: boolean
   /** The whole row is fixed in code: no school change, every column read-only (§3.2). */
   locked?: boolean
 }
@@ -81,17 +90,18 @@ export const POWERS: readonly PowerEntry[] = [
     },
   },
   {
+    // Today's board; another date is the class list or the recap.
     key: 'attendance.board_names',
     group: 'attendance',
     feature: ATTENDANCE,
-    scopes: ['none', 'own_class', 'all_any_date'],
+    scopes: ['none', 'today', 'own_class', 'all_any_date'],
     defaults: {
       wali_kelas: 'own_class',
-      guru_piket: 'all_any_date',
-      guru_bk: 'all_any_date',
-      wakil_kepala: 'all_any_date',
-      principal: 'all_any_date',
-      operator: 'all_any_date',
+      guru_piket: 'today',
+      guru_bk: 'today',
+      wakil_kepala: 'today',
+      principal: 'today',
+      operator: 'today',
     },
   },
   {
@@ -109,9 +119,11 @@ export const POWERS: readonly PowerEntry[] = [
     },
   },
   {
+    // A period or a pupil's history; how far back a Wali kelas sees is a school setting (D-614).
     key: 'attendance.recap',
     group: 'attendance',
     feature: ATTENDANCE,
+    undated: true,
     scopes: ['none', 'own_class', 'all_any_date'],
     defaults: {
       wali_kelas: 'own_class',
@@ -190,6 +202,7 @@ export const POWERS: readonly PowerEntry[] = [
     key: 'attendance.leave_attachments',
     group: 'attendance',
     feature: ATTENDANCE,
+    undated: true,
     scopes: ['none', 'own_class', 'all_any_date'],
     defaults: {
       wali_kelas: 'own_class',
@@ -230,6 +243,7 @@ export const POWERS: readonly PowerEntry[] = [
     key: 'attendance.log',
     group: 'attendance',
     feature: ATTENDANCE,
+    undated: true,
     scopes: ['none', 'own_class', 'all_any_date'],
     defaults: {
       wali_kelas: 'own_class',

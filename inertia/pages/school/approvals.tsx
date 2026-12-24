@@ -21,8 +21,8 @@ type Props = {
   decided: ChangeRequest[]
   /** Added roles given, removed or ended, and Guru BK resets; unread first (D-691). */
   roleChanges: RoleChange[]
-  /** The newest unread row, sent back with "Tandai sudah dibaca"; null when all are read. */
-  roleChangesThrough: string | null
+  /** All unread role changes of the school; may be more than `roleChanges` lists. */
+  roleChangesUnread: number
 }
 
 /**
@@ -38,7 +38,7 @@ export default function SchoolApprovals({
   scheduled,
   decided,
   roleChanges,
-  roleChangesThrough,
+  roleChangesUnread,
 }: Props) {
   const t = useT()
   const [rejecting, setRejecting] = useState<number | null>(null)
@@ -143,7 +143,7 @@ export default function SchoolApprovals({
           )}
         </section>
 
-        <RoleChanges changes={roleChanges} through={roleChangesThrough} />
+        <RoleChanges changes={roleChanges} unread={roleChangesUnread} />
 
         <section aria-labelledby="scheduled-title" className="space-y-3">
           <h2 id="scheduled-title" className="text-lg font-bold">

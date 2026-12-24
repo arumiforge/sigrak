@@ -38,7 +38,11 @@ export interface PowerTarget {
   aggregate?: boolean
   /** The class the pupil or list belongs to. */
   classId?: number
-  /** `YYYY-MM-DD`, the date the action reads or writes. */
+  /**
+   * `YYYY-MM-DD`, the date the action reads or writes. Left out, `today`,
+   * `own_class` and `all` refuse, unless the catalogue marks the power
+   * `undated`.
+   */
   date?: string
   /**
    * The school's backdating limit in days for `all` and `own_class`;
@@ -142,20 +146,27 @@ function daysBetween(from: string, to: string) {
 }
 
 /** Whether `date` is not after today and within `limit` days back (unknown limit: today only). */
-function withinLimit(date: string | undefined, limit: number | undefined, now: string) {
-  if (date === undefined) return true
+function withinLimit(date: string, limit: number | undefined, now: string) {
   if (date > now) return false
   return daysBetween(date, now) <= (limit ?? 0)
 }
 
-/** Whether one cell's scope covers the target (design §3.6). */
+/**
+ * Whether one cell's scope covers the target (design §3.6). The scopes
+ * with a date limit (`today`, `own_class`, `all`) refuse a target
+ * without a date; `undated` comes from the power's catalogue entry and
+ * lifts only that, never the class or a date that is given.
+ */
 export function covers(
   scope: Scope,
   target: PowerTarget | undefined,
   homeroomClassIds: ReadonlySet<number>,
-  now = today()
+  now = today(),
+  undated = false
 ): boolean {
   const t = target ?? {}
+  const limited = (allows: (date: string) => boolean) =>
+    t.date === undefined ? undated : allows(t.date)
   switch (scope) {
     case 'none':
       return false
@@ -164,17 +175,17 @@ export function covers(
     case 'numbers':
       return t.aggregate === true
     case 'today':
-      return t.date === undefined || t.date === now
+      return limited((date) => date === now)
     case 'own_class':
       return (
         t.classId !== undefined &&
         homeroomClassIds.has(t.classId) &&
-        withinLimit(t.date, t.backdatingDays, now)
+        limited((date) => withinLimit(date, t.backdatingDays, now))
       )
     case 'handled_pupils':
       return t.responsible === true && (t.date === undefined || t.date <= now)
     case 'all':
-      return withinLimit(t.date, t.backdatingDays, now)
+      return limited((date) => withinLimit(date, t.backdatingDays, now))
     case 'all_any_date':
       return t.date === undefined || t.date <= now
   }
@@ -193,8 +204,10 @@ export async function schoolCan(ctx: HttpContext, power: string, target?: PowerT
     if (!(await features.enabled(entry.feature, features.of(ctx)))) return false
   }
   const { roles, homeroomClassIds } = await effectiveRolesOf(ctx)
+  const now = today()
   for (const role of roles) {
-    if (covers(defaultScopeOf(entry, role), target, homeroomClassIds)) return true
+    const scope = defaultScopeOf(entry, role)
+    if (covers(scope, target, homeroomClassIds, now, entry.undated)) return true
   }
   return false
 }

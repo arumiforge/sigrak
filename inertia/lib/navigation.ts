@@ -26,6 +26,8 @@ export type NavItem = {
   section?: string
   /** Only the exact path counts as this item (the console home). */
   exact?: boolean
+  /** Paths outside `href` whose pages belong to this item (its tabs with their own URL). */
+  also?: readonly string[]
   /** False while the page is still being built in another task. */
   available?: boolean
   /**
@@ -122,6 +124,8 @@ const appItems = {
     href: '/pengaturan-sekolah',
     label: 'nav.school_settings',
     icon: 'settings',
+    // Its tab Peran sekolah (D-690) has no menu item of its own.
+    also: ['/peran-sekolah'],
     section: 'nav.sections.school',
   },
   ai_demo: { key: 'ai_demo', href: '/coba-ai', label: 'nav.ai_demo', icon: 'lab' },
@@ -616,12 +620,15 @@ export function pathOf(url: string) {
 
 /**
  * The item a URL belongs to: the exact path or a path below it, so
- * "/kelas/…" is Kelas but "/kelas-saya/jadwal" is not.
+ * "/kelas/…" is Kelas but "/kelas-saya/jadwal" is not. The paths in
+ * `also` count the same way.
  */
 export function isActive(item: NavItem, url: string) {
   const path = pathOf(url)
   if (item.exact || item.href === '/') return path === item.href
-  return path === item.href || path.startsWith(`${item.href}/`)
+  return [item.href, ...(item.also ?? [])].some(
+    (href) => path === href || path.startsWith(`${href}/`)
+  )
 }
 
 /**
