@@ -1758,7 +1758,7 @@ export class SchoolRoleEventSchema extends BaseModel {
   @column()
   declare publicId: string
   @column()
-  declare role: string
+  declare role: string | null
   @column()
   declare schoolId: number
   @column()

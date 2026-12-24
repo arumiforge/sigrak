@@ -4,6 +4,7 @@ import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { contactMessagesPrune } from '#jobs/contact_messages_prune'
 import { letterheadPrune } from '#jobs/letterhead_prune'
 import { whatsAppInvitationsPrune } from '#jobs/whatsapp_invitations_prune'
+import { schoolRoleEventsPrune } from '#jobs/school_role_events_prune'
 import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 import { sendMail } from '#jobs/send_mail'
 import { generateTimetableDraft } from '#timetable/draft_job'
@@ -22,6 +23,7 @@ const handlers: DefaultJobHandler[] = [
   contactMessagesPrune,
   letterheadPrune,
   whatsAppInvitationsPrune,
+  schoolRoleEventsPrune,
   applyScheduledSettingChanges,
 ]
 

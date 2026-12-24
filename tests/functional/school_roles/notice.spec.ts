@@ -17,8 +17,8 @@ import { postJsonXsrf } from '../palette/helpers.js'
  * "Perubahan peran" list on Persetujuan, counted in the header badge
  * until "Tandai sudah dibaca" marks the rows shown, no email; an
  * operator's password reset of an account that holds or once held Guru
- * BK is listed too, and the confirmed email gets the usual reset notice
- * (D-688). Log pengaturan lists the changes for operator and principal.
+ * BK is listed as such, and the confirmed email gets the usual reset
+ * notice (D-688); the other resets are in resets.spec.ts (D-693). Log pengaturan lists the changes for operator and principal.
  */
 
 type Client = Parameters<typeof signIn>[0]
@@ -275,13 +275,6 @@ test.group('School roles | the principal’s Perubahan peran (D-691)', (group) =
     const props = await approvals(client, principalSession)
     assert.equal(props.roleChanges[0].action, 'bk_password_reset')
     assert.equal(props.schoolApprovalCount, 2)
-
-    // A teacher without Guru BK: no event.
-    const { membership: plain } = await createMember(school, 'teacher')
-    await guru(client, operatorSession, `/guru/${plain.publicId}/atur-ulang-kata-sandi`, {
-      method: 'initial_password',
-    })
-    assert.lengthOf(await eventsOf(school), 2)
   })
 
   test('removing Guru BK, resetting and giving it back does not hide the reset', async ({
