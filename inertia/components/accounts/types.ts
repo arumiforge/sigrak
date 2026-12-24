@@ -10,6 +10,19 @@ export type CreationMethod = (typeof CREATION_METHODS)[number]
 
 export type SchoolRole = 'principal' | 'operator' | 'teacher'
 
+/** Added to a teacher's own role in the same school (D-682, D-690). */
+export type AddedRole = 'guru_piket' | 'wakil_kepala' | 'guru_bk'
+
+/** Every role a membership or invitation row may hold (`MembershipRole` of the model). */
+export type MembershipRole = SchoolRole | AddedRole
+
+/**
+ * An added role with its switch for the school: a role someone holds, or
+ * one of the choices. `available: false` is "Nonaktif": it cannot be
+ * given, and holders get no rights from it until the switch is on.
+ */
+export type AddedRoleState = { role: AddedRole; available: boolean }
+
 /** A new initial password, shown once (`purpose` says whether the account is new or reset). */
 export type IssuedPassword = {
   name: string

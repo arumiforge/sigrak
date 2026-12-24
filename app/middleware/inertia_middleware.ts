@@ -31,6 +31,7 @@ import {
 import { schoolPreviewOf } from '#configuration/school_terms'
 import { withTermDrafts } from '#configuration/texts'
 import { passwordMinLength } from '#validators/password_policy'
+import { unseenRoleChangeCount } from '../school_roles/events.js'
 
 /** The switches that gate a menu entry, shared as the `features` prop (D-577). */
 const MENU_FEATURES = ['features.help_requests', 'features.map_trial'] as const
@@ -76,18 +77,23 @@ async function approvalCountFor(staff: StaffUser | null): Promise<number> {
 
 /**
  * The count on the school's Persetujuan tab and app menu item (D-593):
- * the principal's waiting requests, 0 for other roles, off app. or when
- * the read fails (a badge never breaks a page).
+ * the principal's waiting requests plus unread role changes (D-691), 0
+ * for other roles, off app. or when the read fails (a badge never breaks
+ * a page).
  */
 async function schoolApprovalCountFor(ctx: HttpContext, appUser: User | null): Promise<number> {
   const membership = ctx.membership
   if (!appUser || !membership || membership.role !== 'principal') return 0
   try {
-    return await waitingSchoolRequestCount({
-      schoolId: membership.schoolId,
-      userId: membership.userId,
-      role: membership.role,
-    })
+    const [waiting, roleChanges] = await Promise.all([
+      waitingSchoolRequestCount({
+        schoolId: membership.schoolId,
+        userId: membership.userId,
+        role: membership.role,
+      }),
+      unseenRoleChangeCount(membership.schoolId, membership.userId),
+    ])
+    return waiting + roleChanges
   } catch (err) {
     logger.warn({ err }, 'school approval count failed; showing 0')
     return 0
@@ -226,7 +232,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       ),
       /**
        * app.: the count on the school's Persetujuan tab and menu item, the
-       * principal's waiting requests (D-593); 0 for other roles and elsewhere.
+       * principal's waiting requests (D-593) and unread role changes (D-691);
+       * 0 for other roles and elsewhere.
        */
       schoolApprovalCount: () => schoolApprovalCountFor(ctx, appUser),
       /**

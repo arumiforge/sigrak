@@ -84,11 +84,20 @@ type SchoolTenant = { schoolId: number; userId: number }
  * Runs `work` as Tim SIGRAK staff: `SET LOCAL ROLE sigrak_staff` for
  * this one transaction, so the staff policies apply and every school is
  * visible. Only for the internal console and staff jobs; the caller
- * checks the staff member's role and scope first.
+ * checks the staff member's role and scope first. `staffId` names the
+ * staff member for triggers that record an actor (`app.staff_id`).
  */
-export async function staffTransaction<T>(work: Work<T>): Promise<T> {
+export async function staffTransaction<T>(
+  work: Work<T>,
+  options: { staffId?: number } = {}
+): Promise<T> {
   return db.connection(TENANT_CONNECTION).transaction(async (trx) => {
     await trx.rawQuery(`SET LOCAL ROLE ${STAFF_ROLE}`)
+    // The acting staff member for rows a trigger writes (`school_role_events`, D-691),
+    // with SET LOCAL semantics like `app.user_id`.
+    if (options.staffId !== undefined) {
+      await trx.rawQuery(`SELECT set_config('app.staff_id', ?, true)`, [String(options.staffId)])
+    }
     return SchoolContext.withTransaction({ schoolId: null, userId: null, staff: true }, trx, () =>
       work(trx)
     )

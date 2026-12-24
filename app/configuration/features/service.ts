@@ -8,6 +8,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import env from '#start/env'
 import { settings } from '../settings.js'
 import { featureDefault, type FeatureEntry } from './entries.js'
+import { levelDefaultsOf } from '../../school_roles/availability.js'
 import {
   bucketSubject,
   evaluateFeature,
@@ -199,6 +200,16 @@ function subjectKey(context: FeatureContext) {
   return `${context.schoolId ?? ''}|${context.userId ?? ''}|${context.plan ?? ''}|${addOns}`
 }
 
+/**
+ * The Profil Jenjang defaults of a switch that is an added school role's
+ * availability (D-690), for `evaluateFeature`; empty for other switches.
+ */
+export async function featureLevelDefaults(
+  entry: FeatureEntry
+): Promise<Pick<FeatureInput, 'levelDefaults'>> {
+  return entry.profileRole ? { levelDefaults: await levelDefaultsOf(entry.profileRole) } : {}
+}
+
 function remember(key: string, evaluation: Evaluation) {
   answers.delete(key)
   answers.set(key, evaluation)
@@ -282,6 +293,7 @@ async function read(
       defaultValue: featureDefault(entry),
       addOn: await addOnOf(entry, client),
       targets,
+      ...(await featureLevelDefaults(entry)),
     },
     subject
   )

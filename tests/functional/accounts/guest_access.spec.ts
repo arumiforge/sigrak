@@ -61,6 +61,8 @@ const SAMPLE_PARAMS: Record<string, string> = {
   key: 'email.password_reset',
   // A letterhead file's sha256 (RS-76 part b, D-586).
   sha256: 'a'.repeat(64),
+  // An added school role's slug (RS-92 part b, D-690).
+  peran: 'guru-piket',
 }
 
 function routesOf(domain: string) {

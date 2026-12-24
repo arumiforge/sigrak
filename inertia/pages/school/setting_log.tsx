@@ -1,3 +1,4 @@
+import { RoleChangeLog, type LoggedRoleChange } from '~/components/accounts/role_changes'
 import {
   useFormatValue,
   useFormatWhen,
@@ -46,15 +47,18 @@ type Row = Entry & { rowId: string }
 
 type Props = {
   entries: Entry[]
+  /** Added roles given, removed or ended, and Guru BK resets; newest first (D-691). */
+  roleChanges: LoggedRoleChange[]
 }
 
 /**
  * Sekolah /log-pengaturan (RS-73 part d, configuration-model §11.2):
  * what changed in the school's settings, newest first, including Global
  * and Wilayah changes that reach it and the operators' changes the
- * principal rejected. Operator and principal; read-only.
+ * principal rejected. Below it "Perubahan peran", the school's added
+ * roles (RS-92 part b1). Operator and principal; read-only.
  */
-export default function SchoolSettingLog({ entries }: Props) {
+export default function SchoolSettingLog({ entries, roleChanges }: Props) {
   const t = useT()
   const when = useFormatWhen()
   const templateEntry = (entry: Entry) =>
@@ -138,13 +142,16 @@ export default function SchoolSettingLog({ entries }: Props) {
       <PageHeader title={t('configuration.log.title')} description={t('configuration.log.intro')} />
       <SchoolSettingsTabs active="log" />
 
-      <DataTable
-        rows={rows}
-        columns={columns}
-        getRowId={(row) => row.rowId}
-        caption={t('configuration.log.caption')}
-        empty={<EmptyState icon="activity" description={t('settings_editor.school.log.empty')} />}
-      />
+      <div className="space-y-8">
+        <DataTable
+          rows={rows}
+          columns={columns}
+          getRowId={(row) => row.rowId}
+          caption={t('configuration.log.caption')}
+          empty={<EmptyState icon="activity" description={t('settings_editor.school.log.empty')} />}
+        />
+        <RoleChangeLog changes={roleChanges} />
+      </div>
     </>
   )
 }

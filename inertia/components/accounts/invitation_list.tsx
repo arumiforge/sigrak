@@ -6,7 +6,7 @@ import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
-import type { InvitationChannel, SchoolRole } from './types'
+import type { InvitationChannel, MembershipRole } from './types'
 
 export type OpenInvitation = {
   publicId: string
@@ -16,7 +16,7 @@ export type OpenInvitation = {
   name: string | null
   /** Masked (`0812-****-7890`) for a WhatsApp link; null for email. */
   whatsapp: string | null
-  role?: SchoolRole
+  role?: MembershipRole
   state: 'open' | 'expired' | 'accepted'
   sentAt: string
   expiresAt: string

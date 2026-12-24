@@ -2,8 +2,9 @@ import { Exception } from '@adonisjs/core/exceptions'
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
 import StaffUser from '#models/staff_user'
-import type { MembershipRole } from '#models/school_membership'
+import type { BaseRole } from '#models/school_membership'
 import type { ActiveMembership } from '#tenancy/active_membership'
+import { schoolCan, type PowerTarget } from '../school_roles/access.js'
 
 /**
  * Small request helpers for the account pages.
@@ -32,8 +33,24 @@ export function staffUser(ctx: HttpContext): StaffUser {
  * The active membership, which must have `role` (the role switch picks
  * it). Needs `middleware.school()` on the route.
  */
-export function requireRole(ctx: HttpContext, role: MembershipRole): ActiveMembership {
+export function requireRole(ctx: HttpContext, role: BaseRole): ActiveMembership {
   if (!ctx.membership || ctx.membership.role !== role) throw new RoleRequiredException()
+  return ctx.membership
+}
+
+/**
+ * The active membership, whose effective roles must hold `power` for
+ * `target` (D-690, `app/school_roles/access.ts`). Needs
+ * `middleware.school()` on the route. 403 otherwise.
+ */
+export async function requirePower(
+  ctx: HttpContext,
+  power: string,
+  target?: PowerTarget
+): Promise<ActiveMembership> {
+  if (!ctx.membership || !(await schoolCan(ctx, power, target))) {
+    throw new RoleRequiredException()
+  }
   return ctx.membership
 }
 

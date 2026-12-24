@@ -21,7 +21,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Group | Built | Partial | Planned | Rows |
 |---|---|---|---|---|
 | Platform and foundation | 5 | 0 | 0 | 5 |
-| Accounts and access | 4 | 2 | 1 | 7 |
+| Accounts and access | 6 | 1 | 1 | 8 |
 | Internal console | 9 | 3 | 1 | 13 |
 | Configuration system | 5 | 1 | 0 | 6 |
 | Public site, trial and billing | 2 | 2 | 2 | 6 |
@@ -33,7 +33,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Assessment and reports | 0 | 1 | 7 | 8 |
 | TKA exam | 0 | 1 | 1 | 2 |
 | Portals | 0 | 1 | 6 | 7 |
-| Total | 37 | 21 | 45 | 103 |
+| Total | 39 | 20 | 45 | 104 |
 
 ## Platform and foundation
 
@@ -54,6 +54,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Invitations and account creation (console creates the first operator or principal; operator adds teachers on Guru by email invitation, WhatsApp link or username with an initial password; resend and cancel) | built | tests | decided | D-182, D-611, D-688 | `app/accounts/invitations.ts`, `app/accounts/school_accounts.ts`, `app/accounts/usernames.ts`, `app/controllers/school/teachers_controller.ts`, `app/controllers/school/invitation_controller.ts`, `app/controllers/staff/schools_controller.ts`, `start/routes/console.ts` | handbook §4.1 steps 3, 4, 6 | allowed ways per school (`accounts.creation_methods`); `invitations`, `school_accounts` specs |
 | Akun page (profile, password, display settings, sidebar) | built | tests | decided | D-183, D-505 | `app/accounts/settings.ts`, `app/accounts/display_settings.ts`, `app/controllers/school/account_controller.ts`, `inertia/pages/accounts/account.tsx` | handbook §4.1 step 5 | display_settings, sidebar_setting specs |
 | Role switch across memberships | built | tests | decided | D-010, D-182 | `app/accounts/memberships.ts`, `app/tenancy/active_membership.ts`, `app/controllers/school/role_switch_controller.ts` | handbook §4.1 step 7 | role_switch.spec.ts |
+| School roles (Guru piket, Wakil kepala, Guru BK) and the school power matrix | partial | tests | decided | D-610, D-682, D-690, D-691 | `app/school_roles`, `app/controllers/school/school_roles_controller.ts`, `app/controllers/school/teacher_roles_controller.ts`, `inertia/pages/school/school_roles.tsx` | `docs/drafts/school-role-powers.md` | giving and removing, switches per level and school, principal's notice and a read-only matrix; the editable matrix is RS-92 part b2; `school_roles` specs |
 | School IP allowlist for schools behind one public IP | built | tests | decided | D-479 | `app/staff/ip_allowlist.ts`, `start/routes/console.ts` | handbook §4.1 step 5 | staff/ip_allowlist.spec.ts |
 | First-run onboarding (3 steps) and teacher transfer (Pindah Sekolah) | planned | none | decided | D-307 | — | handbook §4.1; `docs/final/product-concept.md` | no task yet; comes with the R5 slices |
 
