@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@inertiajs/react'
 import { Section } from '~/components/section'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
@@ -7,9 +8,12 @@ import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { AccountCreation } from '~/components/accounts/account_creation'
 import { InvitationList, type OpenInvitation } from '~/components/accounts/invitation_list'
+import { ManageRolesDialog } from '~/components/accounts/manage_roles_dialog'
 import { OnceShownResults } from '~/components/accounts/once_shown'
 import { ResetPasswordDialog } from '~/components/accounts/reset_password_dialog'
-import type { CreationMethod, OnceShownProps } from '~/components/accounts/types'
+import { RoleChips } from '~/components/accounts/role_chips'
+import type { AddedRoleState, CreationMethod, OnceShownProps } from '~/components/accounts/types'
+import { SCHOOL_ROLES_PATH } from '~/components/configuration/school_settings_tabs'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 
@@ -22,10 +26,16 @@ type Teacher = {
   startedOn: string
   /** False for a teacher who is also the principal or an operator here: Tim SIGRAK resets them. */
   canReset: boolean
+  /** The operator's own account: Tim SIGRAK gives or removes its roles (D-691). */
+  isSelf: boolean
+  /** Guru piket, Wakil kepala and Guru BK the teacher holds, with their switch (D-690). */
+  addedRoles: AddedRoleState[]
 }
 
 type Props = OnceShownProps & {
   creationMethods: CreationMethod[]
+  /** The added roles in the fixed order; only an available one may be given. */
+  roleChoices: AddedRoleState[]
   teachers: Teacher[]
   invitations: OpenInvitation[]
 }
@@ -36,10 +46,12 @@ type Props = OnceShownProps & {
  * initial password), see the open invitations (send again, a new
  * WhatsApp link, cancel) and the active teachers, and reset a teacher's
  * password. A new initial password or WhatsApp link shows once at the
- * top of the page.
+ * top of the page. "Atur peran" gives and removes the added roles
+ * (D-690, D-691); on the operator's own account it only shows them.
  */
 export default function Teachers({
   creationMethods,
+  roleChoices,
   teachers,
   invitations,
   issuedPassword,
@@ -47,6 +59,7 @@ export default function Teachers({
 }: Props) {
   const t = useT()
   const [resetting, setResetting] = useState<Teacher | null>(null)
+  const [managing, setManaging] = useState<Teacher | null>(null)
 
   const columns: DataColumn<Teacher>[] = [
     {
@@ -61,15 +74,36 @@ export default function Teachers({
       header: t('accounts.teachers.account_title'),
       value: (teacher) => [teacher.username, teacher.email].filter(Boolean).join(' '),
       cell: (teacher) => (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex min-w-32 flex-col gap-0.5">
           {teacher.username && (
-            <span className="font-mono text-sm break-all">{teacher.username}</span>
+            <span className="font-mono text-sm wrap-anywhere">{teacher.username}</span>
           )}
           {teacher.email && (
-            <span className="break-all text-muted-foreground">{teacher.email}</span>
+            <span className="wrap-anywhere text-muted-foreground">
+              {/* A narrow column breaks after the "@" first, not inside a word. */}
+              {teacher.email.replace(/@.*$/, '@')}
+              <wbr />
+              {teacher.email.replace(/^[^@]*@/, '')}
+            </span>
           )}
         </span>
       ),
+    },
+    {
+      id: 'roles',
+      header: t('school_roles.manage.column'),
+      value: (teacher) =>
+        teacher.addedRoles.map(({ role }) => t(`school_roles.roles.${role}`)).join(' '),
+      filterValue: (teacher) => teacher.addedRoles.map(({ role }) => role),
+      filter: {
+        kind: 'multi',
+        options: roleChoices.map(({ role }) => ({
+          value: role,
+          label: t(`school_roles.roles.${role}`),
+        })),
+      },
+      sortable: false,
+      cell: (teacher) => <RoleChips roles={teacher.addedRoles} />,
     },
     {
       id: 'joined',
@@ -108,6 +142,14 @@ export default function Teachers({
               ? t('accounts.teachers.reset_by_staff')
               : undefined
           }
+          actions={
+            <Button asChild variant="ghost" size="sm">
+              <Link href={SCHOOL_ROLES_PATH} data-testid="roles-matrix-link">
+                <Icon name="access" />
+                {t('school_roles.manage.matrix_link')}
+              </Link>
+            </Button>
+          }
         >
           <DataTable
             id="school_teachers"
@@ -115,21 +157,36 @@ export default function Teachers({
             columns={columns}
             getRowId={(teacher) => teacher.publicId}
             caption={t('accounts.teachers.list_title')}
-            rowActions={(teacher) =>
-              teacher.canReset ? (
+            rowActions={(teacher) => (
+              <>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  aria-label={t('accounts.reset.action_for', { name: teacher.name })}
-                  onClick={() => setResetting(teacher)}
-                  data-testid="teacher-reset"
+                  aria-label={t(`school_roles.manage.${teacher.isSelf ? 'view' : 'action'}_for`, {
+                    name: teacher.name,
+                  })}
+                  onClick={() => setManaging(teacher)}
+                  data-testid="teacher-roles"
                 >
-                  <Icon name="key" />
-                  {t('accounts.reset.action_short')}
+                  <Icon name={teacher.isSelf ? 'eye' : 'access'} />
+                  {t(`school_roles.manage.${teacher.isSelf ? 'view' : 'action'}`)}
                 </Button>
-              ) : null
-            }
+                {teacher.canReset && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={t('accounts.reset.action_for', { name: teacher.name })}
+                    onClick={() => setResetting(teacher)}
+                    data-testid="teacher-reset"
+                  >
+                    <Icon name="key" />
+                    {t('accounts.reset.action_short')}
+                  </Button>
+                )}
+              </>
+            )}
             empty={
               <EmptyState compact icon="teachers" description={t('accounts.teachers.empty')} />
             }
@@ -147,6 +204,20 @@ export default function Teachers({
             : null
         }
         onClose={() => setResetting(null)}
+      />
+      <ManageRolesDialog
+        target={
+          managing
+            ? {
+                action: `/guru/${managing.publicId}/peran`,
+                name: managing.name,
+                held: managing.addedRoles,
+                readOnly: managing.isSelf,
+              }
+            : null
+        }
+        choices={roleChoices}
+        onClose={() => setManaging(null)}
       />
     </>
   )

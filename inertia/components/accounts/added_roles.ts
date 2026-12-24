@@ -1,0 +1,98 @@
+import type { AddedRole, AddedRoleState } from './types'
+
+/**
+ * Added school roles on the frontend (RS-92 part b1; D-690, D-691): what
+ * a role's row in "Atur peran" offers, the URL of removing one, which
+ * "Perubahan peran" rows show, and the matrix read per group and role.
+ * Only plain code, so the unit tests load this file in Node.
+ */
+
+/**
+ * `remove`: held, so it can be removed whatever its switch says.
+ * `give`: not held and the switch is on. `none`: not held and "Nonaktif".
+ */
+export type RoleAction = 'give' | 'remove' | 'none'
+
+export function roleActionOf(choice: AddedRoleState, held: readonly AddedRoleState[]): RoleAction {
+  if (held.some(({ role }) => role === choice.role)) return 'remove'
+  return choice.available ? 'give' : 'none'
+}
+
+/** `<action>/guru-bk/cabut` for `guru_bk` (URL names in kebab-case, D-149). */
+export function removeRolePath(action: string, role: AddedRole) {
+  return `${action}/${role.replaceAll('_', '-')}/cabut`
+}
+
+/** How many already read changes show before "Tampilkan semua". */
+export const READ_CHANGES_SHOWN = 5
+
+/** Every unread change, then the newest read ones; the server sends unread first. */
+export function shownChanges<Change extends { seen: boolean }>(
+  changes: readonly Change[],
+  showAll: boolean
+): Change[] {
+  if (showAll) return [...changes]
+  let read = 0
+  return changes.filter((change) => !change.seen || ++read <= READ_CHANGES_SHOWN)
+}
+
+/* ----------------------------------------------------------------------
+ * The matrix (Peran sekolah)
+ * -------------------------------------------------------------------- */
+
+export type MatrixRole = 'principal' | 'operator' | 'teacher' | 'wali_kelas' | AddedRole
+
+export type RoleScope = 'none' | 'numbers' | 'today' | 'own_class' | 'all' | 'all_any_date' | 'yes'
+
+export type MatrixPower = {
+  /** `<group>.<name>`. */
+  key: string
+  group: string
+  scopes: RoleScope[]
+  /** The whole row is fixed by SIGRAK. */
+  locked: boolean
+  /** False: "Belum tersedia", the power's feature is not shipped or is off here. */
+  available: boolean
+  cells: { role: MatrixRole; scope: RoleScope; editable: boolean }[]
+}
+
+export type PowerGroup = {
+  group: string
+  /** No power of the group is available, so the note stands once on the group. */
+  unavailable: boolean
+  powers: MatrixPower[]
+}
+
+/** The powers by group, in the order the server sends them. */
+export function powerGroupsOf(powers: readonly MatrixPower[]): PowerGroup[] {
+  const groups = new Map<string, MatrixPower[]>()
+  for (const power of powers) {
+    groups.set(power.group, [...(groups.get(power.group) ?? []), power])
+  }
+  return [...groups].map(([group, rows]) => ({
+    group,
+    unavailable: rows.every((power) => !power.available),
+    powers: rows,
+  }))
+}
+
+export function scopeOf(power: MatrixPower, role: MatrixRole): RoleScope {
+  return power.cells.find((cell) => cell.role === role)?.scope ?? 'none'
+}
+
+/** The groups with only the powers `role` holds; empty groups are left out. */
+export function heldGroupsOf(groups: readonly PowerGroup[], role: MatrixRole): PowerGroup[] {
+  return groups
+    .map((entry) => ({
+      ...entry,
+      powers: entry.powers.filter((power) => scopeOf(power, role) !== 'none'),
+    }))
+    .filter((entry) => entry.powers.length > 0)
+}
+
+/** The scopes the matrix shows, in the fixed order, for the legend. */
+export function usedScopesOf(powers: readonly MatrixPower[]): RoleScope[] {
+  const order: RoleScope[] = ['yes', 'numbers', 'today', 'own_class', 'all', 'all_any_date']
+  const used = new Set(powers.flatMap((power) => power.cells.map((cell) => cell.scope)))
+  return order.filter((scope) => used.has(scope))
+}

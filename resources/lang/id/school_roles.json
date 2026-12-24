@@ -15,7 +15,7 @@
   "flash": {
     "granted": "{name} sekarang memegang peran {role}.",
     "already": "{name} sudah memegang peran {role}.",
-    "removed": "Peran {role} dicabut dari {name}.",
+    "removed": "Peran {role} untuk {name} sudah dicabut.",
     "seen": "Perubahan peran sudah ditandai dibaca."
   },
   "errors": {
@@ -24,10 +24,10 @@
     "not_held": "Guru ini tidak memegang peran {role}. Muat ulang halaman."
   },
   "events": {
-    "grant": "Peran diberikan",
-    "remove": "Peran dicabut",
-    "ended_with_teacher": "Peran berakhir karena keanggotaan guru berakhir",
-    "bk_password_reset": "Kata sandi guru BK diatur ulang"
+    "grant": "Peran {role} diberikan",
+    "remove": "Peran {role} dicabut",
+    "ended_with_teacher": "Peran {role} berakhir karena keanggotaan guru berakhir",
+    "bk_password_reset": "Kata sandi akun guru BK diatur ulang"
   },
   "actors": {
     "staff": "Tim SIGRAK",
@@ -44,9 +44,9 @@
     "numbers": "Jumlah saja",
     "today": "Hari ini",
     "own_class": "Kelas sendiri",
-    "all": "Semua, dalam batas mundur",
-    "all_any_date": "Semua",
-    "yes": "Ya"
+    "all": "Semua kelas, tanggal terbatas",
+    "all_any_date": "Semua kelas",
+    "yes": "Boleh"
   },
   "powers": {
     "attendance_board_totals": {
@@ -127,5 +127,69 @@
     "counselling_records": {
       "label": "Catatan konseling (hanya guru BK yang menangani dan kepala sekolah)"
     }
+  },
+  "scope_help": {
+    "numbers": "Hanya melihat jumlah murid, tanpa nama.",
+    "today": "Semua kelas, hanya untuk hari ini.",
+    "own_class": "Hanya kelas yang dia pegang sebagai wali kelas.",
+    "all": "Semua kelas, sampai batas tanggal mundur yang berlaku di sekolah.",
+    "all_any_date": "Semua kelas dan semua tanggal.",
+    "yes": "Boleh melakukan tindakan ini."
+  },
+  "descriptions": {
+    "guru_piket": "Bertugas piket dan mengurus kehadiran murid pada hari itu.",
+    "wakil_kepala": "Melihat kehadiran dan rekap seluruh sekolah.",
+    "guru_bk": "Mengurus kehadiran murid dan catatan konseling yang dia tangani."
+  },
+  "manage": {
+    "column": "Peran tambahan",
+    "none": "Tidak ada",
+    "action": "Atur peran",
+    "action_for": "Atur peran {name}",
+    "view": "Lihat peran",
+    "view_for": "Lihat peran {name}",
+    "title": "Peran tambahan {name}",
+    "body": "Peran tambahan memberi hak di luar tugas mengajar. Setiap perubahan tercatat dan terlihat oleh kepala sekolah.",
+    "held": "Sudah diberikan",
+    "give": "Beri peran",
+    "give_for": "Beri peran {role} kepada {name}",
+    "giving": "Memberi peran…",
+    "remove": "Cabut",
+    "remove_for": "Cabut peran {role} dari {name}",
+    "remove_title": "Cabut peran {role} dari {name}?",
+    "remove_body": "Hak peran ini langsung hilang. Akun gurunya tetap aktif, dan Anda bisa memberi peran ini lagi kapan saja.",
+    "remove_body_inactive": "Akun gurunya tetap aktif. Peran ini baru bisa diberikan lagi setelah Tim SIGRAK menyalakannya.",
+    "remove_confirm": "Cabut peran",
+    "removing": "Mencabut peran…",
+    "unavailable_help": "Peran ini belum aktif di sekolah ini. Hubungi Tim SIGRAK untuk menyalakannya.",
+    "unavailable_help_staff": "Peran ini belum aktif di sekolah ini. Nyalakan sakelar perannya di Sakelar fitur.",
+    "self": "Peran untuk akun Anda sendiri hanya bisa diatur oleh Tim SIGRAK.",
+    "failed": "Perubahan belum tersimpan. Periksa koneksi internet, lalu coba lagi.",
+    "matrix_link": "Lihat hak setiap peran"
+  },
+  "changes": {
+    "title": "Perubahan peran",
+    "intro": "Peran guru piket, wakil kepala sekolah, dan guru BK yang diberikan atau dicabut di sekolah Anda.",
+    "unread": "{count} belum dibaca",
+    "new": "Baru",
+    "by": "Oleh {actor}",
+    "mark_seen": "Tandai sudah dibaca",
+    "marking": "Menandai…",
+    "show_all": "Tampilkan semua ({count})",
+    "show_less": "Tampilkan lebih sedikit",
+    "empty": "Belum ada perubahan peran. Saat operator atau Tim SIGRAK memberi atau mencabut peran, catatannya muncul di sini."
+  },
+  "matrix": {
+    "title": "Peran sekolah",
+    "intro": "Lihat apa yang boleh dilakukan setiap peran di sekolah Anda.",
+    "read_only": "Hak di halaman ini mengikuti bawaan SIGRAK dan hanya bisa dilihat.",
+    "caption": "Hak setiap peran di sekolah",
+    "power": "Hak",
+    "legend": "Arti isi tabel",
+    "unavailable_help": "Fiturnya belum bisa dipakai di sekolah Anda. Haknya berlaku setelah fitur itu aktif.",
+    "locked_help": "Hak ini sama di semua sekolah dan tidak bisa diubah.",
+    "power_count": "{count} hak",
+    "no_powers": "Peran ini belum punya hak khusus.",
+    "manage_link": "Atur peran guru"
   }
 }

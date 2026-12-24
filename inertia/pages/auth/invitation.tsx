@@ -5,11 +5,10 @@ import { PasswordField } from '~/components/password_field'
 import { SignOutButton } from '~/components/sign_out_button'
 import { Button } from '~/components/ui/button'
 import { TurnstileWidget } from '~/components/turnstile_widget'
+import type { MembershipRole } from '~/components/accounts/types'
 import { UsernameField } from '~/components/accounts/username_field'
 import { useT } from '~/lib/i18n'
 import { usePasswordHint } from '~/lib/password_hint'
-
-type Role = 'principal' | 'operator' | 'teacher'
 
 type Props = {
   /** Null for an unknown, used or expired link (one neutral page). */
@@ -19,7 +18,7 @@ type Props = {
     mode: 'new_account' | 'sign_in' | 'join' | 'other_account' | 'new_username'
     email: string | null
     schoolName: string
-    role: Role
+    role: MembershipRole
     /** The name the operator typed for a WhatsApp link. */
     name: string | null
     /** A free username for `name` (mode `new_username`). */

@@ -5,9 +5,16 @@ import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { AccountCreation } from '~/components/accounts/account_creation'
 import { InvitationList, type OpenInvitation } from '~/components/accounts/invitation_list'
+import { ManageRolesDialog } from '~/components/accounts/manage_roles_dialog'
 import { OnceShownResults } from '~/components/accounts/once_shown'
 import { ResetPasswordDialog } from '~/components/accounts/reset_password_dialog'
-import type { CreationMethod, OnceShownProps } from '~/components/accounts/types'
+import { RoleChips } from '~/components/accounts/role_chips'
+import type {
+  AddedRoleState,
+  CreationMethod,
+  MembershipRole,
+  OnceShownProps,
+} from '~/components/accounts/types'
 import { BetaPeriod } from '~/components/early_access/beta_extend_form'
 import { type ResourceAction, ResourceHeader } from '~/components/resource/resource_header'
 import {
@@ -20,8 +27,6 @@ import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 import { sharedElementName } from '~/lib/motion'
 import type { SchoolLevel } from '../../../app/levels/school_levels'
-
-type Role = 'principal' | 'operator' | 'teacher'
 
 type SummaryProps = OnceShownProps & {
   school: {
@@ -42,11 +47,15 @@ type SummaryProps = OnceShownProps & {
     /** An account has an email, a username or both (D-688). */
     email: string | null
     username: string | null
-    role: Role
+    role: MembershipRole
     status: 'active' | 'ended'
     startedOn: string
+    /** On an active teacher row: the added roles the person holds, with their switch (D-690). */
+    addedRoles: AddedRoleState[]
   }[]
-  invitations: (OpenInvitation & { role: Role })[]
+  /** The added roles in the fixed order; only an available one may be given. */
+  roleChoices: AddedRoleState[]
+  invitations: (OpenInvitation & { role: MembershipRole })[]
   /** The ways this school allows to make an account (`accounts.creation_methods`, D-688). */
   creationMethods: CreationMethod[]
   can: {
@@ -54,6 +63,8 @@ type SummaryProps = OnceShownProps & {
     manageTrials: boolean
     extendTrials: boolean
     openSchool: boolean
+    /** Giving and removing the added roles (D-691). */
+    manageRoles: boolean
   }
   trialExtendMaxDays: number
   /** Prefills of the "Tambah hari" forms (`trial.extend_default_days`, `early_access.extend_default_days`). */
@@ -76,7 +87,8 @@ type InviteRole = (typeof INVITE_ROLES)[number]
 
 /**
  * Konsol /sekolah/{id} (admin-panel.md §17, D-591): the school's header
- * and its tabs. Ringkasan holds members (with a password reset, D-688),
+ * and its tabs. Ringkasan holds members (with a password reset, D-688,
+ * and their added roles, given and removed here too, D-691),
  * making an account of any role in the ways the school allows (email
  * invitation, WhatsApp link, username with an initial password; the
  * result shows once), the open invitations (send again, cancel), the
@@ -147,6 +159,7 @@ function SchoolSummary({
   school,
   defaultTrialDays,
   members,
+  roleChoices,
   invitations,
   can,
   trialExtendMaxDays,
@@ -160,6 +173,7 @@ function SchoolSummary({
   const t = useT()
   const base = `/sekolah/${school.id}`
   const [resetting, setResetting] = useState<{ userId: number; name: string } | null>(null)
+  const [managing, setManaging] = useState<SummaryProps['members'][number] | null>(null)
 
   return (
     <>
@@ -173,7 +187,7 @@ function SchoolSummary({
               {members.map((member) => (
                 <li
                   key={member.publicId}
-                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
+                  className="flex flex-col gap-2 py-3 2xl:flex-row 2xl:items-center 2xl:gap-3"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{member.name}</p>
@@ -188,20 +202,41 @@ function SchoolSummary({
                       {t(`accounts.statuses.${member.status}`)} ·{' '}
                       {t('console.school.since', { date: formatShortDate(member.startedOn) })}
                     </p>
+                    {member.addedRoles.length > 0 && (
+                      <div className="mt-2">
+                        <RoleChips roles={member.addedRoles} />
+                      </div>
+                    )}
                   </div>
-                  {can.manageInvitations && member.status === 'active' && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="self-start sm:self-center"
-                      aria-label={t('accounts.reset.action_for', { name: member.name })}
-                      onClick={() => setResetting({ userId: member.userId, name: member.name })}
-                      data-testid="member-reset"
-                    >
-                      <Icon name="key" />
-                      {t('accounts.reset.action')}
-                    </Button>
+                  {member.status === 'active' && (
+                    <div className="flex flex-wrap gap-2 2xl:shrink-0">
+                      {can.manageRoles && member.role === 'teacher' && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={t('school_roles.manage.action_for', { name: member.name })}
+                          onClick={() => setManaging(member)}
+                          data-testid="member-roles"
+                        >
+                          <Icon name="access" />
+                          {t('school_roles.manage.action')}
+                        </Button>
+                      )}
+                      {can.manageInvitations && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={t('accounts.reset.action_for', { name: member.name })}
+                          onClick={() => setResetting({ userId: member.userId, name: member.name })}
+                          data-testid="member-reset"
+                        >
+                          <Icon name="key" />
+                          {t('accounts.reset.action_short')}
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </li>
               ))}
@@ -303,6 +338,20 @@ function SchoolSummary({
         }
         onClose={() => setResetting(null)}
         note={t('accounts.reset.console_result_note')}
+      />
+      <ManageRolesDialog
+        target={
+          managing
+            ? {
+                action: `${base}/anggota/${managing.publicId}/peran`,
+                name: managing.name,
+                held: managing.addedRoles,
+              }
+            : null
+        }
+        choices={roleChoices}
+        onClose={() => setManaging(null)}
+        staff
       />
     </>
   )
