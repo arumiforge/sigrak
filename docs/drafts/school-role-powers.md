@@ -68,6 +68,7 @@ The change subject `school_role_power` has the key `<role>:<power>`, the school 
 
 - **Page:** on Peran sekolah (`/peran-sekolah`) the picks stay a draft until "Tinjau perubahan" opens the Ringkasan, at most 100 cells at a time. Picking the default scope is the same as "Kembalikan ke bawaan", so no row repeats a default. Waiting and scheduled changes show on their cell.
 - **Who:** the operator proposes, the principal approves (owner); the principal's own change applies after Ringkasan. Tim SIGRAK proposes for a school within scope with `access.manage`, waiting for Pemilik (D-561); the console page for it is still to come (§7).
+- **Who reads the console's Riwayat versi of these cells:** staff whose `settings.view` reaches the school, like the school's other settings; restoring also needs `access.manage`.
 - **Checks on propose and apply:** known role and power; scope in the power's list; editable column; not a locked rule (§3.2). The operator never changes a column of an added role they hold; a change is not applied when its proposer holds that role by then.
 
 ### 3.5 Availability per level: Profil Jenjang and switches

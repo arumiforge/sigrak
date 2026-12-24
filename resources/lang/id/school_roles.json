@@ -26,6 +26,7 @@
     "own_role": "Anda memegang peran {role}, jadi Anda tidak bisa mengubah haknya. Minta kepala sekolah mengubahnya.",
     "stale": "Ada hak yang baru saja diubah orang lain. Periksa pilihan terbarunya, lalu pilih lagi.",
     "scope_unknown": "Pilihan untuk hak ini tidak dikenal. Pilih lagi dari daftar.",
+    "already_open": "Perubahan belum terkirim. Hak {role} untuk {power} masih punya usulan lain yang belum selesai, mungkin dari Tim SIGRAK. Tunggu sampai usulan itu selesai, lalu pilih lagi.",
     "nothing_changed": "Belum ada hak yang berubah. Pilih setidaknya satu perubahan."
   },
   "events": {
@@ -201,6 +202,7 @@
     "own_role_short": "Peran Anda",
     "open_waiting": "{count} perubahan hak menunggu persetujuan.",
     "open_scheduled": "{count} perubahan hak sudah terjadwal.",
+    "open_note": "Hak yang bertanda Menunggu atau Terjadwal belum bisa diubah. Tunggu sampai perubahannya selesai, atau tarik dulu usulannya.",
     "open_link": "Lihat usulan",
     "cell_label": "{role}: {power}",
     "option_default": "{scope} (bawaan)",
@@ -213,9 +215,9 @@
       "unsent": "Belum dikirim",
       "unsent_help": "Pilihan baru Anda. Tinjau perubahan untuk melanjutkannya.",
       "waiting": "Menunggu",
-      "waiting_help": "Perubahan ini belum disetujui. Hak yang sekarang tetap berlaku. Usulan baru menggantikan usulan yang menunggu.",
+      "waiting_help": "Perubahan ini belum disetujui. Hak yang sekarang tetap berlaku. Untuk mengubahnya lagi, tunggu keputusannya atau tarik dulu usulannya lewat Lihat usulan.",
       "scheduled": "Terjadwal",
-      "scheduled_help": "Perubahan ini berlaku pada waktu yang tertulis.",
+      "scheduled_help": "Perubahan ini sudah disetujui dan berlaku pada waktu yang tertulis. Untuk mengubahnya lagi, tunggu sampai berlaku atau batalkan dulu jadwalnya lewat Lihat usulan.",
       "default_is": "Bawaan: {scope}",
       "now": "Sekarang: {scope}",
       "proposed": "Usulan: {scope}",

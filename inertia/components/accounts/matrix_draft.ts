@@ -52,12 +52,19 @@ export function storedScopeOf(cell: MatrixCell): RoleScope | null {
   return cell.changed ? cell.scope : null
 }
 
+/**
+ * Whether the member may pick a scope here. A cell with an open change,
+ * waiting or scheduled, is not: the server takes one open change per
+ * cell (`already_open`), so that one is decided or withdrawn first.
+ */
 export function matrixCellEditable(
   column: Pick<MatrixColumn, 'canChange'>,
   cell: MatrixCell | undefined,
   can: { change: boolean }
 ): cell is MatrixCell {
-  return can.change && column.canChange && cell !== undefined && cell.editable
+  return (
+    can.change && column.canChange && cell !== undefined && cell.editable && cell.waiting === null
+  )
 }
 
 /**

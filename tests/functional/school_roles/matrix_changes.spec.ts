@@ -681,6 +681,108 @@ test.group('School roles | matrix changes by Tim SIGRAK (D-690, D-561)', (group)
     assert.equal(refused.response.status(), 403)
   })
 
+  test('support reads no matrix history; settings.view reads it in its area only', async ({
+    client,
+    assert,
+  }) => {
+    const { school, principal } = await schoolWithTeam()
+    const change = [cell(school, 'guru_piket', MANUAL, 'all')]
+    await propose(asMember(school, principal, 'principal'), change)
+    const [version] = await versionsOf(school, `guru_piket:${MANUAL}`)
+    const path = '/pengaturan/riwayat?subject=school_role_power'
+    const tab = `/sekolah/${school.id}?tab=riwayat-versi`
+    const count = async (staff: StaffUser) => {
+      const { versions } = await consoleHistory(staff, { subject: 'school_role_power' })
+      return versions.length
+    }
+
+    // Every staff role holds `access.view`; it does not open a school's own matrix.
+    const support = await createStaff(['support'])
+    const asSupport = await signIn(client, 'admin', support.email)
+    const refused = await inertiaPage(client, asSupport, path)
+    assert.equal(refused.status(), 403)
+    assert.equal(await count(support), 0)
+    const closed = await inertiaPage(client, asSupport, tab)
+    assert.notInclude(closed.inertiaProps.tabs, 'riwayat-versi')
+    assert.notProperty(closed.inertiaProps, 'versions')
+
+    // Not even with the power to propose: a restore needs both.
+    await owner()
+      .table('role_powers')
+      .multiInsert(
+        ['support', 'admin'].map((role) => ({
+          role,
+          ability: 'access.manage',
+          granted: true,
+          version: 1,
+          created_at: new Date(),
+          updated_at: new Date(),
+        }))
+      )
+    await powerMatrix.check()
+    const restore = async (session: Session) => {
+      const { response } = await postForm(
+        client,
+        session,
+        `/pengaturan/riwayat/${version.id}/pulihkan`,
+        {},
+        '/'
+      )
+      return response.status()
+    }
+    assert.equal(await restore(asSupport), 403)
+
+    const admin = await createStaff(['admin'])
+    const asAdmin = await signIn(client, 'admin', admin.email)
+    const listed = await inertiaPage(client, asAdmin, path)
+    assert.equal(listed.status(), 200)
+    assert.lengthOf(listed.inertiaProps.versions, 1)
+    assert.isTrue(listed.inertiaProps.can.restore)
+    const open = await inertiaPage(client, asAdmin, tab)
+    assert.include(open.inertiaProps.tabs, 'riwayat-versi')
+    assert.equal(await restore(asAdmin), 302)
+
+    // Admin is limited by region.
+    const elsewhere = await createStaff(['admin'], { regionIds: [999999] })
+    assert.equal(await count(elsewhere), 0)
+  })
+
+  test('a version restores by id only where settings.view reaches its school', async ({
+    client,
+    assert,
+  }) => {
+    const { school, principal } = await schoolWithTeam()
+    await propose(asMember(school, principal, 'principal'), [
+      cell(school, 'guru_piket', MANUAL, 'all'),
+    ])
+    const [version] = await versionsOf(school, `guru_piket:${MANUAL}`)
+    await owner().table('role_powers').insert({
+      role: 'support',
+      ability: 'access.manage',
+      granted: true,
+      version: 1,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    await powerMatrix.check()
+    // Support proposes for every school; Admin (settings.view) reads another region only.
+    const staff = await createStaff(['support', 'admin'])
+    const session = await signIn(client, 'admin', staff.email)
+    const restore = async (path: string) => {
+      const { response } = await postForm(client, session, path, {}, '/')
+      return response.status()
+    }
+    const assignment = () =>
+      owner().from('staff_role_assignments').where({ staff_user_id: staff.id, role: 'admin' })
+    await assignment().update({ region_ids: [999999] })
+    const byVersion = `/pengaturan/riwayat/${version.id}/pulihkan`
+    const byRequest = `/pengaturan/riwayat/perubahan/${version.change_request_id}/pulihkan`
+    assert.equal(await restore(byVersion), 403)
+    assert.equal(await restore(byRequest), 403)
+    await assignment().update({ region_ids: [] })
+    assert.equal(await restore(byVersion), 302)
+  })
+
   test('a settings package never carries a school’s role power', async ({ assert }) => {
     const { school } = await schoolWithTeam()
     const boss = await createStaff(['owner'])
@@ -907,6 +1009,57 @@ test.group('School roles | the page and its form (D-690)', (group) => {
       label: `Hak Guru piket: ${t('school_roles.powers.attendance_manual_entry.label')}`,
       defaultScope: 'today',
     })
+  })
+
+  test('an approval that fails says so, not that the value moved', async ({ client, assert }) => {
+    const { school, operator, principal } = await schoolWithTeam()
+    const sent = await propose(asMember(school, operator, 'operator'), [
+      cell(school, 'guru_piket', MANUAL, 'all'),
+    ])
+    // The proposer takes the role while the request waits.
+    await giveRole(school, operator, 'guru_piket')
+    const session = await signIn(client, 'app', principal.user.email)
+    const inbox = '/persetujuan'
+    const { response } = await postForm(
+      client,
+      session,
+      `${inbox}/${sent.requestId}/setujui`,
+      {},
+      inbox
+    )
+    assert.equal(response.header('location'), inbox)
+    const page = await inertiaPage(client, session, inbox)
+    assert.equal(page.body().flash?.error, t('configuration.flash.closed', { count: 1 }))
+    assert.equal(await noteOf(sent.requestId), t('configuration.failed_note.school_power_own_role'))
+    assert.isNull(await stored(school, 'guru_piket', MANUAL))
+  })
+
+  test('a cell with an open proposal is refused by its role and power', async ({
+    client,
+    assert,
+  }) => {
+    const { school, operator } = await schoolWithTeam()
+    const session = await signIn(client, 'app', operator.user.email)
+    const pick = (scope: string) => ({ role: 'guru_piket', power: MANUAL, scope, version: null })
+    await send(client, session, [pick('all')])
+    // Another proposal for the cell (here: Tim SIGRAK's, hidden from the school) comes first.
+    const boss = await createStaff(['owner'])
+    const change = [cell(school, 'guru_piket', MANUAL, 'none')]
+    await propose(asStaff(boss), change, {
+      code: await freshOwnerCode(boss),
+      startsAt: inHours(2),
+    })
+    const { response } = await postForm(client, session, SUMMARY, { reason: 'Uji' }, SUMMARY)
+    assert.equal(response.status(), 302)
+    const page = await inertiaPage(client, session, PAGE)
+    assert.equal(
+      page.body().flash?.error,
+      t('school_roles.errors.already_open', {
+        role: 'Guru piket',
+        power: t('school_roles.powers.attendance_manual_entry.label'),
+      })
+    )
+    assert.include(page.body().flash?.error, 'Hak Guru piket untuk ')
   })
 
   test('refusals come back to the page in its own words; a teacher gets 403', async ({

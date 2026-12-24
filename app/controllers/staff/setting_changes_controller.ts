@@ -17,7 +17,12 @@ import {
   type RequestView,
   type Summary,
 } from '#configuration/changes'
-import { consoleHistory, HISTORY_SUBJECTS, restoreInputs } from '#configuration/history'
+import {
+  consoleHistory,
+  HISTORY_SUBJECTS,
+  restoreInputs,
+  type RestoreSubject,
+} from '#configuration/history'
 import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
 import { mayOpenApprovals } from '#configuration/shared/approvals_gate'
@@ -43,9 +48,11 @@ import {
   hasRole,
   staffCan,
   StaffForbiddenException,
+  withinScope,
 } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
 import { twoFactorEnabled } from '#staff/two_factor'
+import { powerLabelKey } from '../../school_roles/powers.js'
 
 /**
  * Konsol: Ringkasan perubahan and Persetujuan (RS-73 part b,
@@ -212,7 +219,7 @@ const historyValidator = vine.compile(
      * `settings.view` or `texts.manage`; `template`: the message
      * templates' versions (D-585), for staff with `settings.view` or
      * `message_templates.manage`; `school_role_power`: the cells schools
-     * changed on Peran sekolah (D-690), for staff with `access.view`.
+     * changed on Peran sekolah (D-690), for staff with `settings.view`.
      */
     subject: vine.enum(HISTORY_SUBJECTS).optional(),
   })
@@ -268,16 +275,23 @@ const SCHOOL_POWER_MESSAGES: Partial<Record<ChangeRefusedException['reason'], st
   school_power_own_role: 'own_role',
   school_power_scope: 'scope_unknown',
   changed_meanwhile: 'stale',
+  already_open: 'already_open',
 }
+
+/** Reasons any kind of change gives: only a cell's key gets the page's own words. */
+const SHARED_REASONS: readonly ChangeRefusedException['reason'][] = [
+  'changed_meanwhile',
+  'already_open',
+]
 
 /** The page text of a refusal (`configuration.refused.*`). */
 export function refusalMessage(ctx: HttpContext, error: ChangeRefusedException) {
   const message = SCHOOL_POWER_MESSAGES[error.reason]
   const cell = error.key ? parseSchoolRolePowerKey(error.key) : null
-  // `changed_meanwhile` is any kind's reason: only a cell's key gets the page's own words.
-  if (message && (cell || error.reason !== 'changed_meanwhile')) {
+  if (message && (cell || !SHARED_REASONS.includes(error.reason))) {
     return ctx.i18n.t(`school_roles.errors.${message}`, {
       role: cell ? ctx.i18n.t(`school_roles.roles.${cell.role}`) : '',
+      power: cell ? ctx.i18n.t(powerLabelKey(cell.power)) : '',
     })
   }
   return ctx.i18n.t(`configuration.refused.${error.reason}`, {
@@ -418,7 +432,10 @@ export function mayActOn(
   const feature = staffCan(staff, FEATURE_POWER[action])
   const rolePower = staffCan(staff, ROLE_POWER_POWER[action])
   const staffScope = staffCan(staff, STAFF_SCOPE_POWER[action])
-  const schoolRolePower = staffCan(staff, SCHOOL_ROLE_POWER_POWER[action])
+  // A restore brings back a version of Riwayat versi, which opens with `settings.view` (D-690).
+  const schoolRolePower =
+    staffCan(staff, SCHOOL_ROLE_POWER_POWER[action]) &&
+    (action !== 'restore' || staffCan(staff, 'settings.view'))
   // Texts have one power for every action (D-581); the change flow checks its reach.
   const text = staffCan(staff, TEXT_POWER[action])
   // Templates likewise (D-585, D-586); the change flow checks the target's reach.
@@ -459,6 +476,21 @@ async function draftStaff(ctx: HttpContext, action: DraftAction) {
       : hasRole(staff, 'owner') || POWER_SETS.some((set) => staffCan(staff, set[action]))
   if (!allowed) throw new StaffForbiddenException()
   return staff
+}
+
+/**
+ * Refuses (403) versions of a school's role powers (D-690) in a school
+ * `settings.view` does not reach: Riwayat versi does not list them, so
+ * their id opens no Ringkasan either.
+ */
+async function assertMayReadCells(staff: StaffUser, subjects: readonly RestoreSubject[]) {
+  if (hasRole(staff, 'owner')) return
+  const cells = subjects.filter((subject) => subject.subject === 'school_role_power')
+  for (const schoolId of new Set(cells.map((cell) => cell.schoolId))) {
+    if (!schoolId || !(await withinScope(staff, 'settings.view', schoolId))) {
+      throw new StaffForbiddenException()
+    }
+  }
 }
 
 /** Refuses (403) a draft whose items the staff member may not take `action` on. */
@@ -788,7 +820,7 @@ export default class SettingChangesController {
    * `features.view`); each version then carries its switch target.
    * `subject=role_power` lists the Peran matrix's versions (`access.view`,
    * key `<role>:<ability>`), `subject=school_role_power` the schools' own
-   * role powers (D-690, `access.view`); a `site.*` setting key opens with
+   * role powers (D-690, `settings.view`); a `site.*` setting key opens with
    * `features.view` as well as `settings.view` (D-578).
    */
   async history(ctx: HttpContext) {
@@ -826,7 +858,7 @@ export default class SettingChangesController {
       ? ['features.view']
       : staffScope
         ? ['staff.view']
-        : rolePower || schoolRolePower
+        : rolePower
           ? ['access.view']
           : text
             ? ['settings.view', 'texts.manage']
@@ -925,13 +957,14 @@ export default class SettingChangesController {
       const { inputs, restoreOf } = await restoreInputs(
         { kind: 'staff', staff },
         ref,
-        (subjects) => {
+        async (subjects) => {
           const allowed =
             subjects.length > 0
               ? mayActOn(staff, subjects, 'restore')
               : hasRole(staff, 'owner') ||
                 (staffCan(staff, SETTING_POWER.restore) && staffCan(staff, FEATURE_POWER.restore))
           if (!allowed) throw new StaffForbiddenException()
+          await assertMayReadCells(staff, subjects)
         }
       )
       if (!mayActOn(staff, inputs, 'restore')) throw new StaffForbiddenException()

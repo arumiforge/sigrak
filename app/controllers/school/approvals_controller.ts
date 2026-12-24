@@ -140,7 +140,10 @@ async function decide(ctx: HttpContext, approve: boolean) {
             ? 'configuration.flash.rejected'
             : result.status === 'skipped'
               ? 'configuration.flash.not_pending'
-              : 'configuration.flash.stale'
+              : result.status === 'failed'
+                ? // Closed for another reason than a moved value; the list shows its note.
+                  'configuration.flash.closed'
+                : 'configuration.flash.stale'
     ctx.session.flash(
       ['applied', 'scheduled', 'rejected'].includes(result.status) ? 'success' : 'error',
       ctx.i18n.t(key, { count: 1 })

@@ -39,6 +39,7 @@ const matrix = (await import(draftPath)) as {
   shownScopeOf: (cell: Cell, pick: Pick | null) => string
   canResetCell: (cell: Cell, pick: Pick | null) => boolean
   setMatrixPick: (draft: Draft, power: string, cell: Cell, scope: string | null) => Draft
+  matrixCellEditable: (column: Column, cell: Cell | undefined, can: Can) => boolean
   matrixChangesOf: (columns: Column[], powers: Power[], draft: Draft, can: Can) => object[]
   openCellsOf: (powers: Power[]) => { waiting: number; scheduled: number }
   roleGroupsOf: (groups: Group[], column: Column, can: Can) => Group[]
@@ -146,6 +147,25 @@ test.group('Peran sekolah draft (RS-92 part b2)', () => {
       { role: 'guru_piket', power: 'leave.view', scope: null, version: 3 },
     ])
     assert.deepEqual(matrix.matrixChangesOf(columns, powers, draft, { change: false }), [])
+  })
+
+  test('a cell with an open change cannot be picked, and an earlier pick there is not sent', ({
+    assert,
+  }) => {
+    const open = (scheduledFor: string | null) => ({
+      ...changed,
+      waiting: { scope: 'none', scheduledFor },
+    })
+    const draft = matrix.setMatrixPick({}, KEY, changed, 'none')
+    const piket = column('guru_piket')
+    assert.isTrue(matrix.matrixCellEditable(piket, changed, CAN))
+    for (const cellWithChange of [open(null), open('2026-12-28T00:00:00Z')]) {
+      assert.isFalse(matrix.matrixCellEditable(piket, cellWithChange, CAN))
+      assert.deepEqual(
+        matrix.matrixChangesOf([piket], [power(KEY, [cellWithChange])], draft, CAN),
+        []
+      )
+    }
   })
 
   test('a phone lists every power that can be given, else only what counts', ({ assert }) => {

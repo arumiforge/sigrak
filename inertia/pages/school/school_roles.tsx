@@ -77,7 +77,8 @@ const powerLabel = (key: string) => `school_roles.powers.${key.replaceAll('.', '
  * From 1024 px a matrix with a sticky first column and header; smaller
  * screens get one accordion per role with the same pickers. Principal,
  * operator and the locked rows are fixed by SIGRAK, and an operator
- * never changes the column of an added role they hold. "Belum tersedia"
+ * never changes the column of an added role they hold. A cell with a
+ * waiting or scheduled change is read-only until that change is done. "Belum tersedia"
  * marks a power whose feature is not on here: it can be set already.
  */
 export default function SchoolRoles({ roles, powers, can }: Props) {
@@ -180,6 +181,7 @@ export default function SchoolRoles({ roles, powers, can }: Props) {
                   })}
                 </p>
               )}
+              {can.change && <p>{t('school_roles.matrix.open_note')}</p>}
             </AlertDescription>
             <AlertActions>
               <Button asChild variant="outline" size="sm">

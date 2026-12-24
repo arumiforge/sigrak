@@ -23,10 +23,11 @@ import { cn } from '~/lib/utils'
 /**
  * One cell of Peran sekolah (RS-92 part b2, D-690): a picker with only
  * the scopes this power knows, or the scope in words where the member
- * may not change it. Under it, always in words: "Belum dikirim" with
- * the scope still in force, "Diubah sekolah" with the default,
- * "Menunggu" or "Terjadwal" with the proposed scope, and "Kembalikan ke
- * bawaan". Memoised, since a matrix holds about a hundred of them.
+ * may not change it or a change is still open (one open change per
+ * cell). Under it, always in words: "Belum dikirim" with the scope still
+ * in force, "Diubah sekolah" with the default, "Menunggu" or "Terjadwal"
+ * with the proposed scope, and on a picker "Kembalikan ke bawaan".
+ * Memoised, since a matrix holds about a hundred of them.
  */
 
 export type MatrixMark = 'changed' | 'unsent' | 'waiting' | 'scheduled'
@@ -154,7 +155,7 @@ export const MatrixCellView = memo(function MatrixCellInner({
           )}
         </Select>
       ) : (
-        <ScopeText scope={cell.scope} />
+        <ScopeText scope={cell.scope} layout={layout} />
       )}
       {marks.length > 0 && (
         <div
@@ -212,9 +213,10 @@ function Mark({
   )
 }
 
-function ScopeText({ scope }: { scope: RoleScope }) {
+/** The scope as text; the dash for "Tidak ada" only in the dense table. */
+function ScopeText({ scope, layout }: { scope: RoleScope; layout: 'table' | 'list' }) {
   const t = useT()
-  if (scope !== 'none') return <span>{t(`school_roles.scopes.${scope}`)}</span>
+  if (scope !== 'none' || layout === 'list') return <span>{t(`school_roles.scopes.${scope}`)}</span>
   return (
     <span className="text-muted-foreground">
       <span aria-hidden>–</span>

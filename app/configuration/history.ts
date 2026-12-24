@@ -264,10 +264,12 @@ export type HistorySubject = (typeof HISTORY_SUBJECTS)[number]
  * template key and each version carries `templateName`; a school's
  * letterhead and signers are never listed (the school's own log shows
  * them, D-586). `subject: 'school_role_power'` lists the cells schools
- * changed on Peran sekolah (D-690), for staff with `access.view` and only
- * the schools it reaches; `key` is then one cell, `<role>:<power>`, and
- * each version carries `defaultScope`. Settings filtered to a `site.*` key open
- * with `features.view` as well as `settings.view` (D-578).
+ * changed on Peran sekolah (D-690), for staff with `settings.view` and only
+ * the schools it reaches, like the school's other configuration (every
+ * staff role holds `access.view`); `key` is then one cell,
+ * `<role>:<power>`, and each version carries `defaultScope`. Settings
+ * filtered to a `site.*` key open with `features.view` as well as
+ * `settings.view` (D-578).
  */
 export async function consoleHistory(
   staff: StaffUser,
@@ -413,10 +415,10 @@ export async function consoleHistory(
 
 /**
  * The powers a staff member reads Riwayat versi with, empty when none:
- * `features.view` for switches, `access.view` for role powers and for
- * the schools' own role powers (D-690),
- * `settings.view` for settings, and for a `site.*` key the first held of
- * `settings.view` and `features.view` (D-578). Texts are read with every
+ * `features.view` for switches, `access.view` for the staff role powers,
+ * `settings.view` for settings and the schools' own role powers (D-690),
+ * and for a `site.*` key the first held of `settings.view` and
+ * `features.view` (D-578). Texts are read with every
  * held one of `texts.manage` and `settings.view`, over the wider of
  * their scopes (RS-75 part c).
  */
@@ -448,7 +450,7 @@ function historyPowersOf(
       ? ['features.view']
       : subject === 'staff_scope'
         ? ['staff.view']
-        : subject === 'role_power' || subject === 'school_role_power'
+        : subject === 'role_power'
           ? ['access.view']
           : key?.startsWith('site.')
             ? ['settings.view', 'features.view']
@@ -480,6 +482,8 @@ function widestRegions(regions: (number[] | null)[]): number[] | null {
 export interface RestoreSubject {
   subject?: Exclude<HistorySubject, 'setting'>
   key: string
+  /** The school a version belongs to, for a check of the staff member's area (`restoreInputs`). */
+  schoolId?: number | null
 }
 
 /** What a version row changes, as the restore's power check reads it (the switch key without its target). */
@@ -518,7 +522,7 @@ export function restoreSubjectOf(
 export async function restoreInputs(
   proposer: Proposer,
   ref: { versionId: number } | { requestId: number },
-  checkSubjects?: (subjects: RestoreSubject[]) => void
+  checkSubjects?: (subjects: RestoreSubject[]) => void | Promise<void>
 ): Promise<{ inputs: AnyChangeInput[]; restoreOf: number }> {
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const { rows, held } = await clientFor(proposer, async (client) => {
@@ -546,7 +550,12 @@ export async function restoreInputs(
     })
     return { rows: found, held: await rolesHeldBy(client, staffIds) }
   })
-  checkSubjects?.(rows.map(restoreSubjectOf))
+  await checkSubjects?.(
+    rows.map((row) => ({
+      ...restoreSubjectOf(row),
+      schoolId: row.school_id === null ? null : Number(row.school_id),
+    }))
+  )
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {
