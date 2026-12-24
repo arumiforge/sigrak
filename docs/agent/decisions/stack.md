@@ -214,7 +214,7 @@ Reason: one clean start on the new stack, without old code steering the new desi
 
 ### D-412 — Version policy: latest LTS or stable, pinned exactly
 Accepted · 2026-11-27 · R0-11 · owner's choice ("setuju, pakai Node 26 dan PostgreSQL 19"; "setuju semua")
-Node 26 LTS. Always the latest LTS or stable release, never Current, odd, alpha or beta; an x.0 release only in development. Versions are pinned exactly (lock files, image tags) and updated through Renovate PRs: patches monthly, majors reviewed yearly; move to a new LTS within 6 months of its release. Checked 2026-11-27: Node 26.13 (`node:26-slim`), pgBackRest 2.60, nginx 1.30 stable (alpine), Redis 8.8 (Valkey 9 is the BSD fallback if licensing ever matters), BullMQ 6.7, Docker Engine + Compose v2 from Docker's repository; cloudflared, Typst and GlitchTip at their latest stable releases, pinned. The app image uses Debian slim with the release name in the tag (`node:<version>-trixie-slim`), pinned by digest, so a Node update never moves it to a new Debian release.
+Node 26 LTS. Always the latest LTS or stable release, never Current, odd, alpha or beta; an x.0 release only in development. Versions are pinned exactly (lock files, image tags) and updated through Renovate PRs: patches monthly, majors reviewed yearly; move to a new LTS within 6 months of its release. Checked 2026-11-27: Node 26.13 (`node:26-slim`), pgBackRest 2.60, nginx per D-414, Redis 8.8 (Valkey 9 is the BSD fallback if licensing ever matters), BullMQ 6.7, Docker Engine + Compose v2 from Docker's repository; cloudflared, Typst and GlitchTip at their latest stable releases, pinned. The app image uses Debian slim with the release name in the tag (`node:<version>-trixie-slim`), pinned by digest, so a Node update never moves it to a new Debian release.
 Reason: longest support windows and fewer forced upgrades after launch.
 
 ### D-422 — pnpm replaces npm
@@ -292,7 +292,7 @@ Reason: owner's agreement with the provider and team security; one source of com
 
 ### D-499 — PostgreSQL 18 for production now; 19 after 19.x matures
 Accepted · 2026-11-30 · RS-30 · owner's choice (2026-11-30)
-Production starts on the newest PostgreSQL 18 minor (18.7 on 2026-11-30, image `pgvector/pgvector:0.8.7-pg18-bookworm` pinned by digest), not on 19: 19.1 will not be out before the early-access beta with real users, and D-412 keeps x.0 releases out of production. RS-30 measured that nothing in SIGRAK needs 19: all 70 migrations, the seeders and the 633 tests pass on 18, as do the pgBackRest test and the failover rehearsal. Renovate brings 18.x minors through digest PRs and never proposes 19. The move to 19 is a planned task once 19.x has matured (at least 19.2, pgvector and pgBackRest packages for it) and before 18 leaves support (November 2030): `pg_upgrade --link` inside one upgrade container with both majors (about 2–5 minutes of downtime for SIGRAK's few GB; planner statistics carry over), then `pgbackrest stanza-upgrade` and a new full backup; dump/restore (5–30 minutes) is the fallback, logical replication only if the database grows too large for the window. Runbook: `docs/drafts/postgres-major-upgrade.md`; rehearsed locally and on staging first.
+Production starts on the newest PostgreSQL 18 minor (image `pgvector/pgvector:<version>-pg18-bookworm` pinned by digest, D-675), not on 19: 19.1 will not be out before the early-access beta with real users, and D-412 keeps x.0 releases out of production. RS-30 measured that nothing in SIGRAK needs 19: all 70 migrations, the seeders and the 633 tests pass on 18, as do the pgBackRest test and the failover rehearsal. Renovate brings 18.x minors through digest PRs and never proposes 19. The move to 19 is a planned task once 19.x has matured (at least 19.2, pgvector and pgBackRest packages for it) and before 18 leaves support (November 2030): `pg_upgrade --link` inside one upgrade container with both majors (about 2–5 minutes of downtime for SIGRAK's few GB; planner statistics carry over), then `pgbackrest stanza-upgrade` and a new full backup; dump/restore (5–30 minutes) is the fallback, logical replication only if the database grows too large for the window. Runbook: `docs/drafts/postgres-major-upgrade.md`; rehearsed locally and on staging first.
 Reason: real users get a mature release now; the one extra major upgrade is short at SIGRAK's size and is planned, not forced.
 
 ### D-521 — Level-neutral schema and code now, before production data
@@ -323,10 +323,12 @@ Accepted · 2026-12-13 · RS-45 · developer's choice, from D-521
 - **Code:** one `SchoolLevel` type and `SCHOOL_LEVELS` list in a file with no imports, read by server and browser; grade lists, promotion, graduation, intake and phase-to-grade lookups go through a level service that reads `levels.json`; pages get the grades and phases they need as props. Choice lists in forms show only offered levels. Marketing and legal copy that says "SD dan MI" stays (RS-48, RS-52).
 Reason: keeps D-521's single source of level facts in `docs/data/`, lets the database refuse unknown levels without hard-coded lists, and keeps today's data and screens unchanged.
 
-### D-675 — December 2026 majors: Motion 15, TypeScript 7 and pgvector 1 wait
-Accepted · 2026-12-18 · RS-121 · owner's choice (interview)
-Motion stays on 14.x until 15.1 or later is out with its upgrade notes, then a version PR is reviewed. TypeScript stays on 6.0 until AdonisJS and typescript-eslint support TypeScript 7 (it ships without the compiler API they use; PR #21 stays closed). pgvector stays on 0.8.x until 1.1 or later; the move is then a planned task (staging first, `ALTER EXTENSION vector UPDATE` on the server, D-485), never a version PR.
-Reason: D-412 keeps x.0 releases out of production, and each of these needs more than a version bump.
+### D-675 — December 2026 majors: Motion 15, TypeScript 7 and pgvector 1 now
+Accepted · 2026-12-24 · RS-140 · owner's choice (conversation) · exception to D-412's x.0 rule for these releases
+- **Motion** moves to 15.x.
+- **pgvector** moves to 1.0.x (image `pgvector/pgvector:1.0.0-pg18-bookworm`, same PostgreSQL 18 and Debian release). No SIGRAK database creates the `vector` extension yet, so there is nothing to alter; a database that has it later runs `ALTER EXTENSION vector UPDATE` with each pgvector release.
+- **TypeScript 7** does the type check (`pnpm typecheck`) and compiles the production build (`node ace build` runs the same `tsc`). TypeScript 6 stays installed for the tools that load the compiler as a library, typescript-eslint and AdonisJS's assembler, which do not accept 7 yet; it is dropped once both do. The task file of RS-140 holds the package layout.
+Reason: the owner judges the three releases stable, and `sigrak-1` has no real users yet (D-692).
 
 ### D-676 — Renovate watches only what SIGRAK runs
 Accepted · 2026-12-18 · RS-121 · owner's choice (interview)

@@ -112,7 +112,7 @@ Langkah orang masuk dan keluar: [cloudflare-access.md](cloudflare-access.md) bag
 
 Dikerjakan di jendela perawatan, staging dulu lalu produksi dengan image yang sama ([compose-and-processes.md](compose-and-processes.md)).
 
-1. **Patch aplikasi dan image** dari PR Renovate yang terkumpul bulan ini (D-412): gabungkan, deploy ke staging, periksa, lalu produksi.
+1. **Patch aplikasi dan image** dari PR Renovate yang terkumpul bulan ini (D-412): gabungkan, deploy ke staging, periksa, lalu produksi. Selama VPS staging belum ada dan produksi belum punya pengguna, boleh langsung ke produksi (D-692).
 2. **Paket dari repositori pihak ketiga** (Docker, cloudflared, PostgreSQL client) tidak selalu ikut update otomatis:
 
     ```bash
@@ -196,7 +196,7 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
 
 ## Setiap tahun
 
-1. **Versi besar** (D-412): Node LTS baru (pindah dalam 6 bulan setelah rilis LTS), PostgreSQL versi besar baru (produksi menunggu minimal x.1), Redis, nginx stable, Ubuntu LTS berikutnya. Setiap upgrade besar punya rencana sendiri, dicoba di staging atau `sigrak-2` dulu, dan dikerjakan di tmux.
+1. **Versi besar** (D-412): Node LTS baru (pindah dalam 6 bulan setelah rilis LTS), PostgreSQL versi besar baru (produksi menunggu minimal x.1), Redis, nginx mainline (D-414), Ubuntu LTS berikutnya. Setiap upgrade besar punya rencana sendiri, dicoba di staging atau `sigrak-2` dulu, dan dikerjakan di tmux.
 2. **Domain dan langganan**: perpanjangan `sigrak.com`, paket Better Stack, Ubuntu Pro masih terpasang di kedua VPS (`sudo pro status`).
 3. **Target pemulihan** (D-404, D-405): apakah 7 hari lokal, 30 hari luar server (IDCloudHost), RPO 5 menit, dan RTO 1 jam masih cocok dengan ukuran data dan kebutuhan sekolah.
 4. **Kunci yang berumur panjang**: pertimbangkan mengganti token GHCR dan deploy key mengikuti tabel di [runbook-insiden.md](runbook-insiden.md) bagian "Kunci bocor", di luar musim sibuk sekolah.

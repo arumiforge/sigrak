@@ -1,6 +1,6 @@
 # Docker Compose, peran proses, dan pemakaian banyak core
 
-Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 18 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
+Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 18 + pgvector 1.0.0, PgBouncer 1.26, nginx 1.31 (mainline), Redis 8.8.
 
 ## Satu file compose, dua lingkungan
 
@@ -51,7 +51,7 @@ Image aplikasi dibangun dari `Dockerfile` di atas Debian 13 (trixie) slim dengan
 | `worker-ai`, `worker-exports`, `worker-default` | Antrean BullMQ | menyelesaikan atau mengembalikan tugas ke antrean dalam 8 detik setelah SIGTERM; `stop_grace_period` 30 detik |
 | `scheduler` | Tugas terjadwal | selalu tepat satu salinan |
 | `migrate` | Migrasi database | hanya lewat `dc run --rm migrate` (profil `migrate`); `deploy.sh` menjalankannya setelah backup. Langsung ke PostgreSQL sebagai pemilik database, tidak lewat PgBouncer |
-| `postgres` | PostgreSQL 18 + pgvector + pgBackRest (image lokal `sigrak-postgres:18-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:0.8.7-pg18-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
+| `postgres` | PostgreSQL 18 + pgvector + pgBackRest (image lokal `sigrak-postgres:18-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:1.0.0-pg18-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
 | `pgbouncer` | Kumpulan koneksi antara aplikasi dan PostgreSQL (D-429) | mode *transaction*; semua proses aplikasi terhubung ke `pgbouncer:6432` |
 | `redis` | Redis 8 untuk **state**: antrean BullMQ, sesi, batas percobaan login, Transmit | `noeviction` + AOF, supaya antrean tetap ada setelah restart (D-480) |
 | `redis-cache` | Redis 8 untuk **cache** yang bisa dibangun ulang (hasil resolver lapisan, cache halaman) | `allkeys-lru` + batas memori, tanpa AOF/RDB dan tanpa volume (D-480) |
@@ -137,10 +137,12 @@ Catatan:
 Deploy dijalankan **manual oleh pemilik di server** (D-483). CI hanya membangun image, memindainya, dan menaruhnya di GHCR (`ghcr.io/arumiforge/sigrak:<12 karakter commit>`); tidak ada token CI yang masuk ke server.
 
 ```bash
-sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging <tag>     # di VPS staging, selalu lebih dulu
+sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging <tag>     # di VPS staging, lebih dulu
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>  # di sigrak-1: image yang sama yang sudah jalan di staging
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback
 ```
+
+Selama VPS staging belum ada dan produksi belum punya pengguna, image boleh langsung ke produksi (D-692).
 
 Setiap merge ke `main` membangun image, memindainya dengan Trivy, lalu menaruhnya di GHCR; ringkasan run *Image* di tab Actions menampilkan tag 12 karakter dan dua perintah deploy. Rilis CalVer: Actions → *Release* → *Run workflow* (centang *dry run* untuk melihat versi dan catatannya dulu); image rilis juga diberi tag versi, tetapi `deploy.sh` tetap memakai tag 12 karakter.
 
