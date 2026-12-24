@@ -131,6 +131,61 @@ test.group('School roles | the principal’s Perubahan peran (D-691)', (group) =
     assert.isTrue(done.roleChanges.every((row) => row.seen))
   })
 
+  test('marking follows the list’s order, not the row ids', async ({ client, assert }) => {
+    const { school, principalSession } = await schoolWithStaff(client)
+    const { user: teacher } = await createMember(school, 'teacher')
+    // Written in this order, so the ids run against the times; `first`, `second`
+    // and `third` share one millisecond, `first` and `tie` the whole timestamp.
+    const times = {
+      newest: '2026-12-01 08:00:00.000900+07',
+      third: '2026-12-01 07:00:00.000300+07',
+      second: '2026-12-01 07:00:00.000200+07',
+      first: '2026-12-01 07:00:00.000100+07',
+      tie: '2026-12-01 07:00:00.000100+07',
+    }
+    const ids = {} as Record<keyof typeof times, string>
+    for (const [name, createdAt] of Object.entries(times)) {
+      const [row] = await db
+        .connection('owner')
+        .table('school_role_events')
+        .insert({
+          school_id: school.id,
+          user_id: teacher.id,
+          role: 'guru_piket',
+          action: 'grant',
+          created_at: createdAt,
+        })
+        .returning('public_id')
+      ids[name as keyof typeof times] = row.public_id
+    }
+    const markThrough = (through: string) =>
+      postForm(
+        client,
+        principalSession,
+        '/persetujuan/perubahan-peran/tandai-dibaca',
+        { through },
+        '/persetujuan'
+      )
+    const unread = async () => {
+      const { roleChanges } = await approvals(client, principalSession)
+      return roleChanges.filter((change) => !change.seen).map((change) => change.publicId)
+    }
+
+    assert.deepEqual(await unread(), [ids.newest, ids.third, ids.second, ids.tie, ids.first])
+    // The same time: the id decides, as in the list.
+    await markThrough(ids.first)
+    assert.deepEqual(await unread(), [ids.newest, ids.third, ids.second, ids.tie])
+    // The same millisecond, a later microsecond: still unread.
+    await markThrough(ids.second)
+    assert.deepEqual(await unread(), [ids.newest, ids.third])
+    // An unknown row marks nothing.
+    await markThrough('00000000-0000-4000-8000-000000000000')
+    assert.deepEqual(await unread(), [ids.newest, ids.third])
+    // The newest row has the lowest id; marking through it marks all.
+    await markThrough(ids.newest)
+    assert.deepEqual(await unread(), [])
+  })
+
   test('only the principal reads and marks the list; other schools stay apart', async ({
     client,
     assert,

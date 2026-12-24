@@ -44,6 +44,7 @@
     "numbers": "Jumlah saja",
     "today": "Hari ini",
     "own_class": "Kelas sendiri",
+    "handled_pupils": "Murid yang ditangani",
     "all": "Semua kelas, tanggal terbatas",
     "all_any_date": "Semua kelas",
     "yes": "Boleh"
@@ -132,6 +133,7 @@
     "numbers": "Hanya melihat jumlah murid, tanpa nama.",
     "today": "Semua kelas, hanya untuk hari ini.",
     "own_class": "Hanya kelas yang dia pegang sebagai wali kelas.",
+    "handled_pupils": "Hanya murid yang dia tangani, untuk semua tanggal.",
     "all": "Semua kelas, sampai batas tanggal mundur yang berlaku di sekolah.",
     "all_any_date": "Semua kelas dan semua tanggal.",
     "yes": "Boleh melakukan tindakan ini."

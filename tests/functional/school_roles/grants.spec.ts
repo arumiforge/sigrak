@@ -482,6 +482,22 @@ test.group('School roles | effective roles and the matrix page (D-690)', (group)
     assert.isFalse(manual.available)
     assert.deepInclude(manual.cells, { role: 'guru_piket', scope: 'today', editable: true })
     assert.deepInclude(manual.cells, { role: 'operator', scope: 'all_any_date', editable: false })
+    // Counselling: the Guru BK reads only the pupils they handle (D-522); the row is locked.
+    const counselling = props.powers.find((power) => power.key === 'counselling.records')!
+    assert.isTrue(counselling.locked)
+    assert.deepInclude(counselling.cells, {
+      role: 'guru_bk',
+      scope: 'handled_pupils',
+      editable: false,
+    })
+    assert.deepInclude(counselling.cells, {
+      role: 'principal',
+      scope: 'all_any_date',
+      editable: false,
+    })
+    // The settings tab row needs the `templates` messages.
+    const { messages } = page.inertiaProps as { messages: Record<string, string> }
+    assert.isString(messages['templates.school_print.tabs.settings'])
     const assign = props.powers.find((power) => power.key === 'accounts.school_roles')!
     assert.isTrue(assign.locked)
     assert.isTrue(assign.available)

@@ -25,6 +25,7 @@ const lang = JSON.parse(
 ) as {
   powers: Record<string, { label: string }>
   scopes: Record<string, string>
+  scope_help: Record<string, string>
 }
 
 test.group('School roles | the power catalogue (D-690)', () => {
@@ -49,7 +50,11 @@ test.group('School roles | the power catalogue (D-690)', () => {
       const key = powerLabelKey(power.key).replace('school_roles.powers.', '').replace('.label', '')
       assert.isString(lang.powers[key]?.label, power.key)
     }
-    for (const scope of SCOPES) assert.isString(lang.scopes[scope], scope)
+    for (const scope of SCOPES) {
+      assert.isString(lang.scopes[scope], scope)
+      // The legend explains every scope but "none".
+      if (scope !== 'none') assert.isString(lang.scope_help[scope], scope)
+    }
   })
 
   test('Wakil kepala holds exactly its §11.1 column: reading, no entries', ({ assert }) => {
@@ -99,6 +104,8 @@ test.group('School roles | the power catalogue (D-690)', () => {
       MATRIX_ROLES.filter((role) => defaultScopeOf(counselling, role) !== 'none'),
       ['guru_bk', 'principal']
     )
+    assert.equal(defaultScopeOf(counselling, 'guru_bk'), 'handled_pupils')
+    assert.equal(defaultScopeOf(counselling, 'principal'), 'all_any_date')
     assert.isTrue(powerEntry('accounts.school_roles').locked)
     assert.equal(defaultScopeOf(powerEntry('accounts.matrix_approve'), 'principal'), 'yes')
   })
@@ -132,5 +139,22 @@ test.group('School roles | covering a target (design §3.6)', () => {
     assert.isFalse(covers('all', { date: '2026-12-20', backdatingDays: 3 }, own, NOW))
     assert.isTrue(covers('all_any_date', { date: '2020-01-01' }, own, NOW))
     assert.isFalse(covers('all_any_date', { date: '2026-12-20' }, own, NOW))
+  })
+
+  test('handled pupils are refused unless the target says this person is responsible', ({
+    assert,
+  }) => {
+    assert.isFalse(covers('handled_pupils', undefined, own, NOW))
+    assert.isFalse(covers('handled_pupils', {}, own, NOW))
+    // Neither the class, the date nor a count opens it.
+    assert.isFalse(covers('handled_pupils', { classId: 4, date: NOW }, own, NOW))
+    assert.isFalse(covers('handled_pupils', { aggregate: true }, own, NOW))
+    assert.isFalse(covers('handled_pupils', { responsible: false }, own, NOW))
+    assert.isTrue(covers('handled_pupils', { responsible: true }, own, NOW))
+    assert.isTrue(covers('handled_pupils', { responsible: true, date: '2020-01-01' }, own, NOW))
+    assert.isFalse(covers('handled_pupils', { responsible: true, date: '2026-12-20' }, own, NOW))
+    // Being responsible opens no other scope.
+    assert.isFalse(covers('none', { responsible: true }, own, NOW))
+    assert.isFalse(covers('own_class', { responsible: true }, own, NOW))
   })
 })

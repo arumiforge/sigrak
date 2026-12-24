@@ -10,7 +10,8 @@ import { EDITABLE_ROLES, LOCKED_ROLES } from './roles.js'
  *
  * - A cell holds a scope (pack §5): `none`; `numbers` (counts only);
  *   `today`; `own_class` (the Wali kelas's classes, within the
- *   backdating limit); `all` (within the backdating limit);
+ *   backdating limit); `handled_pupils` (only pupils this person is the
+ *   one responsible for, any date; the check must say so); `all` (within the backdating limit);
  *   `all_any_date` (no limit); `yes` (an action without pupil data).
  * - The editable columns are `teacher`, `wali_kelas`, `guru_piket`,
  *   `wakil_kepala` and `guru_bk`; a role missing from `defaults` is
@@ -32,6 +33,7 @@ export const SCOPES = [
   'numbers',
   'today',
   'own_class',
+  'handled_pupils',
   'all',
   'all_any_date',
   'yes',
@@ -312,12 +314,12 @@ export const POWERS: readonly PowerEntry[] = [
   },
   {
     // D-522: only the responsible Guru BK and the principal; pengawas and Tim SIGRAK never.
-    // The caller also checks that the Guru BK is the one responsible for the pupil.
+    // The Guru BK's scope is refused unless the target says they are the one responsible.
     key: 'counselling.records',
     group: 'counselling',
     feature: COUNSELLING,
-    scopes: ['none', 'all_any_date'],
-    defaults: { guru_bk: 'all_any_date', principal: 'all_any_date' },
+    scopes: ['none', 'handled_pupils', 'all_any_date'],
+    defaults: { guru_bk: 'handled_pupils', principal: 'all_any_date' },
     locked: true,
   },
 ]

@@ -45,6 +45,12 @@ export interface PowerTarget {
    * unknown limits allow today only.
    */
   backdatingDays?: number
+  /**
+   * True only when the caller has checked that this user is the one
+   * responsible for the pupil (the Guru BK who handles the case, D-522);
+   * left out, `handled_pupils` refuses.
+   */
+  responsible?: boolean
 }
 
 /** The roles and classes a request acts through, read once per request. */
@@ -165,6 +171,8 @@ export function covers(
         homeroomClassIds.has(t.classId) &&
         withinLimit(t.date, t.backdatingDays, now)
       )
+    case 'handled_pupils':
+      return t.responsible === true && (t.date === undefined || t.date <= now)
     case 'all':
       return withinLimit(t.date, t.backdatingDays, now)
     case 'all_any_date':

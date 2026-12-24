@@ -32,7 +32,7 @@ export default class SchoolRolesController {
       return { availability: await roleAvailabilityFor(membership.schoolId), featureOn: on }
     })
 
-    const props = {
+    return ctx.inertia.render('school/school_roles', {
       roles: MATRIX_ROLES.map((role) => ({
         role,
         kind: isAddedRole(role)
@@ -48,7 +48,7 @@ export default class SchoolRolesController {
       powers: POWERS.map((power) => ({
         key: power.key,
         group: power.group,
-        scopes: power.scopes,
+        scopes: [...power.scopes],
         locked: Boolean(power.locked),
         // False: "Belum tersedia" (the feature is not shipped yet or is off here).
         available: power.feature === null || Boolean(featureOn.get(power.feature)),
@@ -58,9 +58,6 @@ export default class SchoolRolesController {
           editable: isEditableCell(power, role),
         })),
       })),
-    }
-    // The page comes with b1's frontend part (`inertia/pages/school/school_roles.tsx`); the
-    // generated page list types it then, and this cast goes.
-    return ctx.inertia.render('school/school_roles' as never, props as never)
+    })
   }
 }

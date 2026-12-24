@@ -45,7 +45,7 @@ Effective roles of a request = the active base membership's role ∪ the user's 
 
 `app/school_roles/powers.ts`, one entry per power: `key`, `feature` (the feature switch the power belongs to), `group`, `scopes` (allowed cell values) and `defaults` per editable role.
 
-- **Cells hold a scope** (pack §5): `none`, `numbers` (counts only), `today`, `own_class` (wali kelas, within the backdating limit), `all` (within the backdating limit), `all_any_date` (no limit), `yes` (no pupil data). A role missing from `defaults` is `none`.
+- **Cells hold a scope** (pack §5): `none`, `numbers` (counts only), `today`, `own_class` (wali kelas, within the backdating limit), `handled_pupils` (only pupils this person is the one responsible for, any date; refused unless the check's target says so; the Guru BK's counselling records, D-522), `all` (within the backdating limit), `all_any_date` (no limit), `yes` (no pupil data). A role missing from `defaults` is `none`.
 - **Editable columns:** `teacher` (the pack's "Staf"), `wali_kelas`, `guru_piket`, `wakil_kepala`, `guru_bk`.
 - **Defaults** are the §11.1 table, one power per row. Wakil kepala holds exactly its §11.1 column (owner).
 - **Powers ship before their screens:** the attendance powers are declared now; the attendance build calls them. A power whose feature is not shipped shows in the matrix with "Belum tersedia".
@@ -89,6 +89,7 @@ schoolCan(ctx, power, target?) =
 effectiveRoles: base role ∪ added roles whose availability switch is on ∪ wali_kelas
 covers: all_any_date → any pupil, any date; all → date ≥ today − backdating limit;
         own_class → target class ∈ the user's homeroom classes ∧ date window;
+        handled_pupils → the target says the user is the one responsible, any date;
         today → date = today (Asia/Jakarta); numbers → aggregate only; yes → no target
 ```
 

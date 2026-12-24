@@ -126,9 +126,12 @@ export async function unseenRoleChangeCount(schoolId: number, userId: number) {
 
 /**
  * "Tandai sudah dibaca": marks the school's unread rows read, up to and
- * including `throughPublicId` (the newest row the page showed), so a
- * change that arrived after the page loaded stays unread. Without it,
- * every unread row. Returns how many rows were marked.
+ * including `throughPublicId` (the newest row the page showed) in the
+ * list's order (`created_at`, then `id`), so a change listed after it
+ * stays unread. The database compares the stored times, because a
+ * JavaScript date drops the microseconds. An unknown row marks nothing;
+ * without `throughPublicId`, every unread row is marked. Returns how
+ * many rows were marked.
  */
 export async function markRoleChangesSeen(
   trx: QueryClientContract,
@@ -140,14 +143,12 @@ export async function markRoleChangesSeen(
     .where('school_id', schoolId)
     .whereNull('principal_seen_at')
   if (throughPublicId) {
-    const through = (await trx
-      .from('school_role_events')
-      .where('school_id', schoolId)
-      .where('public_id', throughPublicId)
-      .select('id')
-      .first()) as { id: number | string } | undefined
-    if (!through) return 0
-    query.where('id', '<=', Number(through.id))
+    query.whereRaw(
+      `(created_at, id) <= (
+        SELECT shown.created_at, shown.id FROM school_role_events AS shown
+         WHERE shown.school_id = ? AND shown.public_id = ?)`,
+      [schoolId, throughPublicId]
+    )
   }
   return Number(await query.update({ principal_seen_at: trx.raw('now()') }))
 }

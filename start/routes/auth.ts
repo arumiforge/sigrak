@@ -228,7 +228,7 @@ router
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'school_roles']),
+        middleware.translations(['accounts', 'school_roles', 'templates']),
       ])
 
     /*

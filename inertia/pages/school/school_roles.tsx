@@ -10,11 +10,7 @@ import {
   type RoleScope,
 } from '~/components/accounts/added_roles'
 import type { AddedRoleState } from '~/components/accounts/types'
-import { SCHOOL_SETTINGS_PATH } from '~/components/configuration/print_draft'
-import {
-  SchoolSettingsTabs,
-  useSchoolSettingsTabs,
-} from '~/components/configuration/school_settings_tabs'
+import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { Icon } from '~/components/icon'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
@@ -60,7 +56,6 @@ const powerLabel = (key: string) => `school_roles.powers.${key.replaceAll('.', '
 export default function SchoolRoles({ roles, powers }: Props) {
   const t = useT()
   const wide = useMediaQuery(SIDEBAR_QUERY, true)
-  const tabs = useSchoolSettingsTabs()
   const operator = (usePage().props as { role?: string | null }).role === 'operator'
   const groups = powerGroupsOf(powers)
 
@@ -69,7 +64,6 @@ export default function SchoolRoles({ roles, powers }: Props) {
       <PageHeader
         title={t('school_roles.matrix.title')}
         description={t('school_roles.matrix.intro')}
-        back={tabs ? undefined : { href: SCHOOL_SETTINGS_PATH, label: t('nav.school_settings') }}
         actions={
           operator ? (
             <Button asChild variant="outline">

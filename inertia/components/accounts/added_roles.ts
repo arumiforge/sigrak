@@ -42,7 +42,8 @@ export function shownChanges<Change extends { seen: boolean }>(
 
 export type MatrixRole = 'principal' | 'operator' | 'teacher' | 'wali_kelas' | AddedRole
 
-export type RoleScope = 'none' | 'numbers' | 'today' | 'own_class' | 'all' | 'all_any_date' | 'yes'
+export type RoleScope =
+  'none' | 'numbers' | 'today' | 'own_class' | 'handled_pupils' | 'all' | 'all_any_date' | 'yes'
 
 export type MatrixPower = {
   /** `<group>.<name>`. */
@@ -92,7 +93,15 @@ export function heldGroupsOf(groups: readonly PowerGroup[], role: MatrixRole): P
 
 /** The scopes the matrix shows, in the fixed order, for the legend. */
 export function usedScopesOf(powers: readonly MatrixPower[]): RoleScope[] {
-  const order: RoleScope[] = ['yes', 'numbers', 'today', 'own_class', 'all', 'all_any_date']
+  const order: RoleScope[] = [
+    'yes',
+    'numbers',
+    'today',
+    'own_class',
+    'handled_pupils',
+    'all',
+    'all_any_date',
+  ]
   const used = new Set(powers.flatMap((power) => power.cells.map((cell) => cell.scope)))
   return order.filter((scope) => used.has(scope))
 }

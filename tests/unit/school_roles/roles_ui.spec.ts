@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { SCOPES } from '../../../app/school_roles/powers.js'
 
 type Held = { role: string; available: boolean }
 type Power = {
@@ -98,5 +99,18 @@ test.group('Peran sekolah matrix (RS-92 part b1)', () => {
   test('a missing cell reads as no access; the legend lists only used scopes', ({ assert }) => {
     assert.equal(roles.scopeOf(POWERS[2], 'guru_piket'), 'none')
     assert.deepEqual(roles.usedScopesOf(POWERS), ['yes', 'today', 'all'])
+    const counselling = power('counselling.records', true, {
+      guru_bk: 'handled_pupils',
+      principal: 'all_any_date',
+    })
+    assert.deepEqual(roles.usedScopesOf([counselling]), ['handled_pupils', 'all_any_date'])
+  })
+
+  test('the legend can list every scope of the catalogue', ({ assert }) => {
+    const every = SCOPES.map((scope) => power(`attendance.${scope}`, true, { teacher: scope }))
+    assert.sameMembers(
+      roles.usedScopesOf(every),
+      SCOPES.filter((scope) => scope !== 'none')
+    )
   })
 })
