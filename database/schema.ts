@@ -1765,6 +1765,31 @@ export class SchoolRoleEventSchema extends BaseModel {
   declare userId: number
 }
 
+export class SchoolRolePowerSchema extends BaseModel {
+  static $columns = ['changeRequestId', 'createdAt', 'power', 'role', 'schoolId', 'scope', 'updatedAt', 'updatedByStaffId', 'updatedByUserId', 'version'] as const
+  $columns = SchoolRolePowerSchema.$columns
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare power: string
+  @column()
+  declare role: string
+  @column({ isPrimary: true })
+  declare schoolId: number
+  @column()
+  declare scope: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByStaffId: number | null
+  @column()
+  declare updatedByUserId: number | null
+  @column()
+  declare version: number
+}
+
 export class SchoolSchema extends BaseModel {
   static $columns = ['address', 'betaEndsAt', 'betaStartedAt', 'createdAt', 'district', 'districtId', 'id', 'level', 'name', 'npsn', 'regionCheckedAt', 'regionId', 'regionSource', 'trialDays', 'trialExtendedUntil', 'updatedAt'] as const
   $columns = SchoolSchema.$columns
