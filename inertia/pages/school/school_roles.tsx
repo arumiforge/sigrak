@@ -119,7 +119,8 @@ export default function SchoolRoles({ roles, powers, can }: Props) {
       CHANGE_PATH,
       { changes },
       {
-        preserveScroll: true,
+        // A refusal comes back here and keeps its place; the Ringkasan opens at its top.
+        preserveScroll: ({ component }) => component === 'school/school_roles',
         preserveState: true,
         onStart: () => setSending(true),
         onFinish: () => setSending(false),

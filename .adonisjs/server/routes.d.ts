@@ -324,6 +324,7 @@ export type ScannedRoutes = {
     'app.teachers.give_role': { paramsTuple: [ParamValue]; params: {'membership': ParamValue} }
     'app.teachers.remove_role': { paramsTuple: [ParamValue,ParamValue]; params: {'membership': ParamValue,'peran': ParamValue} }
     'app.school_roles.index': { paramsTuple?: []; params?: {} }
+    'app.school_roles.draft': { paramsTuple?: []; params?: {} }
     'app.school_approvals.index': { paramsTuple?: []; params?: {} }
     'app.school_approvals.log': { paramsTuple?: []; params?: {} }
     'app.school_approvals.approve': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
@@ -930,6 +931,7 @@ export type ScannedRoutes = {
     'app.teachers.cancel': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.teachers.give_role': { paramsTuple: [ParamValue]; params: {'membership': ParamValue} }
     'app.teachers.remove_role': { paramsTuple: [ParamValue,ParamValue]; params: {'membership': ParamValue,'peran': ParamValue} }
+    'app.school_roles.draft': { paramsTuple?: []; params?: {} }
     'app.school_approvals.approve': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
     'app.school_approvals.reject': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
     'app.school_approvals.role_changes_seen': { paramsTuple?: []; params?: {} }

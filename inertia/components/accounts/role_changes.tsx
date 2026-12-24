@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { router } from '@inertiajs/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useFormatWhen } from '~/components/configuration/change_list'
@@ -57,6 +57,7 @@ const actionIcon: Record<RoleChange['action'], IconName> = {
 export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread: number }) {
   const t = useT()
   const [marking, setMarking] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
   const ids = unreadIdsOf(changes)
   const notListed = Math.max(0, unread - ids.length)
 
@@ -66,7 +67,9 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
         <div className="min-w-0 flex-1 basis-64">
           <h2
             id="role-changes-title"
-            className="flex flex-wrap items-center gap-2 text-lg font-bold"
+            ref={heading}
+            tabIndex={-1}
+            className="flex flex-wrap items-center gap-2 rounded-sm text-lg font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {t('school_roles.changes.title')}
             {unread > 0 && (
@@ -92,6 +95,8 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
                 {
                   preserveScroll: true,
                   onStart: () => setMarking(true),
+                  // The button goes away: keep the keyboard at this list.
+                  onSuccess: () => heading.current?.focus({ preventScroll: true }),
                   onFinish: () => setMarking(false),
                 }
               )

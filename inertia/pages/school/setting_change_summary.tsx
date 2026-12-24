@@ -159,7 +159,9 @@ export default function SchoolSettingChangeSummary({ items, route, schedule }: P
                 </FormField>
                 <TextField
                   label={t('configuration.summary_schedule.label')}
-                  hint={t('configuration.summary_schedule.help')}
+                  hint={t(
+                    `configuration.summary_schedule.${toPrincipal ? 'help' : 'help_at_once'}`
+                  )}
                   name="starts_at"
                   type="datetime-local"
                   min={schedule.min}

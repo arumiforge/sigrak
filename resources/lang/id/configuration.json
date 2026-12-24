@@ -250,6 +250,7 @@
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
     "help": "Kosongkan agar perubahan langsung berlaku setelah disetujui. Waktu dalam WIB.",
+    "help_at_once": "Kosongkan agar perubahan langsung berlaku saat disimpan. Waktu dalam WIB.",
     "restore_note": "Anda memulihkan nilai lama. Riwayat tetap utuh dan pemulihan ini menjadi versi baru."
   },
   "history": {
@@ -263,6 +264,11 @@
     "power": "Wewenang",
     "power_intro": "Setiap perubahan wewenang peran yang sudah berlaku. Pilih Pulihkan untuk mengusulkan wewenang lama lagi.",
     "power_caption": "Riwayat versi wewenang peran, terbaru di atas",
+    "filter_school_power": "Hak peran sekolah",
+    "all_school_powers": "Semua hak peran sekolah",
+    "school_power": "Hak peran",
+    "school_power_intro": "Setiap perubahan hak peran di sekolah yang sudah berlaku. Pilih Pulihkan untuk mengusulkan hak lama lagi.",
+    "school_power_caption": "Riwayat versi hak peran sekolah, terbaru di atas",
     "filter_apply": "Tampilkan",
     "caption": "Riwayat versi pengaturan, terbaru di atas",
     "setting": "Pengaturan",
@@ -276,7 +282,6 @@
     "new": "Sesudahnya",
     "cleared": "Dikembalikan ke nilai bawaan",
     "locked": "Dikunci untuk tingkat di bawahnya",
-    "by": "Oleh {name}",
     "approved_by": "Disetujui oleh {name}",
     "restore": "Pulihkan versi ini",
     "restore_request": "Pulihkan seluruh perubahan ini",

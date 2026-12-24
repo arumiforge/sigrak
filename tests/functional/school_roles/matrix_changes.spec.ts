@@ -767,6 +767,17 @@ test.group('School roles | matrix changes by Tim SIGRAK (D-690, D-561)', (group)
     assert.isTrue(listed.inertiaProps.can.restore)
     const open = await inertiaPage(client, asAdmin, tab)
     assert.include(open.inertiaProps.tabs, 'riwayat-versi')
+    // Comparing: a cell not changed yet reads as its default, not as following a level above.
+    await propose(asMember(school, principal, 'principal'), [
+      cell(school, 'teacher', NAMES, 'today'),
+    ])
+    const compared = await inertiaPage(client, asAdmin, `${tab}&banding=1,2`)
+    const names = scopeOf(powerEntry(NAMES), 'teacher', null)
+    const label = t('school_roles.powers.attendance_board_names.label')
+    assert.deepInclude(
+      compared.inertiaProps.versions.compare.rows.find((row: any) => row.label.endsWith(label)),
+      { a: `Bawaan (${t(`school_roles.scopes.${names}`)})`, b: t('school_roles.scopes.today') }
+    )
     assert.equal(await restore(asAdmin), 302)
 
     // Admin is limited by region.

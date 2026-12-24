@@ -294,7 +294,9 @@ export default function SettingChangeSummary({
                 </FormField>
                 <TextField
                   label={t('configuration.summary_schedule.label')}
-                  hint={t('configuration.summary_schedule.help')}
+                  hint={t(
+                    `configuration.summary_schedule.${route.startsWith('pending') ? 'help' : 'help_at_once'}`
+                  )}
                   name="starts_at"
                   type="datetime-local"
                   defaultValue={startsAtInput(startsAt)}

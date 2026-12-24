@@ -104,10 +104,10 @@ Carried notes:
 - The BK module must look up who handles the pupil before it passes `responsible: true` to `schoolCan` (scope `handled_pupils`).
 - The developer handbook's role table (`docs/pdf/src/developer-handbook.md` §2.1) lacks the three added roles: same docs pass.
 - Before attendance ships: decide whether `attendance.leave_view` for Guru piket and Guru BK follows the backdating limit (`docs/drafts/attendance-design.md` §11.1 names only entering and changing leave), and how the principal approves corrections (D-604 has no power entry). `schoolCan` does not apply the D-614 history limit for a wali kelas on `attendance.recap`; the recap query must.
-- Closing a dialog with the keyboard drops focus to the page body on every page (`inertia/components/patterns/responsive_dialog.tsx`): its own small task.
 - The staff reset page shows no password hint; failed sign-ins per username could be watched later (part a).
 - The console has no page yet where Tim SIGRAK proposes a school's matrix change; the change flow supports and tests it (`docs/drafts/school-role-powers.md` §7).
 - The 30 days of role change records are fixed in the database function `prune_school_role_events()`, not a panel setting, so the staff login can never delete younger rows.
+- RS-145 collects the small faults the browser check of part b2 found outside this task.
 - RS-144: `sigrak_app` holds DELETE on `users` and `schools` (security review of part b2).
 - Could follow: Persetujuan names the operators who hold the role a waiting change is about (security review of part b2).
 

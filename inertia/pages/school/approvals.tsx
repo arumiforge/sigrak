@@ -233,7 +233,7 @@ export default function SchoolApprovals({
       >
         <form
           id="reject-form"
-          className="space-y-4 px-4 pb-2 sm:px-0"
+          className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault()
             if (rejecting !== null) reject(rejecting)
