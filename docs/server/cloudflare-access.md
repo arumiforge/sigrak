@@ -81,7 +81,7 @@ Paket Free memberi 5 aturan WAF dan 1 aturan batas permintaan (*rate limiting ru
 Ingat: satu laboratorium sekolah berisi 40–300 murid keluar lewat satu IP publik (D-479). Aturan di sini tidak boleh memblokir satu kelas yang masuk bersamaan.
 
 1. **Custom rules** (urutan dari atas):
-   - `CrowdSec`: `(ip.src in $sigrak_crowdsec)` → **Managed Challenge**, paling atas. Daftar IP `sigrak_crowdsec` dan token API-nya dibuat sekali seperti di [server-setup-flow.md](server-setup-flow.md) bagian "CrowdSec"; timer `sigrak-crowdsec-cloudflare-sync` mengisinya dengan blokir CrowdSec di server (D-427, D-487). Tidak memakai bouncer CrowdSec resmi.
+   - `CrowdSec`: `(ip.src in $sigrak_blokir)` → **Managed Challenge**, paling atas. Daftar IP `sigrak_blokir` dan token API-nya dibuat sekali seperti di [server-setup-flow.md](server-setup-flow.md) bagian "CrowdSec"; timer `sigrak-crowdsec-cloudflare-sync` mengisinya dengan blokir CrowdSec di server (D-427, D-487). Tidak memakai bouncer CrowdSec resmi.
    - `Blokir pemindaian`: jalur perangkat lunak yang tidak dipakai SIGRAK (`/wp-`, `.php`, `/.env`, `/.git`, …) → **Block**.
    - `Blokir metode asing`: metode HTTP selain yang dipakai aplikasi → **Block**.
    - `Blokir jalur internal`: `/healthz/queues` dan `/nginx_status` → **Block**.
@@ -141,7 +141,7 @@ Centang satu per satu saat memasang server baru atau memeriksa ulang:
 - [ ] Zona `sigrak.web.id` (staging) terdaftar di akun yang sama (D-487, D-497)
 - [ ] Tunnel per VPS dengan semua hostname dari `tunnel-ingress.yaml` (`sigrak-1`, `sigrak-2`, dan `sigrak-staging` dengan blok `staging_ingress`); baris yang sama di `/opt/apps/PORTS`, termasuk `8197 sigrak-ops-glitchtip glitchtip.sigrak.com` (dibaca `check-app`)
 - [ ] Buka setiap hostname tertutup di jendela penyamaran: yang muncul halaman login Access, bukan aplikasinya
-- [ ] Daftar IP akun `sigrak_crowdsec`; token API khusus (izin **Account Filter Lists: Edit**, akun SIGRAK saja) di password manager dan `/opt/apps/sigrak/crowdsec/stack.env`
+- [ ] Daftar IP akun `sigrak_blokir`; token API khusus (izin **Account Filter Lists: Edit**, akun SIGRAK saja) di password manager dan `/opt/apps/sigrak/crowdsec/stack.env`
 - [ ] Empat custom rule WAF (`CrowdSec` paling atas, Managed Challenge); tidak ada rate limiting rule untuk `/masuk` (D-680); `Batas kirim error` hanya dipasang selama ada aplikasi di VPS lain
 - [ ] Bot Fight Mode mati; Security Level *Medium*
 - [ ] Cache Rule `Aset ber-hash`, bypass staging, Smart Tiered Caching, Brotli menyala, Rocket Loader mati

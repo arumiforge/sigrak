@@ -38,7 +38,7 @@ run() { # run <apps_root>: sets out, code, secs
     local start
     start="$(date +%s)"
     set +e
-    out="$(APPS_ROOT="$1" OFFLINE=1 DOCKER_UP=0 timeout 130 bash "$adapter" 2>&1)"
+    out="$(APPS_ROOT="$1" OFFLINE=1 DOCKER_UP=0 SIGRAK_STATE_DIR="${tmp}/state" timeout 130 bash "$adapter" 2>&1)"
     code=$?
     set -e
     secs=$(($(date +%s) - start))
@@ -112,6 +112,28 @@ if grep -q '\[!!\] Disk' <<<"$out"; then
 else
     [[ "$code" == 0 ]] && ok "exit 0 when nothing says [!!]" || bad "exit ${code}: ${out}"
 fi
+
+echo "== Cloudflare refuses the CrowdSec updates (RS-143)"
+cf_wait="${tmp}/state/crowdsec-cloudflare-wait"
+install -d "${tmp}/state"
+cf_until="$(($(date +%s) + 3600))"
+printf 'l %s 3\n' "$cf_until" >"$cf_wait"
+run "$apps"
+has "$out" "[!!] Cloudflare refuses the CrowdSec updates (HTTP 429, 3 in a row): new bans stay local, the sync waits until $(date -d "@${cf_until}" '+%Y-%m-%d %H:%M %Z')" "refusal and end of the wait shown"
+has "$out" "NEXT: journalctl -t sigrak-crowdsec-cloudflare" "NEXT for the refusal"
+if grep -q 'bans reach Cloudflare' <<<"$out"; then bad "still says bans reach Cloudflare"; else ok "no 'bans reach Cloudflare' while refused"; fi
+[[ "$code" == 1 ]] && ok "exit 1 while refused" || bad "exit ${code}"
+[[ "$(cat "$cf_wait")" == "l ${cf_until} 3" ]] && ok "wait file untouched (read-only)" || bad "wait file changed"
+printf 'l %s 3\n' "$(($(date +%s) - 60))" >"$cf_wait"
+run "$apps"
+has "$out" "[--] Cloudflare refused the last CrowdSec update; the wait is over" "wait over, no success yet"
+for other in "old-list ${cf_until} 3" 'garbage' 'l 99999999999 1' ''; do
+    printf '%s\n' "$other" >"$cf_wait"
+    run "$apps"
+    has "$out" "[ok] CrowdSec bans reach Cloudflare" "wait of another list or damaged (${other@Q}) ignored"
+done
+rm -f "$cf_wait"
+
 kill "$mock_pid" 2>/dev/null || true
 mock_pid=""
 run "$apps"
@@ -200,7 +222,7 @@ if docker info >/dev/null 2>&1; then
     docker exec r3-06-chk-pg psql -U postgres -qAtc 'SELECT pg_switch_wal()' >/dev/null
     sleep 2
     set +e
-    out="$(APPS_ROOT="$apps" DOCKER_UP=1 SIGRAK_PROJECT_PREFIX=r3-06-chk timeout 130 bash "$adapter" 2>&1)"
+    out="$(APPS_ROOT="$apps" DOCKER_UP=1 SIGRAK_STATE_DIR="${tmp}/state" SIGRAK_PROJECT_PREFIX=r3-06-chk timeout 130 bash "$adapter" 2>&1)"
     set -e
     has "$out" "[ok] production: 2 container(s) running and healthy" "containers counted by Compose labels"
     has "$out" "[ok] production: WAL archiving keeps up (" "WAL waiting segments read from pg_ls_archive_statusdir"
@@ -217,7 +239,7 @@ if docker info >/dev/null 2>&1; then
         sleep 1
     done
     set +e
-    out="$(APPS_ROOT="$apps" DOCKER_UP=1 SIGRAK_PROJECT_PREFIX=r3-06-chk timeout 130 bash "$adapter" 2>&1)"
+    out="$(APPS_ROOT="$apps" DOCKER_UP=1 SIGRAK_STATE_DIR="${tmp}/state" SIGRAK_PROJECT_PREFIX=r3-06-chk timeout 130 bash "$adapter" 2>&1)"
     set -e
     has "$out" "[!!] production: WAL archiving is off (archive_mode=off)" "archive_mode off flagged on production"
     cleanup_docker

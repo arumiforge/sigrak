@@ -14,7 +14,9 @@
 #   6. sigrak-ip-allowlist-sync writes a new whitelist in place and reloads
 #      CrowdSec: a newly listed IP is not banned afterwards;
 #   7. sigrak-crowdsec-cloudflare-sync sends the bans (and only those) to a
-#      fake Cloudflare API, and sends nothing when nothing changed.
+#      fake Cloudflare API, names CrowdSec nowhere, sends nothing when nothing
+#      changed, waits after an HTTP 429 (Retry-After, else 15 minutes doubling
+#      to 25 hours), and starts fresh for a new list ID (RS-143).
 #
 #   bash deploy/crowdsec/test/run.sh            # KEEP=1 leaves it running
 #
@@ -243,22 +245,31 @@ for ip in 2001:db8:5::1 10.1.2.3 100.64.1.1 fd00::1; do
     cs cscli decisions add --ip "$ip" --duration 1h --reason test >/dev/null 2>&1 || true
 done
 cat >"${tmp}/mock.py" <<'PY'
-import http.server, json, sys
-out = sys.argv[2]
+import http.server, json, os, sys
+out, reply_file = sys.argv[2], sys.argv[3]
 class H(http.server.BaseHTTPRequestHandler):
     def do_PUT(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         with open(out, "a") as f:
             f.write(json.dumps({"path": self.path, "auth": self.headers.get("Authorization"), "body": json.loads(body)}) + "\n")
-        self.send_response(200)
+        # reply_file: "<status> [Retry-After]"; missing means 200.
+        reply = open(reply_file).read().strip() if os.path.exists(reply_file) else "200"
+        status, _, retry_after = reply.partition(" ")
+        self.send_response(int(status))
         self.send_header("Content-Type", "application/json")
+        if retry_after:
+            self.send_header("Retry-After", retry_after)
         self.end_headers()
-        self.wfile.write(b'{"success":true,"errors":[],"result":{"operation_id":"x"}}')
+        if status in ("200", "201"):
+            self.wfile.write(b'{"success":true,"errors":[],"result":{"operation_id":"x"}}')
+        else:
+            code = 10040 if status == "429" else 10000
+            self.wfile.write(json.dumps({"success": False, "errors": [{"code": code, "message": "refused"}]}).encode())
     def log_message(self, *a):
         pass
 http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
 PY
-python3 -I "${tmp}/mock.py" "$mock_port" "${tmp}/requests.jsonl" &
+python3 -I "${tmp}/mock.py" "$mock_port" "${tmp}/requests.jsonl" "${tmp}/reply" &
 mock_pid=$!
 sleep 1
 printf 'CF_API_TOKEN=test-token\nCF_ACCOUNT_ID=acc123\nCF_LIST_ID=list456\n' >"${tmp}/cf.env"
@@ -278,12 +289,91 @@ if grep -q 'cloudflare list updated' <<<"$out" \
 else
     bad "cloudflare sync: ${out} / ${req}"
 fi
+grep -qi 'crowdsec' <<<"$req" && bad "the request names CrowdSec: ${req}" || ok "nothing sent to Cloudflare names CrowdSec"
 for skip in "$school" "$lab" 10.1.2.3 100.64.1.1 fd00:; do
     grep -q "\"ip\": \"${skip}" <<<"$req" && bad "${skip} sent to Cloudflare" || ok "${skip} not sent to Cloudflare"
 done
 before="$(wc -l <"${tmp}/requests.jsonl")"
 out="$(cf_sync)"
 [[ -z "$out" && "$(wc -l <"${tmp}/requests.jsonl")" == "$before" ]] && ok "unchanged bans: no request" || bad "second run: ${out}"
+
+wait_file="${tmp}/state/crowdsec-cloudflare-wait"
+sent() { wc -l <"${tmp}/requests.jsonl"; }
+wait_left() { echo $(($(cut -d' ' -f2 "$wait_file") - $(date +%s))); }
+wait_near() { # expected seconds, label: the wait left is that long (15 s of slack for the run)
+    local left
+    left="$(wait_left 2>/dev/null || echo none)"
+    [[ "$left" =~ ^[0-9]+$ ]] && ((left <= $1 && left >= $1 - 15)) && ok "$2" || bad "$2: ${left} s left, expected $1"
+}
+wait_over() { # as if the time had passed; the refusals in a row stay
+    local id refusals
+    read -r id _ refusals <"$wait_file"
+    printf '%s %s %s\n' "$id" "$(($(date +%s) - 1))" "$refusals" >"$wait_file"
+}
+change_bans() { cs cscli decisions add --ip "203.0.113.$1" --duration 1h --reason test >/dev/null 2>&1; }
+
+change_bans 101
+echo 500 >"${tmp}/reply"
+out="$(cf_sync)"
+before="$(sent)"
+again="$(cf_sync)"
+grep -q 'HTTP 500 .*will retry next run' <<<"$out" && grep -q 'HTTP 500' <<<"$again" \
+    && [[ "$(sent)" == $((before + 1)) && ! -e "$wait_file" ]] \
+    && ok "HTTP 500: no wait, sent again at the next run" || bad "HTTP 500: ${out} / ${again}"
+
+echo 429 >"${tmp}/reply"
+out="$(cf_sync)"
+grep -q 'Cloudflare refuses the update (HTTP 429, refusal 1 in a row) .*10040.*nothing is sent until ' <<<"$out" \
+    && ok "HTTP 429 named in the log (${out})" || bad "HTTP 429: ${out}"
+wait_near 900 "first 429 without Retry-After: 15 minutes"
+before="$(sent)"
+change_bans 102
+out="$(cf_sync)"
+[[ -z "$out" && "$(sent)" == "$before" ]] && ok "inside the wait: quiet, nothing sent, also with new bans" || bad "inside the wait: ${out}"
+for expected in 1800 3600 7200 14400 28800 57600 90000 90000; do
+    wait_over
+    cf_sync >/dev/null
+    wait_near "$expected" "next refusal in a row: ${expected} s"
+done
+wait_over
+echo '429 120' >"${tmp}/reply"
+cf_sync >/dev/null
+wait_near 120 "Retry-After in seconds honoured"
+wait_over
+echo "429 $(LC_ALL=C date -u -d '+2 hours' '+%a, %d %b %Y %H:%M:%S GMT')" >"${tmp}/reply"
+cf_sync >/dev/null
+wait_near 7200 "Retry-After as an HTTP date honoured"
+
+before="$(sent)"
+rm -f "${tmp}/reply"
+sed -i 's/^CF_LIST_ID=.*/CF_LIST_ID=list789/' "${tmp}/cf.env"
+out="$(cf_sync)"
+[[ "$(sent)" == $((before + 1)) ]] && grep -q 'cloudflare list updated' <<<"$out" \
+    && grep -q '/lists/list789/items' <<<"$(tail -n 1 "${tmp}/requests.jsonl")" \
+    && ok "new list ID: pushed at once in spite of the old list's wait" || bad "new list ID during a wait: ${out}"
+[[ ! -e "$wait_file" ]] && ok "a success clears the wait" || bad "wait left after a success: $(cat "$wait_file")"
+out="$(cf_sync)"
+[[ -z "$out" && "$(sent)" == $((before + 1)) ]] && ok "then quiet again" || bad "after the new list: ${out}"
+echo 201 >"${tmp}/reply"
+sed -i 's/^CF_LIST_ID=.*/CF_LIST_ID=list790/' "${tmp}/cf.env"
+out="$(cf_sync)"
+grep -q 'cloudflare list updated' <<<"$out" && grep -q "\"ip\": \"${attacker}\"" <<<"$(tail -n 1 "${tmp}/requests.jsonl")" \
+    && ok "another list ID, same bans: full push (HTTP 201 counts as success)" || bad "same bans, new list: ${out}"
+rm -f "${tmp}/reply"
+
+n=110
+for damaged in '' 'garbage' 'list790 soon 1' 'list790 99999999999 1' $'list790\x01 \xff'; do
+    printf '%s\n' "$damaged" >"$wait_file"
+    change_bans "$n"
+    n=$((n + 1))
+    out="$(cf_sync)"
+    grep -q 'cloudflare list updated' <<<"$out" && [[ ! -e "$wait_file" ]] \
+        && ok "damaged wait file (${damaged@Q}) does not block" || bad "damaged wait file (${damaged@Q}): ${out}"
+done
+echo 429 >"${tmp}/reply"
+change_bans 120
+cf_sync >/dev/null
+wait_near 900 "after a success the next 429 starts at 15 minutes again"
 rm -f "${tmp}/cf.env"
 touch "${tmp}/cf.env"
 out="$(cf_sync)"

@@ -629,7 +629,7 @@ Ketiga, jalankan deploy lagi di tmux. Deploy aman diulang.
 
 | Pekerjaan | Kenapa | Perkiraan waktu | Panduan |
 |---|---|---|---|
-| CrowdSec ke Cloudflare: IP list `sigrak_crowdsec`, aturan WAF, token | sekarang blokir CrowdSec hanya berlaku lokal | 15 menit | `server-setup-flow.md`, bagian CrowdSec |
+| CrowdSec ke Cloudflare: IP list `sigrak_blokir`, aturan WAF, token | sekarang blokir CrowdSec hanya berlaku lokal | 15 menit | `server-setup-flow.md`, bagian CrowdSec |
 | Salinan bulanan backup ke R2 (`BACKUP_COPY_*`, bucket lock 60 hari) | lapis kedua backup di penyedia lain | 15 menit | `backup-dan-pemulihan.md`, Salinan bulanan |
 | Proyek `sigrak-ops`: GlitchTip, Uptime Kuma, Netdata, Portainer, PgHero, Backrest | sekarang masalah hanya terlihat bila dicek manual | 1 sampai 2 jam | `pemantauan.md` |
 | Heartbeat Better Stack (`BETTERSTACK_HEARTBEAT_*`) | peringatan bila backup berhenti | 15 menit | `backup-dan-pemulihan.md` |

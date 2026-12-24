@@ -59,7 +59,7 @@ VPS produksi punya satu IPv4 publik (D-496), tetapi semua lalu lintas tetap masu
    - disk tersisa minimal 25 % di `/opt/apps` dan `/var/lib/docker`;
    - GlitchTip menjawab di port lokalnya (baris `PORTS` yang namanya memuat `glitchtip`; di VPS staging dilewati karena tidak ada `sigrak-ops`);
    - latihan pemulihan terakhir paling lama 35 hari lalu (bulanan, D-430);
-   - CrowdSec berjalan, timer sinkronisasi dan Lynis berhasil pada jalan terakhir, blokir sampai ke Cloudflare, audit Lynis terakhir, dan Ubuntu Pro;
+   - CrowdSec berjalan, timer sinkronisasi dan Lynis berhasil pada jalan terakhir, blokir sampai ke Cloudflare (`[!!]` dengan batas waktunya selama Cloudflare menolak pembaruan), audit Lynis terakhir, dan Ubuntu Pro;
    - sumber daya host: steal CPU rata-rata satu jam terakhir (`[!!]` di atas 5 % dan di atas 10 %), jumlah vCPU dan RAM dibanding spesifikasi (8 vCPU, 24 GB), dan keadaan balloon ([uji-kekuatan-server.md](uji-kekuatan-server.md) bagian 8).
 
    Stempel waktu ditulis oleh job lain ke `status/` (satu waktu ISO 8601 atau epoch di dalam file; bila kosong, waktu ubah file yang dipakai): `<lingkungan>/status/backup.last-success` dan `production/status/restore-drill.last-success`. Bila stempel backup belum ada, `check-app` memakai file terbaru di `backups/`.
@@ -90,8 +90,8 @@ CrowdSec berjalan sebagai kontainer (proyek Compose `sigrak-crowdsec`, file `dep
 
 Langkah sekali di dasbor Cloudflare (akun SIGRAK):
 
-1. **Manage Account → Configurations → Lists → Create new list**: nama `sigrak_crowdsec`, tipe **IP**. Salin ID daftar dari URL halamannya. Paket gratis memberi satu daftar dengan 10.000 isi; skrip mengisi paling banyak 9.000.
-2. **Zona sigrak.com → Security → WAF → Custom rules → Create rule**: nama `CrowdSec`, ekspresi `(ip.src in $sigrak_crowdsec)`, aksi **Managed Challenge**, taruh paling atas.
+1. **Manage Account → Configurations → Lists → Create new list**: nama `sigrak_blokir`, tipe **IP**, deskripsi kosong. Jangan menulis kata "crowdsec" di nama atau deskripsinya (alasannya di bawah). Salin ID daftar dari URL halamannya. Paket gratis memberi satu daftar dengan 10.000 isi; skrip mengisi paling banyak 9.000.
+2. **Zona sigrak.com → Security → WAF → Custom rules → Create rule**: nama `CrowdSec`, ekspresi `(ip.src in $sigrak_blokir)`, aksi **Managed Challenge**, taruh paling atas.
 3. **My Profile → API Tokens → Create Token → Custom token**: izin **Account → Account Filter Lists → Edit**, hanya untuk akun SIGRAK. Simpan token di password manager.
 4. Isi `/opt/apps/sigrak/crowdsec/stack.env` (mode `600`):
 
@@ -118,7 +118,86 @@ Langkah sekali di dasbor Cloudflare (akun SIGRAK):
 
 Yang dikirim ke Cloudflare hanya blokir buatan server ini (asal `crowdsec` dan `cscli`), hanya alamat publik, dan IPv6 dikirim sebagai /64 (Cloudflare tidak menerima satu alamat IPv6).
 
-**Memeriksa CrowdSec**:
+**Mengapa namanya netral.** Cloudflare membatasi daftar yang dikelola CrowdSec: satu pembaruan massal per 24 jam untuk seluruh akun ([Lists API](https://developers.cloudflare.com/waf/tools/lists/lists-api/)). Pembaruan berikutnya ditolak dengan HTTP 429, kode `10040`. Cloudflare tidak menjelaskan cara mengenali daftar seperti itu. Karena itu nama daftar, deskripsi, dan komentar isinya tidak menyebut CrowdSec (D-487).
+
+**Setelah penolakan 429**, skrip menunggu selama yang diminta Cloudflare (`Retry-After`). Bila Cloudflare tidak menyebut waktunya, skrip menunggu 15 menit, lalu dua kali lebih lama pada setiap penolakan berturut-turut, paling lama 25 jam. Selama menunggu, skrip diam dan tidak mengirim apa pun, dan `check-app` menulis sampai kapan. Tunggu ini berlaku untuk satu ID daftar saja, jadi daftar baru langsung diisi penuh.
+
+#### Pindah ke daftar `sigrak_blokir`
+
+Langkah ini sekali saja, untuk server yang masih memakai daftar lama. Paket gratis hanya memberi satu daftar, dan Cloudflare menolak menghapus daftar yang masih dipakai aturan, termasuk aturan yang dimatikan. Jadi, aturannya dilepas dulu dari daftar lama. Selama langkah 3 sampai 7, blokir CrowdSec tidak berlaku di Cloudflare; batas di nginx dan aplikasi tetap bekerja.
+
+1. Pasang skrip baru:
+
+   ```bash
+   sudo git -C /opt/apps/sigrak/src pull --ff-only
+   sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh
+   grep -c crowdsec-cloudflare-wait /usr/local/sbin/sigrak-crowdsec-cloudflare-sync
+   ```
+
+   Perintah terakhir harus menulis angka 1 atau lebih. Bila `0`, skrip lama masih terpasang; jangan lanjut.
+2. Buka `sudo nano /opt/apps/sigrak/crowdsec/stack.env`, kosongkan nilainya menjadi `CF_LIST_ID=`, lalu simpan. Skrip sekarang diam, dan `check-app` menulis `[--] CrowdSec bans stay local`.
+3. **Zona sigrak.com → Security → WAF → Custom rules → `CrowdSec` → Edit**: ganti ekspresinya sementara dengan `(ip.src eq 192.0.2.1)`, lalu simpan. Itu alamat contoh yang tidak pernah menjadi pengunjung. Aturannya tetap di urutan paling atas.
+4. **Manage Account → Configurations → Lists**: hapus daftar lama.
+5. Di halaman yang sama, buat daftar baru: nama `sigrak_blokir`, tipe **IP**, deskripsi kosong. Salin ID-nya dari URL.
+6. Buka lagi aturan `CrowdSec`, isi ekspresi `(ip.src in $sigrak_blokir)`, periksa aksinya masih **Managed Challenge**, lalu simpan.
+7. Isi `CF_LIST_ID=<ID daftar baru>` di `/opt/apps/sigrak/crowdsec/stack.env`. Token dan ID akun tidak berubah. Lalu jalankan:
+
+   ```bash
+   sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
+   journalctl -t sigrak-crowdsec-cloudflare -n 5
+   ```
+
+   Harus ada baris baru `cloudflare list updated: N address(es) or range(s)`. `N` boleh 0 bila tidak ada blokir. Setelah itu, jalankan uji di bawah.
+
+#### Uji dua pembaruan dalam beberapa menit
+
+Uji ini memakai `203.0.113.10`, alamat khusus dokumentasi yang tidak dimiliki siapa pun.
+
+1. Tambahkan blokir dan kirim:
+
+   ```bash
+   cd /opt/apps/sigrak/src
+   sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions add --ip 203.0.113.10 --duration 30m --reason "sync test"
+   sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
+   ```
+
+2. Buka daftar `sigrak_blokir` di dasbor. `203.0.113.10` harus ada di sana. Cloudflare memproses pembaruan di belakang layar, jadi tunggu sekitar satu menit sebelum langkah berikutnya.
+3. Hapus blokir dan kirim lagi:
+
+   ```bash
+   sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions delete --ip 203.0.113.10
+   sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
+   journalctl -t sigrak-crowdsec-cloudflare --since "-10min"
+   ```
+
+Uji lulus bila log memuat dua baris baru `cloudflare list updated`, tidak ada baris `Cloudflare refuses the update`, dan alamat itu hilang dari daftar di dasbor. Timer juga berjalan setiap menit, jadi salah satu baris bisa berasal dari timer.
+
+#### Bila kode 10040 muncul lagi
+
+1. Baca penolakannya:
+
+   ```bash
+   journalctl -t sigrak-crowdsec-cloudflare -n 20
+   ```
+
+   Baris `Cloudflare refuses the update` memuat kode dari Cloudflare dan waktu percobaan berikutnya. Bila kodenya bukan `10040`, biasanya pembaruan sebelumnya masih diproses atau batas API umum tercapai. Skrip mencoba lagi sendiri setelah waktu tunggu.
+2. Bila kodenya `10040`, periksa tiga hal:
+   - `CF_LIST_ID` berisi ID daftar `sigrak_blokir`;
+   - nama dan deskripsi daftar tidak memuat kata "crowdsec";
+   - tidak ada integrasi CrowdSec lain di akun Cloudflare yang sama.
+3. Bila ada yang diperbaiki pada daftar yang sama, hapus waktu tunggunya sekali, lalu coba lagi:
+
+   ```bash
+   sudo rm -f /var/lib/sigrak/crowdsec-cloudflare-wait
+   sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
+   ```
+
+   Jangan mengulanginya terus-menerus. Cloudflare tidak menjelaskan apakah permintaan yang ditolak memperpanjang waktu tunggu.
+4. Bila ketiganya sudah benar dan tetap ditolak, nama daftar bukan penyebabnya. Kirim baris log itu ke pengembang. Pilihan berikutnya, menulis blokir langsung ke ekspresi aturan WAF, perlu keputusan pemilik.
+
+Selama Cloudflare menolak, isi daftar di Cloudflare tidak berubah. Blokir baru tidak berlaku di sana, dan IP yang blokirnya sudah selesai masih ditantang. Bila yang tertahan IP sekolah, matikan aturan WAF `CrowdSec` sampai pembaruan diterima lagi.
+
+#### Memeriksa CrowdSec
 
 ```bash
 cd /opt/apps/sigrak/src

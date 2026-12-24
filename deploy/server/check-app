@@ -25,6 +25,7 @@
 #   production/status/restore-drill.last-success   restore-drill.sh (R3-05)
 #   status/host-resources.tsv                sigrak-host-resources (every 5 min, D-496):
 #                                            epoch steal_pct vcpus memtotal_kb balloon_mb balloon_state
+#   ${SIGRAK_STATE_DIR:-/var/lib/sigrak}/crowdsec-cloudflare-wait   the Cloudflare sync, while refused (RS-143)
 #
 # Host resources: EXPECTED_VCPU (default 8) and EXPECTED_RAM_GB (default 24, or 8 on a
 # staging server) are the sold spec (D-496, D-508). CPU steal averaged over the last hour above 5 % is flagged as
@@ -38,6 +39,7 @@ APP=sigrak
 PROJECTS="${SIGRAK_PROJECT_PREFIX:-sigrak}"
 APPS_ROOT="${APPS_ROOT:-/opt/apps}"
 ROOT="${APPS_ROOT}/${APP}"
+STATE_DIR="${SIGRAK_STATE_DIR:-/var/lib/sigrak}"
 NOW="$(date +%s)"
 BACKUP_MAX_HOURS=26
 WAL_MAX_SECONDS=300
@@ -360,7 +362,24 @@ cf_env="${ROOT}/crowdsec/stack.env"
 if [[ "$SERVER_ENV" == staging ]]; then
     :
 elif [[ -f "$cf_env" ]] && grep -qE '^CF_API_TOKEN=.+' "$cf_env" && grep -qE '^CF_LIST_ID=.+' "$cf_env"; then
-    ok "CrowdSec bans reach Cloudflare (token and list set)"
+    # Written by sigrak-crowdsec-cloudflare-sync after an HTTP 429 and removed by its next
+    # success: "<list ID> <until, Unix epoch> <refusals in a row>". One of another list, damaged
+    # or further away than the longest wait (25 h) does not count, as in the sync itself.
+    cf_list="$(sed -n 's/^CF_LIST_ID=//p' "$cf_env" | tail -n 1 | tr -d "[:space:]\"'")"
+    cf_until=0
+    cf_wait="$(head -c 300 "${STATE_DIR}/crowdsec-cloudflare-wait" 2>/dev/null | tr -d '\0' | head -n 1)"
+    if [[ "$cf_wait" =~ ^([^[:space:]]+)\ ([1-9][0-9]{0,11})\ ([1-9][0-9]{0,3})$ \
+        && "${BASH_REMATCH[1]}" == "$cf_list" ]] && ((BASH_REMATCH[2] <= NOW + 90000)); then
+        cf_until="${BASH_REMATCH[2]}"
+    fi
+    if ((cf_until > NOW)); then
+        bad "Cloudflare refuses the CrowdSec updates (HTTP 429, ${BASH_REMATCH[3]} in a row): new bans stay local, the sync waits until $(date -d "@${cf_until}" '+%Y-%m-%d %H:%M %Z')"
+        next "journalctl -t sigrak-crowdsec-cloudflare -n 20   # code 10040: docs/server/server-setup-flow.md, 'CrowdSec'"
+    elif ((cf_until > 0)); then
+        todo "Cloudflare refused the last CrowdSec update; the wait is over, the sync sends the next change"
+    else
+        ok "CrowdSec bans reach Cloudflare (token and list set)"
+    fi
 else
     todo "CrowdSec bans stay local: Cloudflare token and list not set in ${cf_env}"
     next "Cloudflare IP list + WAF rule + token (docs/server/server-setup-flow.md, 'CrowdSec')"
