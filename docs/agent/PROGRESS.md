@@ -22,6 +22,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | RS-76 | Editable templates (D-564): message templates (part a), document and PDF templates (part b), AI content templates (part c, after P5-04) | in-progress (parts a and b merged; part c waits for P5-04) | — | RS-73, RS-75 | `tasks/RS-76-editable-templates.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 | RS-91 | Pupil data for attendance (D-613, D-614, D-615, D-685): `students` and dated `enrollments` with RLS, Excel import, leaving through the D-304 draft with "Salah input", custom columns, parent WhatsApp number, photos behind a switch; high tier | in-progress (part a done in #225, b1 import in #230; b2 pages next, then c) | — | RS-90, RS-73…RS-77, RS-45 | `tasks/RS-91-pupil-data.md` |
+| RS-140 | December majors (D-675, D-414, D-692): Motion 15, TypeScript 7 for the type check, pgvector 1.0.0, nginx mainline recorded; medium tier | in-progress | pw/gifted-turing-8j38ul | — | `tasks/RS-140-december-majors.md` |
 
 ## Review and blocked
 

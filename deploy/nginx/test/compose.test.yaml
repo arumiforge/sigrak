@@ -24,7 +24,7 @@ services:
 
   # A neighbour on the edge network: its CF-Connecting-IP must be ignored.
   prober:
-    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     command: ['sleep', 'infinity']
     init: true
     networks: [edge]

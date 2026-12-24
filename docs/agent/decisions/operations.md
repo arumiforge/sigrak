@@ -79,9 +79,9 @@ Both servers are fresh, so they start on Ubuntu 26.04 LTS (support to 2031; 26.0
 Reason: a new server should not start on an LTS that has two fewer years of support.
 
 ### D-414 — nginx in front of the app
-Accepted · 2026-11-27 · R0-11 · owner's choice ("tetap nginx", after comparing Caddy, Traefik, HAProxy, Angie and no proxy)
-One small nginx 1.30 stable (alpine) container per environment, the only published port, on `127.0.0.1` per the Fondasi app contract. Path: Cloudflare → `cloudflared` → nginx → AdonisJS. nginx serves hashed static assets with an immutable cache and gzip/brotli (F-018), routes `app.`/`admin.` to the web role and `ujian.` to the exam role, turns buffering off for SSE locations, restores the real IP from `CF-Connecting-IP`, sets body-size limits and timeouts, and shows a maintenance page. TLS ends at Cloudflare. The config is built in R3.
-Reason: proven, small, and good at static files and long-lived connections.
+Accepted · 2026-12-24 · R0-11, RS-140 · owner's choice ("tetap nginx", after comparing Caddy, Traefik, HAProxy, Angie and no proxy)
+One small nginx container (alpine, mainline branch, 1.31 since 2026-12-24) per environment, the only published port, on `127.0.0.1` per the Fondasi app contract. Path: Cloudflare → `cloudflared` → nginx → AdonisJS. nginx serves hashed static assets with an immutable cache and gzip/brotli (F-018), routes `app.`/`admin.` to the web role and `ujian.` to the exam role, turns buffering off for SSE locations, restores the real IP from `CF-Connecting-IP`, sets body-size limits and timeouts, and shows a maintenance page. TLS ends at Cloudflare. The config is built in R3.
+Reason: proven, small, and good at static files and long-lived connections; the mainline branch is the one nginx develops and it gets every fix first (owner's choice for mainline).
 
 ### D-415 — Docker Compose layout and use of the cores
 Accepted · 2026-11-27 · R0-11 · owner's choice ("setuju semua"; details in `docs/server/compose-and-processes.md`)
@@ -361,3 +361,8 @@ Reason: Docker's default pools hand out 172.17–31.0.0/16 in order; on `sigrak-
 Accepted · 2026-12-19 · RS-91 · owner's choice (interview 2026-12-19) · refines Fondasi F-009
 Dependencies under BlueOak-1.0.0 are allowed without asking, like MIT, BSD, Apache-2.0 and ISC (`THIRD_PARTY_NOTICES.md`). GPL, AGPL and commercial licences still need the owner first.
 Reason: BlueOak-1.0.0 is a permissive licence; common Node packages (`minimatch`, `graceful-fs`) use it.
+
+### D-692 — Until real users, updates may go straight to production
+Accepted · 2026-12-24 · RS-140 · owner's choice (conversation) · eases D-415 and D-483 for now
+While the staging VPS does not exist and `sigrak-1` has no real users, a merged change may be deployed to production without a staging run. CI, the backup before each deploy and the rolling update stay. The staging-first rule of D-415 and D-483 applies again as soon as the staging VPS runs, and at the latest before the first real school gets access.
+Reason: nobody is harmed by a fault on `sigrak-1` today, and waiting for staging would only hold updates back.

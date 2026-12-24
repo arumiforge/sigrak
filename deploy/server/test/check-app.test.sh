@@ -187,7 +187,7 @@ if docker info >/dev/null 2>&1; then
     # archive_command fails on purpose: segments wait as .ready files.
     docker run -d --name r3-06-chk-pg "${labels[@]}" --label com.docker.compose.service=postgres \
         -e POSTGRES_PASSWORD=r3-06-test --health-cmd 'pg_isready -U postgres' --health-interval 2s \
-        "${POSTGRES_IMAGE:-pgvector/pgvector:0.8.7-pg18-bookworm@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782}" -c archive_mode=on -c archive_command=/bin/false >/dev/null
+        "${POSTGRES_IMAGE:-pgvector/pgvector:1.0.0-pg18-bookworm@sha256:a4ef0e037c156e06c65a59e5633ef42cb70bf7c4008a48b2d36ebad76aa34784}" -c archive_mode=on -c archive_command=/bin/false >/dev/null
     printf '%s\n' "console.log('  database/migrations/1764710000001_x  completed')" \
         "console.log('  database/migrations/1764710000002_y  pending')" >"${tmp}/ace"
     docker run -d --name r3-06-chk-web "${labels[@]}" --label com.docker.compose.service=web \
@@ -210,7 +210,7 @@ if docker info >/dev/null 2>&1; then
     docker rm -f r3-06-chk-pg >/dev/null
     docker run -d --name r3-06-chk-pg "${labels[@]}" --label com.docker.compose.service=postgres \
         -e POSTGRES_PASSWORD=r3-06-test --health-cmd 'pg_isready -U postgres' --health-interval 2s \
-        "${POSTGRES_IMAGE:-pgvector/pgvector:0.8.7-pg18-bookworm@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782}" >/dev/null
+        "${POSTGRES_IMAGE:-pgvector/pgvector:1.0.0-pg18-bookworm@sha256:a4ef0e037c156e06c65a59e5633ef42cb70bf7c4008a48b2d36ebad76aa34784}" >/dev/null
     sleep 2
     for _ in $(seq 1 60); do
         [[ "$(docker inspect -f '{{.State.Health.Status}}' r3-06-chk-pg)" == healthy ]] && break
