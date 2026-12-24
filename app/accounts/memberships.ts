@@ -1,4 +1,5 @@
-import type { MembershipRole } from '#models/school_membership'
+import type { BaseRole } from '#models/school_membership'
+import { BASE_ROLES } from '../school_roles/roles.js'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
@@ -8,7 +9,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
  */
 export type MembershipChoice = {
   publicId: string
-  role: MembershipRole
+  role: BaseRole
   schoolName: string
 }
 
@@ -25,10 +26,12 @@ export async function activeMembershipsOf(userId: number): Promise<MembershipCho
         .join('schools as s', 's.id', 'm.school_id')
         .where('m.user_id', userId)
         .where('m.status', 'active')
+        // Added roles are not choices in the switch; they join the teacher role (D-690).
+        .whereIn('m.role', [...BASE_ROLES])
         .orderBy('m.started_on', 'asc')
         .orderBy('m.id', 'asc')
         .select('m.public_id', 'm.role', 's.name as school_name')
-      return rows.map((row: { public_id: string; role: MembershipRole; school_name: string }) => ({
+      return rows.map((row: { public_id: string; role: BaseRole; school_name: string }) => ({
         publicId: row.public_id,
         role: row.role,
         schoolName: row.school_name,

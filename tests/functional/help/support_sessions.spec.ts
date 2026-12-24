@@ -150,6 +150,36 @@ test.group('Help | support sessions', (group) => {
     )
   })
 
+  test('the member list shows base-role rows only, not added roles (D-690)', async ({
+    client,
+    assert,
+  }) => {
+    const { school } = await schoolWithData()
+    const { user: teacher } = await createMember(school, 'teacher')
+    await createMember(school, 'guru_bk', teacher)
+    await createMember(school, 'wakil_kepala', teacher)
+    const support = await createStaff(['support'])
+    const signedIn = await signIn(client, 'admin', support.email)
+    const started = await postForm(
+      client,
+      signedIn,
+      `/sekolah/${school.id}/lihat`,
+      {},
+      `/sekolah/${school.id}`
+    )
+
+    const view = await props(client, started.session, '/lihat-sekolah')
+    assert.deepEqual(
+      view.members.map((member: { role: string }) => member.role),
+      ['operator', 'teacher']
+    )
+    const direct = await readSchoolView(school.id)
+    assert.deepEqual(
+      direct.members.map((member: { role: string }) => member.role),
+      ['operator', 'teacher']
+    )
+  })
+
   test('opening another school closes the first; one open row per staff member', async ({
     client,
     assert,

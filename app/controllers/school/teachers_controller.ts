@@ -37,6 +37,9 @@ import {
 import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#accounts/once_shown'
 import { usernameAnswer } from '#accounts/username_endpoint'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { addedRolesByUser, roleAvailabilityFor } from '../../school_roles/grants.js'
+import { recordRoleEvent } from '../../school_roles/events.js'
+import { ADDED_ROLES } from '../../school_roles/roles.js'
 import {
   accountResetValidator,
   createUsernameAccountValidator,
@@ -78,12 +81,17 @@ export default class TeachersController {
         .whereNull('accepted_at')
         .orderBy('sent_at', 'desc')
       const creationMethods = await allowedCreationMethods(membership.schoolId)
-      return { teachers, leaders, invitations, creationMethods }
+      // Added roles (D-690, D-691): a role whose switch is off shows as "Nonaktif".
+      const availability = await roleAvailabilityFor(membership.schoolId)
+      const addedRoles = await addedRolesByUser(trx, membership.schoolId, availability)
+      return { teachers, leaders, invitations, creationMethods, availability, addedRoles }
     })
     const leaderIds = new Set(data.leaders.map((row: { user_id: number }) => Number(row.user_id)))
 
     return ctx.inertia.render('accounts/teachers', {
       creationMethods: data.creationMethods,
+      // The added roles in the fixed order; only an available one may be given.
+      roleChoices: ADDED_ROLES.map((role) => ({ role, available: data.availability[role] })),
       teachers: data.teachers.map((teacher) => ({
         publicId: teacher.publicId,
         name: teacher.user.name,
@@ -93,6 +101,9 @@ export default class TeachersController {
         // From what this school sees; an account that is also a member of another school is
         // refused on submit with `accounts.errors.reset_not_allowed`.
         canReset: !leaderIds.has(teacher.userId),
+        // The operator's own account: Tim SIGRAK gives or removes its roles (D-691).
+        isSelf: teacher.userId === membership.userId,
+        addedRoles: data.addedRoles.get(teacher.userId) ?? [],
       })),
       invitations: data.invitations.map((invitation) => ({
         publicId: invitation.publicId,
@@ -270,8 +281,11 @@ export default class TeachersController {
   /**
    * Resets a teacher's password (D-688): a new initial password shown
    * once, or a set-password link for the operator's WhatsApp. Only for
-   * an account whose every active membership is a teacher one in this
-   * school; every session of the account ends. Logged.
+   * an account whose every active membership is in this school and holds
+   * no principal or operator role (added roles never block it); every
+   * session of the account ends. Logged; the reset of an account that
+   * holds or once held Guru BK in this school is also a
+   * `bk_password_reset` event for the principal (D-691).
    */
   async resetPassword(ctx: HttpContext) {
     const membership = requireRole(ctx, 'operator')
@@ -308,6 +322,22 @@ export default class TeachersController {
         .forUpdate()
         .firstOrFail()
       const reset = await resetAccountPassword(account, method)
+      // A Guru BK's reset is listed for the principal on Persetujuan (D-691). An ended row
+      // counts too: removing the role, resetting and giving it back must not hide the reset.
+      const guruBk = await trx
+        .from('school_memberships')
+        .where({ school_id: membership.schoolId, user_id: account.id, role: 'guru_bk' })
+        .select('id')
+        .first()
+      if (guruBk) {
+        await recordRoleEvent(trx, {
+          schoolId: membership.schoolId,
+          userId: account.id,
+          role: 'guru_bk',
+          action: 'bk_password_reset',
+          actor: { userId: operator.id },
+        })
+      }
       await logSystemActivity(
         'account.password_reset',
         'user',

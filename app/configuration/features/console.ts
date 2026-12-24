@@ -32,7 +32,7 @@ import {
   type TargetRow,
 } from './evaluate.js'
 import { featureRegistry } from './registry.js'
-import { featureEnvOf, featureStampOf, liveCountCache } from './service.js'
+import { featureEnvOf, featureLevelDefaults, featureStampOf, liveCountCache } from './service.js'
 import { PLAN_CODES, targetOfRow, type FeatureTargetView, type FeatureValue } from './targets.js'
 
 /**
@@ -777,6 +777,7 @@ export async function liveCount(
     addOn: null,
     targets: rows,
     ...env,
+    ...(await featureLevelDefaults(entry)),
   }
   return staffTransaction(async (client) => {
     let on = 0
@@ -983,12 +984,14 @@ export async function featureEvaluationsAt(subject: Subject) {
   const out = new Map<string, Evaluation>()
   for (const entry of featureRegistry.all()) {
     const role = roleOf(entry)
+    const levelDefaults = await featureLevelDefaults(entry)
     out.set(
       entry.key,
       evaluateFeature(
         {
           key: entry.key,
           defaultValue: featureDefault(entry),
+          ...levelDefaults,
           ...featureEnvOf(entry),
           addOn: role === 'core' ? null : role,
           targets: rows.filter((row) => row.feature_key === entry.key).map(toTargetRow),

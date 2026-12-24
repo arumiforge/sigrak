@@ -8,16 +8,20 @@ import { spring } from '~/lib/motion'
 import { schoolApprovalBadge, schoolApprovalCountOf } from '~/lib/school_approvals'
 import { cn } from '~/lib/utils'
 
-export type SchoolSettingsTab = 'settings' | 'print' | 'approvals' | 'log'
+/** The read-only role matrix, operator and principal (D-690). */
+export const SCHOOL_ROLES_PATH = '/peran-sekolah'
+
+export type SchoolSettingsTab = 'settings' | 'print' | 'roles' | 'approvals' | 'log'
 
 /**
  * The tabs of Pengaturan sekolah (admin-panel.md §16, D-586):
- * Pengaturan, Kop dan tanda tangan, Persetujuan (the principal) and Log
- * pengaturan. Each tab is its own page and URL; on a narrow phone the
- * row scrolls sideways and brings the current tab into view (D-593).
- * Persetujuan carries the principal's waiting count. Without the `templates`
- * messages (a route that does not load them) it shows nothing, and the
- * page keeps its own links.
+ * Pengaturan, Kop dan tanda tangan, Peran sekolah (D-690), Persetujuan
+ * (the principal) and Log pengaturan. Each tab is its own page and URL;
+ * on a narrow phone the row scrolls sideways and brings the current tab
+ * into view (D-593). Persetujuan carries the principal's waiting count,
+ * with the unread role changes (D-691). Without the `templates` messages
+ * (a route that does not load them) it shows nothing, and the page keeps
+ * its own links.
  */
 export function useSchoolSettingsTabs() {
   const { messages } = usePage().props
@@ -58,6 +62,13 @@ export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
       label: t('templates.school_print.tabs.print'),
       icon: 'printer',
       testId: 'print-tab',
+    },
+    {
+      key: 'roles',
+      href: SCHOOL_ROLES_PATH,
+      label: t('nav.school_roles'),
+      icon: 'access',
+      testId: 'roles-tab',
     },
     ...(role === 'principal'
       ? [

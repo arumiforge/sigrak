@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Form, router } from '@inertiajs/react'
+import { RoleChanges, type RoleChange } from '~/components/accounts/role_changes'
 import { RequestCard, type ChangeRequest } from '~/components/configuration/change_list'
 import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { Icon } from '~/components/icon'
@@ -18,6 +19,10 @@ type Props = {
   /** Approved changes that wait for their start time (§10). */
   scheduled: ChangeRequest[]
   decided: ChangeRequest[]
+  /** Added roles given, removed or ended, and Guru BK resets; unread first (D-691). */
+  roleChanges: RoleChange[]
+  /** All unread role changes of the school; may be more than `roleChanges` lists. */
+  roleChangesUnread: number
 }
 
 /**
@@ -25,8 +30,16 @@ type Props = {
  * operators' changes of settings that need the principal, approved or
  * rejected one by one; nothing applies before. Principal only. An
  * approved change with a start time waits under "Terjadwal" (part d).
+ * "Perubahan peran" is a notice, not a decision: the principal reads it
+ * and marks it read (RS-92 part b1, D-691).
  */
-export default function SchoolApprovals({ waiting, scheduled, decided }: Props) {
+export default function SchoolApprovals({
+  waiting,
+  scheduled,
+  decided,
+  roleChanges,
+  roleChangesUnread,
+}: Props) {
   const t = useT()
   const [rejecting, setRejecting] = useState<number | null>(null)
   const [note, setNote] = useState('')
@@ -129,6 +142,8 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
             </ul>
           )}
         </section>
+
+        <RoleChanges changes={roleChanges} unread={roleChangesUnread} />
 
         <section aria-labelledby="scheduled-title" className="space-y-3">
           <h2 id="scheduled-title" className="text-lg font-bold">

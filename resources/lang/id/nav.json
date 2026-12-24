@@ -35,6 +35,7 @@
   "account": "Akun",
   "account_menu": "Menu akun",
   "school_settings": "Pengaturan sekolah",
+  "school_roles": "Peran sekolah",
   "sign_out": "Keluar",
   "open_menu": "Buka menu",
   "close_menu": "Tutup menu",
@@ -191,7 +192,7 @@
   },
   "approvals_waiting": "{count} usulan menunggu",
   "approvals_waiting_owner": "Menunggu persetujuan Pemilik",
-  "school_approvals_waiting": "{count} perubahan menunggu persetujuan Anda",
+  "school_approvals_waiting": "{count} perubahan perlu Anda periksa",
   "back_to": "Kembali ke {name}",
   "context": {
     "global": "Nasional",

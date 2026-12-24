@@ -3,7 +3,7 @@
   "level": "smp",
   "status": "draft",
   "verify_by": "Tim Validasi SIGRAK (D-113)",
-  "decisions": ["D-354", "D-355", "D-356", "D-383", "D-452", "D-520", "D-522", "D-620", "D-621"],
+  "decisions": ["D-354", "D-355", "D-356", "D-383", "D-452", "D-520", "D-522", "D-620", "D-621", "D-690"],
   "versions": [
     {
       "code": "PROFIL-SMP-2026",
@@ -65,6 +65,11 @@
       ],
       "calendar_source": "provincial_kaldik",
       "data_of_record": "dapodik",
+      "school_roles": [
+        { "role": "guru_piket", "available": true },
+        { "role": "wakil_kepala", "available": true },
+        { "role": "guru_bk", "available": true }
+      ],
       "to_verify": [
         {
           "field": "homeroom_jtm_default",
