@@ -4,11 +4,12 @@ Settings the owner applies once per Claude account (claude.ai → Claude Code �
 
 | Setting | Value |
 |---|---|
-| Name | `SIGRAK` |
+| Name | `SIGRAK`, a personal environment of its own: the account's Default is shared by all its projects |
 | Repositories | `arumiforge/sigrak` only. Fondasi is not needed for normal work (D-490); an update check attaches it in the session (`docs/agent/fondasi-check.md` §1) |
-| Network access | Limited with "Allow package managers", plus the hosts below (or Full) |
+| Network access | Limited with "Allow package managers", "MCP servers" allowed, plus the hosts below |
 | Environment variables | below |
-| Setup script | `if [ -f sigrak/.claude/cloud/setup.sh ]; then bash sigrak/.claude/cloud/setup.sh; fi` |
+| Network secrets | none: local and test runs use the fake AI provider, unsent mail and local file storage (`.env.example`) |
+| Setup script | runs `sigrak/.claude/cloud/setup.sh`; text below |
 
 ## What the setup script installs
 
@@ -30,22 +31,26 @@ The script finds the repository root from its own path, so it works whatever the
 
 | Variable | Value | Used by |
 |---|---|---|
-| `TZ` | `Asia/Jakarta` | dates in logs and data versions (D-165) |
-| `ARUMI_GIT_NAME` / `ARUMI_GIT_EMAIL` | `Arumi Studios` / `arumiforge@gmail.com` | setup script and session hook |
-| `ARUMI_ACCOUNT` | a neutral label such as `akun-1` | session labels (never an email or a name) |
-| `NODE_EXTRA_CA_CERTS` | `/root/.ccr/ca-bundle.crt` | Node tools behind the session proxy, if a TLS error appears |
+| `TZ` | `Asia/Jakarta` | dates in logs and data versions (D-165); the test suite passes in it as in CI's UTC |
+| `BASH_DEFAULT_TIMEOUT_MS` / `BASH_MAX_TIMEOUT_MS` | `600000` / `1200000` | the agent's command time limits: the full test suite takes about 7 minutes |
+
+Not needed: the platform sets `NODE_EXTRA_CA_CERTS`, and `setup.sh` has the git identity, Node and PostgreSQL versions as defaults.
 
 ## Hosts for Limited network access
 
 | Host | Why |
 |---|---|
-| `github.com`, `objects.githubusercontent.com`, `codeload.github.com` | repositories, Typst release download |
-| `registry.npmjs.org` | npm packages (covered by "Allow package managers") |
+| `github.com`, `release-assets.githubusercontent.com` | gitleaks and Typst release downloads |
+| `raw.githubusercontent.com` | maths font in the production image (`Dockerfile`) |
+| `deb.debian.org` | Debian packages in the image builds |
 | `nodejs.org` | Node.js 26 download |
 | `apt.postgresql.org`, `www.postgresql.org` | PostgreSQL 18 packages and key |
 | `dl.k6.io` | k6 packages |
-| `release-assets.githubusercontent.com` | gitleaks and Typst release downloads |
 | `mirror.gcr.io` | Docker images (registry mirror) |
+
+"Allow package managers" covers npm. Checked on 2026-12-24 under this list: the setup downloads (PostgreSQL: both hosts reachable, not reinstalled), `docker compose pull`, the production image build and `pnpm audit:prod`.
+
+Hosts outside this list, the package registries and the connectors are refused, including the government sources: `geoservices.big.go.id` (`scripts/data/boundaries/`) and `referensi.data.kemendikdasmen.go.id` (`scripts/school-directory/`). For a data refresh or a check against official sources (D-447), add the exact hosts to the environment or run the session in one with full network access.
 
 ## Resources (D-442)
 
@@ -55,7 +60,7 @@ The app's tests use the PostgreSQL and Redis the script starts. Docker (started 
 
 ## Ready to paste (Claude account → environment settings)
 
-Copy each block into the matching field of the environment form. The setup script cannot read the environment variables saved in the form, so the versions it needs are passed on the script line itself.
+Copy each block into the matching field of the environment form. The setup script cannot read the environment variables saved in the form; `setup.sh` has every version it needs as a default.
 
 **Name**
 
@@ -69,42 +74,39 @@ SIGRAK
 arumiforge/sigrak
 ```
 
-An environment that still lists the Fondasi repository from before D-490 may keep it or drop it; nothing reads it.
-
-**Network access**: choose **Limited**, turn on **Allow package managers**, then add these allowed hosts (one per line). Or choose **Full**.
+**Network access**: choose **Limited**, turn on **Allow package managers**, then add these allowed hosts (one per line).
 
 ```
 github.com
-objects.githubusercontent.com
-codeload.github.com
 release-assets.githubusercontent.com
-registry.npmjs.org
+raw.githubusercontent.com
 nodejs.org
 apt.postgresql.org
 www.postgresql.org
 dl.k6.io
 mirror.gcr.io
+deb.debian.org
 ```
 
 **Environment variables** (`.env` format, no secrets)
 
 ```
 TZ=Asia/Jakarta
-ARUMI_GIT_NAME=Arumi Studios
-ARUMI_GIT_EMAIL=arumiforge@gmail.com
-ARUMI_ACCOUNT=akun-1
-NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt
+BASH_DEFAULT_TIMEOUT_MS=600000
+BASH_MAX_TIMEOUT_MS=1200000
 ```
-
-Change `ARUMI_ACCOUNT` per Claude account (`akun-1`, `akun-2`, …); never an e-mail or a name.
 
 **Setup script**
 
 ```bash
 #!/bin/bash
+# SIGRAK: the steps live in the repository (docs/agent/cloud-environment.md).
 if [ -f sigrak/.claude/cloud/setup.sh ]; then
-  SIGRAK_NODE_MAJOR=26 SIGRAK_PG_MAJOR=18 bash sigrak/.claude/cloud/setup.sh
+  bash sigrak/.claude/cloud/setup.sh
+  # "ace generate:key" strips the last newline of .env.example; keep the checkout clean.
+  git -C sigrak checkout -q -- .env.example || true
 fi
+exit 0
 ```
 
-After saving, start a **new** session in this environment; existing sessions keep the old settings. Check the first lines of the session log for `setup:` messages (Node 26, PostgreSQL 18, pnpm, `.env`); the log may not keep them, and running `bash .claude/cloud/setup.sh` again is safe and prints them. If one says "could not install", the session still starts; tell the agent which line failed.
+After saving, start a **new** session in this environment; existing sessions keep the old settings. Check the first lines of the session log for `setup:` messages (Node 26, PostgreSQL 18, pnpm, `.env`); the log may not keep them, and running `bash .claude/cloud/setup.sh` again is safe, prints them, and starts PostgreSQL, Redis and Docker again when they are not running. If one says "could not install", the session still starts; tell the agent which line failed.
