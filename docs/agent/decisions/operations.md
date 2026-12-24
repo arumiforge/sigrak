@@ -79,12 +79,12 @@ Both servers are fresh, so they start on Ubuntu 26.04 LTS (support to 2031; 26.0
 Reason: a new server should not start on an LTS that has two fewer years of support.
 
 ### D-414 — nginx in front of the app
-Accepted · 2026-12-24 · R0-11, RS-140 · owner's choice ("tetap nginx", after comparing Caddy, Traefik, HAProxy, Angie and no proxy)
-One small nginx container (alpine, mainline branch, 1.31 since 2026-12-24) per environment, the only published port, on `127.0.0.1` per the Fondasi app contract. Path: Cloudflare → `cloudflared` → nginx → AdonisJS. nginx serves hashed static assets with an immutable cache and gzip/brotli (F-018), routes `app.`/`admin.` to the web role and `ujian.` to the exam role, turns buffering off for SSE locations, restores the real IP from `CF-Connecting-IP`, sets body-size limits and timeouts, and shows a maintenance page. TLS ends at Cloudflare. The config is built in R3.
+Accepted · 2026-12-24 · R0-11, RS-140 · owner's choice ("tetap nginx", after comparing Caddy, Traefik, HAProxy, Angie and no proxy) · exception to D-412 (mainline, not stable)
+One small nginx container (alpine, mainline branch, now 1.31) per environment, the only published port, on `127.0.0.1` per the Fondasi app contract. Path: Cloudflare → `cloudflared` → nginx → AdonisJS. nginx serves hashed static assets with an immutable cache and gzip/brotli (F-018), routes `app.`/`admin.` to the web role and `ujian.` to the exam role, turns buffering off for SSE locations, restores the real IP from `CF-Connecting-IP`, sets body-size limits and timeouts, and shows a maintenance page. TLS ends at Cloudflare. The config is built in R3.
 Reason: proven, small, and good at static files and long-lived connections; the mainline branch is the one nginx develops and it gets every fix first (owner's choice for mainline).
 
 ### D-415 — Docker Compose layout and use of the cores
-Accepted · 2026-11-27 · R0-11 · owner's choice ("setuju semua"; details in `docs/server/compose-and-processes.md`)
+Accepted · 2026-11-27 · R0-11 · owner's choice ("setuju semua"; details in `docs/server/compose-and-processes.md`) · staging first eased by D-692 for now
 One `deploy/compose.yaml` for production and staging (projects `sigrak-production` and `sigrak-staging`). Services: nginx (the only published port), `web`, `exam`, `worker-ai`, `worker-exports`, `worker-default`, `scheduler`, a one-off `migrate`, `postgres` (pgvector, pgBackRest WAL archiving) and `redis` 8 with AOF. GlitchTip and monitoring run in a separate `sigrak-ops` project. Every service is non-root, has a healthcheck, logs capped at 10 MB × 5, and a pinned image. Images are tagged with the 12-character commit hash on GHCR; staging gets an image first, then the same image goes to production; web replicas roll. Multi-core comes from replicas, one Node process per container, no PM2 or cluster mode. Starting split: web 4, exam 1–3, worker-exports 2, worker-default 1, scheduler 1, about 4 cores left for PostgreSQL. So the app keeps no state in process memory (Redis instead), Transmit uses its Redis transport, exactly one scheduler runs, and each container sets `--max-old-space-size` and `UV_THREADPOOL_SIZE`.
 Reason: Node uses one core per process; replicas use the whole VPS without a process manager inside containers.
 
@@ -211,7 +211,7 @@ A computer lab of 40–300 pupils usually reaches the internet through one publi
 Reason: a whole lab signing in at the start of a lesson or exam must not be mistaken for an attack.
 
 ### D-483 — Deploys are manual
-Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · refines D-417, D-415
+Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · refines D-417, D-415 · staging first eased by D-692 for now
 CI builds the image on every merge to `main`, scans it (Trivy) and pushes it to GHCR, and nothing more. The owner deploys staging and production by hand on the server with `deploy/server/deploy.sh <env> <tag>` (backup → migrate → rolling update); production runs an image that already ran on staging. No CI service token reaches the servers.
 Reason: owner's choice; the fewest credentials outside the servers.
 

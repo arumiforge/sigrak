@@ -37,6 +37,7 @@ Close four gaps in how SIGRAK keeps running while packages, images and code are 
 
 **D. Versions nobody watches.**
 - Renovate `customManagers` for `TYPST_VERSION` in the `Dockerfile` (with its SHA-256 arguments) and pgBackRest in `deploy/backup/postgres/Dockerfile`.
+- Image pins in test files (`deploy/nginx/test/compose.test.yaml`, `deploy/server/test/check-app.test.sh`) sit under Renovate's ignored `**/test/**` and drift from the real ones: watch them too, or read the pin from the real compose file.
 - Trivy in CI also scans the nginx, Redis, PgBouncer and PostgreSQL images that `deploy/compose.yaml` pins, on a schedule, with the same severity rule as the app image.
 
 ## Done when

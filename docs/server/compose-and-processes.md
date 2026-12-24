@@ -137,10 +137,12 @@ Catatan:
 Deploy dijalankan **manual oleh pemilik di server** (D-483). CI hanya membangun image, memindainya, dan menaruhnya di GHCR (`ghcr.io/arumiforge/sigrak:<12 karakter commit>`); tidak ada token CI yang masuk ke server.
 
 ```bash
-sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging <tag>     # di VPS staging, selalu lebih dulu
+sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging <tag>     # di VPS staging, lebih dulu
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>  # di sigrak-1: image yang sama yang sudah jalan di staging
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback
 ```
+
+Selama VPS staging belum ada dan produksi belum punya pengguna, image boleh langsung ke produksi (D-692).
 
 Setiap merge ke `main` membangun image, memindainya dengan Trivy, lalu menaruhnya di GHCR; ringkasan run *Image* di tab Actions menampilkan tag 12 karakter dan dua perintah deploy. Rilis CalVer: Actions → *Release* → *Run workflow* (centang *dry run* untuk melihat versi dan catatannya dulu); image rilis juga diberi tag versi, tetapi `deploy.sh` tetap memakai tag 12 karakter.
 
