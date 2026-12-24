@@ -47,7 +47,7 @@ type Row = Entry & { rowId: string }
 
 type Props = {
   entries: Entry[]
-  /** Added roles given, removed or ended, and Guru BK resets; newest first (D-691). */
+  /** Added roles given, removed or ended, and password resets; newest first (D-691, D-693). */
   roleChanges: LoggedRoleChange[]
 }
 
@@ -55,8 +55,9 @@ type Props = {
  * Sekolah /log-pengaturan (RS-73 part d, configuration-model §11.2):
  * what changed in the school's settings, newest first, including Global
  * and Wilayah changes that reach it and the operators' changes the
- * principal rejected. Below it "Perubahan peran", the school's added
- * roles (RS-92 part b1). Operator and principal; read-only.
+ * principal rejected. Below it "Perubahan peran dan kata sandi", the
+ * school's added roles and password resets (RS-92 part b), without
+ * whether the principal has read them. Operator and principal; read-only.
  */
 export default function SchoolSettingLog({ entries, roleChanges }: Props) {
   const t = useT()

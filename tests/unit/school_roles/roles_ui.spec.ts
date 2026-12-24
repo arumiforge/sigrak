@@ -78,7 +78,7 @@ test.group('Atur peran (RS-92 part b1)', () => {
   })
 })
 
-test.group('Perubahan peran (RS-92 part b1)', () => {
+test.group('Perubahan peran dan kata sandi (RS-92 part b)', () => {
   test('every unread change shows; read ones fold after the first few', ({ assert }) => {
     const unread = Array.from({ length: 12 }, (_, id) => ({ id, seen: false }))
     const read = Array.from({ length: 9 }, (_, id) => ({ id: 100 + id, seen: true }))

@@ -3,8 +3,8 @@ import type { AddedRole, AddedRoleState } from './types'
 /**
  * Added school roles on the frontend (RS-92 part b1; D-690, D-691): what
  * a role's row in "Atur peran" offers, the URL of removing one, which
- * "Perubahan peran" rows show, and the matrix read per group and role.
- * Only plain code, so the unit tests load this file in Node.
+ * "Perubahan peran dan kata sandi" rows show, and the matrix read per
+ * group and role. Only plain code, so the unit tests load this file in Node.
  */
 
 /**

@@ -16,7 +16,7 @@
     "granted": "{name} sekarang memegang peran {role}.",
     "already": "{name} sudah memegang peran {role}.",
     "removed": "Peran {role} untuk {name} sudah dicabut.",
-    "seen": "Perubahan peran sudah ditandai dibaca."
+    "seen": "Catatan yang tampil sudah ditandai dibaca."
   },
   "errors": {
     "self": "Anda tidak bisa memberi atau mencabut peran untuk akun sendiri. Minta Tim SIGRAK melakukannya.",
@@ -27,6 +27,7 @@
     "grant": "Peran {role} diberikan",
     "remove": "Peran {role} dicabut",
     "ended_with_teacher": "Peran {role} berakhir karena keanggotaan guru berakhir",
+    "password_reset": "Kata sandi akun diatur ulang",
     "bk_password_reset": "Kata sandi akun guru BK diatur ulang"
   },
   "actors": {
@@ -170,18 +171,20 @@
     "matrix_link": "Lihat hak setiap peran"
   },
   "changes": {
-    "title": "Perubahan peran",
-    "intro": "Peran guru piket, wakil kepala sekolah, dan guru BK yang diberikan atau dicabut di sekolah Anda.",
+    "title": "Perubahan peran dan kata sandi",
+    "intro": "Peran tambahan guru yang diberikan atau dicabut, dan kata sandi akun yang diatur ulang oleh operator. Untuk akun guru BK, atur ulang kata sandi oleh Tim SIGRAK juga tercatat.",
+    "kept": "Setiap catatan disimpan 30 hari, lalu dihapus.",
+    "kept_unread": "Setiap catatan disimpan 30 hari, lalu dihapus meskipun belum Anda baca.",
     "unread": "{count} belum dibaca",
-    "not_listed": "{count} perubahan lain yang belum dibaca belum tampil di sini. Perubahan itu muncul setelah Anda menandai daftar ini sudah dibaca.",
-    "latest_only": "Daftar ini memuat {count} perubahan terbaru.",
+    "not_listed": "{count} catatan lain yang belum dibaca belum tampil di sini. Catatan itu muncul setelah Anda menandai daftar ini sudah dibaca.",
+    "latest_only": "Daftar ini memuat {count} catatan terbaru.",
     "new": "Baru",
     "by": "Oleh {actor}",
     "mark_seen": "Tandai sudah dibaca",
     "marking": "Menandai…",
     "show_all": "Tampilkan semua ({count})",
     "show_less": "Tampilkan lebih sedikit",
-    "empty": "Belum ada perubahan peran. Saat operator atau Tim SIGRAK memberi atau mencabut peran, catatannya muncul di sini."
+    "empty": "Tidak ada catatan dalam 30 hari terakhir. Perubahan peran dan atur ulang kata sandi muncul di sini."
   },
   "matrix": {
     "title": "Peran sekolah",
