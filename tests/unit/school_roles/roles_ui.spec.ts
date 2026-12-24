@@ -22,8 +22,6 @@ const roles = (await import(modulePath)) as {
   unreadIdsOf: (changes: { publicId: string; seen: boolean }[]) => string[]
   shownChanges: <T extends { seen: boolean }>(changes: T[], showAll: boolean) => T[]
   powerGroupsOf: (powers: Power[]) => Group[]
-  heldGroupsOf: (groups: Group[], role: string) => Group[]
-  scopeOf: (power: Power, role: string) => string
   usedScopesOf: (powers: Power[]) => string[]
 }
 
@@ -136,17 +134,7 @@ test.group('Peran sekolah matrix (RS-92 part b1)', () => {
     )
   })
 
-  test('a role shows only the powers it holds, without empty groups', ({ assert }) => {
-    const groups = roles.powerGroupsOf(POWERS)
-    const keys = (role: string) =>
-      roles.heldGroupsOf(groups, role).flatMap(({ powers }) => powers.map(({ key }) => key))
-    assert.deepEqual(keys('teacher'), [])
-    assert.deepEqual(keys('guru_piket'), ['attendance.log'])
-    assert.deepEqual(keys('principal'), ['attendance.log', 'accounts.manage'])
-  })
-
-  test('a missing cell reads as no access; the legend lists only used scopes', ({ assert }) => {
-    assert.equal(roles.scopeOf(POWERS[2], 'guru_piket'), 'none')
+  test('the legend lists only used scopes', ({ assert }) => {
     assert.deepEqual(roles.usedScopesOf(POWERS), ['yes', 'today', 'all'])
     const counselling = power('counselling.records', true, {
       guru_bk: 'handled_pupils',

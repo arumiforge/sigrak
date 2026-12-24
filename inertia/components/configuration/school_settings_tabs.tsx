@@ -8,7 +8,7 @@ import { spring } from '~/lib/motion'
 import { schoolApprovalBadge, schoolApprovalCountOf } from '~/lib/school_approvals'
 import { cn } from '~/lib/utils'
 
-/** The read-only role matrix, operator and principal (D-690). */
+/** The school's role matrix, operator and principal (D-690). */
 export const SCHOOL_ROLES_PATH = '/peran-sekolah'
 
 export type SchoolSettingsTab = 'settings' | 'print' | 'roles' | 'approvals' | 'log'

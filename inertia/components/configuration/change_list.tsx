@@ -10,6 +10,7 @@ import {
 import { isSchoolTemplateKey } from '~/components/configuration/print_draft'
 import { SchoolTemplateDiff } from '~/components/configuration/print_parts'
 import { isTermKey } from '~/components/configuration/term_draft'
+import { useSchoolRolePowerWords } from '~/components/configuration/school_role_power_parts'
 import { TemplateBodyDiff, useTemplateItemWords } from '~/components/configuration/template_parts'
 import { useTermLabel } from '~/components/configuration/term_parts'
 import {
@@ -39,12 +40,14 @@ export type Target =
 
 /**
  * What an item changes: a setting, a feature switch (D-576), a Peran
- * cell (D-578), the scope of one staff member's role (D-580), a UI
- * text override (`text`, key the lang key, D-581) or a template
- * (`template`, key the template key: a message, D-585, a print frame part
+ * cell (D-578), a cell of a school's Peran sekolah
+ * (`school_role_power`, key `<role>:<power>`, D-690), the scope of one
+ * staff member's role (D-580), a UI text override (`text`, key the
+ * lang key, D-581) or a template (`template`, key the template key: a message, D-585, a print frame part
  * or a school's letterhead and signers, D-586).
  */
-export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
+export type ItemSubject =
+  'setting' | 'feature' | 'role_power' | 'school_role_power' | 'staff_scope' | 'text' | 'template'
 
 export type { RolePower } from '~/components/configuration/access_draft'
 export type { StaffScope } from '~/components/configuration/staff_scope_parts'
@@ -123,6 +126,8 @@ export type ChangeRequest = {
     staffScope?: StaffScope | null
     /** A template item's name as a lang key (`subject: 'template'`, D-585). */
     templateName?: string | null
+    /** The code default of a Peran sekolah cell (`subject: 'school_role_power'`), for "Bawaan (…)". */
+    defaultScope?: string | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -190,7 +195,8 @@ export function useSettingLabel() {
  * An item's name: a setting's `settings.<key>.label`, a switch's
  * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`),
  * a role power's "Peran Admin: Kelola data sekolah" from `staff.roles.*`
- * and `staff.abilities.*`, a staff scope's "Cakupan Admin — Budi",
+ * and `staff.abilities.*`, a Peran sekolah cell's "Hak Guru piket:
+ * Izin: lihat" from its key, a staff scope's "Cakupan Admin — Budi",
  * a text override's "Teks: nav.console.home" (the bare key where the
  * `texts` messages are not loaded), a template's "Templat: <name>" from
  * its `templateName`.
@@ -201,6 +207,7 @@ export function useItemLabel() {
   const templateWords = useTemplateItemWords()
   const settingLabel = useSettingLabel()
   const staffScopeLabel = useStaffScopeLabel()
+  const schoolPowerWords = useSchoolRolePowerWords()
   return (
     key: string,
     subject: ItemSubject = 'setting',
@@ -212,6 +219,7 @@ export function useItemLabel() {
     if (subject === 'text') return textWords.label(key)
     if (subject === 'template') return templateWords.label(key, templateName)
     if (subject === 'staff_scope') return staffScopeLabel(key, staffScope)
+    if (subject === 'school_role_power') return schoolPowerWords.label(key)
     if (subject === 'role_power') {
       const cell = rolePowerOf(key, rolePower)
       if (!cell) return key
@@ -298,6 +306,7 @@ export function ChangeRow({
   rolePower = null,
   staffScope = null,
   templateName = null,
+  defaultScope = null,
   current,
   next,
   type,
@@ -317,6 +326,8 @@ export function ChangeRow({
   staffScope?: StaffScope | null
   /** A template item is named by this lang key and shows the texts that changed (D-585). */
   templateName?: string | null
+  /** A Peran sekolah cell's code default, for "Bawaan (…)" (D-690). */
+  defaultScope?: string | null
   current: SettingValue
   next: SettingValue | null
   type?: string
@@ -332,23 +343,27 @@ export function ChangeRow({
   const rollout = featureTarget?.kind === 'rollout'
   const switchItem = subject === 'feature'
   const powerItem = subject === 'role_power'
+  const schoolPowerItem = subject === 'school_role_power'
+  const schoolPowerWords = useSchoolRolePowerWords()
   const textItem = subject === 'text'
   const textWords = useTextItemWords()
   // A switch target reads like the Sakelar fitur page: Aktif, Mati, Tidak diatur.
   const format = (value: SettingValue | null, kind?: string) =>
-    powerItem && typeof value === 'boolean'
-      ? t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
-      : rollout && typeof value === 'number'
-        ? t('configuration.value.percent', { count: formatNumber(value) })
-        : textItem && (value === null || value === undefined || value === '')
-          ? textWords.unset()
-          : switchItem && (value === null || value === undefined)
-            ? t('configuration.value.feature_unset')
-            : switchItem && value === false
-              ? t('configuration.value.feature_off')
-              : formatValue
-                ? formatValue(value)
-                : formatByKind(value, kind)
+    schoolPowerItem
+      ? schoolPowerWords.value(value, defaultScope)
+      : powerItem && typeof value === 'boolean'
+        ? t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
+        : rollout && typeof value === 'number'
+          ? t('configuration.value.percent', { count: formatNumber(value) })
+          : textItem && (value === null || value === undefined || value === '')
+            ? textWords.unset()
+            : switchItem && (value === null || value === undefined)
+              ? t('configuration.value.feature_unset')
+              : switchItem && value === false
+                ? t('configuration.value.feature_off')
+                : formatValue
+                  ? formatValue(value)
+                  : formatByKind(value, kind)
   const label = useItemLabel()
   const targetText = useTargetText()
   const staffScopeValues = useStaffScopeValues()
@@ -404,6 +419,8 @@ export function ChangeRow({
             {clears ? (
               textItem ? (
                 textWords.cleared()
+              ) : schoolPowerItem ? (
+                schoolPowerWords.cleared(defaultScope)
               ) : (
                 t(
                   feature
@@ -575,6 +592,7 @@ export function RequestCard({
                   rolePower={item.rolePower}
                   staffScope={item.staffScope}
                   templateName={item.templateName}
+                  defaultScope={item.defaultScope}
                   current={item.old}
                   next={item.next}
                   clears={item.clears}

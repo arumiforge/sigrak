@@ -85,6 +85,8 @@ type Item = {
   staffScope?: StaffScope | null
   /** A template item's name as a lang key (D-585); absent for other items. */
   templateName?: string | null
+  /** The code default of a Peran sekolah cell (D-690); absent for other items. */
+  defaultScope?: string | null
   current: SettingValue
   next: SettingValue
   source: Source
@@ -198,13 +200,15 @@ export default function SettingChangeSummary({
               ? t('configuration.summary.feature_items')
               : items.length > 0 && items.every((item) => item.subject === 'role_power')
                 ? t('configuration.summary.role_power_items')
-                : items.length > 0 && items.every((item) => item.subject === 'staff_scope')
-                  ? t('configuration.summary.staff_scope_items')
-                  : items.length > 0 && items.every((item) => item.subject === 'text')
-                    ? textItemsTitle
-                    : items.length > 0 && items.every((item) => item.subject === 'template')
-                      ? templateItemsTitle
-                      : t('configuration.summary.setting')
+                : items.length > 0 && items.every((item) => item.subject === 'school_role_power')
+                  ? t('configuration.summary.school_role_power_items')
+                  : items.length > 0 && items.every((item) => item.subject === 'staff_scope')
+                    ? t('configuration.summary.staff_scope_items')
+                    : items.length > 0 && items.every((item) => item.subject === 'text')
+                      ? textItemsTitle
+                      : items.length > 0 && items.every((item) => item.subject === 'template')
+                        ? templateItemsTitle
+                        : t('configuration.summary.setting')
           }
         >
           <ul className="divide-y">
@@ -218,6 +222,7 @@ export default function SettingChangeSummary({
                 rolePower={item.rolePower}
                 staffScope={item.staffScope}
                 templateName={item.templateName}
+                defaultScope={item.defaultScope}
                 current={item.current}
                 next={item.next}
                 type={item.type}

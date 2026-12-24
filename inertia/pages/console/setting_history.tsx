@@ -17,6 +17,7 @@ import {
   useStaffScopeLabel,
   useStaffScopeValues,
 } from '~/components/configuration/staff_scope_parts'
+import { useSchoolRolePowerWords } from '~/components/configuration/school_role_power_parts'
 import { staffScopeKeyOf } from '~/components/configuration/staff_scope_draft'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
@@ -52,6 +53,8 @@ type Version = {
   staffScope?: StaffScope | null
   /** A template version's name as a lang key (`subject: 'template'`, D-585), else absent. */
   templateName?: string | null
+  /** The code default of a Peran sekolah cell (`subject: 'school_role_power'`, D-690), else absent. */
+  defaultScope?: string | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -100,6 +103,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const itemLabel = useItemLabel()
   const textWords = useTextItemWords()
   const targetText = useTargetText()
+  const schoolPowerWords = useSchoolRolePowerWords()
   const staffScopeValues = useStaffScopeValues()
   // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
   const powerList = subject === 'role_power'
@@ -175,6 +179,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   /** A rollout target's value is a percent ("25%"); no text override reads "Teks bawaan"; everything else as usual. */
   function valueText(version: Version, value: SettingValue | null) {
     if (version.subject === 'text' && (value === null || value === '')) return textWords.unset()
+    if (version.subject === 'school_role_power') {
+      return schoolPowerWords.value(value, version.defaultScope)
+    }
     if (version.subject === 'role_power' && typeof value === 'boolean') {
       return t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
     }
@@ -255,6 +262,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 {version.cleared ? (
                   version.subject === 'text' ? (
                     textWords.cleared()
+                  ) : version.subject === 'school_role_power' ? (
+                    schoolPowerWords.cleared(version.defaultScope)
                   ) : (
                     t(
                       version.subject === 'feature'

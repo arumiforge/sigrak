@@ -175,6 +175,7 @@ export function historyHref(key: string | null, subject: ItemSubject = 'setting'
   const params = new URLSearchParams()
   if (
     subject === 'role_power' ||
+    subject === 'school_role_power' ||
     subject === 'staff_scope' ||
     subject === 'text' ||
     subject === 'template'

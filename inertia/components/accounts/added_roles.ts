@@ -68,7 +68,24 @@ export type MatrixPower = {
   locked: boolean
   /** False: "Belum tersedia", the power's feature is not shipped or is off here. */
   available: boolean
-  cells: { role: MatrixRole; scope: RoleScope; editable: boolean }[]
+  cells: {
+    role: MatrixRole
+    /** The scope in force: the school's own, else the default. */
+    scope: RoleScope
+    /** The SIGRAK default from the code. */
+    default: RoleScope
+    /** The school stores its own scope for this cell. */
+    changed: boolean
+    /** An open row in an editable column; together with the column's `canChange`. */
+    editable: boolean
+    /** Of the stored cell; sent back so an outdated change is refused. */
+    version: number | null
+    /**
+     * A proposal that waits, or with `scheduledFor` (ISO) a change that
+     * applies later. `scope: null` goes back to the default.
+     */
+    waiting: { scope: RoleScope | null; scheduledFor: string | null } | null
+  }[]
 }
 
 export type PowerGroup = {
@@ -89,20 +106,6 @@ export function powerGroupsOf(powers: readonly MatrixPower[]): PowerGroup[] {
     unavailable: rows.every((power) => !power.available),
     powers: rows,
   }))
-}
-
-export function scopeOf(power: MatrixPower, role: MatrixRole): RoleScope {
-  return power.cells.find((cell) => cell.role === role)?.scope ?? 'none'
-}
-
-/** The groups with only the powers `role` holds; empty groups are left out. */
-export function heldGroupsOf(groups: readonly PowerGroup[], role: MatrixRole): PowerGroup[] {
-  return groups
-    .map((entry) => ({
-      ...entry,
-      powers: entry.powers.filter((power) => scopeOf(power, role) !== 'none'),
-    }))
-    .filter((entry) => entry.powers.length > 0)
 }
 
 /** The scopes the matrix shows, in the fixed order, for the legend. */

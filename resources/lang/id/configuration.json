@@ -30,6 +30,7 @@
     },
     "confirm_title": "Simpan atau kirim",
     "role_power_items": "Wewenang peran",
+    "school_role_power_items": "Hak peran sekolah",
     "staff_scope_items": "Cakupan staf"
   },
   "scope": {
@@ -233,6 +234,8 @@
     "own_account": "Perubahan cakupan tidak diterapkan karena akun itu milik pengusul sendiri.",
     "owner_account": "Perubahan cakupan tidak diterapkan karena akun itu kini akun Pemilik.",
     "high_account": "Perubahan cakupan tidak diterapkan karena akun itu kini memegang peran tinggi dan pengusul tidak berhak mengubahnya.",
+    "school_power_locked": "Perubahan hak peran tidak diterapkan karena hak ini tidak lagi bisa diatur sekolah.",
+    "school_power_own_role": "Perubahan hak peran tidak diterapkan karena pengusul kini memegang peran yang diubah.",
     "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut.",
     "copy_check": "Perubahan teks tidak diterapkan karena teksnya tidak lagi sesuai kaidah penulisan.",
     "text_gone": "Perubahan teks tidak diterapkan karena teks ini sudah tidak dipakai atau tidak bisa diatur sekolah.",
@@ -402,6 +405,13 @@
     "scope": "Semua staf dengan peran ini",
     "granted": "Diberi",
     "revoked": "Dicabut"
+  },
+  "school_role_power": {
+    "label": "Hak {role}: {power}",
+    "default": "Bawaan",
+    "default_scope": "Bawaan ({scope})",
+    "cleared": "Kembali ke bawaan",
+    "cleared_scope": "Kembali ke bawaan ({scope})"
   },
   "staff_scope": {
     "label": "Cakupan {role} — {name}",
