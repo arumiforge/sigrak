@@ -228,7 +228,7 @@ cs decisions delete --ip 203.0.113.10
 sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
 ```
 
-Perintah terakhir langsung menghapus IP itu dari daftar Cloudflare, tanpa menunggu satu menit. Bila `check-app` menulis `Cloudflare refuses the CrowdSec updates`, perubahan itu belum sampai: matikan dulu aturan WAF `CrowdSec` di dasbor, lalu ikuti [Bila kode 10040 muncul lagi](server-setup-flow.md#bila-kode-10040-muncul-lagi). Nyalakan lagi aturannya setelah pembaruan diterima.
+Perintah terakhir langsung menghapus IP itu dari daftar Cloudflare, tanpa menunggu satu menit. Sekitar dua menit kemudian, jalankan `sudo /opt/apps/sigrak/check-app`. Bila baris `[ok] CrowdSec bans reach Cloudflare` tidak ada, perubahan itu mungkin belum sampai: matikan aturan WAF `CrowdSec` di dasbor, dan nyalakan lagi setelah baris itu muncul. Bila `check-app` menyebut kode `10040`, ikuti juga [Bila kode 10040 muncul lagi](server-setup-flow.md#bila-kode-10040-muncul-lagi).
 
 Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
 

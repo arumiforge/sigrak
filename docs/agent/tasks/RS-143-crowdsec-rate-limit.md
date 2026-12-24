@@ -1,12 +1,12 @@
 # RS-143 — CrowdSec bans refused by Cloudflare
 
 - **Phase:** R3 (operations)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542: a server script and its guide; the owner makes the Cloudflare and server steps himself)
 - **Owner:** pw/gifted-turing-8j38ul
 - **Agents and skills:** `devops` (script, tests, `check-app`, guides), `qa` (review); `sigrak-server`, `bahasa-indonesia-plain`
 - **Approver:** owner
-- **Approving PR:** this task's PR
+- **Approving PR:** #238
 - **Depends on:** —
 - **Can run in parallel with:** RS-91, RS-92
 - **Context budget:** small (under 100K)
@@ -40,10 +40,10 @@ CrowdSec's bans reach Cloudflare again within a minute or two, and a refusal by 
 
 ## Done when
 
-- [ ] `deploy/crowdsec/test/run.sh` section 7 and `deploy/server/test/check-app.test.sh` cover the new behaviour and pass
-- [ ] No `sigrak_crowdsec` left outside old task files
-- [ ] D-487 names the new list and the reason
-- [ ] qa report in the PR
+- [x] `deploy/crowdsec/test/run.sh` section 7 and `deploy/server/test/check-app.test.sh` cover the new behaviour and pass
+- [x] No `sigrak_crowdsec` left outside old task files
+- [x] D-487 names the new list and the reason
+- [x] qa report in the PR
 - [ ] Owner, after the merge: switch on `sigrak-1` and the two-update check
 
 ## If the new list is refused too
@@ -52,4 +52,10 @@ The name was not the cause. Next option to put to the owner: write the bans into
 
 ## Result
 
-—
+Approved by the merge of #238. Everything under *Output* is in place; the tests ran against a real CrowdSec container and a fake Cloudflare API, so whether Cloudflare accepts the new list shows only in the owner's two-update check on `sigrak-1`.
+
+- **Another possible cause:** Cloudflare's endpoints page answers a successful write with HTTP 201, and the old script accepted only 200, so it may have sent the same list again every minute. Not proven; the script now accepts both.
+- **`check-app`:** `[!!]` with the end time for code 10040, `[--]` for a short wait, `[!!]` when other 429s last 15 minutes or more.
+- **WAF rule:** it keeps the name `CrowdSec`; the guide renames it only if 10040 returns.
+- **qa:** the first review asked for changes (a short 429 got the long wait; the new list ID was missing from the password manager step), the second passed.
+- Neither shell test runs in CI.
