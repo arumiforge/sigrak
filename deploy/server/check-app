@@ -362,21 +362,28 @@ cf_env="${ROOT}/crowdsec/stack.env"
 if [[ "$SERVER_ENV" == staging ]]; then
     :
 elif [[ -f "$cf_env" ]] && grep -qE '^CF_API_TOKEN=.+' "$cf_env" && grep -qE '^CF_LIST_ID=.+' "$cf_env"; then
-    # Written by sigrak-crowdsec-cloudflare-sync after an HTTP 429 and removed by its next
-    # success: "<list ID> <until, Unix epoch> <refusals in a row>". One of another list, damaged
-    # or further away than the longest wait (25 h) does not count, as in the sync itself.
+    # Written by sigrak-crowdsec-cloudflare-sync after an HTTP 429, removed once Cloudflare is up
+    # to date again: "<list ID> <until> <10040 refusals in a row> <10040|other> <first 429 since
+    # the last success>". One of another list, damaged or further away than the longest wait
+    # (25 h) does not count, as in the sync itself.
     cf_list="$(sed -n 's/^CF_LIST_ID=//p' "$cf_env" | tail -n 1 | tr -d "[:space:]\"'")"
-    cf_until=0
+    cf_until=0 cf_count=0 cf_code='' cf_since=0
     cf_wait="$(head -c 300 "${STATE_DIR}/crowdsec-cloudflare-wait" 2>/dev/null | tr -d '\0' | head -n 1)"
-    if [[ "$cf_wait" =~ ^([^[:space:]]+)\ ([1-9][0-9]{0,11})\ ([1-9][0-9]{0,3})$ \
+    if [[ "$cf_wait" =~ ^([^[:space:]]+)\ ([1-9][0-9]{0,11})\ (0|[1-9][0-9]{0,3})\ (10040|other)\ ([1-9][0-9]{0,11})$ \
         && "${BASH_REMATCH[1]}" == "$cf_list" ]] && ((BASH_REMATCH[2] <= NOW + 90000)); then
-        cf_until="${BASH_REMATCH[2]}"
+        cf_until="${BASH_REMATCH[2]}" cf_count="${BASH_REMATCH[3]}" cf_code="${BASH_REMATCH[4]}" cf_since="${BASH_REMATCH[5]}"
     fi
-    if ((cf_until > NOW)); then
-        bad "Cloudflare refuses the CrowdSec updates (HTTP 429, ${BASH_REMATCH[3]} in a row): new bans stay local, the sync waits until $(date -d "@${cf_until}" '+%Y-%m-%d %H:%M %Z')"
-        next "journalctl -t sigrak-crowdsec-cloudflare -n 20   # code 10040: docs/server/server-setup-flow.md, 'CrowdSec'"
-    elif ((cf_until > 0)); then
-        todo "Cloudflare refused the last CrowdSec update; the wait is over, the sync sends the next change"
+    cf_until_text="$(date -d "@${cf_until}" '+%Y-%m-%d %H:%M %Z')"
+    if [[ "$cf_code" == 10040 ]] && ((cf_until > NOW)); then
+        bad "Cloudflare refuses the CrowdSec updates (HTTP 429, code 10040, ${cf_count} in a row): new bans stay local, the sync waits until ${cf_until_text}"
+        next "Code 10040: docs/server/server-setup-flow.md, 'Bila kode 10040 muncul lagi'"
+    elif [[ "$cf_code" == 10040 ]]; then
+        todo "Cloudflare refused the last CrowdSec update; the wait is over, the sync tries again"
+    elif [[ "$cf_code" == other ]] && ((NOW - cf_since < 900)); then
+        todo "Cloudflare could not take the last CrowdSec update yet (HTTP 429); the sync tries again after ${cf_until_text}"
+    elif [[ "$cf_code" == other ]]; then
+        bad "Cloudflare has taken no CrowdSec update for $(human "$((NOW - cf_since))") (HTTP 429): new bans stay local, next try after ${cf_until_text}"
+        next "journalctl -t sigrak-crowdsec-cloudflare -n 20"
     else
         ok "CrowdSec bans reach Cloudflare (token and list set)"
     fi

@@ -59,7 +59,7 @@ VPS produksi punya satu IPv4 publik (D-496), tetapi semua lalu lintas tetap masu
    - disk tersisa minimal 25 % di `/opt/apps` dan `/var/lib/docker`;
    - GlitchTip menjawab di port lokalnya (baris `PORTS` yang namanya memuat `glitchtip`; di VPS staging dilewati karena tidak ada `sigrak-ops`);
    - latihan pemulihan terakhir paling lama 35 hari lalu (bulanan, D-430);
-   - CrowdSec berjalan, timer sinkronisasi dan Lynis berhasil pada jalan terakhir, blokir sampai ke Cloudflare (`[!!]` dengan batas waktunya selama Cloudflare menolak pembaruan), audit Lynis terakhir, dan Ubuntu Pro;
+   - CrowdSec berjalan, timer sinkronisasi dan Lynis berhasil pada jalan terakhir, blokir sampai ke Cloudflare (`[!!]` dengan batas waktunya selama Cloudflare menolak pembaruan dengan kode `10040`), audit Lynis terakhir, dan Ubuntu Pro;
    - sumber daya host: steal CPU rata-rata satu jam terakhir (`[!!]` di atas 5 % dan di atas 10 %), jumlah vCPU dan RAM dibanding spesifikasi (8 vCPU, 24 GB), dan keadaan balloon ([uji-kekuatan-server.md](uji-kekuatan-server.md) bagian 8).
 
    Stempel waktu ditulis oleh job lain ke `status/` (satu waktu ISO 8601 atau epoch di dalam file; bila kosong, waktu ubah file yang dipakai): `<lingkungan>/status/backup.last-success` dan `production/status/restore-drill.last-success`. Bila stempel backup belum ada, `check-app` memakai file terbaru di `backups/`.
@@ -120,7 +120,12 @@ Yang dikirim ke Cloudflare hanya blokir buatan server ini (asal `crowdsec` dan `
 
 **Mengapa namanya netral.** Cloudflare membatasi daftar yang dikelola CrowdSec: satu pembaruan massal per 24 jam untuk seluruh akun ([Lists API](https://developers.cloudflare.com/waf/tools/lists/lists-api/)). Pembaruan berikutnya ditolak dengan HTTP 429, kode `10040`. Cloudflare tidak menjelaskan cara mengenali daftar seperti itu. Karena itu nama daftar, deskripsi, dan komentar isinya tidak menyebut CrowdSec (D-487).
 
-**Setelah penolakan 429**, skrip menunggu selama yang diminta Cloudflare (`Retry-After`). Bila Cloudflare tidak menyebut waktunya, skrip menunggu 15 menit, lalu dua kali lebih lama pada setiap penolakan berturut-turut, paling lama 25 jam. Selama menunggu, skrip diam dan tidak mengirim apa pun, dan `check-app` menulis sampai kapan. Tunggu ini berlaku untuk satu ID daftar saja, jadi daftar baru langsung diisi penuh.
+**Setelah jawaban 429**, skrip menunggu sebelum mengirim lagi. Lamanya tergantung kode dari Cloudflare:
+
+- **Kode `10040`** (batas daftar CrowdSec): 15 menit, lalu dua kali lebih lama pada setiap penolakan berturut-turut. Bila Cloudflare meminta waktu yang lebih lama (`Retry-After`), waktu itu yang dipakai. `check-app` menulis `[!!]` dan sampai kapan skrip menunggu.
+- **Kode lain** (biasanya pembaruan sebelumnya masih diproses): selama yang diminta Cloudflare, atau 1 menit. Ini wajar, dan `check-app` hanya menulis `[--]`. Bila keadaan ini bertahan 15 menit atau lebih, `check-app` menulis `[!!]`.
+
+Paling lama skrip menunggu 25 jam. Selama menunggu, skrip diam dan tidak mengirim apa pun. Waktu tunggu berlaku untuk satu ID daftar saja, jadi daftar baru langsung diisi penuh.
 
 #### Pindah ke daftar `sigrak_blokir`
 
@@ -140,14 +145,14 @@ Langkah ini sekali saja, untuk server yang masih memakai daftar lama. Paket grat
 4. **Manage Account → Configurations → Lists**: hapus daftar lama.
 5. Di halaman yang sama, buat daftar baru: nama `sigrak_blokir`, tipe **IP**, deskripsi kosong. Salin ID-nya dari URL.
 6. Buka lagi aturan `CrowdSec`, isi ekspresi `(ip.src in $sigrak_blokir)`, periksa aksinya masih **Managed Challenge**, lalu simpan.
-7. Isi `CF_LIST_ID=<ID daftar baru>` di `/opt/apps/sigrak/crowdsec/stack.env`. Token dan ID akun tidak berubah. Lalu jalankan:
+7. Isi `CF_LIST_ID=<ID daftar baru>` di `/opt/apps/sigrak/crowdsec/stack.env`. Token dan ID akun tidak berubah. Simpan juga `CF_LIST_ID` yang baru di password manager, karena [pemulihan darurat](pemulihan-darurat.md) mengisi `stack.env` dari sana. Lalu jalankan:
 
    ```bash
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
    journalctl -t sigrak-crowdsec-cloudflare -n 5
    ```
 
-   Harus ada baris baru `cloudflare list updated: N address(es) or range(s)`. `N` boleh 0 bila tidak ada blokir. Setelah itu, jalankan uji di bawah.
+   Harus ada baris baru `cloudflare list updated: N address(es) or range(s)`. `N` boleh 0 bila tidak ada blokir. Tunggu sekitar satu menit supaya Cloudflare selesai memprosesnya, lalu jalankan uji di bawah.
 
 #### Uji dua pembaruan dalam beberapa menit
 
@@ -172,6 +177,8 @@ Uji ini memakai `203.0.113.10`, alamat khusus dokumentasi yang tidak dimiliki si
 
 Uji lulus bila log memuat dua baris baru `cloudflare list updated`, tidak ada baris `Cloudflare refuses the update`, dan alamat itu hilang dari daftar di dasbor. Timer juga berjalan setiap menit, jadi salah satu baris bisa berasal dari timer.
 
+Baris `Cloudflare cannot take the update yet (HTTP 429)` bukan kegagalan: kodenya bukan `10040`, dan Cloudflare biasanya masih memproses pembaruan sebelumnya. Tunggu satu sampai dua menit, lalu ulangi uji dari langkah 1. Uji gagal hanya bila muncul `Cloudflare refuses the update` dengan kode `10040`.
+
 #### Bila kode 10040 muncul lagi
 
 1. Baca penolakannya:
@@ -180,12 +187,13 @@ Uji lulus bila log memuat dua baris baru `cloudflare list updated`, tidak ada ba
    journalctl -t sigrak-crowdsec-cloudflare -n 20
    ```
 
-   Baris `Cloudflare refuses the update` memuat kode dari Cloudflare dan waktu percobaan berikutnya. Bila kodenya bukan `10040`, biasanya pembaruan sebelumnya masih diproses atau batas API umum tercapai. Skrip mencoba lagi sendiri setelah waktu tunggu.
-2. Bila kodenya `10040`, periksa tiga hal:
+   Baris `Cloudflare refuses the update` berarti kode `10040`; lanjutkan ke langkah 2. Baris `Cloudflare cannot take the update yet` berarti kode lain; skrip mencoba lagi sendiri, jadi bagian ini tidak diperlukan. Kedua baris menulis waktu percobaan berikutnya.
+2. Periksa empat hal:
    - `CF_LIST_ID` berisi ID daftar `sigrak_blokir`;
    - nama dan deskripsi daftar tidak memuat kata "crowdsec";
+   - nama aturan WAF dan nama token API juga tidak memuat kata itu. Aturan WAF dari panduan ini bernama `CrowdSec`: ganti namanya menjadi `Blokir otomatis`. Ekspresi, aksi, dan urutannya tetap. Nama token diganti di **My Profile → API Tokens → Edit**;
    - tidak ada integrasi CrowdSec lain di akun Cloudflare yang sama.
-3. Bila ada yang diperbaiki pada daftar yang sama, hapus waktu tunggunya sekali, lalu coba lagi:
+3. Bila ada yang diperbaiki dan ID daftarnya tetap, hapus waktu tunggunya sekali, lalu coba lagi:
 
    ```bash
    sudo rm -f /var/lib/sigrak/crowdsec-cloudflare-wait
@@ -193,9 +201,9 @@ Uji lulus bila log memuat dua baris baru `cloudflare list updated`, tidak ada ba
    ```
 
    Jangan mengulanginya terus-menerus. Cloudflare tidak menjelaskan apakah permintaan yang ditolak memperpanjang waktu tunggu.
-4. Bila ketiganya sudah benar dan tetap ditolak, nama daftar bukan penyebabnya. Kirim baris log itu ke pengembang. Pilihan berikutnya, menulis blokir langsung ke ekspresi aturan WAF, perlu keputusan pemilik.
+4. Bila keempatnya sudah benar dan tetap ditolak, penamaan bukan penyebabnya. Kirim baris log itu ke pengembang. Pilihan berikutnya, menulis blokir langsung ke ekspresi aturan WAF, perlu keputusan pemilik.
 
-Selama Cloudflare menolak, isi daftar di Cloudflare tidak berubah. Blokir baru tidak berlaku di sana, dan IP yang blokirnya sudah selesai masih ditantang. Bila yang tertahan IP sekolah, matikan aturan WAF `CrowdSec` sampai pembaruan diterima lagi.
+Selama Cloudflare menolak, isi daftar di Cloudflare tidak berubah. Blokir baru tidak berlaku di sana, dan IP yang blokirnya sudah selesai masih ditantang. Bila yang tertahan IP sekolah, matikan aturan WAF itu sampai pembaruan diterima lagi.
 
 #### Memeriksa CrowdSec
 

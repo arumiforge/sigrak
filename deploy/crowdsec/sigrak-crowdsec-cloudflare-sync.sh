@@ -19,15 +19,20 @@
 #
 # Nothing sent to Cloudflare names CrowdSec: Cloudflare allows lists managed by
 # a CrowdSec integration one bulk update every 24 hours per account and answers
-# the rest with HTTP 429, code 10040 (D-487). After any 429 the sync waits: as
-# long as Retry-After says, else 15 minutes, doubled at each refusal in a row,
-# at most 25 hours. Runs inside the wait send nothing and stay quiet; a success
-# clears it. The saved list and the wait belong to one list ID, so a new
-# CF_LIST_ID gets a full push at once. Other errors are retried every run.
+# the rest with HTTP 429, code 10040 (D-487). After that code the sync waits
+# 15 minutes, doubled at each such refusal in a row, or as long as Retry-After
+# says when that is longer. Any other 429 (an earlier write still being
+# processed, the general API limit) means Retry-After, else 1 minute, never
+# doubled, and is no failure of this run. No wait is longer than 25 hours. Runs
+# inside the wait send nothing and stay quiet; a success, or a finished wait
+# with nothing left to send, clears it. The saved list and the wait belong to
+# one list ID, so a new CF_LIST_ID gets a full push at once. Other errors are
+# retried every run.
 #
 # State files in SIGRAK_STATE_DIR:
 #   crowdsec-cloudflare-list.json  {"list": <ID>, "items": [...]} as last accepted
-#   crowdsec-cloudflare-wait       "<list ID> <until, Unix epoch> <refusals in a row>"
+#   crowdsec-cloudflare-wait       "<list ID> <until> <10040 refusals in a row> <10040|other>
+#                                  <first 429 since the last success>", times as Unix epoch
 #                                  (check-app reads it; delete it to try at once)
 #
 # Settings (environment, all optional):
@@ -47,6 +52,7 @@ state_dir="${SIGRAK_STATE_DIR:-/var/lib/sigrak}"
 state_file="${state_dir}/crowdsec-cloudflare-list.json"
 wait_file="${state_dir}/crowdsec-cloudflare-wait"
 first_wait=900
+busy_wait=60
 max_wait=90000
 cf_api="${CF_API_BASE:-https://api.cloudflare.com/client/v4}"
 max_items="${CF_LIST_MAX_ITEMS:-9000}"
@@ -71,11 +77,13 @@ fi
 # wait (clock jump) does not count.
 now="$(date +%s)"
 refusals=0
+since="$now"
 if [[ -r "$wait_file" ]]; then
     wait_line="$(head -c 300 "$wait_file" 2>/dev/null | tr -d '\0' | head -n 1 || true)"
-    if [[ "$wait_line" =~ ^([^[:space:]]+)\ ([1-9][0-9]{0,11})\ ([1-9][0-9]{0,3})$ \
+    if [[ "$wait_line" =~ ^([^[:space:]]+)\ ([1-9][0-9]{0,11})\ (0|[1-9][0-9]{0,3})\ (10040|other)\ ([1-9][0-9]{0,11})$ \
         && "${BASH_REMATCH[1]}" == "$list_id" ]] && ((BASH_REMATCH[2] <= now + max_wait)); then
         refusals="${BASH_REMATCH[3]}"
+        since="${BASH_REMATCH[5]}"
         if ((BASH_REMATCH[2] > now)); then
             exit 0
         fi
@@ -144,6 +152,7 @@ python3 -I -c "$to_items" "$max_items" <"${work}/decisions.json" >"${work}/items
 jq -c --arg list "$list_id" '{list: $list, items: .}' "${work}/items.json" >"${work}/state.json"
 
 if [[ -f "$state_file" ]] && cmp -s "${work}/state.json" "$state_file"; then
+    rm -f "$wait_file"
     exit 0
 fi
 
@@ -157,28 +166,37 @@ read -r status retry_after <<<"$answer" || true
 errors="$(jq -c '.errors // empty' "${work}/response.json" 2>/dev/null || head -c 300 "${work}/err")"
 
 if [[ "$status" == 429 ]]; then
-    # Retry-After is a number of seconds or an HTTP date.
-    wait_s=0
+    # Retry-After is a number of seconds or an HTTP date; 0 when missing, past or unreadable.
+    asked=0
     if [[ "$retry_after" =~ ^[0-9]{1,9}$ ]]; then
-        wait_s=$((10#$retry_after))
+        asked=$((10#$retry_after))
     elif [[ "$retry_after" == *GMT ]] && retry_at="$(date -d "$retry_after" +%s 2>/dev/null)"; then
-        wait_s=$((retry_at - now))
+        asked=$((retry_at - now))
     fi
-    if ((wait_s <= 0)); then
+    if jq -e 'any(.errors[]?; (.code? | tostring) == "10040")' "${work}/response.json" >/dev/null 2>&1; then
+        code=10040
         wait_s="$first_wait"
         for ((i = 0; i < refusals && wait_s < max_wait; i++)); do
             wait_s=$((wait_s * 2))
         done
+        ((asked <= wait_s)) || wait_s="$asked"
+        ((refusals >= 9999)) || refusals=$((refusals + 1))
+        message="error: Cloudflare refuses the update (HTTP 429, code 10040, refusal ${refusals} in a row)"
+        result=1
+    else
+        code=other
+        wait_s="$busy_wait"
+        ((asked <= 0)) || wait_s="$asked"
+        message="notice: Cloudflare cannot take the update yet (HTTP 429)"
+        result=0
     fi
     ((wait_s <= max_wait)) || wait_s="$max_wait"
-    ((refusals < 9999)) && refusals=$((refusals + 1))
     until_s=$((now + wait_s))
-    log "error: Cloudflare refuses the update (HTTP 429, refusal ${refusals} in a row) ${errors};" \
-        "nothing is sent until $(date -d "@${until_s}" '+%Y-%m-%d %H:%M:%S %Z')"
+    log "${message} ${errors}; nothing is sent until $(date -d "@${until_s}" '+%Y-%m-%d %H:%M:%S %Z')"
     install -d -m 0700 "$state_dir"
-    printf '%s %s %s\n' "$list_id" "$until_s" "$refusals" >"${work}/wait"
+    printf '%s %s %s %s %s\n' "$list_id" "$until_s" "$refusals" "$code" "$since" >"${work}/wait"
     install -m 0600 "${work}/wait" "$wait_file"
-    exit 1
+    exit "$result"
 fi
 
 # 200 in the API reference, 201 in the Lists API guide.
