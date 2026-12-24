@@ -36,8 +36,8 @@ export function shownChanges<Change extends { seen: boolean }>(
   return changes.filter((change) => !change.seen || ++read <= READ_CHANGES_SHOWN)
 }
 
-/** The most ids one "Tandai sudah dibaca" sends (the server's list and limit). */
-export const MARK_SEEN_LIMIT = 100
+/** The most rows the server lists, and the most ids one "Tandai sudah dibaca" sends. */
+export const ROLE_CHANGES_LIMIT = 100
 
 /**
  * The unread rows on screen, whose ids "Tandai sudah dibaca" sends, so a
@@ -46,7 +46,7 @@ export const MARK_SEEN_LIMIT = 100
 export function unreadIdsOf(changes: readonly { publicId: string; seen: boolean }[]): string[] {
   return shownChanges(changes, false)
     .filter((change) => !change.seen)
-    .slice(0, MARK_SEEN_LIMIT)
+    .slice(0, ROLE_CHANGES_LIMIT)
     .map((change) => change.publicId)
 }
 

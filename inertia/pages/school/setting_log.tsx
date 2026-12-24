@@ -1,4 +1,4 @@
-import { RoleChangeLog, type RoleChange } from '~/components/accounts/role_changes'
+import { RoleChangeLog, type LoggedRoleChange } from '~/components/accounts/role_changes'
 import {
   useFormatValue,
   useFormatWhen,
@@ -48,7 +48,7 @@ type Row = Entry & { rowId: string }
 type Props = {
   entries: Entry[]
   /** Added roles given, removed or ended, and Guru BK resets; newest first (D-691). */
-  roleChanges: RoleChange[]
+  roleChanges: LoggedRoleChange[]
 }
 
 /**

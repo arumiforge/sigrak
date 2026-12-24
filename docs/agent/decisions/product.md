@@ -1778,7 +1778,7 @@ Reason: teachers without email can still get an account, and no one types or sha
 ### D-682 — Guru piket, Wakil kepala and Guru BK are fixed roles the operator gives
 Accepted · 2026-12-19 · RS-92 · owner's choice (interview 2026-12-19) · refines D-610, D-522, D-182
 - Guru piket is a fixed role, not tied to a duty day: the operator gives it to every teacher on the duty rota. A daily duty schedule may come later as its own task.
-- The operator gives and removes the Guru piket, Wakil kepala and Guru BK roles for teachers who already have an account; each change is logged and the principal is notified (D-691). An account's rights are the union of its active base role and its added roles (D-690).
+- The operator gives and removes the Guru piket, Wakil kepala and Guru BK roles for teachers who already have an account; each change is logged and the principal is notified (D-691). While the active base role is teacher, an account's rights are that role's together with its added roles' (D-690).
 Reason: schools rotate duty often, so a fixed role keeps the first release simple, and the operator already manages teacher accounts.
 
 ### D-686 — Pupil import: matching, class placement, preview, empty cells

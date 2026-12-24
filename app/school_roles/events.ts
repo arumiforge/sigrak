@@ -57,6 +57,9 @@ export interface RoleChangeView {
   seen: boolean
 }
 
+/** A row of Log pengaturan: without `seen`, so the operator never learns what the principal has read. */
+export type RoleChangeLogView = Omit<RoleChangeView, 'seen'>
+
 interface EventRow {
   public_id: string
   role: AddedRole
@@ -117,6 +120,15 @@ export async function roleChangesFor(
     createdAt: iso(row.created_at),
     seen: row.principal_seen_at !== null,
   }))
+}
+
+/** The rows of Log pengaturan (operator and principal), newest first, without the read state. */
+export async function roleChangeLogFor(
+  trx: QueryClientContract,
+  schoolId: number
+): Promise<RoleChangeLogView[]> {
+  const changes = await roleChangesFor(trx, schoolId)
+  return changes.map(({ seen: _seen, ...change }) => change)
 }
 
 export async function unseenRoleChangeCountIn(trx: QueryClientContract, schoolId: number) {

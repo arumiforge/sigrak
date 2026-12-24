@@ -333,16 +333,18 @@ test.group('School roles | the principal’s Perubahan peran (D-691)', (group) =
       const page = await inertiaPage(client, session, '/log-pengaturan')
       assert.equal(page.status(), 200)
       const props = page.inertiaProps as {
-        roleChanges: RoleChange[]
+        roleChanges: Omit<RoleChange, 'seen'>[]
         messages: Record<string, string>
       }
       assert.deepEqual(
-        props.roleChanges.map((change) => [change.action, change.memberName, change.seen]),
+        props.roleChanges.map((change) => [change.action, change.memberName]),
         [
-          ['remove', teacher.name, true],
-          ['grant', teacher.name, false],
+          ['remove', teacher.name],
+          ['grant', teacher.name],
         ]
       )
+      // The operator never learns what the principal has read; Persetujuan alone shows it.
+      for (const change of props.roleChanges) assert.notProperty(change, 'seen')
       assert.deepEqual(props.roleChanges[0].actor, { kind: 'user', name: operator.name })
       assert.notInclude(JSON.stringify(page.body()), foreignId)
       assert.isTrue(Object.keys(props.messages).some((key) => key.startsWith('school_roles.')))
@@ -360,7 +362,7 @@ test.group('School roles | the principal’s Perubahan peran (D-691)', (group) =
     const { user: teacher } = await createMember(school, 'teacher')
     const ids = await insertEvents(school, teacher.id, 102)
     const page = await inertiaPage(client, operatorSession, '/log-pengaturan')
-    const { roleChanges } = page.inertiaProps as { roleChanges: RoleChange[] }
+    const { roleChanges } = page.inertiaProps as { roleChanges: Omit<RoleChange, 'seen'>[] }
     assert.deepEqual(
       roleChanges.map((change) => change.publicId),
       ids.toReversed().slice(0, 100)

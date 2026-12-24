@@ -18,7 +18,7 @@ const roles = (await import(modulePath)) as {
   READ_CHANGES_SHOWN: number
   roleActionOf: (choice: Held, held: Held[]) => string
   removeRolePath: (action: string, role: string) => string
-  MARK_SEEN_LIMIT: number
+  ROLE_CHANGES_LIMIT: number
   unreadIdsOf: (changes: { publicId: string; seen: boolean }[]) => string[]
   shownChanges: <T extends { seen: boolean }>(changes: T[], showAll: boolean) => T[]
   powerGroupsOf: (powers: Power[]) => Group[]
@@ -98,8 +98,8 @@ test.group('Perubahan peran (RS-92 part b1)', () => {
     assert.deepEqual(roles.unreadIdsOf([...rows(2, false), ...rows(9, true)]), ['new-0', 'new-1'])
     assert.deepEqual(roles.unreadIdsOf(rows(3, true)), [])
     assert.lengthOf(
-      roles.unreadIdsOf(rows(roles.MARK_SEEN_LIMIT + 1, false)),
-      roles.MARK_SEEN_LIMIT
+      roles.unreadIdsOf(rows(roles.ROLE_CHANGES_LIMIT + 1, false)),
+      roles.ROLE_CHANGES_LIMIT
     )
   })
 })

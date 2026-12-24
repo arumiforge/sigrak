@@ -10,6 +10,7 @@ import { defaultTextOf } from '#configuration/texts'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import {
   markRoleChangesSeen,
+  roleChangeLogFor,
   roleChangesFor,
   unseenRoleChangeCountIn,
 } from '../../school_roles/events.js'
@@ -80,7 +81,8 @@ export default class ApprovalsController {
       throw new RoleRequiredException()
     }
     const entries = await schoolLog(membership.schoolId, membership.userId)
-    const roleChanges = await tenantTransaction((trx) => roleChangesFor(trx, membership.schoolId))
+    // Without `seen`: whether the principal has read a change is not the operator's to know.
+    const roleChanges = await tenantTransaction((trx) => roleChangeLogFor(trx, membership.schoolId))
     return ctx.inertia.render('school/setting_log', {
       entries: entries.map((entry) => ({
         ...entry,

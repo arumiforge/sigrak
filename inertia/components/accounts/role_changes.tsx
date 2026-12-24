@@ -12,11 +12,11 @@ import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { transition } from '~/lib/motion'
 import { cn } from '~/lib/utils'
-import { shownChanges, unreadIdsOf } from './added_roles'
+import { ROLE_CHANGES_LIMIT, shownChanges, unreadIdsOf } from './added_roles'
 import type { AddedRole } from './types'
 
-/** `RoleChangeView` of app/school_roles/events.ts. */
-export type RoleChange = {
+/** One role change as Log pengaturan gets it (app/school_roles/events.ts): no read state. */
+export type LoggedRoleChange = {
   publicId: string
   role: AddedRole
   action: 'grant' | 'remove' | 'ended_with_teacher' | 'bk_password_reset'
@@ -24,8 +24,10 @@ export type RoleChange = {
   memberName: string | null
   actor: { kind: 'user'; name: string | null } | { kind: 'staff' } | { kind: 'system' }
   createdAt: string
-  seen: boolean
 }
+
+/** The same row on Persetujuan, with whether the principal has read it. */
+export type RoleChange = LoggedRoleChange & { seen: boolean }
 
 const MARK_SEEN = '/persetujuan/perubahan-peran/tandai-dibaca'
 
@@ -105,9 +107,9 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
 /**
  * The same changes on Log pengaturan, for the operator and the principal
  * (D-691): newest first and read only, so no row says "Baru" and nothing
- * can be marked, whatever the principal has read.
+ * can be marked. A full list says that it holds only the latest ones.
  */
-export function RoleChangeLog({ changes }: { changes: RoleChange[] }) {
+export function RoleChangeLog({ changes }: { changes: LoggedRoleChange[] }) {
   const t = useT()
   return (
     <section
@@ -120,6 +122,11 @@ export function RoleChangeLog({ changes }: { changes: RoleChange[] }) {
           {t('school_roles.changes.title')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('school_roles.changes.intro')}</p>
+        {changes.length >= ROLE_CHANGES_LIMIT && (
+          <p className="mt-1 text-sm" data-testid="role-change-log-limit">
+            {t('school_roles.changes.latest_only', { count: formatNumber(changes.length) })}
+          </p>
+        )}
       </div>
       <RoleChangeList changes={changes.map((change) => ({ ...change, seen: true }))} />
     </section>
@@ -144,7 +151,7 @@ function RoleChangeList({ changes }: { changes: RoleChange[] }) {
       {changes.length === 0 ? (
         <EmptyState compact icon="access" description={t('school_roles.changes.empty')} />
       ) : (
-        <ul className="divide-y rounded-xl border bg-card shadow-xs">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
           <AnimatePresence initial={false}>
             {shown.map((change) => (
               <motion.li
