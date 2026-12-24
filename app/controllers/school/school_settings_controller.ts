@@ -11,6 +11,7 @@ import {
   type AnyChangeInput,
   type ChangeInput,
   type SchoolMember,
+  type SchoolRolePowerChangeInput,
   type Summary,
 } from '#configuration/changes'
 import { registry } from '#configuration/registry'
@@ -37,6 +38,8 @@ import {
   textCopyProblems,
   type TextChangeInput,
 } from '#configuration/texts'
+import { isSchoolRolePowerInput } from '#configuration/school_role_powers'
+import { schoolRolePowerLabel } from '#configuration/version_view'
 import type { TemplateChangeInput } from '#configuration/templates/flow'
 import { templateSideView } from '#configuration/templates/documents'
 import { templateNameKey } from '#configuration/templates/registry'
@@ -76,10 +79,15 @@ import type { CopyProblem } from '#services/i18n/copy_checks'
  * The §7 editor pattern (RS-77 part e, D-593): the list carries each
  * setting's registry group and code default as text, and the page sends
  * every edit as one draft (1–50 items) to the same "Simpan" route.
+ *
+ * Peran sekolah (D-690) drafts its cells through the same Ringkasan
+ * (`subject: 'school_role_power'`); a draft of cells alone goes back to
+ * `/peran-sekolah`.
  */
 
 const PATH = '/pengaturan-sekolah'
 export const SUMMARY_PATH = '/pengaturan-sekolah/ringkasan'
+export const ROLES_PATH = '/peran-sekolah'
 const APPROVALS_PATH = '/persetujuan'
 const DRAFT_KEY = 'configuration.school_draft'
 
@@ -87,8 +95,11 @@ interface SchoolDraft {
   schoolId: number
   userId: number
   role: string
-  /** Settings and terms from this page; a letterhead or signers from "Kop dan tanda tangan" (D-586). */
-  inputs: (ChangeInput | TextChangeInput | TemplateChangeInput)[]
+  /**
+   * Settings and terms from this page; a letterhead or signers from "Kop
+   * dan tanda tangan" (D-586); cells from Peran sekolah (D-690).
+   */
+  inputs: (ChangeInput | TextChangeInput | TemplateChangeInput | SchoolRolePowerChangeInput)[]
   /** Epoch milliseconds. */
   expiresAt: number
 }
@@ -207,8 +218,33 @@ function termLabelOf(ctx: HttpContext, key: string) {
   return ctx.i18n.t('configuration.texts.term_label', { term: defaultTextOf(key) ?? key })
 }
 
+/** A cell of Peran sekolah reads "Hak {role}: {power}" (D-690). */
+export function cellLabelOf(ctx: HttpContext, key: string) {
+  return schoolRolePowerLabel((name, data) => ctx.i18n.t(name, data), key)
+}
+
+/** The page a draft was made on: Peran sekolah for cells alone, else Pengaturan sekolah. */
+function homeOf(draft: SchoolDraft | null) {
+  const inputs = draft?.inputs ?? []
+  return inputs.length > 0 && inputs.every((input) => isSchoolRolePowerInput(input))
+    ? ROLES_PATH
+    : PATH
+}
+
+/** A refusal's text; a draft of cells alone that changes nothing is worded for Peran sekolah. */
+export function schoolRefusalMessage(
+  ctx: HttpContext,
+  error: ChangeRefusedException,
+  inputs: readonly unknown[]
+) {
+  return error.reason === 'no_change' && inputs.every((input) => isSchoolRolePowerInput(input))
+    ? ctx.i18n.t('school_roles.errors.nothing_changed')
+    : refusalMessage(ctx, error)
+}
+
 function itemLabelOf(ctx: HttpContext, item: { key: string; subject?: string }) {
   if (item.subject === 'template') return ctx.i18n.t(templateNameKey(item.key))
+  if (item.subject === 'school_role_power') return cellLabelOf(ctx, item.key)
   return item.subject === 'text' ? termLabelOf(ctx, item.key) : labelOf(ctx, item.key)
 }
 
@@ -436,15 +472,15 @@ export default class SchoolSettingsController {
     const member = memberOf(ctx)
     const draft = draftOf(ctx, member)
     if (!draft) return ctx.response.redirect().toPath(PATH)
-    if (Date.now() > draft.expiresAt) return this.#expired(ctx)
+    if (Date.now() > draft.expiresAt) return this.#expired(ctx, draft)
     let summary: Summary
     try {
       summary = await summarize(proposerOf(member), draft.inputs as AnyChangeInput[])
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.forget(DRAFT_KEY)
-      ctx.session.flash('error', refusalMessage(ctx, error))
-      return ctx.response.redirect().toPath(PATH)
+      ctx.session.flash('error', schoolRefusalMessage(ctx, error, draft.inputs))
+      return ctx.response.redirect().toPath(homeOf(draft))
     }
     const now = new Date()
     return ctx.inertia.render('school/setting_change_summary', {
@@ -465,34 +501,49 @@ export default class SchoolSettingsController {
               envWins: false,
               unchanged: item.unchanged,
             }
-          : item.subject === 'text'
+          : item.subject === 'school_role_power'
             ? {
                 key: item.key,
-                label: termLabelOf(ctx, item.key),
-                subject: 'text' as const,
+                label: cellLabelOf(ctx, item.key),
+                subject: 'school_role_power' as const,
                 featureTarget: null,
-                text: item.text ?? null,
+                // A scope, or null for the code default, which `defaultScope` names (D-690).
                 current: item.current,
                 next: item.next,
-                // The old side already reads the term in force.
-                source: null,
+                defaultScope: item.defaultScope ?? null,
+                source: item.source,
                 clears: item.clears,
                 envWins: false,
                 unchanged: item.unchanged,
               }
-            : {
-                key: item.key,
-                label: labelOf(ctx, item.key),
-                subject: 'setting' as const,
-                featureTarget: null,
-                type: jsonType(registry.get(item.key).type),
-                current: item.current,
-                next: item.next,
-                source: item.source,
-                clears: item.clears,
-                envWins: item.envWins,
-                unchanged: item.unchanged,
-              }
+            : item.subject === 'text'
+              ? {
+                  key: item.key,
+                  label: termLabelOf(ctx, item.key),
+                  subject: 'text' as const,
+                  featureTarget: null,
+                  text: item.text ?? null,
+                  current: item.current,
+                  next: item.next,
+                  // The old side already reads the term in force.
+                  source: null,
+                  clears: item.clears,
+                  envWins: false,
+                  unchanged: item.unchanged,
+                }
+              : {
+                  key: item.key,
+                  label: labelOf(ctx, item.key),
+                  subject: 'setting' as const,
+                  featureTarget: null,
+                  type: jsonType(registry.get(item.key).type),
+                  current: item.current,
+                  next: item.next,
+                  source: item.source,
+                  clears: item.clears,
+                  envWins: item.envWins,
+                  unchanged: item.unchanged,
+                }
       ),
       route: summary.route,
       schedule: { min: wibInput(now), max: wibInput(latestStart(now)) },
@@ -505,7 +556,7 @@ export default class SchoolSettingsController {
     const draft = draftOf(ctx, member)
     if (!draft) return ctx.response.redirect().toPath(PATH)
     const { reason, starts_at: startsAt } = await ctx.request.validateUsing(confirmValidator)
-    if (Date.now() > draft.expiresAt) return this.#expired(ctx)
+    if (Date.now() > draft.expiresAt) return this.#expired(ctx, draft)
     try {
       const result = await propose(proposerOf(member), draft.inputs, {
         reason,
@@ -523,7 +574,7 @@ export default class SchoolSettingsController {
       ctx.session.flash(flash[0], ctx.i18n.t(flash[1], { count: 1 }))
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
-      ctx.session.flash('error', refusalMessage(ctx, error))
+      ctx.session.flash('error', schoolRefusalMessage(ctx, error, draft.inputs))
       // A start time may be picked again, a busy compile tried again; any other refusal ends
       // the draft.
       if (['not_scheduled_time', 'schedule_too_far', 'compile_busy'].includes(error.reason)) {
@@ -531,14 +582,14 @@ export default class SchoolSettingsController {
       }
       ctx.session.forget(DRAFT_KEY)
     }
-    return ctx.response.redirect().toPath(PATH)
+    return ctx.response.redirect().toPath(homeOf(draft))
   }
 
   /** "Batal" on the Ringkasan: the draft is dropped, nothing is written. */
   async cancel(ctx: HttpContext) {
-    memberOf(ctx)
+    const home = homeOf(draftOf(ctx, memberOf(ctx)))
     ctx.session.forget(DRAFT_KEY)
-    return ctx.response.redirect().toPath(PATH)
+    return ctx.response.redirect().toPath(home)
   }
 
   /** "Tarik usulan" (waiting) or "Batalkan jadwal" (scheduled). */
@@ -627,9 +678,9 @@ export default class SchoolSettingsController {
     return ctx.response.json({ ok: true })
   }
 
-  #expired(ctx: HttpContext) {
+  #expired(ctx: HttpContext, draft: SchoolDraft) {
     ctx.session.forget(DRAFT_KEY)
     ctx.session.flash('error', ctx.i18n.t('configuration.flash.draft_expired'))
-    return ctx.response.redirect().toPath(PATH)
+    return ctx.response.redirect().toPath(homeOf(draft))
   }
 }

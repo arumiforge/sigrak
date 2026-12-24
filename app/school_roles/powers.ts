@@ -17,7 +17,8 @@ import { EDITABLE_ROLES, LOCKED_ROLES } from './roles.js'
  *   date, unless the power is marked `undated`.
  * - The editable columns are `teacher`, `wali_kelas`, `guru_piket`,
  *   `wakil_kepala` and `guru_bk`; a role missing from `defaults` is
- *   `none`. A school's changed cells come in b2 (`school_role_powers`).
+ *   `none`. A school's changed cells are in `school_role_powers`; every
+ *   other cell follows the default (`scopeOf`).
  * - The `principal` and `operator` columns are locked (as the Pemilik
  *   column, D-578), and so are whole rows marked `locked`: giving roles
  *   and managing accounts (D-182, D-691), editing the matrix (operator
@@ -90,11 +91,11 @@ export const POWERS: readonly PowerEntry[] = [
     },
   },
   {
-    // Today's board; another date is the class list or the recap.
+    // Today's board only; another date is the class list or the recap.
     key: 'attendance.board_names',
     group: 'attendance',
     feature: ATTENDANCE,
-    scopes: ['none', 'today', 'own_class', 'all_any_date'],
+    scopes: ['none', 'today', 'own_class'],
     defaults: {
       wali_kelas: 'own_class',
       guru_piket: 'today',
@@ -354,18 +355,41 @@ export const MATRIX_ROLES: readonly (EditableRole | LockedRole)[] = [
   ...LOCKED_ROLES,
 ]
 
-/**
- * The scope of `role` for `power` (b1: the code default; b2 adds the
- * school's stored cell before it). A role outside the matrix (none
- * today) is `none`.
- */
+/** The code default of `role` for `power`; a role outside the matrix (none today) is `none`. */
 export function defaultScopeOf(power: PowerEntry, role: SchoolRole): Scope {
   return (power.defaults as Partial<Record<SchoolRole, Scope>>)[role] ?? 'none'
 }
 
-/** Whether the cell of `role` can be changed by a school (b2): an editable column of an open row. */
+/** Whether the cell of `role` can be changed by a school: an editable column of an open row. */
 export function isEditableCell(power: PowerEntry, role: SchoolRole) {
-  return !power.locked && (EDITABLE_ROLES as readonly string[]).includes(role)
+  return !power.locked && isEditableRole(role)
+}
+
+/** Whether `role` is a column a school may change (§3.2). */
+export function isEditableRole(role: string): role is EditableRole {
+  return (EDITABLE_ROLES as readonly string[]).includes(role)
+}
+
+/** The catalogue entry of a power, or null when code does not know it. */
+export function findPower(key: string): PowerEntry | null {
+  return BY_KEY.get(key) ?? null
+}
+
+/** Whether a cell of `power` may hold `scope`. */
+export function allowsScope(power: PowerEntry, scope: unknown): scope is Scope {
+  return (power.scopes as readonly unknown[]).includes(scope)
+}
+
+/**
+ * The scope in force for a cell: the school's stored scope, else the
+ * code default. A stored scope counts only in an editable cell and only
+ * while the catalogue still allows it; anything else (a locked cell, a
+ * scope the power dropped) reads as the default.
+ */
+export function scopeOf(power: PowerEntry, role: SchoolRole, stored: string | null | undefined) {
+  return isEditableCell(power, role) && allowsScope(power, stored)
+    ? stored
+    : defaultScopeOf(power, role)
 }
 
 /** The language key of a power's label (`attendance.board_names` → `school_roles.powers.attendance_board_names`). */

@@ -3,7 +3,7 @@ import vine from '@vinejs/vine'
 import { RoleRequiredException, requireRole } from '#accounts/http'
 import { ChangeRefusedException, decideAsPrincipal, schoolRequests } from '#configuration/changes'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
-import { settingTypeOf } from '#controllers/school/school_settings_controller'
+import { cellLabelOf, settingTypeOf } from '#controllers/school/school_settings_controller'
 import { schoolLog } from '#configuration/history'
 import { labelKey } from '#configuration/types'
 import { defaultTextOf } from '#configuration/texts'
@@ -89,7 +89,8 @@ export default class ApprovalsController {
         // A setting entry's registry type, so values read by type; null for terms and templates.
         type: settingTypeOf(entry),
         // A term reads by its standard wording ("Istilah “Wali kelas”"), D-581.
-        // A letterhead or signers entry reads by its template name (D-586).
+        // A letterhead or signers entry reads by its template name (D-586), a cell of Peran
+        // sekolah by its role and power (D-690).
         label:
           entry.subject === 'text'
             ? ctx.i18n.t('configuration.texts.term_label', {
@@ -97,7 +98,9 @@ export default class ApprovalsController {
               })
             : entry.subject === 'template' && entry.templateName
               ? ctx.i18n.t(entry.templateName)
-              : ctx.i18n.t(labelKey({ key: entry.key })),
+              : entry.subject === 'school_role_power'
+                ? cellLabelOf(ctx, entry.key)
+                : ctx.i18n.t(labelKey({ key: entry.key })),
         actorText:
           entry.actor.kind === 'staff'
             ? entry.actor.role

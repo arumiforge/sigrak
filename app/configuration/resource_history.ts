@@ -86,7 +86,7 @@ export interface ResourceHistoryOptions {
   rowLimit?: number
 }
 
-type Kind = 'setting' | 'feature' | 'text' | 'template' | 'staff_scope'
+type Kind = 'setting' | 'feature' | 'text' | 'template' | 'staff_scope' | 'school_role_power'
 
 /** The powers each subject kind's history opens with (as `consoleHistory`'s `historyPowersOf`). */
 const KIND_POWERS: Record<Exclude<Kind, 'staff_scope'>, StaffAbility[]> = {
@@ -94,6 +94,7 @@ const KIND_POWERS: Record<Exclude<Kind, 'staff_scope'>, StaffAbility[]> = {
   feature: ['features.view'],
   text: ['texts.manage', 'settings.view'],
   template: ['message_templates.manage', 'document_templates.manage', 'settings.view'],
+  school_role_power: ['access.view'],
 }
 
 /** The subject kinds of the resource the person may read; empty when none. */

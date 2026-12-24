@@ -449,7 +449,7 @@ test.group('School roles | effective roles and the matrix page (D-690)', (group)
     assert.sameMembers([...asPrincipal.roles], ['principal'])
   })
 
-  test('the read-only matrix: operator and principal; defaults, locks and availability', async ({
+  test('the matrix page: operator and principal; defaults, locks and availability', async ({
     client,
     assert,
   }) => {
@@ -462,7 +462,7 @@ test.group('School roles | effective roles and the matrix page (D-690)', (group)
         key: string
         locked: boolean
         available: boolean
-        cells: { role: string; scope: string; editable: boolean }[]
+        cells: { role: string; scope: string; default: string; editable: boolean }[]
       }[]
     }
     assert.deepEqual(
@@ -477,28 +477,26 @@ test.group('School roles | effective roles and the matrix page (D-690)', (group)
         ['operator', 'base', true, true],
       ]
     )
+    /** The cell as shown to a school that changed nothing: its default. */
+    const cellOf = (power: (typeof props.powers)[number], role: string) => {
+      const { scope, default: standard, editable } = power.cells.find((one) => one.role === role)!
+      assert.equal(scope, standard)
+      return { scope, editable }
+    }
     const manual = props.powers.find((power) => power.key === 'attendance.manual_entry')!
     // Attendance is not shipped yet: "Belum tersedia".
     assert.isFalse(manual.available)
-    assert.deepInclude(manual.cells, { role: 'guru_piket', scope: 'today', editable: true })
-    assert.deepInclude(manual.cells, { role: 'operator', scope: 'all_any_date', editable: false })
+    assert.deepEqual(cellOf(manual, 'guru_piket'), { scope: 'today', editable: true })
+    assert.deepEqual(cellOf(manual, 'operator'), { scope: 'all_any_date', editable: false })
     const board = props.powers.find((power) => power.key === 'attendance.board_names')!
-    assert.deepInclude(board.cells, { role: 'guru_piket', scope: 'today', editable: true })
+    assert.deepEqual(cellOf(board, 'guru_piket'), { scope: 'today', editable: true })
     // The availability of added roles is on `roles`, not in a list of its own.
     assert.notProperty(props, 'addedRoles')
     // Counselling: the Guru BK reads only the pupils they handle (D-522); the row is locked.
     const counselling = props.powers.find((power) => power.key === 'counselling.records')!
     assert.isTrue(counselling.locked)
-    assert.deepInclude(counselling.cells, {
-      role: 'guru_bk',
-      scope: 'handled_pupils',
-      editable: false,
-    })
-    assert.deepInclude(counselling.cells, {
-      role: 'principal',
-      scope: 'all_any_date',
-      editable: false,
-    })
+    assert.deepEqual(cellOf(counselling, 'guru_bk'), { scope: 'handled_pupils', editable: false })
+    assert.deepEqual(cellOf(counselling, 'principal'), { scope: 'all_any_date', editable: false })
     // The settings tab row needs the `templates` messages.
     const { messages } = page.inertiaProps as { messages: Record<string, string> }
     assert.isString(messages['templates.school_print.tabs.settings'])

@@ -32,6 +32,13 @@ import { templateNameKey } from './templates/registry.js'
 import { SCHOOL_TEMPLATE_KEYS, documentRegistry, templateSideView } from './templates/documents.js'
 import { parseRolePowerKey, rolePowerInput, rolePowerStructuralRefusal } from './role_powers.js'
 import {
+  defaultScopeOfKey,
+  parseSchoolRolePowerKey,
+  schoolRolePowerInput,
+  schoolRolePowerStructuralRefusal,
+} from './school_role_powers.js'
+import type { Scope } from '../school_roles/powers.js'
+import {
   normalScope,
   parseStaffScopeKey,
   rolesHeldBy,
@@ -100,6 +107,8 @@ export interface VersionView {
   staffScope?: StaffScopeView
   /** A template version's name as a lang key (D-585). */
   templateName?: string
+  /** A school role power version's code default (D-690); `key` is `<role>:<power>`. */
+  defaultScope?: Scope | null
   /** The school's or region's name; null for Global. */
   scopeName: string | null
   version: number
@@ -148,6 +157,18 @@ export function restorable(
     | 'locked'
   >
 ) {
+  if (row.subject_kind === 'school_role_power') {
+    // The catalogue is checked again when the restore is proposed and applied (D-690).
+    return (
+      row.level === 'school' &&
+      schoolRolePowerStructuralRefusal({
+        key: row.subject_key,
+        target: { level: 'school', schoolId: Number(row.school_id) },
+        scope: row.value,
+        clear: row.cleared,
+      }) === null
+    )
+  }
   if (row.subject_kind === 'template') {
     // The template rules run again when the restore is proposed and applied (D-585).
     const target = templateTargetOf(row)
@@ -211,8 +232,16 @@ export function restorable(
 
 const PAGE_SIZE = 50
 
-export type HistorySubject =
-  'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
+export const HISTORY_SUBJECTS = [
+  'setting',
+  'feature',
+  'role_power',
+  'staff_scope',
+  'text',
+  'template',
+  'school_role_power',
+] as const
+export type HistorySubject = (typeof HISTORY_SUBJECTS)[number]
 
 /**
  * The console's Riwayat versi, newest first, optionally for one key.
@@ -234,7 +263,10 @@ export type HistorySubject =
  * with `settings.view` or `message_templates.manage`; `key` is then one
  * template key and each version carries `templateName`; a school's
  * letterhead and signers are never listed (the school's own log shows
- * them, D-586). Settings filtered to a `site.*` key open
+ * them, D-586). `subject: 'school_role_power'` lists the cells schools
+ * changed on Peran sekolah (D-690), for staff with `access.view` and only
+ * the schools it reaches; `key` is then one cell, `<role>:<power>`, and
+ * each version carries `defaultScope`. Settings filtered to a `site.*` key open
  * with `features.view` as well as `settings.view` (D-578).
  */
 export async function consoleHistory(
@@ -354,7 +386,9 @@ export async function consoleHistory(
               })()
             : subject === 'template'
               ? { key: row.subject_key, templateName: templateNameKey(row.subject_key) }
-              : { key: row.subject_key }),
+              : subject === 'school_role_power'
+                ? { key: row.subject_key, defaultScope: defaultScopeOfKey(row.subject_key) }
+                : { key: row.subject_key }),
       target: targetOf(row),
       scopeName: row.school_name ?? row.region_name ?? null,
       version: row.version,
@@ -379,7 +413,8 @@ export async function consoleHistory(
 
 /**
  * The powers a staff member reads Riwayat versi with, empty when none:
- * `features.view` for switches, `access.view` for role powers,
+ * `features.view` for switches, `access.view` for role powers and for
+ * the schools' own role powers (D-690),
  * `settings.view` for settings, and for a `site.*` key the first held of
  * `settings.view` and `features.view` (D-578). Texts are read with every
  * held one of `texts.manage` and `settings.view`, over the wider of
@@ -413,7 +448,7 @@ function historyPowersOf(
       ? ['features.view']
       : subject === 'staff_scope'
         ? ['staff.view']
-        : subject === 'role_power'
+        : subject === 'role_power' || subject === 'school_role_power'
           ? ['access.view']
           : key?.startsWith('site.')
             ? ['settings.view', 'features.view']
@@ -439,11 +474,11 @@ function widestRegions(regions: (number[] | null)[]): number[] | null {
 
 /**
  * What a version changes: a setting key, a switch key (`subject:
- * 'feature'`) or a role power cell (`subject: 'role_power'`, key
- * `<role>:<ability>`).
+ * 'feature'`), a role power cell (`subject: 'role_power'`, key
+ * `<role>:<ability>`) or a school's one (`subject: 'school_role_power'`).
  */
 export interface RestoreSubject {
-  subject?: 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
+  subject?: Exclude<HistorySubject, 'setting'>
   key: string
 }
 
@@ -458,6 +493,7 @@ export function restoreSubjectOf(
     case 'staff_scope':
     case 'text':
     case 'template':
+    case 'school_role_power':
       return { subject: row.subject_kind, key: row.subject_key }
     default:
       return { key: row.subject_key }
@@ -489,12 +525,12 @@ export async function restoreInputs(
     const query = client
       .from('config_versions')
       // Switches, role powers and staff scopes are staff-only (RS-74); a school restores its
-      // own settings, terms (D-581), letterhead and signers (D-586).
+      // own settings, terms (D-581), letterhead and signers (D-586) and role powers (D-690).
       .whereIn(
         'subject_kind',
         proposer.kind === 'staff'
-          ? ['setting', 'feature', 'role_power', 'staff_scope', 'text', 'template']
-          : ['setting', 'text', 'template']
+          ? [...HISTORY_SUBJECTS]
+          : ['setting', 'text', 'template', 'school_role_power']
       )
       .whereNot('level', 'user')
       .orderBy('id', 'asc')
@@ -514,6 +550,16 @@ export async function restoreInputs(
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {
+    if (row.subject_kind === 'school_role_power') {
+      const cell = parseSchoolRolePowerKey(row.subject_key)
+      // A scope the power no longer allows is refused, never narrowed or widened (D-690).
+      if (!cell || !restorable(row)) {
+        throw new ChangeRefusedException('restore_unavailable', row.subject_key)
+      }
+      const scope = row.cleared ? null : (row.value as string)
+      inputs.push(schoolRolePowerInput(Number(row.school_id), cell.role, cell.power, scope))
+      continue
+    }
     if (row.subject_kind === 'template') {
       const target = templateTargetOf(row)
       if (!target || !restorable(row)) {
@@ -607,12 +653,15 @@ export interface SchoolLogEntry {
   kind: 'applied' | 'rejected' | 'cancelled'
   /**
    * A setting, one of the school's own terms (a text override, D-581,
-   * D-583), or its letterhead or signers (a template, D-586).
+   * D-583), its letterhead or signers (a template, D-586), or a cell of
+   * its Peran sekolah (D-690).
    */
-  subject: 'setting' | 'text' | 'template'
+  subject: 'setting' | 'text' | 'template' | 'school_role_power'
   key: string
   /** A template entry's name as a lang key. */
   templateName?: string
+  /** A Peran sekolah entry's code default: what its cell reads as while a side is null. */
+  defaultScope?: Scope | null
   /** Where the change was made: the school itself, its region or Global. */
   scope: 'school' | 'region' | 'global'
   /** A school user by name, or Tim SIGRAK with the staff role. */
@@ -659,10 +708,11 @@ async function chainOf(client: QueryClientContract, schoolId: number) {
  */
 export async function schoolLog(schoolId: number, userId: number, limit = 100) {
   const keys = schoolKeys()
-  // A setting a school may hold, or a text item (the school's own terms, D-581).
+  // A setting a school may hold, a text item (the school's own terms, D-581), its letterhead
+  // or signers, or a cell of its Peran sekolah (D-690).
   const loggedItem = (query: any) =>
     query.where((outer: any) => {
-      outer.where('i.subject_kind', 'text')
+      outer.whereIn('i.subject_kind', ['text', 'school_role_power'])
       outer.orWhere((inner: any) =>
         inner.where('i.subject_kind', 'template').whereIn('i.subject_key', SCHOOL_TEMPLATE_KEYS)
       )
@@ -682,7 +732,7 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           // The school's own term versions; Global and Wilayah text history stays staff-only (RLS).
           subject.where((q) =>
             q
-              .whereIn('v.subject_kind', ['text', 'template'])
+              .whereIn('v.subject_kind', ['text', 'template', 'school_role_power'])
               .where('v.level', 'school')
               .where('v.school_id', schoolId)
           )
@@ -776,7 +826,7 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
       }[]
 
       const subjectOf = (kind: string): SchoolLogEntry['subject'] =>
-        kind === 'text' ? 'text' : kind === 'template' ? 'template' : 'setting'
+        kind === 'text' || kind === 'template' || kind === 'school_role_power' ? kind : 'setting'
       // A template entry carries its name; a letterhead side its image URL and size (D-586).
       const sides = (
         kind: string,
@@ -790,7 +840,9 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
               old: templateSideView(key, old) as SettingValue | null,
               next: templateSideView(key, next) as SettingValue | null,
             }
-          : { old, next }
+          : kind === 'school_role_power'
+            ? { defaultScope: defaultScopeOfKey(key), old, next }
+            : { old, next }
       const entries: SchoolLogEntry[] = [
         ...versions.map((row): SchoolLogEntry => ({
           kind: 'applied',
