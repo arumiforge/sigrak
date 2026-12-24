@@ -327,7 +327,7 @@ Reason: keeps D-521's single source of level facts in `docs/data/`, lets the dat
 Accepted · 2026-12-24 · RS-140 · owner's choice (conversation) · exception to D-412's x.0 rule for these releases
 - **Motion** moves to 15.x.
 - **pgvector** moves to 1.0.x (image `pgvector/pgvector:1.0.0-pg18-bookworm`, same PostgreSQL 18 and Debian release). No SIGRAK database creates the `vector` extension yet, so there is nothing to alter; a database that has it later runs `ALTER EXTENSION vector UPDATE` with each pgvector release.
-- **TypeScript 7** does the type check (`pnpm typecheck`). TypeScript 6 stays installed for the tools that load the compiler as a library, typescript-eslint and AdonisJS's assembler, which do not accept 7 yet; it is dropped once both do. The task file of RS-140 holds the package layout.
+- **TypeScript 7** does the type check (`pnpm typecheck`) and compiles the production build (`node ace build` runs the same `tsc`). TypeScript 6 stays installed for the tools that load the compiler as a library, typescript-eslint and AdonisJS's assembler, which do not accept 7 yet; it is dropped once both do. The task file of RS-140 holds the package layout.
 Reason: the owner judges the three releases stable, and `sigrak-1` has no real users yet (D-692).
 
 ### D-676 — Renovate watches only what SIGRAK runs

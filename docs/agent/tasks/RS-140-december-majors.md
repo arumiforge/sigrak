@@ -6,7 +6,7 @@
 - **Owner:** pw/gifted-turing-8j38ul
 - **Agents and skills:** `qa` (review), `sigrak-session`, `sigrak-review`, `sigrak-server`
 - **Approver:** owner (D-541)
-- **Approving PR:** —
+- **Approving PR:** #235
 - **Depends on:** —
 - **Can run in parallel with:** any task outside `package.json`, `pnpm-lock.yaml`, `compose.yaml`, `deploy/backup/postgres/`, `.github/workflows/ci.yml`
 - **Context budget:** medium (100–200K)
@@ -29,13 +29,16 @@ Apply the three majors that waited since RS-121 and record nginx mainline as the
 
 ## Done when
 
-- [ ] Motion 15, pgvector 1.0.0 and TypeScript 7 (type check) installed, versions pinned
+- [x] Motion 15, pgvector 1.0.0 and TypeScript 7 (type check) installed, versions pinned
 - [ ] Lint, type check, format check, tests and build pass; CI green
-- [ ] Pages with Motion checked in a browser at 360 and 1280 px, with and without reduced motion
-- [ ] No document names an older version as current
+- [x] Pages with Motion checked in a browser at 360 and 1280 px, with and without reduced motion
+- [x] No document names an older version as current
 - [ ] qa review in the PR body
 - [ ] Deploy commands for the owner in the PR body
 
 ## Result
 
-—
+- **Motion** 14.14.0 → 15.0.3, no code change. Versions 14 and 15 were compared side by side in a browser at 360 and 1280 px, with and without reduced motion: checkbox tick, progress rings, tabs, sheet, price calculator highlight, scroll reveals, console errors. Results match; the screenshots compared are pixel-identical. The production build was checked on the home, Fitur and price calculator pages.
+- **TypeScript package layout:** `@typescript/native` is an alias of `typescript@7.1.2` and provides `tsc`; `typescript` is an alias of `@typescript/typescript6@6.0.2`, which typescript-eslint and AdonisJS's assembler load as a library (its command is `tsc6`). `pnpm typecheck` and `node ace build` both run `tsc` 7. Type check time: 27.5 s → 3.1 s. When both tools accept 7, `typescript` goes back to the plain package and the alias is dropped.
+- **pgvector** 1.0.0 image: same PostgreSQL 18.7, Debian 12 and glibc 2.36 as before, so no reindex; no database has the extension yet. Extension creation and the `deploy/backup/postgres` image build were tested.
+- **nginx** 1.31.11 was already in `deploy/compose.yaml`; the test compose file and the documents now match it.

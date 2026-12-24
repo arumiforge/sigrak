@@ -77,7 +77,7 @@ Data table (UX-05), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radi
 
 | Component | Version | Licence | Where | Notes |
 |---|---|---|---|---|
-| Motion for React (npm `motion`, with its `framer-motion` and `motion-dom` packages) | 14.14.0 | MIT | `inertia/` (`motion/react`): `MotionConfig` in `inertia/components/motion_root.tsx`, `inertia/lib/motion.ts`, `shimmer_skeleton.tsx`; the studio components that use it (UX-01, D-501) | © 2024 Motion B.V. (motion.dev); licence text in the package. |
+| Motion for React (npm `motion`, with its `framer-motion` and `motion-dom` packages) | 15.0.3 | MIT | `inertia/` (`motion/react`): `MotionConfig` in `inertia/components/motion_root.tsx`, `inertia/lib/motion.ts`, `shimmer_skeleton.tsx`; the studio components that use it (UX-01, D-501) | © 2024 Motion B.V. (motion.dev); licence text in the package. |
 | React DayPicker (npm `react-day-picker`, with its `@date-fns/tz` 1.5.0 dependency) | 10.0.2 | MIT | `inertia/components/ui/calendar.tsx`, `date_picker.tsx` (UX-02) | © Giampaolo Bellavite; Indonesian locale `react-day-picker/locale/id`. Luxon stays for the app's own date logic. |
 | date-fns | 4.4.0 | MIT | Used by React DayPicker (calendar math and the Indonesian locale) | © Sasha Koss and Lesha Koss. |
 | cobe (npm `cobe`) | 2.0.1 | MIT | `inertia/components/marketing/hero_globe.tsx`: the 3D globe of the home hero, loaded lazily through `inertia/components/client_only.tsx`, never in the SSR bundle (UX-12, D-503) | © Shu Ding (github.com/shuding/cobe); licence text in the package. |
