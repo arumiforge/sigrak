@@ -3,6 +3,8 @@ import { APP_ROLE, STAFF_READ_ROLE, STAFF_ROLE } from '../../app/tenancy/databas
 
 const ADDED_ROLES = `('guru_piket', 'wakil_kepala', 'guru_bk')`
 
+const OWN_SCHOOL = 'school_id = app_school_id()'
+
 /** The columns a writer names; the others come from their defaults. */
 const WRITTEN_COLUMNS = 'school_id, user_id, role, action, by_user_id, by_staff_id'
 
@@ -24,11 +26,19 @@ const WRITTEN_COLUMNS = 'school_id, user_id, role, action, by_user_id, by_staff_
  * - The app and staff roles insert only the columns a writer names, so
  *   nobody can backdate a row to have it deleted early, or write it as
  *   already read.
+ * - The app role cannot write a row that names a staff member, so no
+ *   school session can show the principal an action as Tim SIGRAK's.
+ *   The school policy is split by command for this: only INSERT has the
+ *   check, because the principal also marks the rows of a console reset
+ *   as read. The policies are permissive, not restrictive: the staff
+ *   role is a member of the app role, so a restrictive one would refuse
+ *   its rows too. The trigger that ends added roles runs with the table
+ *   owner's rights and is not bound by them.
  *
  * No index on `created_at` alone: the table holds 30 days of rare
- * events and the delete runs once a day. RLS, the one-actor check, the
- * unread index and the append-only grants are unchanged. Forward-only
- * (D-085).
+ * events and the delete runs once a day. The staff policies, the
+ * one-actor check, the unread index and the append-only grants are
+ * unchanged. Forward-only (D-085).
  */
 export default class extends BaseSchema {
   async up() {
@@ -65,12 +75,28 @@ export default class extends BaseSchema {
       `GRANT EXECUTE ON FUNCTION prune_school_role_events() TO ${STAFF_ROLE}`,
       `REVOKE INSERT ON school_role_events FROM ${APP_ROLE}, ${STAFF_ROLE}`,
       `GRANT INSERT (${WRITTEN_COLUMNS}) ON school_role_events TO ${APP_ROLE}, ${STAFF_ROLE}`,
+      `DROP POLICY school_role_events_school ON school_role_events`,
+      `CREATE POLICY school_role_events_school ON school_role_events FOR SELECT TO ${APP_ROLE}
+         USING (${OWN_SCHOOL})`,
+      `CREATE POLICY school_role_events_school_insert ON school_role_events FOR INSERT TO ${APP_ROLE}
+         WITH CHECK (${OWN_SCHOOL} AND by_staff_id IS NULL)`,
+      `CREATE POLICY school_role_events_school_update ON school_role_events FOR UPDATE TO ${APP_ROLE}
+         USING (${OWN_SCHOOL}) WITH CHECK (${OWN_SCHOOL})`,
     ]) {
       this.schema.raw(sql)
     }
   }
 
   async down() {
+    for (const sql of [
+      `DROP POLICY school_role_events_school_update ON school_role_events`,
+      `DROP POLICY school_role_events_school_insert ON school_role_events`,
+      `DROP POLICY school_role_events_school ON school_role_events`,
+      `CREATE POLICY school_role_events_school ON school_role_events FOR ALL TO ${APP_ROLE}
+         USING (${OWN_SCHOOL}) WITH CHECK (${OWN_SCHOOL})`,
+    ]) {
+      this.schema.raw(sql)
+    }
     this.schema.raw(`REVOKE INSERT ON school_role_events FROM ${APP_ROLE}, ${STAFF_ROLE}`)
     this.schema.raw(`GRANT INSERT ON school_role_events TO ${APP_ROLE}`)
     this.schema.raw('DROP FUNCTION IF EXISTS prune_school_role_events()')

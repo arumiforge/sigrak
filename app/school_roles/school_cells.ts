@@ -13,9 +13,12 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
  * The rows are read in that school's own tenant transaction.
  *
  * The cells are kept as stored: `scopeOf` (powers.ts) decides which of
- * them count, so a row for a locked cell or a scope the catalogue
- * dropped never widens a right. A failed read is not hidden: the request
- * fails instead of answering from an old or empty matrix.
+ * them count. A row for a locked cell, or with a scope the catalogue
+ * dropped, reads as the code default. That can widen a right: a cell the
+ * school had narrowed falls back to a wider default. So removing a scope
+ * from a power needs a data migration for its stored rows in the same
+ * change. A failed read is not hidden: the request fails instead of
+ * answering from an old or empty matrix.
  */
 
 /** The stored scope per `<role>:<power>` of one school. */

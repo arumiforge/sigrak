@@ -445,6 +445,33 @@ test.group('School roles | scheduled and restored matrix changes (D-690)', (grou
     assert.equal(await noteOf(own), t('configuration.failed_note.school_power_own_role'))
   })
 
+  test('a school’s change without a known proposer is not applied, now or at its start', async ({
+    assert,
+  }) => {
+    const { school, operator, principal } = await schoolWithTeam()
+    const proposer = asMember(school, operator, 'operator')
+    const note = t('configuration.failed_note.school_power_no_proposer')
+    // As `ON DELETE SET NULL` leaves the request when the account is gone.
+    const forget = (id: number) =>
+      owner().from('setting_change_requests').where('id', id).update({ proposed_by_user_id: null })
+
+    const waiting = await propose(proposer, [cell(school, 'guru_piket', MANUAL, 'all')])
+    await forget(waiting.requestId)
+    assert.equal(await approve(school, principal, waiting.requestId), 'failed')
+    assert.equal(await noteOf(waiting.requestId), note)
+
+    const later = await propose(proposer, [cell(school, 'guru_piket', MANUAL, 'all')], {
+      startsAt: inHours(2),
+    })
+    assert.equal(await approve(school, principal, later.requestId), 'scheduled')
+    await forget(later.requestId)
+    assert.deepEqual(await applyScheduledChanges(inHours(3)), [
+      { requestId: later.requestId, status: 'failed' },
+    ])
+    assert.equal(await noteOf(later.requestId), note)
+    assert.isNull(await stored(school, 'guru_piket', MANUAL))
+  })
+
   test('a scheduled change whose scope is no longer allowed is not applied', async ({ assert }) => {
     const { school, principal } = await schoolWithTeam()
     const sent = await propose(

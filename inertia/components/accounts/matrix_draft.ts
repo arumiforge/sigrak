@@ -39,8 +39,8 @@ export type MatrixChange = {
   version: MatrixCell['version']
 }
 
-/** The most cells one Ringkasan takes (the server's limit). */
-export const MAX_MATRIX_CHANGES = 100
+/** The most cells one Ringkasan takes (the server's `MAX_CELL_CHANGES`). */
+export const MAX_MATRIX_CHANGES = 150
 
 /** "guru_piket:attendance.class_list". */
 export function matrixCellId(role: MatrixRole, power: string) {

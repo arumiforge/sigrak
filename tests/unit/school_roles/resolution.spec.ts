@@ -16,14 +16,13 @@ import {
   schoolRolePowerInput,
   schoolRolePowerStructuralRefusal,
 } from '../../../app/configuration/school_role_powers.js'
-import { matrixChangesValidator } from '#validators/school_roles'
+import { matrixChangesValidator, MAX_CELL_CHANGES } from '#validators/school_roles'
 
 /**
  * The scope in force of a Peran sekolah cell (RS-92 part b2; D-690;
  * design §3.2, §3.6): the school's stored scope, else the code default;
- * a locked cell, an unknown power or a scope the power dropped never
- * widens a right. And what code refuses about a change, whoever sends
- * it.
+ * a stored scope in a locked cell, or one the power dropped, does not
+ * count. And what code refuses about a change, whoever sends it.
  */
 
 const SCHOOL = { level: 'school', schoolId: 7 } as const
@@ -121,7 +120,7 @@ test.group('School roles | what a cell change may hold (D-690)', () => {
     assert.isNull(parseSchoolRolePowerKey('attendance.recap'))
   })
 
-  test('the form takes 1 to 100 cells, each once', async ({ assert }) => {
+  test('the form takes 1 to 150 cells, each once; the whole matrix fits', async ({ assert }) => {
     const change = (role: string, power: string) => ({ role, power, scope: null, version: null })
     const passes = async (changes: unknown[]) => {
       try {
@@ -136,7 +135,11 @@ test.group('School roles | what a cell change may hold (D-690)', () => {
     assert.isTrue(await passes([change('teacher', 'a.b'), change('guru_bk', 'a.b')]))
     assert.isFalse(await passes([change('teacher', 'a.b'), change('teacher', 'a.b')]))
     assert.isFalse(await passes([]))
-    assert.isTrue(await passes(many(100)))
-    assert.isFalse(await passes(many(101)))
+    assert.isTrue(await passes(many(150)))
+    assert.isFalse(await passes(many(151)))
+    const editable = POWERS.flatMap((power) =>
+      MATRIX_ROLES.filter((role) => isEditableCell(power, role))
+    )
+    assert.isAtLeast(MAX_CELL_CHANGES, editable.length)
   })
 })

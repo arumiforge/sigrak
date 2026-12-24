@@ -930,14 +930,16 @@ async function checkOwnSchoolRoles(
 /**
  * Why a stored school role power item may not be applied (D-690), or
  * null: a cell or scope the catalogue no longer allows (also a row
- * changed outside the flow), or an operator who meanwhile holds the
- * added role of the column. The principal's own change has no such limit.
+ * changed outside the flow), a school's request whose proposer is no
+ * longer known (their account is gone, so the own-role rule cannot be
+ * checked), or an operator who meanwhile holds the added role of the
+ * column. The principal's own change has no such limit.
  */
 async function schoolRolePowerFault(
   client: QueryClientContract,
   request: RequestRow,
   item: ItemRow
-): Promise<'school_power_locked' | 'school_power_own_role' | null> {
+): Promise<'school_power_locked' | 'school_power_no_proposer' | 'school_power_own_role' | null> {
   const cell = parseSchoolRolePowerKey(item.subject_key)
   const structural =
     item.level === 'school'
@@ -952,8 +954,10 @@ async function schoolRolePowerFault(
   const foreign =
     request.origin === 'school' && idOrNull(item.school_id) !== idOrNull(request.school_id)
   if (structural || foreign || !cell) return 'school_power_locked'
-  const proposerId = request.origin === 'school' ? idOrNull(request.proposed_by_user_id) : null
-  if (proposerId === null || proposerId === idOrNull(request.principal_decided_by)) return null
+  if (request.origin !== 'school') return null
+  const proposerId = idOrNull(request.proposed_by_user_id)
+  if (proposerId === null) return 'school_power_no_proposer'
+  if (proposerId === idOrNull(request.principal_decided_by)) return null
   const held = await addedRolesHeldBy(client, Number(item.school_id), proposerId)
   return held.has(cell.role) ? 'school_power_own_role' : null
 }
@@ -2899,7 +2903,7 @@ async function applyRequest(
   }
   for (const item of items) {
     if (item.subject_kind === 'school_role_power') {
-      // A locked cell, a scope no longer allowed or the proposer's own added role: also after it waited.
+      // A locked cell, a scope no longer allowed, an unknown proposer or their own added role: also after it waited.
       const fault = await schoolRolePowerFault(client, request, item)
       const cell = parseSchoolRolePowerKey(item.subject_key)
       if (fault || !cell) {
@@ -3480,6 +3484,7 @@ function failedNote(
     | 'template_compile'
     | 'letterhead_missing'
     | 'school_power_locked'
+    | 'school_power_no_proposer'
     | 'school_power_own_role'
 ) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)

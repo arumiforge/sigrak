@@ -379,6 +379,39 @@ test.group('School roles | school_role_events walls', (group) => {
     )
   })
 
+  test('the app cannot write an event as Tim SIGRAK, but marks one as read', async ({ assert }) => {
+    const { a, b } = await createTwoSchools()
+    const staff = await StaffUser.create({
+      name: 'Staf Uji',
+      email: `staf-${Date.now().toString(36)}@uji.test`,
+      password: PASSWORD,
+    })
+    const insert = `INSERT INTO school_role_events (school_id, user_id, role, action, by_staff_id)
+      VALUES (?, ?, 'guru_bk', 'bk_password_reset', ?) RETURNING id`
+
+    await assertDbError(
+      assert,
+      asApp(a.school, insert, [a.school.id, a.user.id, staff.id]),
+      RLS_CHECK
+    )
+    assert.lengthOf(await eventsOf(a.school.id), 0)
+
+    // The console writes such a row, and the principal marks it as read.
+    const written = await staffTransaction((trx) =>
+      trx.rawQuery(insert, [a.school.id, a.user.id, staff.id])
+    )
+    const mark = `UPDATE school_role_events SET principal_seen_at = now() WHERE id = ?`
+    const elsewhere = await asApp(b.school, mark, [written.rows[0].id])
+    assert.equal(elsewhere.rowCount, 0)
+    const marked = await asApp(a.school, mark, [written.rows[0].id])
+    assert.equal(marked.rowCount, 1)
+    const [row] = await owner()
+      .from('school_role_events')
+      .where('school_id', a.school.id)
+      .select('by_staff_id', db.raw('principal_seen_at IS NOT NULL AS read'))
+    assert.deepEqual(row, { by_staff_id: staff.id, read: true })
+  })
+
   test('event kinds, roles and actors are checked', async ({ assert }) => {
     const { a } = await createTwoSchools()
     const staff = await StaffUser.create({

@@ -235,6 +235,7 @@
     "owner_account": "Perubahan cakupan tidak diterapkan karena akun itu kini akun Pemilik.",
     "high_account": "Perubahan cakupan tidak diterapkan karena akun itu kini memegang peran tinggi dan pengusul tidak berhak mengubahnya.",
     "school_power_locked": "Perubahan hak peran tidak diterapkan karena hak ini tidak lagi bisa diatur sekolah.",
+    "school_power_no_proposer": "Perubahan hak peran tidak diterapkan karena akun pengusulnya sudah tidak ada. Usulkan lagi jika masih perlu.",
     "school_power_own_role": "Perubahan hak peran tidak diterapkan karena pengusul kini memegang peran yang diubah.",
     "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut.",
     "copy_check": "Perubahan teks tidak diterapkan karena teksnya tidak lagi sesuai kaidah penulisan.",

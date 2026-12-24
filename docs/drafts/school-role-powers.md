@@ -60,13 +60,14 @@ A national default matrix that Tim SIGRAK edits comes later as its own task; unt
 `school_role_powers` holds only changed cells, no seed; columns, checks and RLS in [`data-model.md`](../final/data-model.md). Every write bumps the school's stamp `powers:school:<id>`.
 
 - **Resolution per cell** (`scopeOf`): the school's stored scope, else the code default. A stored scope counts only in an editable cell and while the catalogue still allows it. Untouched cells follow later code defaults, which matters because most powers ship before their screens.
+- **Removing a scope from a power** later needs a data migration in the same change that decides its stored rows: falling back to a wider default would widen a right nobody approved, and the page cannot clear such a cell.
 - **Rejected:** one registry setting for the whole matrix (nearest level wins replaces the whole value and loses per-cell history).
 
 ### 3.4 Editing (change flow)
 
 The change subject `school_role_power` has the key `<role>:<power>`, the school level, and as value the scope or `clears` (back to the default). Ringkasan, Persetujuan, Riwayat versi, Pulihkan, Jadwalkan, audit and the school's settings log come from the change flow (D-560, D-562).
 
-- **Page:** on Peran sekolah (`/peran-sekolah`) the picks stay a draft until "Tinjau perubahan" opens the Ringkasan, at most 100 cells at a time. Picking the default scope is the same as "Kembalikan ke bawaan", so no row repeats a default. Waiting and scheduled changes show on their cell.
+- **Page:** on Peran sekolah (`/peran-sekolah`) the picks stay a draft until "Tinjau perubahan" opens the Ringkasan, at most 150 cells at a time (more than the matrix has). Picking the default scope is the same as "Kembalikan ke bawaan", so no row repeats a default. Waiting and scheduled changes show on their cell.
 - **Who:** the operator proposes, the principal approves (owner); the principal's own change applies after Ringkasan. Tim SIGRAK proposes for a school within scope with `access.manage`, waiting for Pemilik (D-561); the console page for it is still to come (§7).
 - **Who reads the console's Riwayat versi of these cells:** staff whose `settings.view` reaches the school, like the school's other settings; restoring also needs `access.manage`.
 - **Checks on propose and apply:** known role and power; scope in the power's list; editable column; not a locked rule (§3.2). The operator never changes a column of an added role they hold; a change is not applied when its proposer holds that role by then.
