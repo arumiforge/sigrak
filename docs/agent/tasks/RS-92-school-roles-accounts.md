@@ -29,10 +29,10 @@ The code survey found no school-role power matrix (the RS-74 matrix covers staff
 
 - **Part a (this session): accounts and sign-in.** Username sign-in, the three ways to create an account with the allowed-ways setting, the initial password changed at the first sign-in, operator and console password resets, session defaults (8 h idle, 7 days at most) and password rules (minimum 8, common-password check, no letter-and-digit rule for school accounts).
 - **Part b: school roles** (design `docs/drafts/school-role-powers.md`, decisions D-690, D-691). Split again (D-556):
-  - **b1 (this PR):** `guru_piket`, `wakil_kepala`, `guru_bk` as membership rows with the database trigger and `school_role_events`; availability switches with the per-level profile default; the code catalogue with §11.1 defaults and `schoolCan`/`requirePower`; the operator and console give and remove roles (no self-grant); the principal's "Perubahan peran" list on Persetujuan; the Guru BK reset event; a read-only matrix page; `docs/final/data-model.md` rows. File lists: design note §6 b1.
+  - **b1 (#231):** `guru_piket`, `wakil_kepala`, `guru_bk` as membership rows with the database trigger and `school_role_events`; availability switches with the per-level profile default; the code catalogue with §11.1 defaults and `schoolCan`/`requirePower`; the operator and console give and remove roles (no self-grant); the principal's "Perubahan peran" list on Persetujuan; the Guru BK reset event; a read-only matrix page; `docs/final/data-model.md` rows.
   - **b2 (this PR), in two steps:**
     1. *Resets and retention* (D-693): `school_role_events` stores a reset without an added role; operator resets of every account and console resets of a Guru BK are listed on Persetujuan and Log pengaturan; rows are deleted after 30 days.
-    2. *Editable matrix* (D-690): `school_role_powers`, the change-flow subject `school_role_power` (operator proposes, principal approves), stored cells in `schoolCan`, editable `/peran-sekolah`; `all_any_date` dropped from `attendance.board_names`. File lists: design note §6 b2.
+    2. *Editable matrix* (D-690): `school_role_powers`, the change-flow subject `school_role_power` (operator proposes, principal approves), stored cells in `schoolCan`, editable `/peran-sekolah`; `all_any_date` dropped from `attendance.board_names`.
 
 ## Part a plan (developer's choices, D-541)
 

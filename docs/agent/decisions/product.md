@@ -1800,7 +1800,7 @@ Reason: one row per role reuses the membership history, row-level security and t
 ### D-691 — Giving school roles: log, principal's notice and limits
 Accepted · 2026-12-19 · RS-92 part b · owner's choice (interview 2026-12-19) · refines D-682, D-182, D-688
 - Giving or removing Guru piket, Wakil kepala or Guru BK writes a log row the school can read and an entry in the staff audit log.
-- The principal is notified on Persetujuan only: a "Perubahan peran" list, counted in the header badge until read. No email for role changes.
+- The principal is notified on Persetujuan only: a "Perubahan peran dan kata sandi" list, counted in the header badge until read. No email for role changes.
 - The operator cannot give an added role to themselves; Tim SIGRAK gives it from the console at the school's request.
 - An operator's password reset of a Guru BK account stays allowed: the principal sees it on Persetujuan like every other reset (D-693), and the Guru BK's confirmed email gets the usual reset notice (D-688).
 Reason: a log and a notice keep role changes visible without new mail; refusing self-grants stops anyone raising their own rights.
