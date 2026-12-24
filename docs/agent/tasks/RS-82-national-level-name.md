@@ -1,12 +1,12 @@
 # RS-82 — Rename the "Global" level to "Nasional"
 
 - **Phase:** R (phase RS)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542): text and doc changes only, no code change; CI only
-- **Owner:** igi/admiring-einstein-cfevwn (part a)
+- **Owner:** igi/admiring-einstein-cfevwn (part a), igi/confident-curie-xosvk5 (part b)
 - **Agents and skills:** orchestrator, `technical-writer` (docs, PDFs, the lang value; `bahasa-indonesia-plain` for Indonesian text); `frontend` only if a lang value needs more than a word swap; skills `sigrak-session`, `bahasa-indonesia-plain` (D-540)
 - **Approver:** owner (D-541)
-- **Approving PR:** part a: [arumiforge/sigrak#229](https://github.com/arumiforge/sigrak/pull/229)
+- **Approving PR:** part a: [arumiforge/sigrak#229](https://github.com/arumiforge/sigrak/pull/229); part b: [arumiforge/sigrak#233](https://github.com/arumiforge/sigrak/pull/233)
 - **Depends on:** RS-75 (done); part b: RS-91 part a, RS-92, RS-113 merged
 - **Can run in parallel with:** RS-91, RS-92, RS-46 part d, RS-130, RS-116, RS-113, RS-84 (no shared files)
 - **Context budget:** small (under 80K); heavy reading goes to sub-agents, files read by excerpt (D-556)
@@ -37,10 +37,11 @@ The top configuration level is called "Nasional" in everything people read (D-58
 - [x] Part a docs say "Nasional" (Indonesian) or "national level" (English); PDFs rebuilt and checked
 - [x] Translations unit test passes; CI green
 - [x] Part b written as *Next session*
+- [x] Part b: data model and developer handbook say "national level" / "Nasional"; PDFs rebuilt and checked; repository grep clean
 
 ## Next session
 
-Part b, after RS-91 part a, RS-92 and RS-113 are merged (they change the same files and PDFs now): rename the level in `docs/final/data-model.md` and `docs/final/developer-handbook.md`, their sources `docs/pdf/src/data-model.md` and `docs/pdf/src/developer-handbook.md`, and rebuild their PDFs. Grep the whole repository once more for a visible "Global" level name added since part a. Then set this task to `done`.
+None; RS-82 is done.
 
 ## Result
 
@@ -52,3 +53,9 @@ Part a, approving PR [arumiforge/sigrak#229](https://github.com/arumiforge/sigra
 - `docs/agent/decisions/product.md` (D-565, D-568, D-569, D-573, D-576, D-577, D-580, D-581) and `operations.md` (D-575): line-level edits to "national level"; D-582 keeps "It was \"Global\"".
 - `docs/server/`, `docs/handbook/`: no mention of the level.
 - Translations unit test: 13 of 13 pass.
+
+Part b, approving PR [arumiforge/sigrak#233](https://github.com/arumiforge/sigrak/pull/233); RS-82 is `done`.
+
+- `docs/final/data-model.md` (9 lines) and `docs/final/developer-handbook.md` (6 lines) say "national level"; their `docs/pdf/src/` sources say "tingkat Nasional", "nilai bawaan Nasional", "Nasional mati/nyala"; both PDFs rebuilt, `check.cjs` passes. Code values (`global`, `target_kind`) stay.
+- The handbook's subjects row meant "one catalogue for all schools", not the level: it now reads "Shared by all schools" / "Berlaku untuk semua sekolah".
+- Repository grep (`resources/lang/id`, `inertia/`, `docs/final`, `docs/drafts`, `docs/pdf/src`, `docs/handbook`, `docs/server`): "Global" is left only in code comments, which stay (Goal).
