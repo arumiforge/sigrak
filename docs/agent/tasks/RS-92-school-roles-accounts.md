@@ -98,7 +98,17 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 
 ## Next session
 
-Part b2 is in progress in this PR.
+Part b2 is paused at the owner's request, in PR #236 on branch `pw/brave-einstein-64h4xe`. Carry on in that PR; do not redo what is built.
+
+Built and committed: step 1 (reset events, 30-day job, pages) and, for step 2, the table migration, the matrix page with the change-flow views, and the docs. The matrix backend (`app/configuration/school_role_powers.ts`, `changes.ts` wiring, `app/school_roles/{access,school_cells}.ts`, `POST /peran-sekolah/ubah`, `matrix_changes.spec.ts`) is the last commit on the branch; read its message for its state.
+
+Still to do, in this order:
+1. Finish the matrix backend if its commit says so; typecheck (root and inertia) must be clean.
+2. Merge `origin/main`, then run the full suite, lint, typecheck, format check and build. Run one heavy command at a time: the container ran out of memory with parallel runs.
+3. `qa` and `security` as separate agents on the named head commit. Security checks `prune_school_role_events()`, the own-role rule at propose and apply, the catalogue fallback and tenant isolation. Fix the findings.
+4. Browser check on the real app, light and dark, 360 and 1280 px: Persetujuan, Log pengaturan, Peran sekolah, Ringkasan (school and console), Riwayat versi, the reset dialog on Guru. The matrix was seen with mock props only.
+5. Compare `docs/drafts/school-role-powers.md` §3.4 and §3.6 with the backend code: they were written before it.
+6. *Result*, *Done when*, PROGRESS.md, the PR body with the review section; then ask the owner before merging. Tell the owner that the 30 days are fixed in the database function (no panel setting) and that the console has no page yet to propose a school's matrix change.
 
 Carried notes:
 - The Indonesian `docs/pdf/src/data-model.md` lacks the WhatsApp columns of `invitations` (part a) and the school-role rows (b1): a separate docs pass (D-156).
