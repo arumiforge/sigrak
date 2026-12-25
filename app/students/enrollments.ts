@@ -1,10 +1,12 @@
 import { DateTime } from 'luxon'
 import Enrollment, { type EndReason } from '#models/enrollment'
 import Student from '#models/student'
+import type { LeaveReason } from '#models/student_movement'
 import { SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { today } from '../school_year/academic_years.js'
 import SchoolClass from '../school_year/models/school_class.js'
+import { attendance } from './attendance_hook.js'
 import { logStudentData } from './data_log.js'
 import { enrollmentDbError, StudentRuleError } from './errors.js'
 
@@ -31,14 +33,18 @@ import { enrollmentDbError, StudentRuleError } from './errors.js'
  * - **End:** a reason and a date; a leaving reason never takes a date
  *   after today; `promoted` and `retained` end only on the year's last day.
  *   An enrolment that already ended with a reason is not ended again.
+ * - **Leave school** (`leaveSchool`, the D-304 draft): as ending with a
+ *   leaving reason, but it also replaces an ending recorded ahead of time
+ *   and cancels the enrolments that have not started yet (D-697).
  * - **"Salah input":** cancels every enrolment of the pupil, which then
  *   counts as never enrolled (D-304, D-614); refused while one of them
  *   lies in a closed school year.
  *
  * Every write runs in the tenant transaction of the context's school
  * (SET LOCAL, D-429), or joins the open one, and writes a
- * `student_data_logs` row per changed enrolment in it. A class of a
- * closed school year is read-only (D-318). Dates are WIB dates (D-165).
+ * `student_data_logs` row per changed enrolment in it. It also tells the
+ * attendance hook which dates changed (`attendance_hook.ts`, D-697). A
+ * class of a closed school year is read-only (D-318). Dates are WIB dates (D-165).
  *
  * **Locks.** Every write first locks the pupil's `students` row
  * (`lockStudent`, FOR NO KEY UPDATE), then the enrolment rows it changes,
@@ -100,6 +106,17 @@ export interface EndInput {
   groupId?: string | null
 }
 
+export interface LeaveInput {
+  studentId: number
+  /** Last day on the roll; today or earlier. */
+  endedOn: DateTime
+  reason: LeaveReason
+  note?: string | null
+  /** The draft that makes the pupil leave; named in the log, never on the enrolment. */
+  movementId?: number | null
+  groupId?: string | null
+}
+
 const iso = (date: DateTime) => date.toISODate()!
 
 /** The enrolment fields the log records. */
@@ -128,16 +145,36 @@ function log(
   action: 'created' | 'ended' | 'cancelled',
   enrollment: Enrollment,
   changes: Record<string, unknown>,
-  groupId?: string | null
+  origin: { groupId?: string | null; movementId?: number | null } = {}
 ) {
   return logStudentData({
     action: `enrollment.${action}`,
     subjectType: 'enrollment',
     subjectId: enrollment.id,
     studentId: enrollment.studentId,
-    changes,
-    groupId,
+    // `movement_id` names the draft that wrote an enrolment; the draft that
+    // ended or cancelled one is named here only (D-697).
+    changes:
+      action === 'created' || !origin.movementId
+        ? changes
+        : { ...changes, byMovementId: origin.movementId },
+    groupId: origin.groupId,
   })
+}
+
+/** Tells attendance which dates of the pupil's roll a write touched. */
+function rollChanged(studentId: number, from: DateTime, to: DateTime) {
+  if (iso(from) > iso(to)) return Promise.resolve()
+  return attendance.rollChanged({ studentId, from: iso(from), to: iso(to) })
+}
+
+/** After an enrolment got another last day: the dates between the old and the new one. */
+function endChanged(enrollment: Enrollment, oldEnd: DateTime) {
+  const [first, last] =
+    iso(enrollment.endedOn) < iso(oldEnd)
+      ? [enrollment.endedOn, oldEnd]
+      : [oldEnd, enrollment.endedOn]
+  return rollChanged(enrollment.studentId, first.plus({ days: 1 }), last)
 }
 
 /** Runs a write and turns the mapped database errors into rule errors. */
@@ -166,7 +203,7 @@ async function openClass(classId: number) {
  * `forNoKeyUpdate`, so the lock is set on the underlying knex builder of
  * the same scoped query.
  */
-async function lockStudent(studentId: number): Promise<Student> {
+export async function lockStudent(studentId: number): Promise<Student> {
   const query = Student.query().where('id', studentId)
   query.knexQuery.forNoKeyUpdate()
   return query.firstOrFail()
@@ -248,9 +285,34 @@ export function enrol(input: EnrolInput): Promise<Enrollment> {
         cancelledBy: null,
       })
     )
-    await log('created', enrollment, snapshot(enrollment), input.groupId)
+    await log('created', enrollment, snapshot(enrollment), input)
+    await rollChanged(student.id, enrollment.startedOn, enrollment.endedOn)
     return enrollment
   })
+}
+
+/**
+ * Throws when the enrolment that covers `startsOn` (with its class and
+ * year loaded; null when there is none) cannot be moved to `classId`
+ * from that day. Shared with the check of a draft (`movements.ts`).
+ */
+export function assertMovable(
+  current: Enrollment | null,
+  classId: number,
+  startsOn: DateTime
+): asserts current is Enrollment {
+  if (!current) throw new StudentRuleError('not_on_roll', 'startsOn')
+  // An enrolment that already ended with a reason (the pupil left, or the
+  // year's promotion was recorded) is not moved: the move would put the
+  // pupil back on the roll after the end date.
+  if (current.endReason !== null) throw new StudentRuleError('already_ended', 'startsOn')
+  if (current.classId === classId) throw new StudentRuleError('same_class', 'classId')
+  if (current.schoolClass.academicYear.isClosed) {
+    throw new StudentRuleError('closed_year', 'startsOn')
+  }
+  if (iso(current.startedOn) >= iso(startsOn)) {
+    throw new StudentRuleError('move_on_first_day', 'startsOn')
+  }
 }
 
 /**
@@ -267,27 +329,18 @@ export function moveClass(input: MoveInput): Promise<{ ended: Enrollment; starte
       .forUpdate()
       .preload('schoolClass', (query) => query.preload('academicYear'))
       .first()
-    if (!current) throw new StudentRuleError('not_on_roll', 'startsOn')
-    // An enrolment that already ended with a reason (the pupil left, or the
-    // year's promotion was recorded) is not moved: the move would put the
-    // pupil back on the roll after the end date.
-    if (current.endReason !== null) throw new StudentRuleError('already_ended', 'startsOn')
-    if (current.classId === input.classId) throw new StudentRuleError('same_class', 'classId')
-    if (current.schoolClass.academicYear.isClosed) {
-      throw new StudentRuleError('closed_year', 'startsOn')
-    }
-    if (iso(current.startedOn) >= iso(input.startsOn)) {
-      throw new StudentRuleError('move_on_first_day', 'startsOn')
-    }
+    assertMovable(current, input.classId, input.startsOn)
 
     const before = snapshot(current)
+    const oldEnd = current.endedOn
     current.merge({
       endedOn: input.startsOn.minus({ days: 1 }),
       endReason: 'moved_class',
       endNote: null,
     })
     await mapped(() => current.save())
-    await log('ended', current, diff(before, snapshot(current)), input.groupId)
+    await log('ended', current, diff(before, snapshot(current)), input)
+    await endChanged(current, oldEnd)
 
     const started = await enrol({
       studentId: input.studentId,
@@ -343,13 +396,106 @@ export function endEnrollment(input: EndInput): Promise<Enrollment> {
       if (later) throw new StudentRuleError('later_enrollment', 'endedOn')
     }
 
-    const note = input.note?.trim() || null
-    const before = snapshot(current)
-    current.merge({ endedOn: input.endedOn, endReason: input.reason, endNote: note })
-    await mapped(() => current.save())
-    await log('ended', current, diff(before, snapshot(current)), input.groupId)
-    return current
+    return writeEnd(current, input)
   })
+}
+
+async function writeEnd(current: Enrollment, input: EndInput | LeaveInput) {
+  const before = snapshot(current)
+  const oldEnd = current.endedOn
+  current.merge({
+    endedOn: input.endedOn,
+    endReason: input.reason,
+    endNote: input.note?.trim() || null,
+  })
+  await mapped(() => current.save())
+  await log('ended', current, diff(before, snapshot(current)), {
+    groupId: input.groupId,
+    movementId: 'movementId' in input ? input.movementId : null,
+  })
+  await endChanged(current, oldEnd)
+  return current
+}
+
+/** Cancels one locked enrolment as the context's user. */
+async function writeCancel(
+  enrollment: Enrollment,
+  cancelledAt: DateTime,
+  origin: { groupId?: string | null; movementId?: number | null }
+) {
+  const before = snapshot(enrollment)
+  enrollment.merge({ cancelledAt, cancelledBy: SchoolContext.current()?.userId ?? null })
+  await enrollment.save()
+  await log('cancelled', enrollment, diff(before, snapshot(enrollment)), origin)
+  await rollChanged(enrollment.studentId, enrollment.startedOn, enrollment.endedOn)
+}
+
+/**
+ * Whether an enrolment ended because the pupil left. Every leaving
+ * reason counts, except `graduated` while its last day is not over: that
+ * ending is recorded ahead of time and may still be replaced (D-697).
+ */
+export function hasLeft(enrollment: Enrollment, now = today()): boolean {
+  const { endReason, endedOn } = enrollment
+  if (!endReason || !(LEAVING_REASONS as readonly string[]).includes(endReason)) return false
+  return endReason !== 'graduated' || iso(endedOn) < iso(now)
+}
+
+/**
+ * What leaving on `endedOn` would change among the pupil's uncancelled
+ * enrolments (`rows`, with class and year): the one that ends and the
+ * ones not started yet that get cancelled. Throws when leaving on that
+ * day is not possible; whether the day has come is not checked here, so
+ * a draft may name a later one. Shared with the check of a draft.
+ */
+export function planLeaving(rows: Enrollment[], endedOn: DateTime, now = today()) {
+  const day = iso(endedOn)
+  const current = rows.find((row) => iso(row.startedOn) <= day && iso(row.endedOn) >= day)
+  if (!current) throw new StudentRuleError('not_on_roll', 'endedOn')
+  if (hasLeft(current, now)) throw new StudentRuleError('already_left')
+  const later = rows.filter((row) => iso(row.startedOn) > day)
+  if (later.some((row) => iso(row.startedOn) <= iso(now))) {
+    throw new StudentRuleError('later_enrollment', 'endedOn')
+  }
+  if ([current, ...later].some((row) => row.schoolClass.academicYear.isClosed)) {
+    throw new StudentRuleError('closed_year', 'endedOn')
+  }
+  return { current, later }
+}
+
+/**
+ * The pupil leaves the school with `endedOn` as the last day (D-697):
+ * the enrolment covering it ends there, also when an ending was recorded
+ * ahead of time (`promoted`, `retained`, `graduated`, `moved_class`),
+ * and enrolments that have not started yet are cancelled. Refused with
+ * `already_left` when the pupil left before, `later_enrollment` when an
+ * enrolment started between that day and today, and `leaving_in_future`
+ * before the day has come.
+ */
+export function leaveSchool(
+  input: LeaveInput
+): Promise<{ ended: Enrollment; cancelled: Enrollment[] }> {
+  return tenantTransaction(async () => {
+    if (iso(input.endedOn) > iso(today())) {
+      throw new StudentRuleError('leaving_in_future', 'endedOn')
+    }
+    await lockStudent(input.studentId)
+    const rows = await standingEnrollments(input.studentId).forUpdate()
+    const { current, later } = planLeaving(rows, input.endedOn)
+
+    const cancelledAt = DateTime.now()
+    for (const enrollment of later) await writeCancel(enrollment, cancelledAt, input)
+    return { ended: await writeEnd(current, input), cancelled: later }
+  })
+}
+
+/** The pupil's uncancelled enrolments with class and year, oldest first. */
+export function standingEnrollments(studentId: number) {
+  return Enrollment.query()
+    .where('student_id', studentId)
+    .whereNull('cancelled_at')
+    .orderBy('started_on', 'asc')
+    .preload('schoolClass', (query) => query.preload('academicYear'))
 }
 
 /**
@@ -362,29 +508,18 @@ export function endEnrollment(input: EndInput): Promise<Enrollment> {
  */
 export function cancelAllEnrollments(
   studentId: number,
-  options: { groupId?: string | null } = {}
+  options: { groupId?: string | null; movementId?: number | null } = {}
 ): Promise<Enrollment[]> {
   return tenantTransaction(async () => {
     const student = await lockStudent(studentId)
-    const rows = await Enrollment.query()
-      .where('student_id', student.id)
-      .whereNull('cancelled_at')
-      .orderBy('started_on', 'asc')
-      .forUpdate()
-      .preload('schoolClass', (query) => query.preload('academicYear'))
+    const rows = await standingEnrollments(student.id).forUpdate()
     if (rows.length === 0) throw new StudentRuleError('nothing_to_cancel')
     if (rows.some((row) => row.schoolClass.academicYear.isClosed)) {
       throw new StudentRuleError('closed_year')
     }
 
     const cancelledAt = DateTime.now()
-    const cancelledBy = SchoolContext.current()?.userId ?? null
-    for (const enrollment of rows) {
-      const before = snapshot(enrollment)
-      enrollment.merge({ cancelledAt, cancelledBy })
-      await enrollment.save()
-      await log('cancelled', enrollment, diff(before, snapshot(enrollment)), options.groupId)
-    }
+    for (const enrollment of rows) await writeCancel(enrollment, cancelledAt, options)
     return rows
   })
 }

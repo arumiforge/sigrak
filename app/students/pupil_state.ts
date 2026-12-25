@@ -1,0 +1,259 @@
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import type { DateTime } from 'luxon'
+import { settings } from '#configuration/settings'
+import Enrollment from '#models/enrollment'
+import type Student from '#models/student'
+import StudentMovement, {
+  type DeleteReason,
+  type MovementKind,
+  type MovementStatus,
+} from '#models/student_movement'
+import { MissingSchoolContextException, SchoolContext } from '#tenancy/school_context'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { today } from '../school_year/academic_years.js'
+import { hasLeft, LEAVING_REASONS, standingEnrollments } from './enrollments.js'
+import { rollDate, runningYear } from './roll.js'
+
+/**
+ * Where a pupil stands, computed from the enrolments and never stored
+ * (D-697), and what may be drafted for the pupil now (D-695, D-696).
+ * Lists, the pupil page and the drafts all ask here, so the rules live
+ * in one place. The SQL filters and the functions on loaded rows say the
+ * same; tests hold them together.
+ *
+ * `date` is the roll date (`rollDate`): today, or the first day of a
+ * school year that has not started. A pupil whose last day is today is
+ * still `placed` until tomorrow.
+ *
+ * Reads tenancy only: the caller checks the right and the class scope.
+ */
+
+/**
+ * - `placed`: an uncancelled enrolment covers the date.
+ * - `left`: no uncancelled enrolment on or after the date, and the latest
+ *   one ended with a leaving reason.
+ * - `wrong_input`: there are enrolments, and every one is cancelled.
+ * - `unplaced`: everyone else.
+ */
+export const PUPIL_STATUSES = ['placed', 'unplaced', 'left', 'wrong_input'] as const
+export type PupilStatus = (typeof PUPIL_STATUSES)[number]
+
+export type StudentQuery = ModelQueryBuilderContract<typeof Student, Student>
+
+/** The enrolment fields the status needs. */
+type Span = Pick<Enrollment, 'startedOn' | 'endedOn' | 'endReason'>
+
+/** A pupil's enrolments: the uncancelled ones, oldest first, and how many were cancelled. */
+export interface PupilHistory<Row extends Span = Span> {
+  rows: Row[]
+  cancelled: number
+}
+
+const iso = (date: DateTime) => date.toISODate()!
+
+const covers = (row: Span, date: string) => iso(row.startedOn) <= date && iso(row.endedOn) >= date
+
+/** The retention period never reaches past what PostgreSQL's dates can hold. */
+const MAX_YEARS = 1000
+
+/* ----------------------------------------------------------------------
+ * Status
+ * -------------------------------------------------------------------- */
+
+export function statusOf({ rows, cancelled }: PupilHistory, date: string): PupilStatus {
+  if (rows.length === 0) return cancelled > 0 ? 'wrong_input' : 'unplaced'
+  if (rows.some((row) => covers(row, date))) return 'placed'
+  const latest = rows.at(-1)!
+  const leaving = (LEAVING_REASONS as readonly (string | null)[]).includes(latest.endReason)
+  return leaving && iso(latest.endedOn) < date ? 'left' : 'unplaced'
+}
+
+/** The status of each of these pupils on `date`, by pupil id (one query, for a list page). */
+export function pupilStatuses(
+  studentIds: number[],
+  date: string
+): Promise<Map<number, PupilStatus>> {
+  return tenantTransaction(async () => {
+    const histories = new Map<number, PupilHistory>(
+      studentIds.map((id) => [id, { rows: [], cancelled: 0 }])
+    )
+    if (studentIds.length > 0) {
+      const rows = await Enrollment.query()
+        .select('id', 'student_id', 'started_on', 'ended_on', 'end_reason', 'cancelled_at')
+        .whereIn('student_id', studentIds)
+        .orderBy('started_on', 'asc')
+      for (const row of rows) {
+        const history = histories.get(row.studentId)!
+        if (row.cancelledAt) history.cancelled += 1
+        else history.rows.push(row)
+      }
+    }
+    return new Map([...histories].map(([id, history]) => [id, statusOf(history, date)]))
+  })
+}
+
+/** Pupils with (or without) an uncancelled enrolment covering `date`, in `classIds` when given. */
+export function whereOnRoll(query: StudentQuery, date: string, classIds?: number[], on = true) {
+  query[on ? 'whereExists' : 'whereNotExists']((roll) => {
+    roll
+      .from('enrollments')
+      .whereColumn('enrollments.student_id', 'students.id')
+      .whereColumn('enrollments.school_id', 'students.school_id')
+      .whereNull('enrollments.cancelled_at')
+      .where('enrollments.started_on', '<=', date)
+      .where('enrollments.ended_on', '>=', date)
+    if (classIds) roll.whereIn('enrollments.class_id', classIds)
+  })
+}
+
+/** From the pupil's uncancelled enrolments; the enrolments never overlap, so the last to end is the latest. */
+const STANDING = `FROM enrollments e
+  WHERE e.student_id = students.id AND e.school_id = students.school_id
+    AND e.cancelled_at IS NULL`
+
+const LEFT = `((SELECT e.ended_on < ?::date
+  AND e.end_reason IN (${LEAVING_REASONS.map(() => '?').join(', ')})
+  ${STANDING} ORDER BY e.ended_on DESC LIMIT 1) IS TRUE)`
+
+const WRONG_INPUT = `(NOT EXISTS (SELECT 1 ${STANDING}) AND EXISTS (
+  SELECT 1 FROM enrollments e
+   WHERE e.student_id = students.id AND e.school_id = students.school_id))`
+
+/** Narrows a `students` query to the pupils with this status on `date`. */
+export function wherePupilStatus(query: StudentQuery, status: PupilStatus, date: string) {
+  const left = [date, ...LEAVING_REASONS]
+  if (status === 'placed') whereOnRoll(query, date)
+  else if (status === 'left') query.whereRaw(LEFT, left)
+  else if (status === 'wrong_input') query.whereRaw(WRONG_INPUT)
+  else {
+    whereOnRoll(query, date, undefined, false)
+    query.whereRaw(`NOT ${LEFT}`, left).whereRaw(`NOT ${WRONG_INPUT}`)
+  }
+}
+
+/* ----------------------------------------------------------------------
+ * Retention and deleting (D-696)
+ * -------------------------------------------------------------------- */
+
+/**
+ * A pupil whose last day is before this day (`YYYY-MM-DD`) was kept long
+ * enough: today minus the school's `students.retention.left_years`.
+ */
+export async function retentionCutoff(now = today()): Promise<string> {
+  const schoolId = SchoolContext.current()?.schoolId
+  if (schoolId === null || schoolId === undefined) throw new MissingSchoolContextException()
+  const years = await settings.get<number>('students.retention.left_years', { schoolId })
+  return iso(now.minus({ years: Math.min(years, MAX_YEARS) }))
+}
+
+/**
+ * Narrows a `students` query to the pupils whose retention is over
+ * ("Boleh dihapus"): enrolled once, and the last day of the latest
+ * uncancelled enrolment lies before `cutoff`, whatever ended it.
+ */
+export function whereRetentionOver(query: StudentQuery, cutoff: string) {
+  query.whereRaw(`(SELECT max(e.ended_on) ${STANDING}) < ?::date`, [cutoff])
+}
+
+/** The reasons to delete the pupil's record that hold now. */
+export function deleteReasonsOf(
+  history: PupilHistory,
+  when: { date: string; cutoff: string }
+): DeleteReason[] {
+  const status = statusOf(history, when.date)
+  const latest = history.rows.at(-1)
+  const reasons: DeleteReason[] = []
+  if (latest && iso(latest.endedOn) < when.cutoff) reasons.push('retention_over')
+  if (status === 'wrong_input') reasons.push('wrong_input')
+  if (status === 'left') reasons.push('parent_request')
+  if (!latest && history.cancelled === 0) reasons.push('never_placed')
+  return reasons
+}
+
+/* ----------------------------------------------------------------------
+ * Drafts
+ * -------------------------------------------------------------------- */
+
+/** The days the rules are read on. */
+export interface RuleDays {
+  now: ReturnType<typeof today>
+  /** The roll date. */
+  date: string
+  /** The retention cutoff. */
+  cutoff: string
+}
+
+/** Today, the roll date and the retention cutoff of the context's school. */
+export function ruleDays(now = today()): Promise<RuleDays> {
+  return tenantTransaction(async () => ({
+    now,
+    date: rollDate(await runningYear(now), now),
+    cutoff: await retentionCutoff(now),
+  }))
+}
+
+/** The pupil's history with class and year, in the open tenant transaction (or its own). */
+export function pupilHistory(studentId: number): Promise<PupilHistory<Enrollment>> {
+  return tenantTransaction(async () => {
+    const rows = await standingEnrollments(studentId)
+    const counted = await Enrollment.query()
+      .where('student_id', studentId)
+      .whereNotNull('cancelled_at')
+      .count('* as total')
+      .first()
+    return { rows, cancelled: Number(counted?.$extras.total ?? 0) }
+  })
+}
+
+/**
+ * The kinds of draft that may start for a pupil without an open draft.
+ * Class and dates are checked when the draft is saved.
+ */
+export function allowedKindsOf(history: PupilHistory<Enrollment>, days: RuleDays): MovementKind[] {
+  const { rows } = history
+  const closed = (row: Enrollment) => row.schoolClass.academicYear.isClosed
+  const placement = rows.find((row) => covers(row, days.date))
+  // The enrolment the pupil would leave: the present one, else the last one that started.
+  const current =
+    placement ?? rows.findLast((row) => iso(row.startedOn) <= iso(days.now)) ?? rows.at(0)
+
+  const kinds: MovementKind[] = []
+  if (!placement) kinds.push('enter')
+  if (current && !hasLeft(current, days.now) && !closed(current)) kinds.push('leave')
+  if (placement && placement.endReason === null && !closed(placement)) kinds.push('move')
+  if (rows.length > 0 && !rows.some(closed)) kinds.push('wrong_input')
+  if (deleteReasonsOf(history, days).length > 0) kinds.push('delete')
+  return kinds
+}
+
+export interface PupilSituation {
+  status: PupilStatus
+  /** The last day (`YYYY-MM-DD`) of a pupil who left, else null. */
+  leftOn: string | null
+  openMovement: { publicId: string; kind: MovementKind; status: MovementStatus } | null
+  /** What the operator may start now; empty while a draft is open. */
+  allowedKinds: MovementKind[]
+  /** The reasons a `delete` draft may name; empty unless `delete` is allowed. */
+  deleteReasons: DeleteReason[]
+}
+
+/** Everything the pupil page says about drafts, before the reader's right is applied. */
+export function pupilSituation(studentId: number): Promise<PupilSituation> {
+  return tenantTransaction(async () => {
+    const days = await ruleDays()
+    const history = await pupilHistory(studentId)
+    const open = await StudentMovement.query()
+      .select('id', 'public_id', 'kind', 'status')
+      .where('student_id', studentId)
+      .whereNot('status', 'applied')
+      .first()
+    const status = statusOf(history, days.date)
+    return {
+      status,
+      leftOn: status === 'left' ? iso(history.rows.at(-1)!.endedOn) : null,
+      openMovement: open ? { publicId: open.publicId, kind: open.kind, status: open.status } : null,
+      allowedKinds: open ? [] : allowedKindsOf(history, days),
+      deleteReasons: open ? [] : deleteReasonsOf(history, days),
+    }
+  })
+}

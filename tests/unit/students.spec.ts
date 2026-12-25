@@ -119,6 +119,24 @@ test.group('Students | registry entries', () => {
     assert.equal(entry.group, 'schools_users')
   })
 
+  test('students.retention.*: kept five years per school with approval, the log two years everywhere', ({
+    assert,
+  }) => {
+    const left = registry.get('students.retention.left_years')
+    assert.equal(left.type.kind, 'positive_count')
+    assert.equal(defaultOf(left), 5)
+    assert.deepEqual(left.levels, ['global', 'school'])
+    assert.deepEqual(left.changeBy, { staff: 'settings.manage', school: 'operator' })
+    assert.equal(left.schoolApproval, 'principal')
+
+    const log = registry.get('students.retention.log_years')
+    // positive_count: never below one year.
+    assert.equal(log.type.kind, 'positive_count')
+    assert.equal(defaultOf(log), 2)
+    assert.deepEqual(log.levels, ['global'])
+    assert.deepEqual(log.changeBy, { staff: 'settings.manage' })
+  })
+
   test('the photo switch starts off, the custom column switch on, both per school', ({
     assert,
   }) => {

@@ -1,5 +1,4 @@
 import { Exception } from '@adonisjs/core/exceptions'
-import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { formatPhone, maskPhone, whatsAppUrl } from '#accounts/phone'
 import Enrollment, { type EndReason } from '#models/enrollment'
 import Student, { type Gender, type Religion } from '#models/student'
@@ -7,6 +6,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { escapeLike } from '../palette/search_term.js'
 import SchoolClass from '../school_year/models/school_class.js'
 import { today } from '../school_year/academic_years.js'
+import { type StudentQuery, whereOnRoll } from './pupil_state.js'
 import { rollDate, runningYear } from './roll.js'
 import type { PupilScope } from './scope.js'
 
@@ -71,22 +71,6 @@ export interface EnrollmentItem {
   startedOn: string
   endedOn: string
   endReason: EndReason | null
-}
-
-type StudentQuery = ModelQueryBuilderContract<typeof Student, Student>
-
-/** Pupils with (or without) an uncancelled enrolment covering `date`, in `classIds` when given. */
-function whereOnRoll(query: StudentQuery, date: string, classIds?: number[], on = true) {
-  query[on ? 'whereExists' : 'whereNotExists']((roll) => {
-    roll
-      .from('enrollments')
-      .whereColumn('enrollments.student_id', 'students.id')
-      .whereColumn('enrollments.school_id', 'students.school_id')
-      .whereNull('enrollments.cancelled_at')
-      .where('enrollments.started_on', '<=', date)
-      .where('enrollments.ended_on', '>=', date)
-    if (classIds) roll.whereIn('enrollments.class_id', classIds)
-  })
 }
 
 /** The pupils in the reader's scope; a Wali kelas's roll is always today's. */

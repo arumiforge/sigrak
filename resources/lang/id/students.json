@@ -17,7 +17,22 @@
     "custom_columns_full": "Sekolah sudah memakai {max} kolom tambahan, jumlah paling banyak.",
     "class_has_enrollments": "Kelas ini masih berisi murid, jadi tidak bisa dihapus.",
     "nisn_taken": "NISN ini sudah dipakai murid lain di sekolah ini.",
-    "nis_taken": "NIS ini sudah dipakai murid lain di sekolah ini."
+    "nis_taken": "NIS ini sudah dipakai murid lain di sekolah ini.",
+    "already_left": "Murid ini sudah tercatat keluar.",
+    "already_placed": "Murid ini masih tercatat di kelas. Untuk mengganti kelasnya, pakai Pindah kelas.",
+    "class_not_found": "Kelas ini tidak ditemukan. Pilih kelas lain.",
+    "class_in_movement": "Kelas ini tercatat di draf murid, jadi tidak bisa dihapus.",
+    "class_required": "Pilih kelasnya.",
+    "date_required": "Isi tanggalnya.",
+    "reason_required": "Pilih alasannya.",
+    "delete_not_allowed": "Data murid ini tidak bisa dihapus dengan alasan itu.",
+    "note_required": "Tulis catatan supaya operator tahu apa yang perlu diperbaiki.",
+    "note_too_long": "Catatan paling panjang {max} karakter.",
+    "movement_open": "Murid ini masih punya draf yang belum ditetapkan. Selesaikan atau hapus draf itu dulu.",
+    "movement_applied": "Draf ini sudah ditetapkan, jadi tidak bisa diubah.",
+    "movement_changed": "Draf ini sudah berubah sejak halaman dibuka. Periksa lagi isinya.",
+    "movement_not_submitted": "Draf ini belum diajukan ke kepala sekolah.",
+    "own_draft": "Draf ini diajukan dengan akun yang sama. Penetapannya harus dengan akun lain."
   },
   "numbers": {
     "title": "Perbaiki NISN dan NIS",

@@ -109,6 +109,11 @@ Two runs, one after the other, each under 150K tokens. The schema is fixed (`176
 - Settings `students.retention.left_years` (default 5, global and school; the operator proposes, the principal approves) and `students.retention.log_years` (default 2, at least 1, global only); a daily job for the log prune with the staff role.
 
 **Run 2, pages** (controllers, validators, presenters, routes, the page messages of the server, "Terakhir dibuka" on client and server, tests): the props above; `/murid`, `/murid/impor` and `/murid/draf` stay in "Terakhir dibuka", addresses under `/murid` with an ID do not; the import's `left_school` text names the entering draft.
+- Services of run 1: `movements.ts` (`prepareMovement`, `updateMovement`, `removeMovement`, `returnMovement`, `applyMovement`, `applyBlockedReason`), `pupil_state.ts` (`pupilSituation`, `pupilStatuses`, `wherePupilStatus`, `whereRetentionOver`, `retentionCutoff`). They check no rights: the controller does, and empties what a reader may not see. `can.apply` also needs `submitted` and the principal.
+- Saving a submitted draft without submitting takes it back to `draft`; a return raises `revision`.
+- A second press on an applied deletion finds no draft any more: `/tetapkan` then goes to `/murid/draf`, with the same answer for an unknown ID, so it tells nothing about other schools.
+- A field error raised by *Tetapkan* is shown as a page error, since that page has no form.
+- `already_ended` is now raised only by moving class; its text no longer sends people to "Salah input".
 
 ## Done when (part c1)
 

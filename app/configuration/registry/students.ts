@@ -36,4 +36,32 @@ export const studentsEntries: SettingEntry[] = [
     preview: 'none',
     group: 'schools_users',
   },
+  {
+    // D-696: how many years a pupil who left is kept before the record may be
+    // deleted (app/students/pupil_state.ts). Nothing is deleted by itself.
+    key: 'students.retention.left_years',
+    type: { kind: 'positive_count' },
+    default: 5,
+    levels: ['global', 'school'],
+    lockable: true,
+    changeBy: { staff: 'settings.manage', school: 'operator' },
+    ownerOnly: false,
+    schoolApproval: 'principal',
+    preview: 'none',
+    group: 'schools_users',
+  },
+  {
+    // D-696: how many years a row of the change log is kept, checked daily in
+    // app/students/log_retention.ts; the database refuses less than one year.
+    key: 'students.retention.log_years',
+    type: { kind: 'positive_count' },
+    default: 2,
+    levels: ['global'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'schools_users',
+  },
 ]
