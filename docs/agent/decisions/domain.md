@@ -583,7 +583,7 @@ Reason: the same review path for both levels keeps human review to the flagged i
 
 ### D-700 — What Tim Validasi reviews, and in what portions
 Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines D-112, D-364, D-547
-- **All reference data** the owner signs off is reviewed in the console Validator from the first version: curriculum, calendars, catalogs, taxonomy and regulation registry, regulation extracts and level profiles.
+- **All reference data** the owner signs off is reviewed in the console Validator from the first version: curriculum, calendars, catalogs, taxonomy and regulation registry, regulation extracts and level profiles. The TKA frameworks and the region, school and postal code lists are not reviewed for now.
 - **Curriculum** is decided per subject, level and phase (for example Matematika SD Fase A): its CP, TP, ATP order, JP and fokus together. Every other set is decided per file. Remarks point to a part inside it, such as one topic or one CP element.
 - A review holds for the exact content that was reviewed. When that content changes, the portion waits for review again; portions that did not change keep their approval.
 Reason: one kind of review for all data, in portions one person can finish.
@@ -591,7 +591,7 @@ Reason: one kind of review for all data, in portions one person can finish.
 ### D-701 — Powers and scope of the Validator
 Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines D-338, D-339
 - A Validator may read and decide every portion. The subject, religion and level scope of the assignment only puts their own portions first in the list; it does not limit decisions.
-- A Validator never decides on data they imported or prepared (D-339) and never activates data through that role.
+- A Validator never decides on data they imported or prepared (D-339) and never activates data through that role. `layers.approve` therefore keeps area proposals but loses calendar activation (RS-150).
 - **Approvals needed:** one Validator by default; a setting in the registry can raise the number. Each approval then comes from a different person.
 - **Taking a review:** a Validator starts a review with "Mulai tinjau"; the others see who holds it. Pemilik or Admin can release it.
 Reason: the team is small, so a scope that blocks would leave data waiting; the log shows who decided.
@@ -609,5 +609,6 @@ Reason: one person cannot take data away from teachers, and the source files sta
 Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines D-317, D-364, D-447, D-547
 - After the D-447 pre-check, new data needs the approval of Pemilik **or** of Tim Validasi, whichever comes first. A portion Pemilik approved stays on Tim Validasi's list for the re-check.
 - Activation is a separate step: Pemilik or the Kurator Kurikulum for curriculum versions, and the staff who already hold the activation power for calendars and catalogs. Approval never activates data by itself.
-- A curriculum version may be activated while only part of it is approved. Teachers get only the approved portions; the others appear once they are approved.
+- A curriculum version may be activated while only part of it is approved. Teachers get only the approved portions; the others appear once they are approved. This replaces the sign-off of a whole version (D-317).
+- **Corrected data** in use waits like new data: teachers do not get the portion until the new content is approved. Pemilik avoids the gap by approving in the corrected file.
 Reason: finished subjects do not wait for the rest, and reviewing stays apart from activating.

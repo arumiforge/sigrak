@@ -4,7 +4,7 @@
 - **Task:** [`RS-62`](../agent/tasks/RS-62-console-validator.md). Part a: data, service, JSON-ready controllers. Part b: console pages (§15)
 - **Decisions:** D-700, D-701, D-702, D-703 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
 
-A design choice made here, without a decision behind it, is marked **[choice]** with its reason. Open points are in §17.
+A design choice made here, without a decision behind it, is marked **[choice]** with its reason. The owner's answers are in §17.
 
 ## 1. Summary
 
@@ -101,7 +101,7 @@ SMP and MTs files and draft extracts have no importer yet. Their portions exist 
 
 The whole sync is one transaction under an advisory lock, so two syncs cannot run together.
 
-**The files must be in the production image.** `adonisrc.ts` (`metaFiles`) copies `profiles`, `curriculum`, `regulations`, `regions`, `calendar`, `catalogs` and `schools`, but **not `taxonomy`**. Without that one word the nine taxonomy portions are missing in production (§16). A missing directory is an error with a non-zero exit code, not an empty set.
+**The files must be in the production image.** `adonisrc.ts` (`metaFiles`) copies `profiles`, `curriculum`, `regulations`, `regions`, `calendar`, `catalogs` and `schools`, and since this task `taxonomy`, without which nine portions would be missing in production. A missing directory is an error with a non-zero exit code, not an empty set.
 
 ### 4.3 Pemilik's approval from a file
 
@@ -186,7 +186,7 @@ Pemilik's own actions check the role `owner`, **not** a matrix key: approve, sto
 | Approve as Pemilik | yes | no | no | no |
 | Stop, use again, wait, reopen | yes | no | no | no |
 | Publish or roll back a curriculum version | yes | as now | no | yes |
-| Activate a calendar or catalog | as now | as now | §17, O-1 | as now |
+| Activate a calendar or catalog | as now | as now | no (O-1) | as now |
 
 Rules on top of the matrix:
 
@@ -479,29 +479,29 @@ The curriculum version page gets a "Bagian yang disetujui" block ({count} dari {
 
 **Part a, inside the session's files:** the migrations, models, `app/curriculum/data_review/`, the changes in `app/curriculum/console/review.ts` and its controller, `commands/data_review_sync.ts`, the `curriculum:import` command, `app/staff/` (abilities, powers, activity), the setting, routes, texts and tests.
 
-**Needs a go-ahead, outside the session's list:** `adonisrc.ts`, add `taxonomy` to the `docs/data` pattern (§4.2).
+**Outside the session's list, with the owner's go-ahead:** `adonisrc.ts`, `taxonomy` added to the `docs/data` pattern (§4.2).
 
 **Follow-ups for the backlog:**
 
-1. Calendar and catalog activation (`app/calendar`, `app/layers`): refuse a package whose portion is not approved or is stopped. Until then activation works as now, and somebody could activate a stopped package again.
+1. RS-150, calendar and catalog activation (`app/calendar`, `app/layers`): the Validator no longer activates calendars (D-701); refuse a package whose portion is not approved or is stopped. Until then activation works as now, and somebody could activate a stopped package again.
 2. P5-04: use `subjectUsage` on teacher pages, and add the app role's column right (§8).
 3. Features that read taxonomy, regulations or catalogs from files: ask `fileUsage`. Until then "Hentikan pemakaian" on those kinds only records Pemilik's decision, and the dialog must say so.
 4. Importers for SMP and MTs; their approved portions then come into use without a new review, as long as the content is the same.
 
-## 17. Conflicts and open points
+## 17. Conflicts and answered points
 
 **Existing decisions that read differently now** (the orchestrator updates their text):
 
 - **D-317** and `docs/drafts/internal-roles.md` §2 say a version is never published without a version sign-off. D-703 changes this to at least one approved portion.
 - **D-364** puts the `curated` status per subject in the file. The console state per subject and phase now decides; the file block only brings in Pemilik's approval.
 
-**For the owner; the default is used until he answers:**
+**Answered by the owner (2026-12-26):**
 
-| ID | Question | Default |
+| ID | Question | Answer |
 |---|---|---|
-| O-1 | D-701 says a Validator never activates data. The role holds `layers.approve` today, which approves area proposals **and** activates calendars. Take away only the calendar activation, or the whole power? | Only the calendar activation, in follow-up 1; area proposals stay |
-| O-2 | Should the TKA frameworks and the Jawa Tengah region list be reviewed too? D-700 does not name them | No |
-| O-3 | A correction to data in use makes that portion unavailable to teachers until someone approves the corrected content; the old text is overwritten by the import, so it cannot stay in the meantime. Is that right? | Yes, as D-700 and D-703 say together. Pemilik avoids the gap by approving in the corrected file. No effect before P5-04 |
+| O-1 | The Validator's `layers.approve` also activates calendars | Only calendar activation is taken away, in follow-up 1; area proposals stay (D-701) |
+| O-2 | Review the TKA frameworks and the region list too? | Not for now (D-700) |
+| O-3 | Corrected data in use waits until the new content is approved | Yes (D-703). No effect before P5-04 |
 
 **Not verified:** nothing was run against a database. The `database` role checks how the schema generator handles a generated column.
 

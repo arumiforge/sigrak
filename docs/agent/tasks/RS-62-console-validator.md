@@ -6,7 +6,7 @@
 - **Owner:** pw/busy-carson-bzfye6
 - **Agents and skills:** `system-analyst`, `database`, `backend`, `qa`, `security`; `sigrak-session`, `sigrak-interview`, `sigrak-review`
 - **Approver:** owner (product rules); Developer (database, backend, security)
-- **Approving PR:** —
+- **Approving PR:** #243
 - **Depends on:** RS-45, RS-58, RS-59, RS-73…RS-77
 - **Can run in parallel with:** RS-91 (part b2 owns `inertia/lib/navigation.ts`; part b here waits for its merge)
 - **Context budget:** medium per part; main session up to 200K, sub-agents up to 150K
@@ -42,19 +42,23 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 | 3 | Checklist | Required to approve | D-702 |
 | 3 | Dividing the work | Validators take reviews themselves; Pemilik or Admin releases | D-701 |
 | 3 | Reminders | Console home only | D-702 |
+| 4 | `docs/data/taxonomy` missing from the production build | Add it to `adonisrc.ts` in this PR | — |
+| 4 | Validator's `layers.approve` also activates calendars | Remove calendar activation only, in a follow-up | D-701 |
+| 4 | TKA frameworks and region list | Not reviewed for now | D-700 |
+| 4 | Corrected data in use | Waits for approval of the new content | D-703 |
 
 ## Output (part a)
 
 - `docs/drafts/data-validation-flow.md`
 - `database/migrations/1766800…`, `database/schema.ts`, `tests/rls_tables.ts`, `docs/final/data-model.md` (new table rows)
-- `app/staff/`, `app/curriculum/`, routes, `resources/lang/id`, tests
+- `app/staff/`, `app/curriculum/`, routes, `resources/lang/id`, tests; `adonisrc.ts` (one word, owner's go-ahead)
 
 Not touched: `inertia/`, `docs/data/`, `app/students`, `app/problems`, `app/integrations`, `app/timetable`.
 
 ## Done when
 
 - [x] Owner's answers recorded as decisions before any code
-- [ ] Specification with flow, states, powers, edge cases and acceptance tests
+- [x] Specification with flow, states, powers, edge cases and acceptance tests
 - [ ] Migration, read rights and data model rows
 - [ ] Service, routes, texts and tests
 - [ ] `qa` and `security` reports in the PR body
