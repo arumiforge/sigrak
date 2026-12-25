@@ -1,0 +1,55 @@
+# RS-62 — Console Validator and data review flow
+
+- **Phase:** R5
+- **Status:** in-progress (part a)
+- **Tier:** high (permissions, curriculum data and academic rules, D-542)
+- **Owner:** pw/busy-carson-bzfye6
+- **Agents and skills:** `system-analyst`, `database`, `backend`, `qa`, `security`; `sigrak-session`, `sigrak-interview`, `sigrak-review`
+- **Approver:** owner (product rules); Developer (database, backend, security)
+- **Approving PR:** —
+- **Depends on:** RS-45, RS-58, RS-59, RS-73…RS-77
+- **Can run in parallel with:** RS-91 (part b2 owns `inertia/lib/navigation.ts`; part b here waits for its merge)
+- **Context budget:** medium per part; main session up to 200K, sub-agents up to 150K
+
+## Goal
+
+Give Tim Validasi SIGRAK a console role and a data review flow: they re-check the data the owner signed off (D-547) and record their verdict as `Tim Validasi SIGRAK` with its date (D-112).
+
+- **Part a:** interview, specification, role, data and service.
+- **Part b:** console pages, after RS-91 part b2 is in `main`.
+
+## Read first
+
+- `docs/agent/decisions/process.md`: D-541, D-542, D-547
+- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447
+- `docs/agent/decisions/product.md`: D-314, D-317, D-338, D-339
+- `docs/drafts/internal-roles.md` §2, §3, §5
+- `app/curriculum/console/review.ts`, `app/staff/`
+
+## Interview answers
+
+In progress.
+
+## Output (part a)
+
+- `docs/drafts/data-validation-flow.md`
+- `database/migrations/1766800…`, `database/schema.ts`, `tests/rls_tables.ts`, `docs/final/data-model.md` (new table rows)
+- `app/staff/`, `app/curriculum/`, routes, `resources/lang/id`, tests
+
+Not touched: `inertia/`, `docs/data/`, `app/students`, `app/problems`, `app/integrations`, `app/timetable`.
+
+## Done when
+
+- [ ] Owner's answers recorded as decisions before any code
+- [ ] Specification with flow, states, powers, edge cases and acceptance tests
+- [ ] Migration, read rights and data model rows
+- [ ] Service, routes, texts and tests
+- [ ] `qa` and `security` reports in the PR body
+
+## Next session
+
+Filled in at the end of part a.
+
+## Result
+
+—
