@@ -253,7 +253,11 @@
     "pages": "Halaman daftar murid",
     "page": "Halaman {page} dari {last}",
     "previous": "Sebelumnya",
-    "next": "Berikutnya"
+    "next": "Berikutnya",
+    "drafts": "Draf murid",
+    "drafts_waiting": "{count} menunggu",
+    "deletable_note": "Masa simpan data murid di daftar ini sudah habis. Operator bisa mengajukan penghapusannya dari halaman murid.",
+    "no_match_placement": "Tidak ada murid dengan penempatan ini. Hapus filter untuk melihat semua murid."
   },
   "detail": {
     "head_title": "Detail murid",
@@ -275,6 +279,32 @@
       "left": "Keluar",
       "deceased": "Meninggal dunia",
       "other": "Alasan lain"
+    },
+    "left_on": "Hari terakhir di sekolah: {date}.",
+    "wrong_input_note": "Data kelas murid ini sudah dibatalkan karena salah input.",
+    "open_draft": {
+      "title": "Ada draf {kind} untuk murid ini",
+      "draft": "Draf ini belum diajukan ke kepala sekolah. Data murid belum berubah.",
+      "submitted": "Draf ini menunggu kepala sekolah. Data murid belum berubah.",
+      "returned": "Kepala sekolah mengembalikan draf ini. Data murid belum berubah.",
+      "open": "Buka draf"
+    },
+    "changes": {
+      "title": "Ubah kelas atau status murid",
+      "intro": "Setiap perubahan dibuat sebagai draf dan berlaku setelah ditetapkan kepala sekolah.",
+      "enter": "Masuk kelas",
+      "enter_hint": "Pilih kelas dan hari pertamanya.",
+      "enter_again": "Masuk lagi",
+      "enter_again_hint": "Murid kembali bersekolah. Pilih kelas dan hari pertamanya.",
+      "leave": "Keluar",
+      "leave_hint": "Catat hari terakhir dan alasannya.",
+      "move": "Pindah kelas",
+      "move_hint": "Pindahkan murid ke kelas lain di sekolah ini.",
+      "fix_title": "Batalkan atau hapus data",
+      "wrong_input": "Salah input",
+      "wrong_input_hint": "Batalkan semua data kelas murid ini karena keliru.",
+      "delete": "Hapus data murid",
+      "delete_hint": "Hapus semua data murid ini untuk selamanya. Boleh diajukan karena: {reasons}."
     }
   },
   "statuses": {
@@ -324,6 +354,168 @@
     "blocked": {
       "own_draft": "Draf ini diajukan dengan akun yang sama. Penetapannya harus dengan akun lain.",
       "not_yet": "Draf keluar baru bisa ditetapkan pada hari terakhir murid di sekolah."
+    },
+    "offline": "Belum terkirim. Periksa sambungan internet, lalu coba lagi.",
+    "processing": "Memproses…",
+    "when": "{date} pukul {time}",
+    "fields": {
+      "pupil": "Murid",
+      "kind": "Perubahan",
+      "summary": "Isi",
+      "status": "Status",
+      "updated": "Terakhir diubah",
+      "class": "Kelas",
+      "from_class": "Dari kelas",
+      "to_class": "Ke kelas",
+      "effective_on": {
+        "enter": "Hari pertama di kelas",
+        "move": "Hari pertama di kelas baru",
+        "leave": "Hari terakhir di sekolah"
+      },
+      "reason": "Alasan",
+      "note": "Catatan operator",
+      "no_note": "Tidak ada catatan"
+    },
+    "summaries": {
+      "enter": "Ke kelas {to}",
+      "move": "Dari kelas {from} ke kelas {to}",
+      "leave": "Dari kelas {from}",
+      "wrong_input": "Data kelas {from}"
+    },
+    "effects": {
+      "enter": "Murid tercatat di kelas {class} mulai {date}.",
+      "move": "Murid tercatat di kelas {class} mulai {date}.",
+      "move_from": "Hari terakhirnya di kelas {from} adalah {date}.",
+      "leave": "Murid tercatat di sekolah sampai {date}. Setelah tanggal itu murid tidak punya kelas. Kelas berikutnya yang sudah tercatat ikut dibatalkan.",
+      "wrong_input": "Semua data kelas murid ini dibatalkan begitu draf ditetapkan. Data dirinya tetap tersimpan.",
+      "delete": "Data diri, foto, riwayat kelas, dan riwayat perubahan murid ini dihapus begitu draf ditetapkan.",
+      "delete_final": "Data yang sudah dihapus tidak bisa dikembalikan."
+    },
+    "no_principal": {
+      "title": "Belum ada akun kepala sekolah yang aktif",
+      "body": "Draf tetap bisa disimpan dan diajukan. Draf baru bisa ditetapkan setelah sekolah punya akun kepala sekolah yang aktif."
+    },
+    "list": {
+      "head_title": "Draf murid",
+      "title": "Draf murid",
+      "intro_operator": "Perubahan kelas dan status murid yang Anda siapkan untuk kepala sekolah.",
+      "intro_principal": "Periksa draf dari operator, lalu tetapkan atau kembalikan.",
+      "tabs_label": "Kelompok draf",
+      "tabs": {
+        "open": "Belum ditetapkan",
+        "applied": "Sudah ditetapkan"
+      },
+      "caption": {
+        "open": "Draf yang belum ditetapkan",
+        "applied": "Draf yang sudah ditetapkan"
+      },
+      "waiting_principal": "{count} draf menunggu keputusan Anda.",
+      "waiting_none": "Tidak ada draf yang menunggu keputusan Anda.",
+      "waiting_operator": "{count} draf menunggu kepala sekolah.",
+      "applied_note": "Penghapusan data murid tidak ada di daftar ini karena drafnya ikut terhapus.",
+      "empty_open_title": "Belum ada draf",
+      "empty_open_operator": "Buka halaman murid, lalu pilih perubahan yang ingin dicatat. Drafnya muncul di sini.",
+      "empty_open_principal": "Draf muncul di sini setelah operator sekolah membuatnya.",
+      "empty_applied_title": "Belum ada draf yang ditetapkan",
+      "empty_applied_body": "Draf pindah ke sini setelah ditetapkan kepala sekolah.",
+      "to_pupils": "Buka Data murid",
+      "load_failed": "Daftar draf belum berhasil dimuat. Periksa sambungan internet, lalu coba lagi.",
+      "pages": "Halaman daftar draf"
+    },
+    "detail": {
+      "head_title": "Rincian draf murid",
+      "content": "Isi draf",
+      "to_pupil": "Buka halaman murid",
+      "history": "Perjalanan draf",
+      "history_empty": "Draf ini belum diajukan.",
+      "submitted": "Diajukan",
+      "submitted_by": "Diajukan oleh {name}",
+      "returned": "Dikembalikan kepala sekolah",
+      "applied": "Ditetapkan",
+      "applied_by": "Ditetapkan oleh {name}",
+      "next": "Setelah ditetapkan",
+      "decision": "Keputusan Anda",
+      "actions": "Kelola draf",
+      "draft_title": "Draf ini belum diajukan",
+      "draft_operator": "Kepala sekolah baru bisa menetapkannya setelah Anda mengajukannya.",
+      "draft_principal": "Draf ini bisa ditetapkan setelah operator mengajukannya.",
+      "submitted_title": "Draf ini menunggu kepala sekolah",
+      "submitted_body": "Data murid belum berubah. Kalau draf ini diubah, ajukan lagi supaya bisa ditetapkan.",
+      "returned_title": "Draf ini dikembalikan kepala sekolah",
+      "returned_operator": "Perbaiki draf ini lalu ajukan lagi, atau hapus kalau tidak jadi dipakai.",
+      "returned_principal": "Operator perlu memperbaiki draf ini lalu mengajukannya lagi.",
+      "return_note": "Catatan kepala sekolah",
+      "own_draft_title": "Draf ini diajukan dengan akun Anda",
+      "own_draft_body": "Anda tidak bisa menetapkan draf yang Anda ajukan sendiri. Minta operator lain mengajukannya lagi dari akunnya. Kalau kepala sekolah berganti, akun kepala sekolah yang baru juga bisa menetapkannya.",
+      "not_yet_title": "Belum bisa ditetapkan",
+      "not_yet_body": "Draf ini bisa ditetapkan mulai {date}, hari terakhir murid di sekolah.",
+      "edit": {
+        "draft": "Ubah atau ajukan",
+        "submitted": "Ubah draf",
+        "returned": "Perbaiki draf"
+      },
+      "remove": "Hapus draf",
+      "apply": "Tetapkan",
+      "return": "Kembalikan"
+    },
+    "confirm": {
+      "apply_title": {
+        "enter": "Tetapkan {name} masuk kelas?",
+        "leave": "Tetapkan {name} keluar?",
+        "move": "Tetapkan {name} pindah kelas?",
+        "wrong_input": "Batalkan data kelas {name}?",
+        "delete": "Hapus data {name} untuk selamanya?"
+      },
+      "apply_action": {
+        "enter": "Tetapkan masuk",
+        "leave": "Tetapkan keluar",
+        "move": "Tetapkan pindah kelas",
+        "wrong_input": "Tetapkan salah input",
+        "delete": "Hapus data murid"
+      },
+      "return_title": "Kembalikan draf ini ke operator?",
+      "return_body": "Data murid tidak berubah. Operator membaca catatan Anda, memperbaiki draf, lalu mengajukannya lagi.",
+      "return_note": "Catatan untuk operator",
+      "return_note_hint": "Tulis apa yang perlu diperbaiki.",
+      "return_action": "Kembalikan draf",
+      "remove_title": "Hapus draf {kind} untuk {name}?",
+      "remove_body": "Draf dan catatannya hilang dan tidak bisa dikembalikan. Data murid tidak berubah.",
+      "remove_action": "Hapus draf"
+    },
+    "form": {
+      "head_title": "Isi draf murid",
+      "back_pupil": "Halaman murid",
+      "intro": "Data murid belum berubah sampai kepala sekolah menetapkan draf ini.",
+      "now_in": "Sekarang di kelas {name}",
+      "submitted_title": "Draf ini sedang menunggu kepala sekolah",
+      "submitted_body": "Kalau hanya disimpan, draf ini ditarik dan perlu diajukan lagi nanti.",
+      "class": {
+        "enter": "Kelas",
+        "move": "Kelas baru"
+      },
+      "choose_class": "Pilih kelas",
+      "class_hint": "Murid tercatat di kelas ini sampai {date}, akhir tahun ajaran.",
+      "date_moved": "Tanggal disesuaikan dengan awal tahun ajaran kelas ini.",
+      "leave_later": "Kepala sekolah baru bisa menetapkannya mulai {date}.",
+      "leave_hint": "Murid masih tercatat di sekolah pada hari ini.",
+      "no_classes_title": "Belum ada kelas yang bisa dipilih",
+      "no_classes_body": "Tambahkan kelas pada tahun ajaran yang masih berjalan, lalu buat draf ini lagi.",
+      "to_classes": "Buka halaman Kelas",
+      "reason": {
+        "leave": "Alasan keluar",
+        "delete": "Alasan menghapus"
+      },
+      "reason_gone": "Alasan di draf ini tidak berlaku lagi. Pilih alasan lain.",
+      "no_reasons_title": "Data murid ini belum boleh dihapus",
+      "no_reasons_body": "Alasan di draf ini tidak berlaku lagi, dan tidak ada alasan lain. Buka drafnya untuk menghapus draf ini.",
+      "to_draft": "Buka draf",
+      "note": "Catatan untuk kepala sekolah",
+      "note_hint": "Tulis yang perlu saja. Jangan tulis soal kesehatan atau masalah keluarga.",
+      "next": "Setelah ditetapkan",
+      "save": "Simpan draf",
+      "submit": "Ajukan ke kepala sekolah",
+      "submitting": "Mengajukan…",
+      "check_fields": "Periksa isian yang ditandai."
     }
   }
 }

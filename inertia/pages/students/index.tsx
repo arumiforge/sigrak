@@ -1,17 +1,21 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, router } from '@inertiajs/react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from '@inertiajs/react'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
+import { StatusChip } from '~/components/patterns/status_chip'
 import { TextField } from '~/components/text_field'
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '~/components/ui/alert'
+import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
-import { duration, sharedElementName } from '~/lib/motion'
+import { sharedElementName } from '~/lib/motion'
 import { cn } from '~/lib/utils'
+import { DRAFTS, PUPILS } from '~/components/students/movement'
+import { useListVisit } from '~/components/students/list_visit'
 
 type StudentListItem = {
   publicId: string
@@ -22,9 +26,10 @@ type StudentListItem = {
   className: string | null
   /** Masked by the server (D-608); shown as it comes. */
   parentWhatsapp: string | null
+  status: 'placed' | 'unplaced' | 'left' | 'wrong_input'
 }
 
-type Placement = 'all' | 'placed' | 'unplaced'
+type Placement = 'all' | 'placed' | 'unplaced' | 'left' | 'wrong_input' | 'deletable'
 
 type Filters = {
   search: string | null
@@ -45,19 +50,24 @@ type Props = {
     data: StudentListItem[]
     meta: { total: number; page: number; perPage: number; lastPage: number }
   }
+  /** Drafts about pupils (D-695); `waiting` for the principal. Not for a homeroom reader. */
+  movements: { canView: boolean; waiting: number }
 }
 
-const LIST = '/murid'
+const LIST = PUPILS
 const IMPORT = '/murid/impor'
 const EXPORT = '/murid/ekspor'
-
-/** The table turns into a skeleton only when a visit takes longer than this (ms). */
-const SKELETON_AFTER = duration.base * 1000
 
 type Choice = Pick<Filters, 'search' | 'class' | 'placement'>
 
 /** `?penempatan=` in the address (D-149). */
-const PLACEMENT_QUERY = { placed: 'sudah', unplaced: 'belum' } as const
+const PLACEMENT_QUERY = {
+  placed: 'sudah',
+  unplaced: 'belum',
+  left: 'keluar',
+  wrong_input: 'salah-input',
+  deletable: 'boleh-dihapus',
+} as const
 
 /** The list's address: `?cari=&kelas=&penempatan=&halaman=`, only what is set. */
 function withQuery(path: string, choice: Choice, page = 1) {
@@ -85,6 +95,7 @@ export default function Students({
   classes,
   filters,
   students,
+  movements,
 }: Props) {
   const t = useT()
   const { data, meta } = students
@@ -133,7 +144,13 @@ export default function Students({
     {
       id: 'class',
       header: t('students.fields.class'),
-      cell: (student) => student.className ?? <Blank>{t('students.fields.no_class')}</Blank>,
+      cell: (student) =>
+        student.className ??
+        (student.status === 'left' || student.status === 'wrong_input' ? (
+          <StatusChip>{t(`students.statuses.${student.status}`)}</StatusChip>
+        ) : (
+          <Blank>{t(`students.statuses.${student.status}`)}</Blank>
+        )),
     },
     {
       id: 'nisn',
@@ -178,9 +195,24 @@ export default function Students({
             : undefined
         }
         actions={
-          (canImport || canExport) &&
+          (canImport || canExport || movements.canView) &&
           !empty && (
             <>
+              {movements.canView && (
+                <Button asChild variant="outline">
+                  <Link href={DRAFTS} data-testid="students-drafts">
+                    <Icon name="proposals" />
+                    {t('students.list.drafts')}
+                    {movements.waiting > 0 && (
+                      <Badge variant="info" size="sm">
+                        {t('students.list.drafts_waiting', {
+                          count: formatNumber(movements.waiting),
+                        })}
+                      </Badge>
+                    )}
+                  </Link>
+                </Button>
+              )}
               {canExport && meta.total > 0 && (
                 <Button asChild variant="outline">
                   {/* A plain link, not an Inertia visit. No `download` attribute: a refused
@@ -242,7 +274,8 @@ export default function Students({
                 filters={filters}
                 filtered={filtered}
                 classes={scope === 'homeroom' ? (classes.length > 1 ? classes : []) : classes}
-                showPlacement={scope === 'school' && currentYear !== null}
+                showPlacement={scope === 'school'}
+                hasYear={currentYear !== null}
                 busy={loading}
                 onVisit={visit}
               />
@@ -253,6 +286,9 @@ export default function Students({
                     count: formatNumber(meta.total),
                   })}
                 </p>
+                {filters.placement === 'deletable' && meta.total > 0 && (
+                  <p>{t('students.list.deletable_note')}</p>
+                )}
                 {canExport && meta.total > 0 && <p>{t('students.list.export_note')}</p>}
               </div>
 
@@ -269,7 +305,11 @@ export default function Students({
                   <EmptyState
                     illustration="pencarian"
                     title={t('students.list.no_match_title')}
-                    description={t('students.list.no_match_body')}
+                    description={t(
+                      filters.placement !== 'all' && !filters.search && !filters.class
+                        ? 'students.list.no_match_placement'
+                        : 'students.list.no_match_body'
+                    )}
                     action={
                       <Button
                         type="button"
@@ -301,54 +341,6 @@ function Blank({ children }: { children: ReactNode }) {
 }
 
 /**
- * Visits of the list (filters, pages) that keep the page mounted: a
- * skeleton when the answer takes a moment, and a retry in place when
- * the connection drops.
- */
-function useListVisit() {
-  const [loading, setLoading] = useState(false)
-  const [failedHref, setFailedHref] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const latest = useRef(0)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  const visit = (href: string, keepScroll = true) => {
-    const turn = ++latest.current
-    router.get(
-      href,
-      {},
-      {
-        preserveState: true,
-        preserveScroll: keepScroll,
-        onStart: () => {
-          clearTimeout(timer.current)
-          timer.current = setTimeout(() => setLoading(true), SKELETON_AFTER)
-        },
-        onSuccess: () => setFailedHref(null),
-        onNetworkError: () => {
-          setFailedHref(href)
-          return false
-        },
-        onFinish: () => {
-          // A newer visit cancelled this one: its own skeleton timer runs.
-          if (turn !== latest.current) return
-          clearTimeout(timer.current)
-          setLoading(false)
-        },
-      }
-    )
-  }
-
-  return {
-    loading,
-    failed: failedHref !== null,
-    visit,
-    retry: () => failedHref && visit(failedHref),
-  }
-}
-
-/**
  * Search, class and placement; "Terapkan" (or Enter) sends them. The
  * fields follow the URL, so Back and "Hapus filter" reset them too.
  */
@@ -357,6 +349,7 @@ function FilterForm({
   filtered,
   classes,
   showPlacement,
+  hasYear,
   busy,
   onVisit,
 }: {
@@ -364,6 +357,8 @@ function FilterForm({
   filtered: boolean
   classes: Props['classes']
   showPlacement: boolean
+  /** Without a running school year nobody has a class, so those two choices say nothing. */
+  hasYear: boolean
   busy: boolean
   onVisit: (href: string) => void
 }) {
@@ -388,6 +383,12 @@ function FilterForm({
   }
 
   const showClass = classes.length > 0
+  const placements = (
+    ['all', 'placed', 'unplaced', 'left', 'wrong_input', 'deletable'] as const
+  ).filter(
+    (value) =>
+      hasYear || (value !== 'placed' && value !== 'unplaced') || value === filters.placement
+  )
 
   return (
     <form
@@ -459,7 +460,7 @@ function FilterForm({
               }
               className={controlClass}
             >
-              {(['all', 'placed', 'unplaced'] as const).map((value) => (
+              {placements.map((value) => (
                 <option key={value} value={value}>
                   {t(`students.list.placements.${value}`)}
                 </option>
