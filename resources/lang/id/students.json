@@ -19,6 +19,26 @@
     "nisn_taken": "NISN ini sudah dipakai murid lain di sekolah ini.",
     "nis_taken": "NIS ini sudah dipakai murid lain di sekolah ini."
   },
+  "numbers": {
+    "title": "Perbaiki NISN dan NIS",
+    "intro": "Perbaiki nomor milik {name}. Kosongkan kolom untuk menghapus nomornya.",
+    "nisn_hint": "NISN terdiri atas 10 angka.",
+    "nis_hint": "NIS adalah nomor induk dari sekolah Anda.",
+    "nisn_cleared": "NISN {value} akan dihapus saat disimpan.",
+    "nis_cleared": "NIS {value} akan dihapus saat disimpan.",
+    "submit": "Simpan nomor",
+    "offline": "Nomor belum tersimpan. Periksa sambungan internet, lalu coba lagi.",
+    "saved": "NISN dan NIS tersimpan.",
+    "errors": {
+      "nisn_digits": "NISN harus {length} angka.",
+      "nis_not_text": "Isi NIS dengan teks biasa.",
+      "nis_too_long": "NIS paling banyak {max} karakter.",
+      "nis_control_chars": "NIS memuat karakter tersembunyi yang tidak bisa disimpan. Ketik ulang NIS."
+    }
+  },
+  "export": {
+    "file_name": "data-murid"
+  },
   "import": {
     "page": {
       "title": "Impor data murid",
@@ -70,6 +90,7 @@
       "save": "Simpan",
       "save_ready": "{count} baris siap disimpan.",
       "save_blocked": "Tidak ada murid yang bisa ditambahkan atau diperbarui. Perbaiki berkas, lalu periksa lagi.",
+      "save_nothing": "Tidak ada data baru di berkas ini, jadi tidak ada yang perlu disimpan.",
       "confirm_title": "Simpan data murid?",
       "confirm_body": "{add} murid baru ditambahkan dan {update} murid diperbarui.",
       "confirm_wrong": "{wrong} baris salah dilewati dan tidak disimpan. Perbaiki baris itu di berkas, lalu impor lagi.",
@@ -132,7 +153,7 @@
       "too_wide": "Ada isi di luar {max} kolom pertama. Hapus isi yang tidak dipakai, lalu unggah lagi.",
       "missing_columns": "Kolom wajib tidak ditemukan: {columns}. Pakai judul kolom dari templat.",
       "duplicate_column": "Kolom {column} muncul dua kali. Hapus salah satunya.",
-      "throttle": "Terlalu banyak unggahan dalam satu jam. Coba lagi nanti."
+      "throttle": "Terlalu banyak impor atau ekspor data murid dalam satu jam. Coba lagi nanti."
     },
     "reasons": {
       "required": "Wajib diisi.",
@@ -147,8 +168,8 @@
       "parent_name_format": "Nama orang tua atau wali minimal 2 huruf dan hanya berisi huruf, spasi, titik, koma, tanda petik, atau tanda hubung.",
       "phone_format": "Tulis nomor seluler Indonesia, misalnya 0812-3456-7890.",
       "keys_conflict": "NISN atau NIS di baris ini milik murid lain yang sudah tercatat. Periksa lagi datanya.",
-      "nisn_differs": "NISN di berkas berbeda dengan NISN murid ini yang sudah tercatat. Periksa lagi NISN di berkas.",
-      "nis_differs": "NIS di berkas berbeda dengan NIS murid ini yang sudah tercatat. Periksa lagi NIS di berkas.",
+      "nisn_differs": "NISN di berkas berbeda dengan NISN murid ini yang sudah tercatat. Periksa lagi NISN di berkas. Kalau NISN yang tercatat salah, perbaiki di halaman murid.",
+      "nis_differs": "NIS di berkas berbeda dengan NIS murid ini yang sudah tercatat. Periksa lagi NIS di berkas. Kalau NIS yang tercatat salah, perbaiki di halaman murid.",
       "control_chars": "Isi sel ini memuat karakter tersembunyi yang tidak bisa disimpan. Ketik ulang isinya.",
       "several_matches": "Nama dan tanggal lahir ini cocok dengan {count} murid. Isi NISN atau NIS supaya jelas murid yang mana.",
       "duplicate_in_file": "Data yang sama juga ada di baris {rows}.",
@@ -159,6 +180,82 @@
       "no_current_year": "Belum ada tahun ajaran yang berjalan, jadi kolom Kelas dilewati.",
       "year_closed": "Tahun ajaran {year} sudah ditutup, jadi kolom Kelas dilewati.",
       "similar_name": "Sudah ada murid dengan nama yang sama. Baris ini tetap ditambahkan sebagai murid baru."
+    }
+  },
+  "fields": {
+    "name": "Nama",
+    "nisn": "NISN",
+    "nis": "NIS",
+    "gender": "Jenis kelamin",
+    "birth_date": "Tanggal lahir",
+    "religion": "Agama",
+    "address": "Alamat",
+    "class": "Kelas",
+    "parent_name": "Nama orang tua atau wali",
+    "parent_whatsapp": "WhatsApp orang tua",
+    "blank": "Belum diisi",
+    "no_class": "Belum punya kelas"
+  },
+  "list": {
+    "title": "Data murid",
+    "intro": "Cari murid, lihat kelasnya, lalu buka datanya.",
+    "intro_one_class": "Murid di kelas {name}.",
+    "intro_homeroom": "Murid di kelas yang Anda pegang.",
+    "year": "Tahun ajaran {year}",
+    "export": "Ekspor",
+    "export_note": "Ekspor berisi semua murid di daftar ini, termasuk nomor orang tua, agama, dan alamat. Simpan berkasnya di tempat yang aman. Murid tanpa NISN, NIS, dan tanggal lahir dianggap murid baru saat berkas ini diimpor lagi, jadi isi dulu NISN atau NIS di halaman murid.",
+    "caption": "Daftar murid",
+    "filter_title": "Cari dan saring murid",
+    "search": "Nama, NISN, atau NIS",
+    "all_classes": "Semua kelas",
+    "placement": "Penempatan",
+    "placements": {
+      "all": "Semua murid",
+      "placed": "Sudah punya kelas",
+      "unplaced": "Belum punya kelas"
+    },
+    "apply": "Terapkan",
+    "clear_filters": "Hapus filter",
+    "count": "{count} murid",
+    "count_filtered": "{count} murid cocok dengan filter",
+    "empty_title": "Belum ada murid",
+    "empty_operator": "Impor data murid dari berkas Excel. Templatnya sudah tersedia di halaman impor.",
+    "empty_school": "Data murid muncul di sini setelah diisi oleh operator sekolah.",
+    "empty_homeroom": "Murid muncul di sini setelah operator sekolah memasukkan mereka ke kelas Anda.",
+    "no_match_title": "Tidak ada murid yang cocok",
+    "no_match_body": "Periksa ejaan nama atau nomornya, atau hapus filter untuk melihat semua murid.",
+    "none_title": "Belum ada data murid untuk Anda",
+    "none_body": "Data murid muncul di sini jika Anda guru kelas atau wali kelas dan tahun ajaran kelas itu sudah berjalan. Jika seharusnya sudah muncul, minta operator sekolah memeriksa datanya di halaman Kelas.",
+    "none_no_year": "Data murid di kelas Anda muncul setelah operator sekolah mengatur tahun ajaran yang berjalan.",
+    "no_year_title": "Belum ada tahun ajaran yang berjalan",
+    "no_year_operator": "Kelas murid belum bisa ditampilkan. Atur tahun ajaran yang berjalan dulu.",
+    "no_year_body": "Kelas murid muncul setelah operator sekolah mengatur tahun ajaran yang berjalan.",
+    "load_failed": "Daftar murid belum berhasil dimuat. Periksa sambungan internet, lalu coba lagi.",
+    "pages": "Halaman daftar murid",
+    "page": "Halaman {page} dari {last}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+  "detail": {
+    "head_title": "Detail murid",
+    "in_class": "Kelas {name}",
+    "class_name": "Kelas {name}",
+    "identity": "Identitas",
+    "parent": "Orang tua atau wali",
+    "open_whatsapp": "Buka WhatsApp",
+    "new_tab": "(membuka tab baru)",
+    "history": "Riwayat kelas",
+    "history_empty": "Murid ini belum pernah dimasukkan ke kelas.",
+    "period": "{from} sampai {until}",
+    "end_reasons": {
+      "moved_class": "Pindah kelas",
+      "promoted": "Naik kelas",
+      "retained": "Tinggal kelas",
+      "graduated": "Lulus",
+      "transferred_out": "Pindah sekolah",
+      "left": "Keluar",
+      "deceased": "Meninggal dunia",
+      "other": "Alasan lain"
     }
   }
 }

@@ -43,6 +43,12 @@ export type NavItem = {
    * switch is off for the person's school or the person.
    */
   feature?: string
+  /**
+   * App only: a teacher sees the item only while they are Wali kelas of
+   * a class this school year (shared prop `homeroom`, D-694); the
+   * operator and the principal always see it. The server checks again.
+   */
+  homeroomOnly?: boolean
 }
 
 const appItems = {
@@ -60,6 +66,15 @@ const appItems = {
     label: 'nav.classes',
     icon: 'classes',
     section: 'nav.sections.school',
+  },
+  students: {
+    // Data murid (RS-91, D-694); the import at /murid/impor belongs to it.
+    key: 'students',
+    href: '/murid',
+    label: 'nav.students',
+    icon: 'users',
+    section: 'nav.sections.school',
+    homeroomOnly: true,
   },
   teachers: {
     key: 'teachers',
@@ -156,6 +171,12 @@ function switchedOn(items: NavItem[], features: FeatureFlags | undefined) {
   return items.filter((item) => !item.feature || features?.[item.feature] !== false)
 }
 
+/** Whether the role may see an item that asks for a Wali kelas (`homeroomOnly`, D-694). */
+function forRole(item: NavItem, role: SchoolRole | null, homeroom: boolean) {
+  if (!item.homeroomOnly) return true
+  return role === 'operator' || role === 'principal' || (role === 'teacher' && homeroom)
+}
+
 /** Known keys of `table`, in the given order, each once. */
 function pick(table: Readonly<Record<string, NavItem>>, keys: readonly string[] = []) {
   const seen = new Set<string>()
@@ -169,14 +190,22 @@ function pick(table: Readonly<Record<string, NavItem>>, keys: readonly string[] 
 /**
  * The app. menu of a role (`appMenus` of the settings); without a
  * school (a teacher who signed up alone, D-459) the `none` list. Items
- * behind a switch that is off (shared prop `features`) are left out.
+ * behind a switch that is off (shared prop `features`) are left out, and
+ * so is Data murid for a teacher who is not Wali kelas (shared prop
+ * `homeroom`, D-694; absent means hidden).
  */
 export function appNavFor(
   role: SchoolRole | null,
   menus: NavSettings['appMenus'] = {},
-  features?: FeatureFlags
+  features?: FeatureFlags,
+  homeroom = false
 ): NavItem[] {
-  return switchedOn(pick(appItems, menus[role ?? 'none']).filter(visible), features)
+  return switchedOn(
+    pick(appItems, menus[role ?? 'none'])
+      .filter(visible)
+      .filter((item) => forRole(item, role, homeroom)),
+    features
+  )
 }
 
 /** At most five bottom slots; with more items the fifth is "Lainnya". */

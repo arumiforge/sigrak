@@ -31,6 +31,7 @@ import {
 import { schoolPreviewOf } from '#configuration/school_terms'
 import { withTermDrafts } from '#configuration/texts'
 import { passwordMinLength } from '#validators/password_policy'
+import { effectiveRolesOf } from '../school_roles/access.js'
 import { unseenRoleChangeCount } from '../school_roles/events.js'
 
 /** The switches that gate a menu entry, shared as the `features` prop (D-577). */
@@ -97,6 +98,23 @@ async function schoolApprovalCountFor(ctx: HttpContext, appUser: User | null): P
   } catch (err) {
     logger.warn({ err }, 'school approval count failed; showing 0')
     return 0
+  }
+}
+
+/**
+ * Whether the active teacher is Wali kelas of a class of the current
+ * school year, for the menu's Data murid item (D-694); false without a
+ * query for every other role, without a school and off app., and when
+ * the read fails (a menu item never breaks a page).
+ */
+async function homeroomFor(ctx: HttpContext): Promise<boolean> {
+  if (ctx.membership?.role !== 'teacher') return false
+  try {
+    const { homeroomClassIds } = await effectiveRolesOf(ctx)
+    return homeroomClassIds.size > 0
+  } catch (err) {
+    logger.warn({ err }, 'homeroom check failed; showing false')
+    return false
   }
 }
 
@@ -170,6 +188,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
        * middleware), for the menus; null without a school.
        */
       role: ctx.inertia.always(ctx.membership?.role ?? null),
+      /** app.: whether the active teacher is Wali kelas this school year (D-694); false elsewhere. */
+      homeroom: ctx.inertia.always(await homeroomFor(ctx)),
       /**
        * What the signed-in staff member may do on admin. (app/staff/
        * abilities.ts), for the console menu and buttons; the server

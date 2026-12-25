@@ -29,7 +29,7 @@ const logic = (await import(logicPath)) as {
   goToItems: (items: NavItem[], extra: NavItem[]) => NavItem[]
   sequenceKeys: (hint: string | undefined) => string[]
   titleFromDocument: (title: string) => string
-  cleanSearch: (search: string) => string
+  cleanSearch: (search: string, pathname: string) => string
   buildRecentEntry: (
     visit: {
       pathname: string
@@ -233,12 +233,36 @@ test.group('Palette: Terakhir dibuka', () => {
   })
 
   test('the query string stays, without the one-time create flag', ({ assert }) => {
-    assert.equal(logic.cleanSearch('?aksi=buat'), '')
-    assert.equal(logic.cleanSearch('?aksi=buat&tahun=2'), '?tahun=2')
+    assert.equal(logic.cleanSearch('?aksi=buat', '/kelas'), '')
+    assert.equal(logic.cleanSearch('?aksi=buat&tahun=2', '/kelas'), '?tahun=2')
     assert.equal(
       visit('/kelas', pageTitle('Kelas'), { search: '?tahun=2&aksi=buat' })?.href,
       '/kelas?tahun=2'
     )
+  })
+
+  test('the search word of the pupil pages is not kept (D-694)', ({ assert }) => {
+    const open = (pathname: string, search: string, previousHref?: string) =>
+      visit(pathname, pageTitle('Data murid'), { search, previousHref })
+    assert.equal(open('/murid', '?cari=Budi+Santoso')?.href, '/murid')
+    assert.equal(open('/murid/', '?cari=0123456789')?.href, '/murid/')
+    assert.equal(open('/murid/abc', '?cari=Budi')?.href, '/murid/abc')
+    assert.equal(
+      open('/murid', '?cari=Budi&kelas=k1&cari=Santoso&halaman=2')?.href,
+      '/murid?kelas=k1&halaman=2'
+    )
+    // Another search word is the same address, so it is not sent again.
+    assert.isNull(open('/murid', '?cari=Siti', '/murid'))
+    assert.isNull(open('/murid', '?cari=Siti&kelas=k1', '/murid?kelas=k1'))
+  })
+
+  test('other pages keep their search word', ({ assert }) => {
+    for (const pathname of ['/pengaturan', '/murid-baru', '/kelas/murid']) {
+      assert.equal(
+        visit(pathname, pageTitle('Lain'), { search: '?cari=nav.app.menus' })?.href,
+        `${pathname}?cari=nav.app.menus`
+      )
+    }
   })
 })
 

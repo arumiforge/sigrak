@@ -234,6 +234,31 @@ test.group('Accounts | once-shown secrets and browser history', (group) => {
     const page = await inertiaPage(client, out.session, '/masuk')
     assert.isTrue(page.body().clearHistory)
   })
+
+  test('a visit without a session clears history once, on app. and admin.', async ({
+    client,
+    assert,
+  }) => {
+    for (const [area, path] of [
+      ['app', '/akun'],
+      ['admin', '/pengguna'],
+    ] as const) {
+      const response = await visit(client, area, path)
+      response.assertStatus(302)
+      assert.equal(response.header('location'), '/masuk', area)
+      const sessionId = response.cookie(sessionCookieNames[area])!.value as string
+      const page = await inertiaPage(client, { area, sessionId }, '/masuk')
+      page.assertStatus(200)
+      assert.isTrue(page.body().clearHistory, area)
+      const again = await inertiaPage(client, { area, sessionId }, '/masuk')
+      assert.notExists(again.body().clearHistory, area)
+    }
+
+    // A first visit straight to the login page has nothing to clear.
+    const first = await visit(client, 'app', '/masuk').withInertia()
+    first.assertStatus(200)
+    assert.notExists(first.body().clearHistory)
+  })
 })
 
 test.group('Accounts | staff password resets need every school in scope (D-688)', (group) => {

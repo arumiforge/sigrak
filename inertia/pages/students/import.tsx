@@ -188,6 +188,7 @@ export default function StudentImport({
         eyebrow={t('students.import.page.eyebrow')}
         eyebrowIcon="users"
         description={t('students.import.page.intro')}
+        back={{ href: '/murid', label: t('nav.students') }}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -510,7 +511,11 @@ function PreviewResult({
           <p className="text-sm font-medium">
             {ready > 0
               ? t('students.import.page.save_ready', { count: formatNumber(ready) })
-              : t('students.import.page.save_blocked')}
+              : t(
+                  report.counts.wrong > 0
+                    ? 'students.import.page.save_blocked'
+                    : 'students.import.page.save_nothing'
+                )}
           </p>
           <Button
             type="button"

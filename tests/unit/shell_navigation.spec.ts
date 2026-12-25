@@ -52,7 +52,13 @@ const navigation = (await import(modulePath)) as {
   ) => NavItem[]
   MAX_FAVORITES: number
   CONSOLE_ITEM_KEYS: readonly string[]
-  appNavFor: (role: string | null, menus?: Record<string, string[]>, features?: Flags) => NavItem[]
+  isActive: (item: NavItem, url: string) => boolean
+  appNavFor: (
+    role: string | null,
+    menus?: Record<string, string[]>,
+    features?: Flags,
+    homeroom?: boolean
+  ) => NavItem[]
   consoleNav: (
     abilities?: readonly string[],
     sections?: Record<string, string[]>,
@@ -139,12 +145,29 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
       [
         'calendar',
         'approvals',
+        'students',
         'setting_log',
         'school_settings',
         'extracurricular',
         'packages',
         'proposals',
       ]
+    )
+    assert.deepEqual(
+      appNavFor('operator')
+        .slice(0, 4)
+        .map((item) => item.key),
+      ['calendar', 'classes', 'students', 'teachers']
+    )
+    // Data murid is in the teacher's list, shown only to a Wali kelas (D-694).
+    const teacher = ['calendar', 'my_timetable', 'extracurricular', 'proposals']
+    assert.deepEqual(
+      appNavFor('teacher').map((item) => item.key),
+      teacher
+    )
+    assert.deepEqual(
+      navigation.appNavFor('teacher', MENUS, undefined, true).map((item) => item.key),
+      teacher.toSpliced(2, 0, 'students')
     )
     assert.deepEqual(
       appNavFor(null).map((item) => item.key),
@@ -219,6 +242,57 @@ test.group('Shell menus and feature switches (RS-74, D-577)', () => {
     for (const item of navigation.appNavFor('operator', menus)) {
       assert.equal(shown.includes(item.key), !item.feature, item.key)
     }
+  })
+})
+
+test.group('Data murid in the app menu (RS-91, D-694)', () => {
+  const list = ['calendar', 'classes', 'students']
+  const menus = { operator: list, principal: list, teacher: list, none: list }
+  const keys = (role: string | null, homeroom?: boolean) =>
+    navigation.appNavFor(role, menus, undefined, homeroom).map((item) => item.key)
+  const item = () =>
+    navigation.appNavFor('operator', menus).find((entry) => entry.key === 'students')!
+
+  test('the operator and the principal always see it', ({ assert }) => {
+    for (const role of ['operator', 'principal']) {
+      assert.include(keys(role), 'students', role)
+      assert.include(keys(role, false), 'students', role)
+    }
+    assert.equal(item().href, '/murid')
+    assert.equal(item().label, 'nav.students')
+  })
+
+  test('a teacher sees it only as Wali kelas; a missing prop hides it', ({ assert }) => {
+    assert.include(keys('teacher', true), 'students')
+    assert.deepEqual(keys('teacher', false), ['calendar', 'classes'])
+    assert.deepEqual(keys('teacher'), ['calendar', 'classes'])
+    assert.notInclude(keys(null, true), 'students')
+  })
+
+  test('the import, the detail page and a filtered list belong to it', ({ assert }) => {
+    for (const url of ['/murid', '/murid?cari=ani&halaman=2', '/murid/impor', '/murid/01abc']) {
+      const active = navigation
+        .appNavFor('operator', menus)
+        .filter((entry) => navigation.isActive(entry, url))
+        .map((entry) => entry.key)
+      assert.deepEqual(active, ['students'], url)
+    }
+    assert.isFalse(navigation.isActive(item(), '/murid-lain'))
+  })
+
+  test('the breadcrumb of the import leads back to the list', ({ assert }) => {
+    const crumbs = crumbsFor(
+      navigation.appNavFor('operator', menus),
+      '/murid/impor',
+      'Impor data murid',
+      (key) => (key === 'nav.students' ? 'Data murid' : translate(key))
+    )
+    assert.deepEqual(crumbs, [
+      { label: 'Sekolah' },
+      { label: 'Data murid', href: '/murid' },
+      { label: 'Impor data murid' },
+    ])
+    assert.deepEqual(navigation.parentCrumb(crumbs), { label: 'Data murid', href: '/murid' })
   })
 })
 
