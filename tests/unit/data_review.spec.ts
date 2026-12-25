@@ -1,3 +1,11 @@
+import { readFileSync } from 'node:fs'
+import app from '@adonisjs/core/services/app'
+import { checklistOf } from '../../app/curriculum/data_review/checklists.js'
+import {
+  dataReviewKinds,
+  type DataReviewKind,
+} from '../../app/curriculum/models/data_review_unit.js'
+import type { PartKind } from '../../app/curriculum/data_review/portion.js'
 import { test } from '@japa/runner'
 import type { DataFile } from '../../app/curriculum/data_review/files.js'
 import { filePortion, kindOfFile } from '../../app/curriculum/data_review/file_portions.js'
@@ -134,9 +142,23 @@ test.group('Data review | state of Tim Validasi', () => {
 
   test('puts a rejection before a fix request before an approval', ({ assert }) => {
     const reviews = [verdict(1, 'approved'), verdict(2, 'changes_requested')]
-    assert.equal(state(reviews).state, 'changes_requested')
-    assert.equal(state([...reviews, verdict(3, 'rejected')]).state, 'rejected')
-    assert.equal(state([...reviews, verdict(2, 'approved')]).state, 'approved')
+    assert.include(state(reviews), { state: 'changes_requested', approvals: 1, complete: false })
+    assert.include(state([...reviews, verdict(3, 'rejected')]), {
+      state: 'rejected',
+      complete: false,
+    })
+    assert.include(state([...reviews, verdict(2, 'approved')]), {
+      state: 'approved',
+      complete: true,
+    })
+  })
+
+  test('a finished review stays finished after a later rejection', ({ assert }) => {
+    const reviews = [verdict(1, 'approved'), verdict(2, 'rejected')]
+    assert.include(state(reviews, 1, { validatorApproved: true }), {
+      state: 'rejected',
+      complete: true,
+    })
   })
 
   test('ignores other rounds and Pemilik, and shows a hold with the state below it', ({
@@ -148,5 +170,37 @@ test.group('Data review | state of Tim Validasi', () => {
       state: 'in_review',
       verdictState: 'rejected',
     })
+  })
+})
+
+test.group('Data review | checklists and texts', () => {
+  const texts = JSON.parse(
+    readFileSync(app.makePath('resources/lang/id/data_review.json'), 'utf8')
+  ) as Record<string, any>
+  const parts = (...kinds: PartKind[]) =>
+    kinds.map((kind, index) => ({ key: `${index}`, label: `${index}`, kind, content: null }))
+
+  test('"Tidak berlaku" depends on the contents (§9)', ({ assert }) => {
+    const allowed = (kind: DataReviewKind, ...kinds: PartKind[]) =>
+      checklistOf({ kind, parts: parts(...kinds) } as Parameters<typeof checklistOf>[0])
+        .filter(({ naAllowed }) => naAllowed)
+        .map(({ key }) => key)
+    assert.deepEqual(allowed('curriculum', 'cp_element', 'topic'), [])
+    assert.deepEqual(allowed('curriculum', 'topic'), ['cp_official', 'tp_covers_cp'])
+    assert.deepEqual(allowed('curriculum', 'cp_phase'), ['focus_linked'])
+    assert.deepEqual(allowed('catalog', 'item'), ['sources_noted'])
+    assert.deepEqual(allowed('taxonomy', 'item'), [])
+  })
+
+  test('every item of every kind has a text, and no text is left over', ({ assert }) => {
+    for (const kind of dataReviewKinds) {
+      const items = checklistOf({ kind, parts: [] } as Parameters<typeof checklistOf>[0])
+      assert.sameMembers(
+        items.map(({ key }) => key),
+        Object.keys(texts.checklists[kind]),
+        kind
+      )
+      assert.isString(texts.kinds[kind])
+    }
   })
 })

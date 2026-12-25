@@ -5,6 +5,7 @@ import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import type { Json } from '../../../app/curriculum/import/context.js'
 import { defaultCurriculumFiles } from '../../../app/curriculum/data_files.js'
+import { loadPortions } from '../../../app/curriculum/data_review/portions.js'
 import { reviewedDirectories } from '../../../app/curriculum/data_review/files.js'
 import { tempDir } from './fixtures.js'
 
@@ -67,4 +68,98 @@ export async function recordImported(root: string) {
       .knexQuery.onConflict('code')
       .merge(['meta'])
   }
+}
+
+/**
+ * A curriculum portion in the table, approved by Pemilik unless told
+ * otherwise, for tests that need a version with (or without) approved
+ * portions and not the files behind them. Returns its key.
+ */
+export async function createPortion(
+  versionCode: string,
+  subjectCode: string,
+  fields: Record<string, unknown> = {}
+) {
+  const now = new Date()
+  const key = `curriculum:${versionCode}:${subjectCode}:A`
+  await db
+    .connection('owner')
+    .table('data_review_units')
+    .insert({
+      key,
+      kind: 'curriculum',
+      version_code: versionCode,
+      subject_code: subjectCode,
+      phase: 'A',
+      level: 'sd',
+      used_by_levels: [],
+      version_codes: [versionCode],
+      title: `${subjectCode}, SD Fase A`,
+      fingerprint: 'a'.repeat(64),
+      content_changed_at: now,
+      owner_approved_at: now,
+      created_at: now,
+      updated_at: now,
+      ...fields,
+    })
+  return key
+}
+
+let realPortions: ReturnType<typeof loadPortions> | undefined
+
+/**
+ * A portion of docs/data as a first sync records it (not approved yet),
+ * with its component versions, without syncing all others. Its contents
+ * match the files, so it can be reviewed. Returns its id.
+ */
+export async function createRealPortion(
+  key: string,
+  fields: Record<string, unknown> = {},
+  versionStatus: 'draft' | 'active' | 'retired' = 'active'
+) {
+  const { portions } = await (realPortions ??= loadPortions())
+  const portion = portions.get(key)
+  if (!portion) throw new Error(`No portion ${key} in docs/data`)
+  const owner = db.connection('owner')
+  const now = new Date()
+  for (const code of portion.versionCodes) {
+    await owner
+      .table('curriculum_versions')
+      .insert({
+        code,
+        kind: kindOf(code),
+        name: code,
+        status: versionStatus,
+        published_at: versionStatus === 'draft' ? null : now,
+        meta: '{}',
+        created_at: now,
+        updated_at: now,
+      })
+      .knexQuery.onConflict('code')
+      .ignore()
+  }
+  const [row] = (await owner
+    .table('data_review_units')
+    .insert({
+      key,
+      kind: portion.kind,
+      ...(portion.kind === 'curriculum'
+        ? {
+            version_code: portion.versionCode,
+            subject_code: portion.subjectCode,
+            phase: portion.phase,
+            level: portion.level,
+          }
+        : { source_path: portion.sourcePath }),
+      used_by_levels: portion.usedByLevels,
+      version_codes: portion.versionCodes,
+      title: portion.title,
+      fingerprint: portion.fingerprint,
+      content_changed_at: now,
+      created_at: now,
+      updated_at: now,
+      ...fields,
+    })
+    .returning('id')) as { id: string | number }[]
+  return Number(row.id)
 }

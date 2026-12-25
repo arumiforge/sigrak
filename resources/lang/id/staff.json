@@ -16,9 +16,9 @@
   "role_notes": {
     "owner": "Semua hak, termasuk akun Pemilik dan Admin, harga, dan model AI.",
     "admin": "Akun staf, peran, cakupan, sekolah, langganan, dan pengaturan konsol.",
-    "validator": "Memeriksa dan mengesahkan data kurasi. Tidak mengesahkan karyanya sendiri.",
+    "validator": "Meninjau data kurasi sebagai Tim Validasi. Tidak meninjau data yang disiapkannya sendiri.",
     "content": "Menyiapkan data kurasi, bahan templat, dan draf kurikulum.",
-    "curriculum": "Menerbitkan dan mengembalikan versi kurikulum yang sudah disahkan.",
+    "curriculum": "Menerbitkan dan mengembalikan versi kurikulum setelah ada bagiannya yang disetujui.",
     "support": "Permintaan bantuan, bantuan penyiapan sekolah, dan perbaikan daftar sekolah.",
     "marketing": "Kabar kampanye dan webinar, Acara, Cerita Sekolah, laporan jumlah per wilayah.",
     "sales": "Sekolah di wilayahnya sendiri, tambah masa uji coba dalam batas, catat klaim pembayaran.",
@@ -54,6 +54,7 @@
     "business": "Langganan dan pembayaran",
     "content": "Konten kurasi",
     "curriculum": "Kurikulum",
+    "data_review": "Tinjauan data",
     "communication": "Kabar dan halaman publik",
     "help": "Bantuan",
     "problems": "Masalah dan solusi",
@@ -136,6 +137,11 @@
       "draft": "Siapkan draf kurikulum",
       "signoff": "Sahkan versi kurikulum",
       "publish": "Terbitkan dan kembalikan versi kurikulum"
+    },
+    "data_review": {
+      "view": "Melihat tinjauan data",
+      "decide": "Meninjau dan memutuskan sebagai Tim Validasi",
+      "release": "Melepas tinjauan orang lain"
     },
     "announcements": {
       "manage": "Kelola semua Kabar",
@@ -378,12 +384,14 @@
       "contact_message": "Pesan kontak",
       "setting_change": "Perubahan pengaturan",
       "package": "Paket pengaturan",
-      "text": "Teks dan istilah"
+      "text": "Teks dan istilah",
+      "data_review": "Tinjauan data"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
       "forum_meeting": "Forum {date}",
-      "help_request": "Permintaan {id}"
+      "help_request": "Permintaan {id}",
+      "data_review_sync": "Semua bagian data"
     },
     "actions": {
       "staff": {
@@ -436,6 +444,19 @@
         "signoff_withdraw": "Pengesahan versi kurikulum dibatalkan",
         "publish": "Versi kurikulum diterbitkan",
         "rollback": "Versi kurikulum dikembalikan"
+      },
+      "data_review": {
+        "claim": "Tinjauan data dimulai",
+        "release": "Tinjauan data dilepas",
+        "approve": "Data disetujui Tim Validasi",
+        "request_changes": "Perbaikan data diminta",
+        "reject": "Data ditolak",
+        "owner_approve": "Data disetujui Pemilik",
+        "stop": "Pemakaian data dihentikan",
+        "resume": "Data dipakai lagi",
+        "wait": "Pemilik menunggu perbaikan data",
+        "reopen": "Tinjauan data dibuka lagi",
+        "sync": "Data diselaraskan dengan berkas sumber"
       },
       "help_request": {
         "reply": "Permintaan bantuan dibalas",

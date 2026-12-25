@@ -36,7 +36,9 @@ const SALES = [
 ]
 
 const EXPECTED: Record<StaffRole, string[]> = {
-  owner: STAFF_ABILITIES.filter((ability) => ability !== 'payments.record'),
+  owner: STAFF_ABILITIES.filter(
+    (ability) => ability !== 'payments.record' && ability !== 'data_review.decide'
+  ),
   admin: [
     ...EVERYONE,
     'staff.view',
@@ -62,6 +64,8 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'embeds.view',
     'embeds.manage',
     'curriculum.view',
+    'data_review.view',
+    'data_review.release',
     'announcements.manage',
     'announcements.write',
     'announcements.public',
@@ -112,6 +116,8 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'embeds.signoff',
     'curriculum.view',
     'curriculum.signoff',
+    'data_review.view',
+    'data_review.decide',
     'reports.view',
   ],
   content: [
@@ -125,6 +131,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'embeds.prepare',
     'curriculum.view',
     'curriculum.draft',
+    'data_review.view',
     'help_requests.view',
     'reports.view',
   ],
@@ -133,6 +140,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     ...RESEARCH,
     'curriculum.view',
     'curriculum.publish',
+    'data_review.view',
     'announcements.write',
     'announcements.kind_curriculum',
     'reports.view',
@@ -272,7 +280,7 @@ test.group('Staff | powers per role (D-314, D-338, D-339)', () => {
       'audit.view',
     ]
     assert.includeMembers([...STAFF_ABILITIES], needed)
-    assert.deepEqual(Object.keys(ABILITY_GROUPS).length, 9)
+    assert.deepEqual(Object.keys(ABILITY_GROUPS).length, 10)
   })
 
   for (const role of STAFF_ROLES) {

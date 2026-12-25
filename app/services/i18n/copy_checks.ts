@@ -638,6 +638,7 @@ const LABEL_PROPER_NAMES = [
   'Game kelas',
   'Berkas Administrasi',
   'Tim SIGRAK',
+  'Tim Validasi',
   'Coba AI',
   'Turnstile',
   'Cerita Sekolah',

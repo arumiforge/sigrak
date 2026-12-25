@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
+import { withOwnerConnection } from '#tenancy/owner_connection'
 import { createStaff } from '#tests/helpers'
 import CurriculumVersion from '../../../app/curriculum/models/curriculum_version.js'
 import { PolicyProfileResolver } from '../../../app/curriculum/policy/policy_profile_resolver.js'
@@ -9,8 +10,11 @@ import { rollback } from '../../../app/curriculum/console/review.js'
 import {
   OWNER_DECISION_NOTE,
   OWNER_DECISION_VERSIONS,
-  publishImportedVersions,
+  publishImportedVersions as publishAsCaller,
 } from '../../../app/curriculum/console/owner_decision.js'
+
+/** As the database owner, like the command and the seeders. */
+const publishImportedVersions = () => withOwnerConnection(publishAsCaller)
 
 /**
  * D-482: the seven imported curriculum versions are signed off and

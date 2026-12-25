@@ -1,7 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
-import { withOwnerConnection } from '#tenancy/owner_connection'
 import { defaultCurriculumFiles } from '../data_files.js'
 import DataReview from '../models/data_review.js'
 import DataReviewUnit from '../models/data_review_unit.js'
@@ -47,12 +46,13 @@ export interface SyncReport {
  * Brings the portions in line with the data files (§4.2): new portions
  * are added, changed ones start a new round, and Pemilik's sign-off in
  * a file is recorded once per date. Idempotent. One transaction under an
- * advisory lock, always as the database owner: only commands and seeders
- * call it, never a request or a job (`withOwnerConnection`).
+ * advisory lock. Only commands and seeders call it, as the database owner
+ * (`#tenancy/owner_connection`), never a request or a job: the app login has
+ * no right on these tables, so it fails there.
  */
 export async function syncDataReview(options: SyncOptions = {}): Promise<SyncReport> {
   const set = await loadPortions(options.root)
-  return withOwnerConnection(() => db.transaction((trx) => syncPortions(trx, set, options)))
+  return db.transaction((trx) => syncPortions(trx, set, options))
 }
 
 async function syncPortions(

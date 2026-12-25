@@ -32,7 +32,7 @@ import { subjectNames, type Translate } from './subjects.js'
  *   a school).
  * - A resource narrows the rows to what is about it: a school as the
  *   school filter; a staff member: rows about the account and changes
- *   to its scopes; a help request: rows about the request.
+ *   to its scopes; a help request or a data review portion: rows about it.
  * - A setting change is named by its items (label, place, old → new),
  *   read from `setting_change_items`; its detail lists the versions it
  *   wrote, each with its restore link (the RS-73 route) to the key's
@@ -70,6 +70,7 @@ export type ActivityResource =
   | { kind: 'school'; id: number }
   | { kind: 'staff'; id: number }
   | { kind: 'help_request'; id: number }
+  | { kind: 'data_review'; id: number }
 
 export interface ActivityEntry {
   id: number
@@ -211,9 +212,8 @@ function whereResource(client: QueryClientContract, query: any, resource: Activi
           )
       })
     case 'help_request':
-      return query
-        .where('l.subject_type', 'help_request')
-        .where('l.subject_id', String(resource.id))
+    case 'data_review':
+      return query.where('l.subject_type', resource.kind).where('l.subject_id', String(resource.id))
   }
 }
 

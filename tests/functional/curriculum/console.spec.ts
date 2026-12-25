@@ -4,8 +4,7 @@ import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import { sessionCookieNames } from '#config/session'
 import StaffActivityLog from '#models/staff_activity_log'
-import StaffUser from '#models/staff_user'
-import { loadStaffAccess } from '#staff/access'
+import type StaffUser from '#models/staff_user'
 import { powerMatrix } from '#staff/power_matrix'
 import { createSchool, createStaff, visit } from '#tests/helpers'
 import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
@@ -16,24 +15,28 @@ import { SubjectsForGrade } from '../../../app/curriculum/subjects_for_grade.js'
 import { compareVersions } from '../../../app/curriculum/console/compare.js'
 import { impactOf } from '../../../app/curriculum/console/impact.js'
 import {
+  changedSinceSignOff,
   CurriculumReviewRefusedException,
+  fingerprintOf,
   publish,
   recordImport,
   rollback,
-  signOff,
   withdrawSignOff,
 } from '../../../app/curriculum/console/review.js'
+import { createPortion } from './data_review_fixtures.js'
 import { profileFile, ruleSet, tempDir, topicFile, writeJson } from './fixtures.js'
 
 /**
- * Curriculum console (R2-08, D-317, D-339): separation of duty on the
- * sign-off, publish and rollback with the resolver following, the
- * comparison of two fixture versions, the impact report, and the
- * console pages with their abilities.
+ * Curriculum console (R2-08, D-317, D-703): publishing on approved
+ * portions and rollback with the resolver following, sign-offs from
+ * before the data review, the comparison of two fixture versions, the
+ * impact report, and the console pages with their abilities. Numbers in
+ * test names refer to docs/drafts/data-validation-flow.md §18.
  */
 
 const subjectsFile = 'docs/data/curriculum/subjects.json'
 const cpGeneralFile = 'docs/data/curriculum/cp-umum-sd-bskap-046-2025.json'
+const CP = 'CP-UMUM-SD-BSKAP-046-2025'
 const OLD = 'SIGRAK-UJI-2026-R1'
 const NEW = 'SIGRAK-UJI-2027-R1'
 
@@ -98,6 +101,24 @@ async function reload(version: CurriculumVersion) {
   return CurriculumVersion.findOrFail(version.id)
 }
 
+/** A version as a validator signed it off before the data review replaced that step. */
+async function signedOffBefore(version: CurriculumVersion, by: StaffUser, note: string | null) {
+  const fresh = await reload(version)
+  await db
+    .from('curriculum_versions')
+    .where('id', version.id)
+    .update({
+      status: 'signed_off',
+      signed_off_by_id: by.id,
+      signed_off_at: new Date(),
+      sign_off_note: note,
+      signed_off_fingerprint: fingerprintOf(fresh.meta),
+    })
+}
+
+const portionRow = (key: string) =>
+  db.connection('owner').from('data_review_units').where('key', key).firstOrFail()
+
 async function statusOf(version: CurriculumVersion) {
   const fresh = await reload(version)
   return fresh.status
@@ -126,64 +147,35 @@ async function actionsOf(version: CurriculumVersion) {
   return logs.map((log) => log.action)
 }
 
-test.group('Curriculum console | sign-off, publish, rollback', (group) => {
+test.group('Curriculum console | publish, rollback, old sign-offs', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => PolicyProfileResolver.clearCache())
 
-  test('the own-import check holds when the matrix grants sign-off to another role (D-339, D-578)', async ({
+  test('records an importer once, and an old sign-off can be withdrawn (37)', async ({
     assert,
   }) => {
-    const { next } = await twoVersions()
-    await db.connection('owner').from('role_powers').delete()
-    await db.connection('owner').table('role_powers').insert({
-      role: 'support',
-      ability: 'curriculum.signoff',
-      granted: true,
-      created_at: new Date(),
-      updated_at: new Date(),
-    })
-    try {
-      await powerMatrix.reload()
-      const preparer = await createStaff(['support'])
-      await recordImport(preparer, NEW, { file: 'new.json', changes: 3 })
-      const fresh = await StaffUser.findOrFail(preparer.id)
-      await loadStaffAccess(fresh)
-      assert.equal(await refusal(() => signOff(fresh, next.id, null)), 'own_import')
-      assert.equal(await statusOf(next), 'draft')
-    } finally {
-      powerMatrix.reset()
-    }
-  })
-
-  test('a validator never signs off a version they imported into (D-339)', async ({ assert }) => {
     const { next } = await twoVersions()
     const preparer = await createStaff(['validator'])
     const other = await createStaff(['validator'])
 
     await recordImport(preparer, NEW, { file: 'new.json', changes: 10 })
     await recordImport(preparer, NEW, { file: 'new.json', changes: 2 })
-    const imported = await reload(next)
-    assert.deepEqual(imported.importedByIds, [preparer.id])
+    assert.deepEqual(await importersOf(next), [preparer.id])
 
-    assert.equal(await refusal(() => signOff(preparer, next.id, null)), 'own_import')
-    assert.equal(await statusOf(next), 'draft')
-
-    const signed = await signOff(other, next.id, 'Topik kelas 1 sudah diperiksa.')
-    assert.equal(signed.status, 'signed_off')
-    assert.equal(signed.signedOffById, other.id)
-    assert.equal(signed.signOffNote, 'Topik kelas 1 sudah diperiksa.')
-    assert.isString(signed.signedOffFingerprint)
-    assert.equal(await refusal(() => signOff(other, next.id, null)), 'not_draft')
+    // Only a signed-off version has a sign-off to withdraw.
+    assert.equal(await refusal(() => withdrawSignOff(other, next.id)), 'not_signed_off')
+    await signedOffBefore(next, other, 'Topik kelas 1 sudah diperiksa.')
 
     // Withdrawing returns the version to draft and clears the record.
     const withdrawn = await withdrawSignOff(other, next.id)
     assert.equal(withdrawn.status, 'draft')
     assert.isNull(withdrawn.signedOffById)
     assert.isNull(withdrawn.signedOffAt)
+    assert.isNull(withdrawn.signOffNote)
+    assert.isNull(withdrawn.signedOffFingerprint)
     assert.deepEqual(await actionsOf(next), [
       'curriculum.import',
       'curriculum.import',
-      'curriculum.signoff',
       'curriculum.signoff_withdraw',
     ])
   }).timeout(60_000)
@@ -214,36 +206,116 @@ test.group('Curriculum console | sign-off, publish, rollback', (group) => {
     assert.deepEqual(await actionsOf(next), ['curriculum.import'])
   }).timeout(60_000)
 
-  test('publish needs a sign-off on the current data and a published predecessor', async ({
-    assert,
-  }) => {
-    const { old, next, newFile, newData, profiles } = await twoVersions()
-    const validator = await createStaff(['validator'])
+  test('publish needs an approved portion and a published predecessor (33)', async ({ assert }) => {
+    const { old, next } = await twoVersions()
     const curator = await createStaff(['curriculum'])
 
-    assert.equal(await refusal(() => publish(curator, next.id)), 'not_signed_off')
-
-    await signOff(validator, next.id, null)
     assert.equal(await refusal(() => publish(curator, next.id)), 'predecessor_unpublished')
+    assert.equal(await refusal(() => publish(curator, old.id)), 'nothing_approved')
 
-    await signOff(validator, old.id, null)
-    await publish(curator, old.id)
+    // Waiting, stopped and missing portions do not count.
+    const now = new Date()
+    await createPortion(OLD, 'PP', { owner_approved_at: null })
+    await createPortion(OLD, 'MTK', { stopped_at: now, stopped_by_id: 1, stop_reason: 'Uji' })
+    await createPortion(OLD, 'BIN', { missing_since: now })
+    await createPortion(NEW, 'PP')
+    assert.equal(await refusal(() => publish(curator, old.id)), 'nothing_approved')
+    assert.equal(await statusOf(old), 'draft')
+    assert.deepEqual(await actionsOf(old), [])
 
-    // The file is imported again with other content after the sign-off.
-    newData.subjects[0].topics[0].title = 'Judul lain lagi'
-    await writeJson(newFile.replace(/new\.json$/, ''), 'new.json', newData)
-    await importCurriculum({ files: [newFile], profilesDirectory: profiles })
-    assert.equal(await refusal(() => publish(curator, next.id)), 'changed_since_signoff')
-
-    await withdrawSignOff(validator, next.id)
-    await signOff(validator, next.id, 'Diperiksa ulang.')
-    const published = await publish(curator, next.id)
+    // Tim Validasi's approval counts like Pemilik's; the missing portion is not in the total.
+    await createPortion(OLD, 'IPAS', { owner_approved_at: null, validator_approved_at: now })
+    const published = await publish(curator, old.id)
     assert.equal(published.status, 'active')
     assert.equal(published.publishedById, curator.id)
     assert.isNotNull(published.publishedAt)
+    const stored = await reload(old)
+    assert.isNull(stored.signedOffById)
+    assert.isNotNull(stored.signedOffAt)
+    assert.equal(stored.signOffNote, 'Disetujui 1 dari 3 bagian saat diterbitkan.')
+    assert.equal(stored.signedOffFingerprint, fingerprintOf(stored.meta))
+    assert.equal(await refusal(() => publish(curator, old.id)), 'not_draft')
+
+    await publish(curator, next.id)
     // The predecessor stays active for the school years before NEW starts.
     assert.equal(await statusOf(old), 'active')
-    assert.include(await actionsOf(next), 'curriculum.publish')
+    assert.deepEqual(await actionsOf(next), ['curriculum.publish'])
+    const log = await StaffActivityLog.query().where('subject_id', String(old.id)).firstOrFail()
+    assert.equal(log.staffUserId, curator.id)
+    assert.deepInclude(log.changes, { code: OLD, portions: { approved: 1, total: 3 } })
+  }).timeout(60_000)
+
+  test('a CP version is published on a portion that uses it (34)', async ({ assert }) => {
+    await twoVersions()
+    const curator = await createStaff(['curriculum'])
+    const cp = await CurriculumVersion.findByOrFail('code', CP)
+
+    await createPortion(NEW, 'MTK')
+    assert.equal(await refusal(() => publish(curator, cp.id)), 'nothing_approved')
+    await createPortion(NEW, 'PP', { version_codes: [CP, NEW] })
+    const published = await publish(curator, cp.id)
+    assert.equal(published.status, 'active')
+    assert.equal(published.signOffNote, 'Disetujui 1 dari 1 bagian saat diterbitkan.')
+  }).timeout(60_000)
+
+  test('a version without imported data is not published', async ({ assert }) => {
+    const { old } = await twoVersions()
+    const curator = await createStaff(['curriculum'])
+    await createPortion(OLD, 'PP')
+    await db.from('curriculum_versions').where('id', old.id).update({ meta: '{}' })
+    assert.equal(await refusal(() => publish(curator, old.id)), 'no_data')
+  }).timeout(60_000)
+
+  test('an old sign-off is published by the new rule and keeps its record (37)', async ({
+    assert,
+  }) => {
+    const { old, newFile, profiles } = await twoVersions()
+    const validator = await createStaff(['validator'])
+    const curator = await createStaff(['curriculum'])
+    await signedOffBefore(old, validator, 'Sudah diperiksa.')
+    assert.equal(await refusal(() => publish(curator, old.id)), 'nothing_approved')
+
+    // Other content after the sign-off does not block: the portions carry the fingerprint.
+    const oldFile = await writeJson(newFile.replace(/new\.json$/, ''), 'old.json', {
+      ...topicFile(OLD),
+      scope: 'Data uji yang diperbaiki',
+    })
+    const { failed } = await importCurriculum({ files: [oldFile], profilesDirectory: profiles })
+    assert.isNotOk(failed)
+    await createPortion(OLD, 'PP')
+    const published = await publish(curator, old.id)
+    assert.equal(published.status, 'active')
+    assert.equal(published.signedOffById, validator.id)
+    assert.equal(published.signOffNote, 'Sudah diperiksa.')
+    assert.isTrue(changedSinceSignOff(published))
+  }).timeout(60_000)
+
+  test('rollback starts a new round for the portions of the version (36)', async ({ assert }) => {
+    const { old } = await twoVersions()
+    const curator = await createStaff(['curriculum'])
+    const now = new Date()
+    const own = await createPortion(OLD, 'PP', { validator_approved_at: now })
+    const shared = await createPortion('SIGRAK-LAIN', 'MTK', {
+      version_codes: [OLD, 'SIGRAK-LAIN'],
+    })
+    const other = await createPortion(NEW, 'PP')
+    await publish(curator, old.id)
+    await rollback(curator, old.id)
+
+    assert.equal(await statusOf(old), 'draft')
+    for (const key of [own, shared]) {
+      const row = await portionRow(key)
+      assert.equal(row.round, 2, key)
+      assert.isNull(row.owner_approved_at)
+      assert.isNull(row.validator_approved_at)
+      assert.isFalse(row.usable)
+    }
+    const untouched = await portionRow(other)
+    assert.equal(untouched.round, 1)
+    assert.isTrue(untouched.usable)
+    const log = await StaffActivityLog.query().where('action', 'curriculum.rollback').firstOrFail()
+    assert.deepInclude(log.changes, { reopened_portions: 2 })
+    assert.equal(await refusal(() => publish(curator, old.id)), 'nothing_approved')
   }).timeout(60_000)
 
   test('the resolver follows publication and rollback', async ({ assert }) => {
@@ -254,18 +326,17 @@ test.group('Curriculum console | sign-off, publish, rollback', (group) => {
       const ruleSets = policy.ruleSets
       return ruleSets.tp_atp_defaults.map((entry) => entry.code)
     }
-    const validator = await createStaff(['validator'])
     const curator = await createStaff(['curriculum'])
 
     // Nothing published yet: the line works as before R2-08.
     assert.deepEqual(await pick('2027/2028'), [NEW])
 
-    await signOff(validator, old.id, null)
+    await createPortion(OLD, 'PP')
     await publish(curator, old.id)
     // The line has a published version: the unpublished draft waits.
     assert.deepEqual(await pick('2027/2028'), [OLD])
 
-    await signOff(validator, next.id, null)
+    await createPortion(NEW, 'PP')
     await publish(curator, next.id)
     assert.deepEqual(await pick('2026/2027'), [OLD])
     assert.deepEqual(await pick('2027/2028'), [NEW])
@@ -303,7 +374,6 @@ test.group('Curriculum console | sign-off, publish, rollback', (group) => {
       return subjects.find((subject) => subject.code === 'PP')?.name
     }
     const rename = (name: string) => db.from('subjects').where('code', 'PP').update({ name })
-    const validator = await createStaff(['validator'])
     const curator = await createStaff(['curriculum'])
 
     const first = await subjectsForGrade.forLevel(input)
@@ -318,12 +388,12 @@ test.group('Curriculum console | sign-off, publish, rollback', (group) => {
     assert.equal(await nameOfPp(), 'Pendidikan Pancasila')
 
     // ... a publish in this process clears it at once.
-    await signOff(validator, old.id, null)
+    await createPortion(OLD, 'PP')
     await publish(curator, old.id)
     assert.equal(await nameOfPp(), 'Pancasila A')
 
     await rename('Pancasila B')
-    await signOff(validator, next.id, null)
+    await createPortion(NEW, 'PP')
     await publish(curator, next.id)
     assert.equal(await nameOfPp(), 'Pancasila B')
 
@@ -474,7 +544,13 @@ test.group('Curriculum console | pages and abilities', (group) => {
     assert.deepEqual(own.version.importedBy, ['Staf Uji'])
     assert.deepEqual(own.predecessor.code, OLD)
     const other = await propsAt(client, session, `/kurikulum/${old.id}`)
-    assert.deepInclude(other.can, { signOff: true, publish: false, rollback: false })
+    assert.deepInclude(other.can, {
+      signOff: false,
+      withdraw: false,
+      publish: false,
+      rollback: false,
+      blocked: [],
+    })
 
     const compare = await propsAt(client, session, `/kurikulum/${next.id}/bandingkan`)
     assert.equal(compare.base.code, OLD)
@@ -482,7 +558,79 @@ test.group('Curriculum console | pages and abilities', (group) => {
     assert.deepEqual(compare.comparison.summary.topic, { added: 1, removed: 1, changed: 1 })
   }).timeout(120_000)
 
-  test('sign-off and publish over HTTP, each with its own ability', async ({ client, assert }) => {
+  test('the page offers publishing by the new rule, and explains a blocked one', async ({
+    client,
+    assert,
+  }) => {
+    const { next, old } = await twoVersions()
+    const curator = await createStaff(['curriculum'])
+    const session = await signIn(client, 'admin', curator.email)
+    const canOf = async (version: CurriculumVersion) => {
+      const props = await propsAt(client, session, `/kurikulum/${version.id}`)
+      return props.can
+    }
+    const nothing = { signOff: false, withdraw: false, publish: false, rollback: false }
+
+    assert.deepEqual(await canOf(old), { ...nothing, blocked: [] })
+    await createPortion(OLD, 'PP')
+    await createPortion(NEW, 'PP')
+    assert.deepEqual(await canOf(old), { ...nothing, publish: true, blocked: [] })
+    assert.deepEqual(await canOf(next), { ...nothing, blocked: ['predecessor_unpublished'] })
+
+    await publish(curator, old.id)
+    assert.deepEqual(await canOf(old), { ...nothing, rollback: true, blocked: [] })
+    assert.deepEqual(await canOf(next), { ...nothing, publish: true, blocked: [] })
+    const page = await propsAt(client, session, `/kurikulum/${old.id}`)
+    assert.deepInclude(page.version.signOff, {
+      by: null,
+      note: 'Disetujui 1 dari 1 bagian saat diterbitkan.',
+    })
+
+    const validator = await createStaff(['validator'])
+    await signedOffBefore(next, validator, null)
+    const validatorSession = await signIn(client, 'admin', validator.email)
+    const signed = await propsAt(client, validatorSession, `/kurikulum/${next.id}`)
+    assert.deepEqual(signed.can, { ...nothing, withdraw: true, blocked: [] })
+  }).timeout(120_000)
+
+  test('own-import note and refused sign-off also for a role the matrix grants it (D-339, D-578)', async ({
+    client,
+    assert,
+  }) => {
+    const { next } = await twoVersions()
+    await db.connection('owner').from('role_powers').delete()
+    await db
+      .connection('owner')
+      .table('role_powers')
+      .multiInsert(
+        ['curriculum.view', 'curriculum.signoff'].map((ability) => ({
+          role: 'support',
+          ability,
+          granted: true,
+          created_at: new Date(),
+          updated_at: new Date(),
+        }))
+      )
+    try {
+      await powerMatrix.reload()
+      const preparer = await createStaff(['support'])
+      await recordImport(preparer, NEW, { file: 'new.json', changes: 3 })
+      const session = await signIn(client, 'admin', preparer.email)
+      const page = `/kurikulum/${next.id}`
+      const own = await propsAt(client, session, page)
+      assert.deepInclude(own.can, { signOff: false, blocked: ['own_import'] })
+      const { response } = await postForm(client, session, `${page}/sahkan`, {}, page)
+      assert.equal(response.status(), 302)
+      assert.equal(await statusOf(next), 'draft')
+    } finally {
+      powerMatrix.reset()
+    }
+  }).timeout(120_000)
+
+  test('sign-off is refused and publish works over HTTP, each with its own ability (35)', async ({
+    client,
+    assert,
+  }) => {
     const { old } = await twoVersions()
     const validator = await createStaff(['validator'])
     const curator = await createStaff(['curriculum'])
@@ -496,17 +644,26 @@ test.group('Curriculum console | pages and abilities', (group) => {
       assert.equal(response.status(), 403)
     }
     const validatorSession = await signIn(client, 'admin', validator.email)
-    const signed = await postForm(
+    await createPortion(OLD, 'PP')
+    const refused = await postForm(
       client,
       validatorSession,
       `${page}/sahkan`,
       { note: 'Sudah diperiksa.' },
       page
     )
-    assert.equal(signed.response.status(), 302)
-    assert.equal(signed.response.header('location'), page)
-    assert.equal(await statusOf(old), 'signed_off')
-    const denied = await postForm(client, signed.session, `${page}/terbitkan`, {}, page)
+    assert.equal(refused.response.status(), 302)
+    assert.equal(refused.response.header('location'), page)
+    const shown = await inertiaPage(client, refused.session, page)
+    assert.include(
+      JSON.stringify(shown.inertiaProps),
+      'Pengesahan sekarang dilakukan per mata pelajaran dan fase di Tinjauan data.'
+    )
+    const unchanged = await reload(old)
+    assert.equal(unchanged.status, 'draft')
+    assert.isNull(unchanged.signedOffAt)
+    assert.deepEqual(await actionsOf(old), [])
+    const denied = await postForm(client, refused.session, `${page}/terbitkan`, {}, page)
     assert.equal(denied.response.status(), 403)
 
     const curatorSession = await signIn(client, 'admin', curator.email)
@@ -522,10 +679,6 @@ test.group('Curriculum console | pages and abilities', (group) => {
     const back = await postForm(client, again.session, `${page}/kembalikan`, {}, page)
     assert.equal(back.response.status(), 302)
     assert.equal(await statusOf(old), 'draft')
-    assert.deepEqual(await actionsOf(old), [
-      'curriculum.signoff',
-      'curriculum.publish',
-      'curriculum.rollback',
-    ])
+    assert.deepEqual(await actionsOf(old), ['curriculum.publish', 'curriculum.rollback'])
   }).timeout(120_000)
 })

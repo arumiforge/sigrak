@@ -33,7 +33,11 @@ export interface ValidatorStateResult {
   verdictState: Exclude<ValidatorState, 'in_review'>
   approvals: number
   needed: number
-  /** The needed number is reached, now or earlier in this round. */
+  /**
+   * The review is finished: earlier in this round, or now, because the
+   * needed number is reached and nobody's latest verdict is a rejection
+   * or a fix request (§5.1).
+   */
   complete: boolean
 }
 
@@ -53,16 +57,14 @@ export function latestVerdicts(reviews: readonly VerdictFacts[], round: number) 
 export function validatorState(input: ValidatorStateInput): ValidatorStateResult {
   const verdicts = latestVerdicts(input.reviews, input.round).map(({ verdict }) => verdict)
   const approvals = verdicts.filter((verdict) => verdict === 'approved').length
-  const complete = input.validatorApproved || approvals >= input.needed
-  const verdictState = verdicts.includes('rejected')
+  const objection = verdicts.includes('rejected')
     ? 'rejected'
     : verdicts.includes('changes_requested')
       ? 'changes_requested'
-      : complete
-        ? 'approved'
-        : approvals > 0
-          ? 'partly_approved'
-          : 'waiting'
+      : null
+  const complete = input.validatorApproved || (objection === null && approvals >= input.needed)
+  const verdictState =
+    objection ?? (complete ? 'approved' : approvals > 0 ? 'partly_approved' : 'waiting')
   return {
     state: input.held ? 'in_review' : verdictState,
     verdictState,

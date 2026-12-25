@@ -6,41 +6,47 @@ import { DateTime } from 'luxon'
 import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { staffCan } from '#staff/access'
+import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
+import { lockUnitsOfVersion, startNewRoundForVersion } from '../data_review/rounds.js'
 import CurriculumVersion, { type VersionMeta } from '../models/curriculum_version.js'
 import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
 
 /**
- * The curriculum console's state changes (R2-08, D-317, D-339):
+ * The curriculum console's state changes (R2-08, D-317, D-339, D-703;
+ * docs/drafts/data-validation-flow.md §7.3):
  *
- *   draft ──sign off──▶ signed_off ──publish──▶ active
- *     ▲                     │                     │
- *     └──withdraw sign-off──┘◀─────rollback───────┘ (back to draft)
+ *   draft ──────────────publish──────────────▶ active
+ *     ▲                                          │
+ *     └─────────────────rollback─────────────────┘
  *
- * - A validator (`curriculum.signoff`) signs off a draft, never one
- *   they imported data into (D-339). The sign-off keeps the version's
- *   source-file fingerprint; data imported afterwards blocks publishing
- *   until someone signs off again.
- * - The curriculum role (`curriculum.publish`) publishes a signed-off
- *   version. Its predecessor (`supersedes_id`) stays active, so the
- *   resolver keeps using it for school years before the new version
- *   starts; once a line has an active version, its unpublished
- *   versions are skipped (PolicyProfileResolver).
- * - Rollback sends an active version back to draft (its sign-off is
- *   cleared, so it needs a new review); the previous version is used
- *   again, and a retired predecessor becomes active again.
+ * - The contents are approved per portion in the data review, not per
+ *   version. The curriculum role (`curriculum.publish`) publishes a
+ *   version once at least one portion that uses it is approved. Its
+ *   predecessor (`supersedes_id`) stays active, so the resolver keeps
+ *   using it for school years before the new version starts; once a line
+ *   has an active version, its unpublished versions are skipped
+ *   (PolicyProfileResolver).
+ * - `signed_off` only exists on versions a validator signed off before
+ *   the data review: they are published by the same rule, or a
+ *   validator (`curriculum.signoff`) withdraws the sign-off.
+ * - Rollback sends an active version back to draft and starts a new
+ *   review round for its portions; the previous version is used again,
+ *   and a retired predecessor becomes active again.
  *
- * Each change and its log row commit in one transaction, with the
- * version row locked; the resolver cache is cleared after the commit.
+ * Each change and its log row commit in one transaction as the staff
+ * role (the app role has no right on the portions). The version row is
+ * locked first, then its portions (§13); the resolver cache is cleared
+ * after the commit.
  */
 
 export type ReviewRefusal =
   | 'not_draft'
   | 'not_signed_off'
   | 'not_active'
-  | 'own_import'
-  | 'changed_since_signoff'
   | 'predecessor_unpublished'
   | 'no_data'
+  | 'nothing_approved'
+  | 'use_data_review'
 
 export class CurriculumReviewRefusedException extends Exception {
   static status = 422
@@ -71,7 +77,7 @@ export function changedSinceSignOff(version: CurriculumVersion) {
   )
 }
 
-/** Whether `staff` may sign off this version: never one they imported into (D-339). */
+/** Whether `staff` imported into this version, so others must review its portions (D-339). */
 export function isOwnImport(staff: StaffUser, version: CurriculumVersion) {
   return version.importedByIds.includes(staff.id)
 }
@@ -81,7 +87,7 @@ async function lockVersion(trx: TransactionClientContract, id: number) {
 }
 
 async function change<T>(work: (trx: TransactionClientContract) => Promise<T>) {
-  const result = await db.transaction(work)
+  const result = await staffTransaction(work)
   PolicyProfileResolver.clearCache()
   return result
 }
@@ -90,33 +96,58 @@ function requireAbility(staff: StaffUser, ability: Parameters<typeof staffCan>[1
   if (!staffCan(staff, ability)) throw new Error(`${ability} is checked by the caller`)
 }
 
-export async function signOff(staff: StaffUser, versionId: number, note: string | null) {
-  requireAbility(staff, 'curriculum.signoff')
-  return change(async (trx) => {
-    const version = await lockVersion(trx, versionId)
-    if (version.status !== 'draft') throw new CurriculumReviewRefusedException('not_draft')
-    if (isOwnImport(staff, version)) throw new CurriculumReviewRefusedException('own_import')
-    if (Object.keys(version.meta.files ?? {}).length === 0) {
-      throw new CurriculumReviewRefusedException('no_data')
-    }
-    const fingerprint = fingerprintOf(version.meta)
-    version.merge({
-      status: 'signed_off',
-      signedOffById: staff.id,
-      signedOffAt: DateTime.now(),
-      signOffNote: note,
-      signedOffFingerprint: fingerprint,
-    })
-    await version.save()
-    await logStaffActivity(
-      staff,
-      'curriculum.signoff',
-      'curriculum_version',
-      version.id,
-      { code: version.code, note, fingerprint },
-      trx
-    )
-    return version
+/** How many of the portions that use a version may be used; portions gone from the files do not count. */
+export interface PortionCounts {
+  approved: number
+  total: number
+}
+
+export async function portionCountsOf(versionCode: string): Promise<PortionCounts> {
+  return staffReadTransaction(async (trx) => {
+    const row = (await trx
+      .from('data_review_units')
+      .whereRaw('version_codes @> ARRAY[?]::text[]', [versionCode])
+      .whereNull('missing_since')
+      .select(trx.raw('count(*) AS total, count(*) FILTER (WHERE usable) AS approved'))
+      .first()) as { total: string; approved: string }
+    return { approved: Number(row.approved), total: Number(row.total) }
+  })
+}
+
+const isUnpublished = (version: CurriculumVersion) =>
+  version.status === 'draft' || version.status === 'signed_off'
+
+/** Why a version cannot be published, apart from its portions; null when it can. */
+export function publishRefusal(
+  version: CurriculumVersion,
+  predecessor: CurriculumVersion | null
+): Extract<ReviewRefusal, 'not_draft' | 'no_data' | 'predecessor_unpublished'> | null {
+  if (!isUnpublished(version)) return 'not_draft'
+  if (Object.keys(version.meta.files ?? {}).length === 0) return 'no_data'
+  if (predecessor && isUnpublished(predecessor)) return 'predecessor_unpublished'
+  return null
+}
+
+/** How many versions `publish` accepts now, for the console home. */
+export async function publishableCount(): Promise<number> {
+  return staffReadTransaction(async (trx) => {
+    const versions = await CurriculumVersion.query({ client: trx }).whereIn('status', [
+      'draft',
+      'signed_off',
+    ])
+    if (versions.length === 0) return 0
+    // An unpublished predecessor is among these versions already.
+    const byId = new Map(versions.map((version) => [version.id, version]))
+    const units = (await trx
+      .from('data_review_units')
+      .where('usable', true)
+      .select('version_codes')) as { version_codes: string[] }[]
+    const approved = new Set(units.flatMap((unit) => unit.version_codes))
+    return versions.filter(
+      (version) =>
+        approved.has(version.code) &&
+        publishRefusal(version, byId.get(version.supersedesId ?? 0) ?? null) === null
+    ).length
   })
 }
 
@@ -147,30 +178,40 @@ export async function publish(staff: StaffUser, versionId: number) {
   requireAbility(staff, 'curriculum.publish')
   return change(async (trx) => {
     const version = await lockVersion(trx, versionId)
-    if (version.status !== 'signed_off') {
-      throw new CurriculumReviewRefusedException('not_signed_off')
+    const predecessor =
+      version.supersedesId === null ? null : await lockVersion(trx, version.supersedesId)
+    const refusal = publishRefusal(version, predecessor)
+    if (refusal) throw new CurriculumReviewRefusedException(refusal)
+
+    const units = await lockUnitsOfVersion(trx, version.code)
+    const portions: PortionCounts = {
+      approved: units.filter((unit) => unit.usable).length,
+      total: units.filter((unit) => unit.missingSince === null).length,
     }
-    if (changedSinceSignOff(version)) {
-      throw new CurriculumReviewRefusedException('changed_since_signoff')
+    if (portions.approved === 0) throw new CurriculumReviewRefusedException('nothing_approved')
+
+    const now = DateTime.now()
+    // A sign-off from before the data review keeps its signer, date and note.
+    const note =
+      version.status === 'draft'
+        ? `Disetujui ${portions.approved} dari ${portions.total} bagian saat diterbitkan.`
+        : null
+    if (note) {
+      version.merge({
+        signedOffById: null,
+        signedOffAt: now,
+        signOffNote: note,
+        signedOffFingerprint: fingerprintOf(version.meta),
+      })
     }
-    // Someone who imported after the sign-off cannot have it count as theirs.
-    if (version.signedOffById !== null && version.importedByIds.includes(version.signedOffById)) {
-      throw new CurriculumReviewRefusedException('own_import')
-    }
-    if (version.supersedesId !== null) {
-      const predecessor = await lockVersion(trx, version.supersedesId)
-      if (predecessor.status === 'draft' || predecessor.status === 'signed_off') {
-        throw new CurriculumReviewRefusedException('predecessor_unpublished')
-      }
-    }
-    version.merge({ status: 'active', publishedById: staff.id, publishedAt: DateTime.now() })
+    version.merge({ status: 'active', publishedById: staff.id, publishedAt: now })
     await version.save()
     await logStaffActivity(
       staff,
       'curriculum.publish',
       'curriculum_version',
       version.id,
-      { code: version.code, signed_off_by: version.signedOffById },
+      { code: version.code, signed_off_by: version.signedOffById, portions, note },
       trx
     )
     return version
@@ -199,12 +240,18 @@ export async function rollback(staff: StaffUser, versionId: number) {
     clearSignOff(version)
     version.merge({ status: 'draft', publishedById: null, publishedAt: null })
     await version.save()
+    const reopened = await startNewRoundForVersion(trx, version.code)
     await logStaffActivity(
       staff,
       'curriculum.rollback',
       'curriculum_version',
       version.id,
-      { code: version.code, restored: restored?.code ?? null, ...previous },
+      {
+        code: version.code,
+        restored: restored?.code ?? null,
+        ...previous,
+        reopened_portions: reopened.length,
+      },
       trx
     )
     return { version, restored }
@@ -222,7 +269,7 @@ function clearSignOff(version: CurriculumVersion) {
 
 /**
  * Records who imported data into a version (`curriculum:import --by`),
- * so they cannot sign it off (D-339), and logs the import.
+ * so they cannot decide on its portions (D-339), and logs the import.
  */
 export async function recordImport(
   staff: StaffUser,

@@ -45,7 +45,9 @@ function asOwner() {
   }
 }
 
-const unitOf = (key: string) => DataReviewUnit.findByOrFail('key', key)
+/** These models read on the tenant connection; the owner connection is asked for by name. */
+const owner = () => ({ client: db.connection(OWNER_CONNECTION) })
+const unitOf = (key: string) => DataReviewUnit.query(owner()).where('key', key).firstOrFail()
 const valueOf = async <K extends keyof DataReviewUnit>(key: string, name: K) => {
   const unit = await unitOf(key)
   return unit[name]
@@ -90,7 +92,7 @@ test.group('Data review | sync', (group) => {
         expected.add(`file:${path}`)
       }
     }
-    const units = await DataReviewUnit.all()
+    const units = await DataReviewUnit.query(owner())
     assert.sameMembers(
       units.map(({ key }) => key),
       [...expected]
@@ -197,7 +199,7 @@ test.group('Data review | sync', (group) => {
     const unit = await unitOf(`file:${path}`)
     assert.isNotNull(unit.missingSince)
     assert.isFalse(unit.usable)
-    assert.lengthOf(await DataReview.query().where('unitId', unit.id), 1)
+    assert.lengthOf(await DataReview.query(owner()).where('unitId', unit.id), 1)
     assert.deepEqual(await fileUsage(path), { usable: false, reason: 'missing' })
     assert.deepEqual(await fileUsage('catalogs/lain.json'), { usable: false, reason: 'no_unit' })
   })
@@ -210,7 +212,7 @@ test.group('Data review | sync', (group) => {
     const command = await ace.create(DataReviewSync, ['--root', root])
     await command.exec()
     command.assertFailed()
-    assert.equal(await DataReviewUnit.query().first(), null)
+    assert.equal(await DataReviewUnit.query(owner()).first(), null)
 
     const pattern = /docs\/data\/\{([^}]+)\}/.exec(
       readFileSync(app.makePath('adonisrc.ts'), 'utf8')
@@ -257,11 +259,11 @@ test.group('Data review | sync', (group) => {
       unit.ownerApprovedAt!.setZone('Asia/Jakarta').toISO(),
       DateTime.fromISO(curation.reviewed_on, { zone: 'Asia/Jakarta' }).toISO()
     )
-    const [review] = await DataReview.query().where('unitId', unit.id)
+    const [review] = await DataReview.query(owner()).where('unitId', unit.id)
     assert.include(review.serialize(), { party: 'owner', source: 'file', staffUserId: null })
     assert.equal(review.decidedOn.toISODate(), curation.reviewed_on)
 
-    const units = await DataReviewUnit.all()
+    const units = await DataReviewUnit.query(owner())
     assert.isTrue(units.every(({ validatorApprovedAt }) => validatorApprovedAt === null))
     for (const row of units.filter(({ kind }) => kind === 'curriculum')) {
       assert.equal(row.ownerApprovedAt !== null, ['sd', 'mi'].includes(row.level!), row.key)
@@ -275,7 +277,7 @@ test.group('Data review | sync', (group) => {
     await syncDataReview({ root })
     const path = 'catalogs/form-options.json'
     const key = `file:${path}`
-    const { decidedOn } = await DataReview.query()
+    const { decidedOn } = await DataReview.query(owner())
       .where('unitId', await valueOf(key, 'id'))
       .firstOrFail()
 
@@ -335,6 +337,33 @@ test.group('Data review | sync', (group) => {
     assert.isNull(unit.ownerApprovedAt)
   })
 
+  test('a fix request keeps a review open, also when the needed number was reached (§5.1)', async ({
+    assert,
+  }) => {
+    const staff = await createStaff()
+    await syncDataReview({ root })
+    const unit = await unitOf(SMP_MTK)
+    for (const verdict of ['approved', 'changes_requested'] as const) {
+      const reviewer = verdict === 'approved' ? staff : await createStaff()
+      await DataReview.create(
+        {
+          unitId: unit.id,
+          round: 1,
+          fingerprint: unit.fingerprint,
+          party: 'validator',
+          verdict,
+          source: 'console',
+          staffUserId: reviewer.id,
+          decidedOn: DateTime.now(),
+          checklist: verdict === 'approved' ? { version: 1, items: { cp_official: 'ok' } } : null,
+        },
+        { connection: OWNER_CONNECTION }
+      )
+    }
+    await assertSync(assert, root, { completed: [] })
+    assert.isFalse(await valueOf(SMP_MTK, 'usable'))
+  })
+
   test('completes a review after the needed number went down, and names who prepared it', async ({
     assert,
   }) => {
@@ -342,17 +371,20 @@ test.group('Data review | sync', (group) => {
     await syncDataReview({ root, staffId: staff.id })
     const unit = await unitOf(SMP_MTK)
     assert.deepEqual(unit.preparedByIds, [staff.id])
-    await DataReview.create({
-      unitId: unit.id,
-      round: 1,
-      fingerprint: unit.fingerprint,
-      party: 'validator',
-      verdict: 'approved',
-      source: 'console',
-      staffUserId: staff.id,
-      decidedOn: DateTime.now(),
-      checklist: { version: 1, items: { cp_official: 'ok' } },
-    })
+    await DataReview.create(
+      {
+        unitId: unit.id,
+        round: 1,
+        fingerprint: unit.fingerprint,
+        party: 'validator',
+        verdict: 'approved',
+        source: 'console',
+        staffUserId: staff.id,
+        decidedOn: DateTime.now(),
+        checklist: { version: 1, items: { cp_official: 'ok' } },
+      },
+      { connection: OWNER_CONNECTION }
+    )
     await assertSync(assert, root, { completed: [SMP_MTK] })
     assert.isTrue(await valueOf(SMP_MTK, 'usable'))
 

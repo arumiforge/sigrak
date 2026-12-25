@@ -72,6 +72,8 @@ const SUBJECT_QUERIES: Record<
       .whereIn('id', ids)
       .whereNotNull('school_name')
       .select('id', 'school_name as name'),
+  data_review: (client, ids) =>
+    client.from('data_review_units').whereIn('id', ids).select('id', 'title'),
   community_link: (client, ids) =>
     client.from('community_links').whereIn('id', ids).select('id', 'label as name'),
   // Help requests carry a user's message, so only their number shows.
@@ -123,6 +125,8 @@ const KEYED_LABELS: Record<string, Record<string, string>> = {
     storage: 'integrations.storage.title',
     ai_team_key: 'integrations.team_key.title',
   },
+  // A sync is about every portion, so its row names none.
+  data_review: { sync: 'staff.audit.subject_names.data_review_sync' },
 }
 
 function keyedLabel(type: string, id: string) {

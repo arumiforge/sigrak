@@ -8,15 +8,15 @@ import { changedSinceSignOff, fingerprintOf } from './review.js'
 
 /**
  * The owner's decision D-482: the seven curriculum versions imported in
- * R1 are signed off and published now, without the console's two-step
- * review (D-317, D-339). `node ace curriculum:publish-imported` and the
+ * R1 are signed off and published now, without waiting for approved
+ * portions in the data review (D-703). `node ace curriculum:publish-imported` and the
  * demo seeder run this; it is idempotent.
  *
  * - The sign-off note names the decision; no staff member is recorded
  *   as signer or publisher (the console shows "Sistem").
  * - A version that was ever published or rolled back is left alone: a
- *   rollback keeps it in draft until it is signed off again in the
- *   console. Active and retired versions are skipped.
+ *   rollback keeps it in draft until it is published again in the
+ *   console, after a new review of its portions. Active and retired versions are skipped.
  * - A version imported again after its sign-off is signed off again
  *   with the new fingerprint before it is published.
  * - Each version's change and its two log rows commit in one

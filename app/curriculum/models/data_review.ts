@@ -1,5 +1,7 @@
 import { DataReviewSchema } from '#database/schema'
+import { compose } from '@adonisjs/core/helpers'
 import { column } from '@adonisjs/lucid/orm'
+import { withTenantConnection } from '#layers/models/with_tenant_connection'
 
 export type ReviewParty = 'owner' | 'validator'
 export type ReviewVerdict = 'approved' | 'changes_requested' | 'rejected'
@@ -15,7 +17,7 @@ export interface ChecklistAnswers {
  * One verdict on a portion (§10.2). Append-only: the staff role may
  * neither update nor delete it.
  */
-export default class DataReview extends DataReviewSchema {
+export default class DataReview extends compose(DataReviewSchema, withTenantConnection) {
   static table = 'data_reviews'
 
   declare party: ReviewParty

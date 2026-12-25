@@ -47,6 +47,29 @@ export async function activeVersions(
 }
 
 /**
+ * The component versions of a portion that `level` uses: the topics, the
+ * CP and the JP of its own level. A portion also lists the JP of every
+ * other level that shares it; those never decide for this one.
+ */
+export function requiredVersions(
+  versionCodes: readonly string[],
+  jp: { own: ReadonlySet<string>; all: ReadonlySet<string> }
+): string[] {
+  return versionCodes.filter((code) => !jp.all.has(code) || jp.own.has(code))
+}
+
+/** Every JP version a level profile lists; a version may not be imported yet, so the table cannot say. */
+async function jpVersions(resolver: PolicyProfileResolver): Promise<Set<string>> {
+  const profiles = await resolver.profiles()
+  return new Set(
+    [...profiles.values()]
+      .flatMap(({ versions }) => versions)
+      .flatMap(({ rule_sets: sets }) => sets.structure_jp ?? [])
+      .map(({ code }) => code)
+  )
+}
+
+/**
  * The answer for several subjects of one grade, in a fixed number of
  * queries. Without `subjectCodes` it gives every subject that has a
  * portion for the grade.
@@ -61,12 +84,18 @@ export async function subjectUsages(
   const phase = phaseOfGrade(input.grade, input.level)
   if (!phase) return usages
 
-  const ruleSets = await new PolicyProfileResolver().ruleSets(
-    { schoolYear: input.schoolYear, level: input.level, regionProvince: input.region },
-    'tp_atp_defaults'
-  )
+  const resolver = new PolicyProfileResolver()
+  const { ruleSets } = await resolver.resolve({
+    schoolYear: input.schoolYear,
+    level: input.level,
+    regionProvince: input.region,
+  })
+  const jp = {
+    own: new Set((ruleSets.structure_jp ?? []).map(({ code }) => code)),
+    all: await jpVersions(resolver),
+  }
   // The level's own version comes first in its profile, then the borrowed ones.
-  const versions = ruleSets.map(({ code }) => code)
+  const versions = (ruleSets.tp_atp_defaults ?? []).map(({ code }) => code)
   const query = DataReviewUnit.query({ client })
     .where('kind', 'curriculum')
     .where('phase', phase)
@@ -90,7 +119,7 @@ export async function subjectUsages(
     const usage = approvalUsage(unit)
     usages.set(
       subject,
-      usage.usable && !unit!.versionCodes.every((code) => active.has(code))
+      usage.usable && !requiredVersions(unit!.versionCodes, jp).every((code) => active.has(code))
         ? refused('version_not_active')
         : usage
     )
