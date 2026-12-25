@@ -21,14 +21,27 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 ## Read first
 
 - `docs/agent/decisions/process.md`: D-541, D-542, D-547
-- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447
+- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-703
 - `docs/agent/decisions/product.md`: D-314, D-317, D-338, D-339
 - `docs/drafts/internal-roles.md` §2, §3, §5
 - `app/curriculum/console/review.ts`, `app/staff/`
 
 ## Interview answers
 
-In progress.
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | Which data is reviewed first | All data at once, taxonomy, regulations and profiles included | D-700 |
+| 1 | Portion of one curriculum decision | Per subject per phase | D-700 |
+| 1 | Data outside the Validator's scope | May decide everything; the scope only sorts the list | D-701 |
+| 1 | Validators needed | One, configurable | D-701 |
+| 2 | Rejection of data in use | Stays in use, Pemilik decides | D-702 |
+| 2 | What a fix request holds | Remarks and proposed text; Tim SIGRAK corrects the file | D-702 |
+| 2 | Who activates new data | Pemilik or Kurator Kurikulum; current holders for calendars and catalogs | D-703 |
+| 2 | Order for new data | Pemilik or Validator, whichever first; the re-check stays on the list | D-703 |
+| 3 | Partly approved version | May be activated; only approved portions are used | D-703 |
+| 3 | Checklist | Required to approve | D-702 |
+| 3 | Dividing the work | Validators take reviews themselves; Pemilik or Admin releases | D-701 |
+| 3 | Reminders | Console home only | D-702 |
 
 ## Output (part a)
 
@@ -40,7 +53,7 @@ Not touched: `inertia/`, `docs/data/`, `app/students`, `app/problems`, `app/inte
 
 ## Done when
 
-- [ ] Owner's answers recorded as decisions before any code
+- [x] Owner's answers recorded as decisions before any code
 - [ ] Specification with flow, states, powers, edge cases and acceptance tests
 - [ ] Migration, read rights and data model rows
 - [ ] Service, routes, texts and tests
