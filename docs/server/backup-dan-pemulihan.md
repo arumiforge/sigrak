@@ -123,11 +123,27 @@ Gambar aws-cli dipatok ke 2.22.x. Versi 2.23 ke atas mengirim checksum CRC32 lew
 
 `MODE=COMPLIANCE` di bawah untuk IDCloudHost (produksi). Untuk B2 (staging), ganti dengan `MODE=GOVERNANCE`.
 
+Isi keempat nilai satu per satu: tempel satu baris, isi nilainya, lalu tekan Enter. Baru lanjut ke baris berikutnya. Secret key tidak tampil di layar.
+
 ```bash
 read -rp 'Endpoint (tanpa https://): ' S3_HOST
+```
+
+```bash
 read -rp 'Bucket backup baru: ' BUCKET
+```
+
+```bash
 read -rp 'Access key (sigrak-1-backup): ' AWS_ACCESS_KEY_ID
+```
+
+```bash
 read -rsp 'Secret key: ' AWS_SECRET_ACCESS_KEY; echo
+```
+
+Setelah keempatnya terisi, jalankan di terminal yang sama:
+
+```bash
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=us-east-1
 MODE=COMPLIANCE
 aws() { docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
@@ -349,16 +365,21 @@ Tanpa `--target`, pgBackRest memutar semua WAL yang ada sampai ujung arsip. Bila
 
 ### File dari restic
 
-Lewat Backrest: pilih repositori → snapshot → **Restore** ke `/restore` (folder `BACKREST_RESTORE_DIR` di server), periksa, lalu salin ke tempatnya. Lewat terminal:
+Lewat Backrest: pilih repositori → snapshot → **Restore** ke `/restore` (folder `BACKREST_RESTORE_DIR` di server), periksa, lalu salin ke tempatnya. Lewat terminal, jalankan dulu baris ini. Baris ini menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya:
 
 ```bash
 read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD
+```
+
+Tempel password itu, lalu tekan Enter. Setelah itu, jalankan di terminal yang sama:
+
+```bash
 sudo --preserve-env=RESTIC_PASSWORD docker run --rm -e RESTIC_PASSWORD \
   -v /opt/apps/sigrak/production/backups/restic:/repo:ro \
   -v /root/restore:/restore restic/restic:0.20.0 --no-lock -r /repo restore latest --target /restore --include /host/etc/ssh
 ```
 
-Baris pertama menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya: tempel, lalu tekan Enter. `--preserve-env` diperlukan karena `sudo` membuang variabel dari terminal Anda. Hasilnya ada di `/root/restore`, yang hanya bisa dibuka dengan `sudo`, misalnya `sudo ls -R /root/restore`. Setelah selesai, hapus dengan `sudo rm -r /root/restore`, lalu jalankan `unset RESTIC_PASSWORD`. Path di snapshot diawali `/host` karena restic membaca server lewat `/host`.
+`--preserve-env` diperlukan karena `sudo` membuang variabel dari terminal Anda. Hasilnya ada di `/root/restore`, yang hanya bisa dibuka dengan `sudo`, misalnya `sudo ls -R /root/restore`. Setelah selesai, hapus dengan `sudo rm -r /root/restore`, lalu jalankan `unset RESTIC_PASSWORD`. Path di snapshot diawali `/host` karena restic membaca server lewat `/host`.
 
 ## Salinan bulanan
 
@@ -380,10 +401,15 @@ rclone check sigrak-r2:<bucket R2>/sigrak-production/2026-12 /path/disk-backup/s
 
 `rclone check` harus berakhir dengan `0 differences found`. Simpan tiga bulan terakhir di disk, hapus yang lebih lama. Disk ini menyimpan data pribadi murid yang terenkripsi: simpan di tempat terkunci, jangan dipinjamkan, dan jangan pernah menyimpan `BACKUP_PG_CIPHER_PASS` atau `BACKUP_RESTIC_PASSWORD` di disk yang sama.
 
-Menguji salinan di disk (perlu Docker, misalnya di Linux atau WSL). Baris pertama menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya:
+Menguji salinan di disk (perlu Docker, misalnya di Linux atau WSL). Jalankan dulu baris ini. Baris ini menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya:
 
 ```bash
 read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD
+```
+
+Tempel password itu, lalu tekan Enter. Setelah itu, jalankan di terminal yang sama:
+
+```bash
 docker run --rm -e RESTIC_PASSWORD -v /path/disk-backup/sigrak/2026-12/restic:/repo:ro \
   restic/restic:0.20.0 --no-lock --no-cache -r /repo snapshots
 ```
