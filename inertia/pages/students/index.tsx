@@ -145,7 +145,7 @@ export default function Students({
       header: t('students.fields.nis'),
       cell: (student) =>
         student.nis ? (
-          <span className="sm:whitespace-nowrap">{student.nis}</span>
+          <span className="sm:inline-block sm:min-w-20">{student.nis}</span>
         ) : (
           <Blank>{t('students.fields.blank')}</Blank>
         ),

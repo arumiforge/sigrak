@@ -43,6 +43,9 @@ export default class AuthMiddleware {
       if (!(error instanceof errors.E_UNAUTHORIZED_ACCESS) || !wantsPage(ctx)) throw error
       // Instead of the library's redirect, which forwards the query and keeps the full
       // address and the input in the session. Sign-in always lands on the area's home.
+      // The session may have just expired in a tab that showed pupil data: drop the key of
+      // its encrypted history entries, as signOutIfEnded does (app/accounts/once_shown.ts).
+      ctx.inertia.clearHistory()
       ctx.session.flash('error', error.getResponseMessage(error, ctx))
       return ctx.response.redirect().clearQs().toPath(this.redirectTo)
     }

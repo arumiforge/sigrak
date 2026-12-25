@@ -95,6 +95,8 @@ Untuk halaman murid (`/murid` dan semua alamat di bawahnya), nama atau NISN yang
 
 Bila `/murid` bermasalah, lihat `status`, `upstream_status`, dan `request_id` di log akses, lalu cari `request_id` yang sama di log aplikasi. Penyebab rinci dari nginx, misalnya `connection refused` atau `timed out`, hanya tercatat untuk halaman lain. Gangguan pada seluruh aplikasi tetap terlihat di log error lewat halaman lain itu.
 
+Pengecualian: bila halaman atau file lain gagal dimuat tepat setelah daftar murid dibuka, log error nginx masih bisa mengutip `/murid?cari=…` sebagai `referer` (ditindaklanjuti di RS-148).
+
 Cara memeriksa setelah deploy: buka `app.` dari HP dengan data seluler, lalu cari baris permintaannya di log nginx (`dc logs --tail=50 nginx | grep remote_addr`; fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan)). Alamat yang tercatat harus IP HP itu, bukan `172.31.250.1`. Bila yang tercatat alamat gateway, `set_real_ip_from` belum cocok dengan `EDGE_GATEWAY`. Bila yang tercatat alamat lain dari `172.16.0.0/12`, port nginx mengarah ke jaringan yang salah; periksa `gw_priority`.
 
 ## 2. nginx: `limit_req` dan `limit_conn`

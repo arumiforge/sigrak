@@ -513,6 +513,8 @@ test.group('Students | a search word stays out of redirect addresses', (group) =
         }
         const page = await inertiaPage(client, guest, '/masuk')
         assert.exists(page.body().flash.error)
+        // Back after the session expired shows no pupil page either.
+        assert.isTrue(page.body().clearHistory, path)
         const signedIn = await postForm(
           client,
           guest,
