@@ -167,7 +167,7 @@ Cara memeriksa: Security → Events, saring host `app.sigrak.com` atau `ujian.si
 
 ## 4. CrowdSec
 
-CrowdSec membaca log nginx dan memutuskan IP mana yang diblokir; blokirnya diterapkan di Cloudflare lewat daftar IP `sigrak_crowdsec` dan satu aturan WAF dengan **Managed Challenge** (D-427, D-487). Karena blokirnya per IP, **satu keputusan salah menantang satu sekolah penuh**. Jadi CrowdSec hanya dipakai untuk pola serangan, bukan untuk "terlalu banyak permintaan".
+CrowdSec membaca log nginx dan memutuskan IP mana yang diblokir; blokirnya diterapkan di Cloudflare lewat daftar IP `sigrak_blokir` dan satu aturan WAF dengan **Managed Challenge** (D-427, D-487). Karena blokirnya per IP, **satu keputusan salah menantang satu sekolah penuh**. Jadi CrowdSec hanya dipakai untuk pola serangan, bukan untuk "terlalu banyak permintaan".
 
 CrowdSec berjalan sebagai **kontainer** (proyek Compose `sigrak-crowdsec`, file di `deploy/crowdsec/`), bukan paket di host. `sigrak-setup.sh` menyalakannya dan memasang kedua timer-nya; tidak ada yang perlu dipasang dengan tangan. Cara kerjanya, termasuk daftar IP Cloudflare dan token API-nya, ada di [server-setup-flow.md](server-setup-flow.md) bagian "CrowdSec". Semua perintah `cscli` dijalankan di dalam kontainer:
 
@@ -228,7 +228,9 @@ cs decisions delete --ip 203.0.113.10
 sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
 ```
 
-Perintah terakhir langsung menghapus IP itu dari daftar Cloudflare, tanpa menunggu satu menit. Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
+Perintah terakhir langsung menghapus IP itu dari daftar Cloudflare, tanpa menunggu satu menit. Sekitar dua menit kemudian, jalankan `sudo /opt/apps/sigrak/check-app`. Bila baris `[ok] CrowdSec bans reach Cloudflare` tidak ada, perubahan itu mungkin belum sampai: matikan aturan WAF `CrowdSec` di dasbor, dan nyalakan lagi setelah baris itu muncul. Bila `check-app` menyebut kode `10040`, ikuti juga [Bila kode 10040 muncul lagi](server-setup-flow.md#bila-kode-10040-muncul-lagi).
+
+Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
 
 ## 5. Uji beban: 300 murid dari satu IP
 
