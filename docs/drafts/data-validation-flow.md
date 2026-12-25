@@ -38,6 +38,7 @@ Key: `curriculum:<SIGRAK version code>:<subject code>:<phase>`, for example `cur
 | Part kind | Source |
 |---|---|
 | CP elements and CP texts of the subject in that phase | `cp-*.json`; the version is `subjects[].cp_version_code`, else `source.cp_version` |
+| The CP entry's own fields (art branch, notes, pages, decree section …; part `cp_entry`) | the same CP file and version |
 | Topics with TP, fokus, semester order, weeks and JP | `sigrak-*.json` topics of that phase |
 | SIGRAK allocations | `sigrak-*.json` allocations of that phase |
 | Official JP of the grades in that phase, for **every** level that uses the portion | `curriculum-structure-*.json`, `mi-allocation-*.json`, `mts-allocation-*.json` |
