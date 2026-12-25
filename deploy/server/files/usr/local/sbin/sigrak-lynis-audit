@@ -7,7 +7,7 @@
 # Keeps each run under /var/log/sigrak/lynis/<date>/ (report and log, 0600)
 # and compares it with the previous run: hardening index, warnings and
 # suggestions that are new or gone. The summary goes to the journal
-# (journalctl -t sigrak-lynis) and to <date>/summary.txt.
+# (sudo journalctl -t sigrak-lynis) and to <date>/summary.txt.
 set -euo pipefail
 
 out_root="${SIGRAK_LYNIS_DIR:-/var/log/sigrak/lynis}"

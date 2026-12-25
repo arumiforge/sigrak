@@ -16,7 +16,7 @@ Server memakai Ubuntu 26.04 LTS (pilihan pemilik, 2026-11-27, D-413). Docker (`r
 | 0. Uji kekuatan | `sudo bash bench.sh` di dalam tmux (unggah dari `deploy/server/` lewat SFTP), sekitar 20–30 menit; tempel blok REPORT ke sesi ([uji-kekuatan-server.md](uji-kekuatan-server.md), D-496) | S0 |
 | 1. Cek | `sudo bash check.sh` (hanya membaca; unggah `check.sh` dan `setup.sh` dari `deploy/server/base/` di repo SIGRAK lewat SFTP dulu, karena repo belum ada di server) | S0 (baru) |
 | 2. Setup | `sudo SERVER_NAME=sigrak-1 DOMAIN=sigrak.com ADMIN_USER=<nama> bash setup.sh` (Cockpit otomatis di `konsol-sigrak-1.sigrak.com`; zona waktu diatur ke `Asia/Jakarta`): Docker, Compose, Buildx, rentang alamat Docker `172.24.0.0/14` per `/24` (D-681), cloudflared, Cockpit di `127.0.0.1:9090`, update keamanan otomatis, swap, batas journald, ufw, `/opt/apps` dengan `PORTS` | S1 |
-| 3. Tunnel | Buat tunnel dan rutenya, jalankan `cloudflared service install <token>` ([cloudflare-access.md](cloudflare-access.md)) | S2 |
+| 3. Tunnel | Buat tunnel dan rutenya, jalankan `sudo cloudflared service install <token>` ([cloudflare-access.md](cloudflare-access.md)) | S2 |
 | 4. Access | Aplikasi Access untuk `ssh-`, `konsol-`, `admin.`, dan staging ([cloudflare-access.md](cloudflare-access.md)) | S2 |
 | 5. SSH hanya kunci | Kunci untuk root dan user admin, dibuktikan dari sesi baru, lalu `setup.sh` lagi: login password mati ([first-ssh-access.md](first-ssh-access.md)) | S2 |
 | 6. Tutup SSH dari luar (wajib) | IPv4 publik hanya dipakai untuk koneksi keluar dan tidak menerima koneksi masuk apa pun, seperti server di belakang NAT (D-512). Setelah SSH lewat tunnel (`ssh-<label>.`) terbukti: dari sesi SSH **lewat tunnel**, `sudo CLOSE_SSH=1 bash setup.sh`. Lalu buka sesi baru lewat tunnel; bila berhasil, `sudo systemctl stop sigrak-ssh-reopen.timer` (tanpa itu port terbuka lagi setelah 15 menit). Jalan darurat: konsol VNC penyedia ([first-ssh-access.md](first-ssh-access.md) bagian 3, D-496) | S2, baris SSH `[ok] … closed from outside` |
@@ -111,8 +111,10 @@ Langkah sekali di dasbor Cloudflare (akun SIGRAK):
 
    ```bash
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
-   journalctl -t sigrak-crowdsec-cloudflare --since today
+   sudo journalctl -t sigrak-crowdsec-cloudflare --since today
    ```
+
+   `journalctl` perlu `sudo`: tanpa itu, akun Anda tidak boleh membaca log sistem dan yang muncul hanya `No entries`, seolah-olah tidak ada kejadian.
 
    Baris `cloudflare list updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Bila tidak ada blokir yang berubah, skrip diam. Selama `stack.env` itu kosong, CrowdSec tetap memutuskan tetapi tidak ada yang dikirim, dan `check-app` menandainya dengan `[--]`.
 
@@ -149,7 +151,7 @@ Langkah ini sekali saja, untuk server yang masih memakai daftar lama. Paket grat
 
    ```bash
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
-   journalctl -t sigrak-crowdsec-cloudflare -n 5
+   sudo journalctl -t sigrak-crowdsec-cloudflare -n 5
    ```
 
    Harus ada baris baru `cloudflare list updated: N address(es) or range(s)`. `N` boleh 0 bila tidak ada blokir. Tunggu sekitar satu menit supaya Cloudflare selesai memprosesnya, lalu jalankan uji di bawah.
@@ -161,8 +163,7 @@ Uji ini memakai `203.0.113.10`, alamat khusus dokumentasi yang tidak dimiliki si
 1. Tambahkan blokir dan kirim:
 
    ```bash
-   cd /opt/apps/sigrak/src
-   sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions add --ip 203.0.113.10 --duration 30m --reason "sync test"
+   sudo docker compose -p sigrak-crowdsec exec crowdsec cscli decisions add --ip 203.0.113.10 --duration 30m --reason "sync test"
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
    ```
 
@@ -170,9 +171,9 @@ Uji ini memakai `203.0.113.10`, alamat khusus dokumentasi yang tidak dimiliki si
 3. Hapus blokir dan kirim lagi:
 
    ```bash
-   sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions delete --ip 203.0.113.10
+   sudo docker compose -p sigrak-crowdsec exec crowdsec cscli decisions delete --ip 203.0.113.10
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
-   journalctl -t sigrak-crowdsec-cloudflare --since "-10min"
+   sudo journalctl -t sigrak-crowdsec-cloudflare --since "-10min"
    ```
 
 Uji lulus bila log memuat dua baris baru `cloudflare list updated`, tidak ada baris `Cloudflare refuses the update`, dan alamat itu hilang dari daftar di dasbor. Timer juga berjalan setiap menit, jadi salah satu baris bisa berasal dari timer.
@@ -184,7 +185,7 @@ Baris `Cloudflare cannot take the update yet (HTTP 429)` bukan kegagalan: kodeny
 1. Baca penolakannya:
 
    ```bash
-   journalctl -t sigrak-crowdsec-cloudflare -n 20
+   sudo journalctl -t sigrak-crowdsec-cloudflare -n 20
    ```
 
    Baris `Cloudflare refuses the update` berarti kode `10040`; lanjutkan ke langkah 2. Baris `Cloudflare cannot take the update yet` berarti kode lain; skrip mencoba lagi sendiri, jadi bagian ini tidak diperlukan. Kedua baris menulis waktu percobaan berikutnya.
@@ -208,14 +209,13 @@ Selama Cloudflare menolak, isi daftar di Cloudflare tidak berubah. Blokir baru t
 #### Memeriksa CrowdSec
 
 ```bash
-cd /opt/apps/sigrak/src
-sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml ps
-sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions list
-sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli alerts list
-sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli metrics
+sudo docker compose -p sigrak-crowdsec ps
+sudo docker compose -p sigrak-crowdsec exec crowdsec cscli decisions list
+sudo docker compose -p sigrak-crowdsec exec crowdsec cscli alerts list
+sudo docker compose -p sigrak-crowdsec exec crowdsec cscli metrics
 ```
 
-Setelah file di `deploy/crowdsec/` berubah (lewat `git pull`), jalankan `sigrak-setup.sh` lagi: skrip melihat konfigurasinya berubah dan membuat ulang kontainernya.
+Setelah file di `deploy/crowdsec/` berubah (lewat `sudo git -C /opt/apps/sigrak/src pull --ff-only`), jalankan `sigrak-setup.sh` lagi: skrip melihat konfigurasinya berubah dan membuat ulang kontainernya.
 
 ## VPS staging
 
@@ -228,7 +228,7 @@ Staging berjalan di VPS sendiri dengan label `sigrak-staging` dan domain `sigrak
 
 ## VPS cadangan
 
-Lapisan A dan B1–B2 yang sama dengan label `sigrak-2` (`sigrak-setup.sh` memberinya peran `standby` dan status bar tmux kuning), tanpa aplikasi berjalan. CrowdSec tetap dijalankan supaya siap saat VPS ini mengambil alih. Dijaga siap oleh runbook pemulihan darurat (R3): pulihkan backup, `docker compose up -d --wait`, pindahkan hostname aplikasi dari tunnel utama ke tunnel cadangan. Target: kembali dalam satu jam (D-405). Latih secara terjadwal.
+Lapisan A dan B1–B2 yang sama dengan label `sigrak-2` (`sigrak-setup.sh` memberinya peran `standby` dan status bar tmux kuning), tanpa aplikasi berjalan. CrowdSec tetap dijalankan supaya siap saat VPS ini mengambil alih. Dijaga siap oleh runbook pemulihan darurat (R3): pulihkan backup dan nyalakan aplikasi dengan `restore-from-backup.sh` ([pemulihan-darurat.md](pemulihan-darurat.md)), lalu pindahkan hostname aplikasi dari tunnel utama ke tunnel cadangan. Target: kembali dalam satu jam (D-405). Latih secara terjadwal.
 
 ## Urutan singkat
 

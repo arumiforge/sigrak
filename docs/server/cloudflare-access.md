@@ -32,7 +32,7 @@ Staging berjalan di VPS sendiri dengan domain sendiri, `sigrak.web.id` (D-487, D
 ## 2. Tunnel per VPS
 
 1. **Networks → Tunnels → Create a tunnel → Cloudflared**, beri nama sesuai label server (`sigrak-1`).
-2. Pilih Debian/Ubuntu, salin perintah `cloudflared service install <token>` dan jalankan di server (`setup.sh` sudah memasang `cloudflared`). Token tetap di server; jangan pernah ditempel di chat atau git.
+2. Pilih Debian/Ubuntu, salin perintah `sudo cloudflared service install <token>` dan jalankan di server (`setup.sh` sudah memasang `cloudflared`). Token tetap di server; jangan pernah ditempel di chat atau git.
 3. **Public hostnames** di tunnel: tambahkan satu baris per hostname dari `deploy/cloudflare/tunnel-ingress.yaml`, selalu menuju `127.0.0.1` (bukan `localhost`):
    - `ssh-<label>` → tipe **SSH** → `127.0.0.1:<port ssh>`
    - `konsol-<label>` → tipe **HTTP** → `127.0.0.1:9090`
@@ -171,13 +171,13 @@ Berkas peta (batas wilayah dalam format PMTiles) tidak berisi data pribadi. Kare
 3. **Batasi ke `maps/`**: bucket umum juga menyimpan file lain (gambar Kabar, aset buatan). Ganti ekspresi aturan WAF `Blokir jalur internal` dengan yang ada di `security-rules.yaml`, sehingga semua jalur di `peta.sigrak.com` selain `/maps/` diblokir. Slot aturan cadangan tetap kosong.
 4. **Caching → Cache Rules → Create rule** `Peta`: ekspresi dari `cache-rules.yaml`, **Eligible for cache**, Edge TTL **Use cache-control header if present**, Browser TTL **Respect origin**. Lama cache tiap berkas diatur oleh `maps:publish`: arsip satu tahun (`immutable`, karena namanya memuat hash isinya), `index.json` 60 detik.
 5. **`stack.env` produksi**: isi `MAPS_PUBLIC_BASE_URL=https://peta.sigrak.com/maps`. Bila `STORAGE_PUBLIC_S3_PREFIX` diisi, sisipkan prefiks itu sebelum `maps`. Deploy ulang tag yang sedang jalan supaya CSP mengizinkan asal ini. Di staging, biarkan kosong: aplikasi staging melayani berkas peta sendiri.
-6. **Unggah berkas peta** setiap kali `tiles.sh` membuat berkas baru. Salin folder `storage/public/maps` dari komputer tempat berkas dibuat ke server, misalnya ke `/opt/apps/sigrak/production/maps-upload`, lalu jalankan dari folder produksi (fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md)):
+6. **Unggah berkas peta** setiap kali `tiles.sh` membuat berkas baru. Salin folder `storage/public/maps` dari komputer tempat berkas dibuat ke folder home Anda di server lewat SFTP, sebagai `~/maps-upload`, lalu jalankan (fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md)):
 
    ```bash
-   dc run --rm -v /opt/apps/sigrak/production/maps-upload:/maps:ro web node ace maps:publish --from /maps
+   dc run --rm -v "$HOME/maps-upload:/maps:ro" web node ace maps:publish --from /maps
    ```
 
-   Arsip diunggah lebih dulu (arsip yang sudah ada dilewati), `index.json` paling akhir. Aplikasi memakai berkas baru paling lambat satu menit kemudian. Tambahkan `--dry-run` untuk melihat daftar berkas tanpa mengunggah. Setelah selesai, folder `maps-upload` boleh dihapus.
+   Arsip diunggah lebih dulu (arsip yang sudah ada dilewati), `index.json` paling akhir. Aplikasi memakai berkas baru paling lambat satu menit kemudian. Tambahkan `--dry-run` untuk melihat daftar berkas tanpa mengunggah. Setelah selesai, hapus folder itu: `rm -r ~/maps-upload`.
 7. **Periksa** dari komputer mana pun (ganti `<arsip>` dengan nama berkas `.pmtiles` dari keluaran perintah di atas):
 
    ```bash

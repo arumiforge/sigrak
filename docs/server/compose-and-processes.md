@@ -21,21 +21,21 @@ Isi folder satu lingkungan:
 | `deploys.log` | Satu baris per deploy: waktu dan tag |
 | `flags/` | File penanda nginx (halaman perbaikan, R3-04), mode `0755` |
 
-Perintah harian untuk satu lingkungan (dipakai di semua panduan sebagai `dc`):
+Perintah harian untuk satu lingkungan (dipakai di semua panduan sebagai `dc`). Folder lingkungan dan `stack.env` hanya bisa dibaca root, jadi `dc` memakai `sudo` dan path lengkap:
 
 ```bash
-cd /opt/apps/sigrak/production
-dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
+dc() { sudo docker compose -p sigrak-production -f /opt/apps/sigrak/production/deploy/compose.yaml --env-file /opt/apps/sigrak/production/stack.env "$@"; }
 dc ps
 ```
 
 Di VPS staging:
 
 ```bash
-cd /opt/apps/sigrak/staging
-dc() { docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml --env-file stack.env "$@"; }
+dc() { sudo docker compose -p sigrak-staging -f /opt/apps/sigrak/staging/deploy/compose.yaml -f /opt/apps/sigrak/staging/deploy/compose.staging.yaml --env-file /opt/apps/sigrak/staging/stack.env "$@"; }
 dc ps
 ```
+
+Fungsi `dc` hanya berlaku di terminal tempat Anda menempelnya. Setelah membuka terminal atau jendela tmux baru, tempel lagi barisnya sebelum memakai `dc`.
 
 ## Layanan per lingkungan
 
@@ -102,7 +102,7 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
   - `DB_USER` (`sigrak`): pemilik database. Hanya dipakai lewat koneksi `owner` yang disebut dengan jelas: migrasi (`migrate`), impor dan terbit kurikulum (`curriculum`), seeder, dan perintah data rujukan (`regions:import`, `calendar:import`, `layers:import-catalog`, `school-directory:import`). Bukan superuser.
   - `sigrak_app`, `sigrak_staff`, `sigrak_staff_readonly`: peran grup yang dipakai migrasi dan RLS.
   - `DB_APP_USER` (`sigrak_app_user`): login aplikasi dan koneksi bawaan (R3-12). `web`, `exam`, semua worker, dan `scheduler` hanya memakai login ini, jadi RLS selalu berlaku. Anggota `sigrak_app`, dan anggota kedua peran staf tanpa pewarisan (hanya lewat `SET LOCAL ROLE`). Tabel migrasi (`adonis_schema`) tidak bisa dibaca login ini.
-  - Cek cepat: `dc exec postgres psql -U postgres -d "$DB_DATABASE" -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"`. Saat aplikasi berjalan normal, koneksi dari PgBouncer hanya milik `sigrak_app_user`; `sigrak` hanya muncul selama migrasi atau perintah pemilik.
+  - Cek cepat: `dc exec postgres sh -c 'psql -U postgres -d "$DB_DATABASE" -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"'`. Saat aplikasi berjalan normal, koneksi dari PgBouncer hanya milik `sigrak_app_user`; `sigrak` hanya muncul selama migrasi atau perintah pemilik.
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.
@@ -148,7 +148,7 @@ Setiap merge ke `main` membangun image, memindainya dengan Trivy, lalu menaruhny
 
 Dengan perintah singkat di akun admin ([terminal-zsh-neovim.md](terminal-zsh-neovim.md#perintah-singkat)), ketiga perintah di atas menjadi `deploy staging <tag>`, `deploy production <tag>`, dan `deploy production --rollback`. `latest-tag` mengambil perubahan repo di `/opt/apps/sigrak/src`, lalu menampilkan tag commit `main` terbaru. Deploy sebuah tag hanya setelah run *Image* untuk commit itu hijau; sebelum itu image-nya belum ada di GHCR.
 
-Sebelum deploy pertama: `git -C /opt/apps/sigrak/src fetch` harus berhasil (deploy key baca-saja), `docker login ghcr.io` sudah dilakukan, dan `stack.env` sudah lengkap, termasuk blok `BACKUP_*` (compose menolak jalan tanpa itu). Segera setelah deploy pertama, jalankan `backup-setup.sh` ([backup-dan-pemulihan.md](backup-dan-pemulihan.md) bagian "Pemasangan pertama"): sampai *stanza* pgBackRest dibuat, WAL menunggu di `pg_wal` dan `check-app` menandainya.
+Sebelum deploy pertama: `sudo git -C /opt/apps/sigrak/src fetch` harus berhasil (deploy key baca-saja), `sudo docker login ghcr.io` sudah dilakukan, dan `stack.env` sudah lengkap, termasuk blok `BACKUP_*` (compose menolak jalan tanpa itu). Segera setelah deploy pertama, jalankan `backup-setup.sh` ([backup-dan-pemulihan.md](backup-dan-pemulihan.md) bagian "Pemasangan pertama"): sampai *stanza* pgBackRest dibuat, WAL menunggu di `pg_wal` dan `check-app` menandainya.
 
 Langkah `deploy.sh <env> <tag>`:
 

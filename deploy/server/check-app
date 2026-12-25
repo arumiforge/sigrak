@@ -146,9 +146,9 @@ for env in production staging; do
                 ok "${env}: ${total} container(s) running and healthy"
             else
                 bad "${env}: not running or not healthy: ${broken}"
-                files="-f deploy/compose.yaml"
-                [[ "$env" == staging ]] && files+=" -f deploy/compose.staging.yaml"
-                next "cd ${dir} && docker compose -p ${project} ${files} --env-file stack.env ps   # then: logs <service>"
+                files="-f ${dir}/deploy/compose.yaml"
+                [[ "$env" == staging ]] && files+=" -f ${dir}/deploy/compose.staging.yaml"
+                next "sudo docker compose -p ${project} ${files} --env-file ${dir}/stack.env ps   # then: logs <service>"
             fi
         fi
     fi
@@ -165,7 +165,7 @@ for env in production staging; do
         ok "${env}: last backup $(human "$age") ago"
     else
         bad "${env}: last backup $(human "$age") ago (more than ${BACKUP_MAX_HOURS} h)"
-        next "Check the ${env} backup job: journalctl -u 'sigrak-backup*' --since -2d   (docs/server/backup-dan-pemulihan.md)"
+        next "Check the ${env} backup job: sudo journalctl -u 'sigrak-backup*' --since -2d   (docs/server/backup-dan-pemulihan.md)"
     fi
 
     [[ "$DOCKER_UP" == 1 ]] || continue
@@ -236,7 +236,7 @@ for path in "$APPS_ROOT" /var/lib/docker; do
         ok "Disk: ${free_pct} % free on ${path}"
     else
         bad "Disk: only ${free_pct} % free on ${path} (keep at least ${DISK_MIN_FREE_PCT} %)"
-        next "sudo du -sh ${ROOT}/*/backups; docker system df   (docs/server/runbook-insiden.md, disk)"
+        next "sudo bash -c 'du -sh ${ROOT}/*/backups'; docker system df   (docs/server/runbook-insiden.md, disk)"
     fi
 done
 
@@ -249,7 +249,7 @@ else
     IFS=$'\t' read -r l_ts _ l_cpus l_mem l_bmb l_bstate < <(tail -n 1 "$hr")
     if ((NOW - ${l_ts:-0} > 900)); then
         bad "Host resources: last sample $(human $((NOW - ${l_ts:-0}))) ago (the 5-minute timer is not running?)"
-        next "systemctl status sigrak-host-resources.timer; journalctl -u sigrak-host-resources.service -n 20"
+        next "sudo systemctl status sigrak-host-resources.timer; sudo journalctl -u sigrak-host-resources.service -n 20"
     fi
     read -r s_avg s_n s_max < <(awk -F'\t' -v t=$((NOW - 3600)) '$1 >= t && $2 != "-" {s += $2; n++; if ($2 > m) m = $2}
         END {if (n) printf "%.1f %d %.1f\n", s / n, n, m; else print "- 0 -"}' "$hr")
@@ -354,7 +354,7 @@ if have systemctl && [[ -d /run/systemd/system ]]; then
             ok "Timer ${unit}: last run fine"
         else
             bad "Timer ${unit}: last run failed"
-            next "journalctl -u ${unit}.service -n 30"
+            next "sudo journalctl -u ${unit}.service -n 30"
         fi
     done
 fi
@@ -383,7 +383,7 @@ elif [[ -f "$cf_env" ]] && grep -qE '^CF_API_TOKEN=.+' "$cf_env" && grep -qE '^C
         todo "Cloudflare could not take the last CrowdSec update yet (HTTP 429); the sync tries again after ${cf_until_text}"
     elif [[ "$cf_code" == other ]]; then
         bad "Cloudflare has taken no CrowdSec update for $(human "$((NOW - cf_since))") (HTTP 429): new bans stay local, next try after ${cf_until_text}"
-        next "journalctl -t sigrak-crowdsec-cloudflare -n 20"
+        next "sudo journalctl -t sigrak-crowdsec-cloudflare -n 20"
     else
         ok "CrowdSec bans reach Cloudflare (token and list set)"
     fi

@@ -57,7 +57,14 @@ Uji lengkap memakan waktu sekitar 20–30 menit: sekitar 5 menit CPU, 3 menit RA
 
 Di akhir, skrip mencetak blok **REPORT** di antara dua garis. Salin seluruh blok itu, termasuk baris `VERDICT`, lalu tempel ke sesi Claude. Blok ini pendek dan tidak memuat IP atau nama host.
 
-Bila diminta laporan lengkap, unduh `/root/sigrak-bench-<tanggal>.txt` lewat SFTP. Isinya sudah dibersihkan dari IP, nama host, MAC, nomor seri, dan UUID, tetapi tetap simpan di tempat pribadi.
+Bila diminta laporan lengkap, salin dulu ke folder home Anda, karena SFTP dengan akun Anda tidak bisa membuka `/root`. Salinannya hanya bisa dibaca akun Anda:
+
+```bash
+sudo bash -c 'ls /root/sigrak-bench-*.txt'
+sudo install -m 600 -o "$USER" /root/sigrak-bench-<tanggal>.txt ~/
+```
+
+Unduh `sigrak-bench-<tanggal>.txt` dari folder home lewat SFTP, lalu hapus salinannya di server: `rm ~/sigrak-bench-<tanggal>.txt`. Isinya sudah dibersihkan dari IP, nama host, MAC, nomor seri, dan UUID, tetapi tetap simpan di tempat pribadi.
 
 ## 5. Cara membaca hasil
 
@@ -124,7 +131,7 @@ Di kernel Ubuntu 26.04, driver `virtio_balloon` **tertanam di kernel**, bukan mo
 | `[!!] RAM: … below the 24 GB sold` atau `MemTotal dropped …` | RAM berkurang: balloon atau memori dicabut oleh host. |
 | `[!!] Memory balloon: the host holds … MB` | Balloon sedang menahan RAM kita. |
 | `[--] Memory balloon: blocked, but the driver stays active until the next reboot` | Blokir sudah dipasang, berlaku setelah reboot berikutnya. |
-| `[!!] Host resources: last sample … ago` | Timer tidak berjalan: `systemctl status sigrak-host-resources.timer`. |
+| `[!!] Host resources: last sample … ago` | Timer tidak berjalan: `sudo systemctl status sigrak-host-resources.timer`. |
 
 Angka pembanding diambil dari spesifikasi D-496 (`EXPECTED_VCPU=8`, `EXPECTED_RAM_GB=24`). Untuk server dengan spesifikasi lain, jalankan `sudo EXPECTED_VCPU=<n> EXPECTED_RAM_GB=<n> /opt/apps/sigrak/check-app`.
 

@@ -6,6 +6,7 @@
 # SIGRAK: reports whether SSH is open on a public IPv4 or closed and reached only through the tunnel (D-496).
 # SIGRAK: shows Docker's address pools and flags a pool or network that covers SIGRAK's fixed subnets
 # 172.31.230-253.0/24 (D-681).
+# SIGRAK: printed commands that need root start with sudo, since the admin works from an own account (RS-143).
 #
 # Server check: where is this server on the way to running apps, and what is the next command?
 # Read-only: it changes nothing, so it is safe on any server, fresh or busy (Fondasi F-002).
@@ -200,7 +201,7 @@ case "$DOCKER_SRC" in
             DOCKER_UP=1
             ok "Engine $(docker version -f '{{.Server.Version}}' 2>/dev/null) is running"
         else
-            bad "The Docker engine does not answer (systemctl status docker)."
+            bad "The Docker engine does not answer (sudo systemctl status docker)."
         fi
         if docker compose version >/dev/null 2>&1; then
             ok "Compose $(docker compose version --short 2>/dev/null)"
@@ -362,7 +363,7 @@ if have cloudflared; then
         TUNNEL=1
         ok "cloudflared runs as a service (tunnel connected)"
     else
-        todo "cloudflared installed, tunnel not connected yet (cloudflared service install <token>)."
+        todo "cloudflared installed, tunnel not connected yet (sudo cloudflared service install <token>)."
     fi
 else
     todo "cloudflared not installed (setup.sh installs it)."
@@ -450,7 +451,7 @@ D="${DOMAIN:-<domain>}"
 STATE="" ; NEXT=()
 if [ "$DOCKER_SRC" = snap ]; then
     STATE="S0x  Docker from snap (blocker)"
-    NEXT=("Move or stop the snap containers, then: snap remove docker   (docs/fondasi/server-playbook.md, 'Docker from snap')"
+    NEXT=("Move or stop the snap containers, then: sudo snap remove docker   (docs/fondasi/server-playbook.md, 'Docker from snap')"
           "Then run this check again.")
 elif [ "$SETUP_DONE" = 0 ]; then
     allow=""; [ -z "$OTHER_PUBLIC" ] || allow=" ALLOW_PORTS=\"$OTHER_PUBLIC\""
@@ -464,7 +465,7 @@ elif [ "$SETUP_DONE" = 0 ]; then
     NEXT+=("sudo DOMAIN=$D ADMIN_USER=<name>$allow bash setup.sh")
 elif [ "$TUNNEL" = 0 ]; then
     STATE="S1   Base ready, tunnel not connected"
-    NEXT=("Cloudflare Zero Trust → Networks → Tunnels → Create → run: cloudflared service install <token>"
+    NEXT=("Cloudflare Zero Trust → Networks → Tunnels → Create → run: sudo cloudflared service install <token>"
           "Routes and Access: docs/server/cloudflare-access.md (server-setup-flow.md, steps A3-A4)")
 elif [ "$APPS_COUNT" = 0 ] && [ -z "$(ls "$APPS_ROOT"/*/check-app 2>/dev/null)" ]; then
     STATE="S2   Server ready for apps"

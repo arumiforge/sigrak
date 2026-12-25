@@ -117,17 +117,33 @@ Untuk R2 tidak ada versioning: objek terkunci tidak bisa dihapus sama sekali. Ka
 
 ### Menguji dan memasang di IDCloudHost
 
-Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata sandi di terminal; jangan disimpan di berkas. Bucket backup **dibuat oleh perintah ini**, bukan di panel: bucket dari panel tidak bisa diberi Object Lock.
+Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata sandi di terminal; jangan disimpan di berkas. Bila shell Anda zsh (akun admin di server), jalankan `bash` dulu, karena `read -p` di zsh berarti lain. Bucket backup **dibuat oleh perintah ini**, bukan di panel: bucket dari panel tidak bisa diberi Object Lock.
 
 Gambar aws-cli dipatok ke 2.22.x. Versi 2.23 ke atas mengirim checksum CRC32 lewat unggahan *chunked*, dan IDCloudHost (Ceph) menolaknya: `MissingContentLength` saat unggah dan `Missing required header: Content-MD5` saat memasang lifecycle (D-513).
 
 `MODE=COMPLIANCE` di bawah untuk IDCloudHost (produksi). Untuk B2 (staging), ganti dengan `MODE=GOVERNANCE`.
 
+Isi keempat nilai satu per satu: tempel satu baris, isi nilainya, lalu tekan Enter. Baru lanjut ke baris berikutnya. Secret key tidak tampil di layar.
+
 ```bash
 read -rp 'Endpoint (tanpa https://): ' S3_HOST
+```
+
+```bash
 read -rp 'Bucket backup baru: ' BUCKET
+```
+
+```bash
 read -rp 'Access key (sigrak-1-backup): ' AWS_ACCESS_KEY_ID
+```
+
+```bash
 read -rsp 'Secret key: ' AWS_SECRET_ACCESS_KEY; echo
+```
+
+Setelah keempatnya terisi, jalankan di terminal yang sama:
+
+```bash
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=us-east-1
 MODE=COMPLIANCE
 aws() { docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
@@ -264,19 +280,18 @@ Selain itu `deploy.sh` menjalankan `backup-pre-deploy.sh` sebelum migrasi: backu
 
 ```bash
 systemctl list-timers 'sigrak-*'
-journalctl -u 'sigrak-backup-db@production' --since -2d
+sudo journalctl -u 'sigrak-backup-db@production' --since -2d
 ```
 
 ## Memeriksa backup
 
 ```bash
-cd /opt/apps/sigrak/production
 PG=$(docker ps -q --filter label=com.docker.compose.project=sigrak-production --filter label=com.docker.compose.service=postgres)
 docker exec -u postgres "$PG" pgbackrest --stanza=sigrak info
 docker exec -u postgres "$PG" pgbackrest --stanza=sigrak check
-sudo deploy/server/backup-wal-check.sh production
-cat backups/state/last-backup.json backups/state/restore-drill.json
-tail backups/state/restore-drill.log
+sudo /opt/apps/sigrak/production/deploy/server/backup-wal-check.sh production
+sudo cat /opt/apps/sigrak/production/backups/state/last-backup.json /opt/apps/sigrak/production/backups/state/restore-drill.json
+sudo tail /opt/apps/sigrak/production/backups/state/restore-drill.log
 ```
 
 Yang diharapkan dari `info`: `status: ok`, backup penuh tidak lebih dari 7 hari, dan baris `wal archive min/max` per repositori. Snapshot restic terlihat di Backrest (repositori `production-local` dan `production-offsite`).
@@ -300,7 +315,7 @@ Menjalankan sendiri dan melihat hasilnya sebelum dihapus:
 
 ```bash
 sudo /opt/apps/sigrak/production/deploy/server/restore-drill.sh production --keep
-docker exec -it -u postgres sigrak-drill-production psql -d "$(grep '^DB_DATABASE=' /opt/apps/sigrak/production/stack.env | cut -d= -f2)"
+docker exec -it -u postgres sigrak-drill-production psql -d "$(sudo grep '^DB_DATABASE=' /opt/apps/sigrak/production/stack.env | cut -d= -f2)"
 docker rm -f sigrak-drill-production; docker volume rm sigrak-drill-production
 ```
 
@@ -312,10 +327,10 @@ Selalu pulihkan ke **tempat baru** dulu, periksa, baru ganti. Jangan menimpa dat
 
 ### Ke waktu tertentu (salah hapus, migrasi rusak)
 
-Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC).
+Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC). Siapkan dulu fungsi `dc` di terminal ini ([compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan)).
 
 1. Hentikan aplikasi supaya tidak ada tulisan baru (`dc stop web exam worker-ai worker-exports worker-default scheduler`) dan umumkan di halaman status.
-2. Simpan data yang sekarang: `docker exec -u postgres "$PG" pgbackrest --stanza=sigrak --repo=1 --type=incr backup`.
+2. Simpan data yang sekarang: `dc exec -u postgres postgres pgbackrest --stanza=sigrak --repo=1 --type=incr backup`.
 3. Hentikan PostgreSQL dan pulihkan di tempat yang sama dengan `--delta` (hanya berkas yang berbeda yang ditulis ulang):
 
     ```bash
@@ -334,7 +349,7 @@ Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC).
     dc up -d --wait
     ```
 
-5. Jalankan backup penuh baru: `sudo deploy/server/backup-db.sh production full` (setelah pemulihan PostgreSQL memulai *timeline* baru).
+5. Jalankan backup penuh baru: `sudo /opt/apps/sigrak/production/deploy/server/backup-db.sh production full` (setelah pemulihan PostgreSQL memulai *timeline* baru).
 
 ### Server hilang (ke VPS cadangan)
 
@@ -350,14 +365,21 @@ Tanpa `--target`, pgBackRest memutar semua WAL yang ada sampai ujung arsip. Bila
 
 ### File dari restic
 
-Lewat Backrest: pilih repositori → snapshot → **Restore** ke `/restore` (folder `BACKREST_RESTORE_DIR` di server), periksa, lalu salin ke tempatnya. Lewat terminal:
+Lewat Backrest: pilih repositori → snapshot → **Restore** ke `/restore` (folder `BACKREST_RESTORE_DIR` di server), periksa, lalu salin ke tempatnya. Lewat terminal, jalankan dulu baris ini. Baris ini menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya:
 
 ```bash
-sudo docker run --rm -e RESTIC_PASSWORD -v /opt/apps/sigrak/production/backups/restic:/repo:ro \
+read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD
+```
+
+Tempel password itu, lalu tekan Enter. Setelah itu, jalankan di terminal yang sama:
+
+```bash
+sudo --preserve-env=RESTIC_PASSWORD docker run --rm -e RESTIC_PASSWORD \
+  -v /opt/apps/sigrak/production/backups/restic:/repo:ro \
   -v /root/restore:/restore restic/restic:0.20.0 --no-lock -r /repo restore latest --target /restore --include /host/etc/ssh
 ```
 
-`RESTIC_PASSWORD` diisi dulu dengan `read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD`. Path di snapshot diawali `/host` karena restic membaca server lewat `/host`.
+`--preserve-env` diperlukan karena `sudo` membuang variabel dari terminal Anda. Hasilnya ada di `/root/restore`, yang hanya bisa dibuka dengan `sudo`, misalnya `sudo ls -R /root/restore`. Setelah selesai, hapus dengan `sudo rm -r /root/restore`, lalu jalankan `unset RESTIC_PASSWORD`. Path di snapshot diawali `/host` karena restic membaca server lewat `/host`.
 
 ## Salinan bulanan
 
@@ -379,7 +401,13 @@ rclone check sigrak-r2:<bucket R2>/sigrak-production/2026-12 /path/disk-backup/s
 
 `rclone check` harus berakhir dengan `0 differences found`. Simpan tiga bulan terakhir di disk, hapus yang lebih lama. Disk ini menyimpan data pribadi murid yang terenkripsi: simpan di tempat terkunci, jangan dipinjamkan, dan jangan pernah menyimpan `BACKUP_PG_CIPHER_PASS` atau `BACKUP_RESTIC_PASSWORD` di disk yang sama.
 
-Menguji salinan di disk (perlu Docker, misalnya di Linux atau WSL):
+Menguji salinan di disk (perlu Docker, misalnya di Linux atau WSL). Jalankan dulu baris ini. Baris ini menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya:
+
+```bash
+read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD
+```
+
+Tempel password itu, lalu tekan Enter. Setelah itu, jalankan di terminal yang sama:
 
 ```bash
 docker run --rm -e RESTIC_PASSWORD -v /path/disk-backup/sigrak/2026-12/restic:/repo:ro \

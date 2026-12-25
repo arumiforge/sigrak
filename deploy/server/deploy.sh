@@ -49,9 +49,9 @@
 #                          release's (local tests only, e.g. a test S3 CA)
 #
 # Day-to-day commands for the same environment (after a deploy):
-#   cd /opt/apps/sigrak/production
-#   dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
-#   (staging: -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml)
+#   e=/opt/apps/sigrak/production   # readable by root only, hence sudo
+#   dc() { sudo docker compose -p sigrak-production -f "$e/deploy/compose.yaml" --env-file "$e/stack.env" "$@"; }
+#   (staging: -p sigrak-staging, and -f "$e/deploy/compose.staging.yaml" after compose.yaml)
 set -euo pipefail
 
 usage() {
@@ -94,9 +94,9 @@ wait_timeout=${DEPLOY_WAIT_TIMEOUT:-300}
 for tool in docker git jq curl flock tar; do
   command -v "$tool" >/dev/null || fail "$tool is not installed"
 done
-[[ -f $stack_env ]] || fail "$stack_env not found. NEXT: run sigrak-setup.sh, or copy deploy/stack.env.example and fill it"
+[[ -f $stack_env ]] || fail "$stack_env not found. NEXT: sudo bash $src/deploy/server/sigrak-setup.sh, or copy deploy/stack.env.example and fill it"
 if [[ $(stat -c %a "$stack_env") != 600 ]]; then
-  info "$stack_env should be mode 600. NEXT: chmod 600 $stack_env"
+  info "$stack_env should be mode 600. NEXT: sudo chmod 600 $stack_env"
 fi
 
 # Reads one KEY=value from stack.env (the last one wins, as in Compose).
@@ -136,7 +136,7 @@ on_exit() {
     sync_deploy_dir "$old_release"
   fi
   if [[ -n $current_tag ]]; then
-    echo "NEXT: check \`dc ps\` and \`dc logs --tail=200 <service>\`; to return fully: $0 $env_name $current_tag" >&2
+    echo "NEXT: check \`dc ps\` and \`dc logs --tail=200 <service>\`; to return fully: sudo $0 $env_name $current_tag   (dc: docs/server/compose-and-processes.md)" >&2
   fi
 }
 trap on_exit EXIT
@@ -229,7 +229,7 @@ fi
 
 # --- 2. Image ---------------------------------------------------------------------
 if ! docker image inspect "$image:$tag" >/dev/null 2>&1; then
-  docker pull --quiet "$image:$tag" >/dev/null || fail "cannot pull $image:$tag. NEXT: docker login ghcr.io on this server"
+  docker pull --quiet "$image:$tag" >/dev/null || fail "cannot pull $image:$tag. NEXT: sudo docker login ghcr.io on this server"
 fi
 ok "image $image:$tag"
 
@@ -381,7 +381,7 @@ for _ in $(seq 1 30); do
   fi
   sleep 2
 done
-[[ $healthy == 1 ]] || fail "/healthz through nginx (127.0.0.1:$port) did not answer within 60 s. NEXT: dc logs --tail=100 nginx web"
+[[ $healthy == 1 ]] || fail "/healthz through nginx (127.0.0.1:$port) did not answer within 60 s. NEXT: dc logs --tail=100 nginx web   (dc: docs/server/compose-and-processes.md)"
 ok "app.$domain/healthz answers through nginx (127.0.0.1:$port)"
 
 # --- 8. Record the release ------------------------------------------------------------------

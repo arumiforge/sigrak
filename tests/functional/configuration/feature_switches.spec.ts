@@ -24,7 +24,7 @@ import { POWERS } from '#staff/powers'
 import env from '#start/env'
 import { inertiaPage, postForm, signIn } from '#tests/accounts'
 import type StaffUser from '#models/staff_user'
-import { createSchool, createStaff, currentCode, testRegions } from '#tests/helpers'
+import { createSchool, createStaff, testRegions } from '#tests/helpers'
 import {
   featureTargetRow,
   freshOwnerCode,
@@ -290,8 +290,9 @@ test.group('Configuration | feature switches, change flow', (group) => {
     const code = await freshOwnerCode(owner)
     const first = await propose(staffOf(owner), [turn(global, false)], { code })
     assert.equal(first.status, 'applied')
+    // The same code again: its step is used, though still in the accepted window.
     assert.equal(
-      await refusal(propose(staffOf(owner), [turn(global, true)], { code: currentCode(owner) })),
+      await refusal(propose(staffOf(owner), [turn(global, true)], { code })),
       'code_wrong'
     )
     assert.equal(await field('global', 'state'), 'off')
