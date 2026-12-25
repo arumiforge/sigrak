@@ -1,12 +1,12 @@
 # RS-91 — Pupil data for attendance
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (parts a and b1 done; b2 and c todo)
+- **Status:** in-progress (parts a and b1 done; b2 in progress; c todo)
 - **Tier:** high (D-542): personal data of children, RLS, migrations
-- **Owner:** open for b2 (part a done in igi/charming-curie-d3yn6n, b1 in igi/nice-noether-7in2b6)
+- **Owner:** pw/quirky-planck-wsnyqc for b2 (part a done in igi/charming-curie-d3yn6n, b1 in igi/nice-noether-7in2b6)
 - **Agents and skills:** orchestrator; `database` (migrations, RLS, DB tests), `backend` (models, registry settings, enrolment service, import, routes, tests), `frontend` (import page, later the pupil pages); reviewers `qa` and `security` (D-542); skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (personal data, uploads, NISN, phone), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review` (D-540)
 - **Approver:** developer (database, backend, security, D-541); the owner merges
-- **Approving PR:** the part's PR (part a: arumiforge/sigrak#225; part b1: arumiforge/sigrak#230)
+- **Approving PR:** the part's PR (part a: arumiforge/sigrak#225; part b1: arumiforge/sigrak#230; part b2: this branch's PR)
 - **Depends on:** RS-90 (`docs/drafts/attendance-design.md` §3, §9, §12), RS-73…RS-77 (settings registry, feature switches), RS-45 (Profil Jenjang)
 - **Can run in parallel with:** RS-92 (owns `app/configuration/registry/schools_users.ts`), RS-46 part d, RS-130
 - **Context budget:** large overall, split into parts a, b, c (D-556); part a medium (100–200K) with the build in sub-agents. Part b estimated large (about 300K: a new import path with a library, validation and logs, plus list and detail pages with field rules), so it is split: **b1** import (medium, about 150K, build in sub-agents) and **b2** pupil list and detail pages (medium, 100–150K)
@@ -29,7 +29,7 @@ Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-61
 |---|---|---|
 | a | Migrations with RLS (`students`, `enrollments`, `student_custom_fields`, `student_custom_values`, `student_photos`, `student_data_logs`), models, enrolment invariants, registry settings in `app/configuration/registry/students.ts`, `data-model.md` rows for students and enrollments, tests | done (#225) |
 | b1 | Excel import that adds and updates pupils (D-150, D-614, D-686, D-687): template with Indonesian headings, preview with a validation report, *Simpan*, NISN and phone rules, NIS unique index, `student_data_logs` with `group_id`, class placement; routes `start/routes/students.ts`, lang `resources/lang/id/students.json` (every `students.errors.*` reason), the import page; NISN clash and `deleteClass` 23001 mapped | done |
-| b2 | Pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), nav item, link to the import, export of the pupil list in the import layout (D-150) | todo |
+| b2 | Pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), nav item, link to the import, export of the pupil list in the import layout (D-150), correcting NISN and NIS on the pupil page | in-progress |
 | c | Leaving and entering through the D-304 draft with effective date and recount from it, "Salah input", custom column editor (cap per school, sensitive-word check), parent WhatsApp number masked (D-608), photos behind `features.student_photos` (private disk, metadata stripped, deleted on leaving, D-613) | todo |
 
 Parts b1, b2 and c each need their own session; c may split again (draft flow vs custom columns and photos). Custom-column values in the import come with part c (its column editor).
