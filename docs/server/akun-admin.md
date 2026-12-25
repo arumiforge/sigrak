@@ -57,7 +57,7 @@ Catatan grup `docker`: anggota grup ini praktis setara root (bisa menjalankan ko
 
 ## Setelah akun admin jadi
 
-- Kerja harian selalu dengan akun `arumi`. Perintah root diawali `sudo`, misalnya `sudo docker compose ps` atau `sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh` (alias `check`).
+- Kerja harian selalu dengan akun `arumi`. Perintah root diawali `sudo`, misalnya `sudo docker ps` atau `sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh` (alias `check`).
 - Profil Bitvise root disimpan sebagai cadangan darurat saja.
 - Root tetap boleh login **hanya dengan kunci**: `setup.sh` mematikan login password setelah kunci terbukti. Jangan matikan login root sama sekali sebelum akun admin terbukti di kedua server; itu jalan masuk terakhir.
 - Pengembang lain: masing-masing dibuat akunnya sendiri dengan cara B, dengan public key **mereka sendiri** di `~/.ssh/authorized_keys` akun mereka (tidak menyalin milik root). Saat seseorang berhenti: `sudo deluser --remove-home <nama>` dan hapus kuncinya dari daftar kunci ([bitvise.md](bitvise.md) bagian E).

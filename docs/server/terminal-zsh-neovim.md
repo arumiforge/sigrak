@@ -1,6 +1,6 @@
 # Terminal yang nyaman: zsh dan Neovim
 
-Untuk kerja harian di terminal server lewat Bitvise: memeriksa server (`free -h`, `df -h`, `docker compose ps`), melihat log, menjalankan deploy. Bukan untuk mengedit kode aplikasi; kode dan konfigurasi diubah lewat repo dan PR.
+Untuk kerja harian di terminal server lewat Bitvise: memeriksa server (`free -h`, `df -h`, `docker ps`), melihat log, menjalankan deploy. Bukan untuk mengedit kode aplikasi; kode dan konfigurasi diubah lewat repo dan PR.
 
 zsh dan Neovim hanya memakai beberapa MB RAM per sesi, jadi tidak memberatkan server.
 
@@ -123,13 +123,15 @@ Pilih tema sederhana (misalnya `robbyrussell`) dan sedikit plugin (`git`, `docke
 ```bash
 free -h                     # memory
 df -h                       # disk
-dps                         # containers of the current compose project
-dlogs web                   # follow the web logs
+dc ps                       # SIGRAK containers and their health
+dc logs -f --tail=100 web   # follow the web logs
 check                       # server check (base/check.sh), expect S9
 tmux new -A -s deploy
 latest-tag                  # pull the repo, print the newest tag and its title
 deploy production <tag>     # only once the Actions Image run of that commit is green
 ```
+
+Fungsi `dc` tidak ada di `~/.zshrc`: tempel dulu barisnya dari [compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan) di setiap terminal baru. `dps` dan `dlogs` tidak bisa dipakai untuk SIGRAK, karena keduanya hanya membaca `compose.yaml` di folder tempat Anda berada, sedangkan folder produksi hanya bisa dibuka root. Pakai keduanya untuk aplikasi lain yang foldernya bisa Anda buka.
 
 Deploy dan pekerjaan panjang selalu di dalam tmux ([terminal-safety.md](terminal-safety.md)).
 

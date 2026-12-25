@@ -27,7 +27,7 @@ dc() { sudo docker compose -p sigrak-staging -f /opt/apps/sigrak/staging/deploy/
 sudo grep -E '^(APP_ENV|APP_DOMAIN)=' /opt/apps/sigrak/staging/stack.env   # harus APP_ENV=staging dan domain staging
 ```
 
-Setelah mengubah `stack.env`, jalankan `dc up -d --wait` supaya kontainer membaca nilai baru.
+Setelah mengubah `stack.env`, jalankan `dc up -d --wait` supaya kontainer membaca nilai baru. Di terminal baru, tempel lagi baris `dc` di atas sebelum memakai perintah di bawah.
 
 ## Mengisi pertama kali
 

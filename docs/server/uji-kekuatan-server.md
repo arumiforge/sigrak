@@ -57,7 +57,14 @@ Uji lengkap memakan waktu sekitar 20–30 menit: sekitar 5 menit CPU, 3 menit RA
 
 Di akhir, skrip mencetak blok **REPORT** di antara dua garis. Salin seluruh blok itu, termasuk baris `VERDICT`, lalu tempel ke sesi Claude. Blok ini pendek dan tidak memuat IP atau nama host.
 
-Bila diminta laporan lengkap, unduh `/root/sigrak-bench-<tanggal>.txt` lewat SFTP. Isinya sudah dibersihkan dari IP, nama host, MAC, nomor seri, dan UUID, tetapi tetap simpan di tempat pribadi.
+Bila diminta laporan lengkap, salin dulu ke folder home Anda, karena SFTP dengan akun Anda tidak bisa membuka `/root`. Salinannya hanya bisa dibaca akun Anda:
+
+```bash
+sudo bash -c 'ls /root/sigrak-bench-*.txt'
+sudo install -m 600 -o "$USER" /root/sigrak-bench-<tanggal>.txt ~/
+```
+
+Unduh `sigrak-bench-<tanggal>.txt` dari folder home lewat SFTP, lalu hapus salinannya di server: `rm ~/sigrak-bench-<tanggal>.txt`. Isinya sudah dibersihkan dari IP, nama host, MAC, nomor seri, dan UUID, tetapi tetap simpan di tempat pribadi.
 
 ## 5. Cara membaca hasil
 

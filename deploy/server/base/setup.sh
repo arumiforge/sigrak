@@ -9,6 +9,7 @@
 # SIGRAK: cloudflared gets CPUWeight=400 through a systemd drop-in, SIGRAK's CPU weight (D-671).
 # SIGRAK: Docker's default-address-pools 172.24.0.0/14 in /24s, clear of SIGRAK's fixed subnets
 # 172.31.230-253.0/24; Docker restarts while containers run only with RESTART_DOCKER=1 (D-681).
+# SIGRAK: printed commands that need root start with sudo, since the admin works from an own account (RS-143).
 #
 # Preparation of an Ubuntu Server 26.04 for Docker app stacks (server layer A, Fondasi F-002, F-015).
 # Config files written here are named "*sigrak-base*" (D-511), apart from layer B's "*-sigrak*" files.
@@ -186,7 +187,7 @@ if command -v snap >/dev/null && snap list docker >/dev/null 2>&1; then
     # Two Docker engines on one host fight over the socket and iptables; moving containers is a
     # decision for the developer (docs/fondasi/server-playbook.md, "Docker from snap").
     DOCKER_OK=0
-    warn "Docker from snap is installed: Docker steps skipped. Move its containers, 'snap remove docker', then run this again."
+    warn "Docker from snap is installed: Docker steps skipped. Move its containers, 'sudo snap remove docker', then run this again."
 elif pkg_installed docker-ce; then
     say "Docker's own packages (docker-ce) are installed; adding any missing plugin."
     pkg_installed docker-compose-plugin || apt_get install -y -q docker-compose-plugin
@@ -268,7 +269,7 @@ if [ "$DOCKER_OK" = 1 ]; then
     elif [ "$DJ_VALID" = 1 ]; then
         say "daemon.json already has live-restore, log limits and the address pools (D-681)."
         if [ "$DOCKER_ACTIVE" = 1 ] && [ -z "$LIVE_POOLS" ] && [ "$RESTART_DOCKER" = 1 ]; then
-            warn "RESTART_DOCKER=1: this Docker does not report its address pools, so it was not restarted. If it has not been restarted since daemon.json changed: systemctl restart docker"
+            warn "RESTART_DOCKER=1: this Docker does not report its address pools, so it was not restarted. If it has not been restarted since daemon.json changed: sudo systemctl restart docker"
         fi
     fi
     if [ "$PENDING" = 1 ]; then
@@ -311,7 +312,7 @@ fi
 if systemctl is-active --quiet cloudflared 2>/dev/null; then
     say "cloudflared is running."
 else
-    say "Installed; the tunnel is connected later with 'cloudflared service install <token>'."
+    say "Installed; the tunnel is connected later with 'sudo cloudflared service install <token>'."
 fi
 
 step "cloudflared CPU weight (SIGRAK first, D-671)"
@@ -468,7 +469,7 @@ case "$CLOSE_SSH" in
     0) ;;
     *)
         if [ "$prev_ssh_public" = closed ] && [ -n "$CALLER_SSH" ] && [ "$VIA_TUNNEL" = 0 ]; then
-            warn "SSH was closed from outside earlier, but this session came in directly: the port stays open now. Close it again from a tunnel session: CLOSE_SSH=1 bash setup.sh"
+            warn "SSH was closed from outside earlier, but this session came in directly: the port stays open now. Close it again from a tunnel session: sudo CLOSE_SSH=1 bash setup.sh"
         elif [ "$prev_ssh_public" = closed ]; then
             CLOSE_NOW=1
             [ "$TUNNEL_UP" = 1 ] || warn "The SSH port stays closed from outside (chosen earlier) but cloudflared is not running: the provider's VNC console is the way in. CLOSE_SSH=0 opens it again."
@@ -552,7 +553,7 @@ if [ "$CLOSE_NOW" = 1 ]; then
     else
         say "SSH is closed from outside (no public SSH rule); SSH works only through the tunnel."
     fi
-    say "Emergency way in: the provider's VNC console, then: sudo ufw allow ${SSH_PORTS%% *}/tcp   (or CLOSE_SSH=0 bash setup.sh)"
+    say "Emergency way in: the provider's VNC console, then: sudo ufw allow ${SSH_PORTS%% *}/tcp   (or sudo CLOSE_SSH=0 bash setup.sh)"
 fi
 say "Docker stacks publish on 127.0.0.1 only, so Docker's own iptables rules open nothing publicly."
 if command -v docker >/dev/null; then
@@ -630,7 +631,7 @@ cat <<NEXT
 Done. Next steps (docs/server/server-setup-flow.md, steps A3-A5 and B):
 
  1. Cloudflare Zero Trust → Networks → Tunnels → Create a tunnel (cloudflared), then run the
-    shown command here:  cloudflared service install <token>
+    shown command here:  sudo cloudflared service install <token>
  2. Public hostnames of the tunnel (use 127.0.0.1, not localhost):
       $SSH_HOST  → ssh://127.0.0.1:$SSH_PORT_FIRST
       $KONSOL_HOST  → http://127.0.0.1:9090
@@ -648,7 +649,7 @@ if [ -n "$OPEN_PORTS" ]; then
     echo "    through the tunnel: sudo CLOSE_SSH=1 bash setup.sh   (emergency way in: the provider's VNC console)."
 elif [ "$SSH_PUBLIC" = closed ]; then
     echo "    The SSH port is closed from outside (D-496): SSH works only through the tunnel. Emergency way in:"
-    echo "    the provider's VNC console, then: sudo ufw allow $SSH_PORT_FIRST/tcp   (or CLOSE_SSH=0 bash setup.sh)."
+    echo "    the provider's VNC console, then: sudo ufw allow $SSH_PORT_FIRST/tcp   (or sudo CLOSE_SSH=0 bash setup.sh)."
 fi
 cat <<NEXT
  4. SIGRAK: clone the repository (read-only deploy key, alias github-sigrak) to $APPS_DIR/sigrak/src,

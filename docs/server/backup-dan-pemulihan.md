@@ -117,7 +117,7 @@ Untuk R2 tidak ada versioning: objek terkunci tidak bisa dihapus sama sekali. Ka
 
 ### Menguji dan memasang di IDCloudHost
 
-Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata sandi di terminal; jangan disimpan di berkas. Bucket backup **dibuat oleh perintah ini**, bukan di panel: bucket dari panel tidak bisa diberi Object Lock.
+Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata sandi di terminal; jangan disimpan di berkas. Bila shell Anda zsh (akun admin di server), jalankan `bash` dulu, karena `read -p` di zsh berarti lain. Bucket backup **dibuat oleh perintah ini**, bukan di panel: bucket dari panel tidak bisa diberi Object Lock.
 
 Gambar aws-cli dipatok ke 2.22.x. Versi 2.23 ke atas mengirim checksum CRC32 lewat unggahan *chunked*, dan IDCloudHost (Ceph) menolaknya: `MissingContentLength` saat unggah dan `Missing required header: Content-MD5` saat memasang lifecycle (D-513).
 
@@ -311,10 +311,10 @@ Selalu pulihkan ke **tempat baru** dulu, periksa, baru ganti. Jangan menimpa dat
 
 ### Ke waktu tertentu (salah hapus, migrasi rusak)
 
-Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC).
+Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC). Siapkan dulu fungsi `dc` di terminal ini ([compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan)).
 
 1. Hentikan aplikasi supaya tidak ada tulisan baru (`dc stop web exam worker-ai worker-exports worker-default scheduler`) dan umumkan di halaman status.
-2. Simpan data yang sekarang: `docker exec -u postgres "$PG" pgbackrest --stanza=sigrak --repo=1 --type=incr backup`.
+2. Simpan data yang sekarang: `dc exec -u postgres postgres pgbackrest --stanza=sigrak --repo=1 --type=incr backup`.
 3. Hentikan PostgreSQL dan pulihkan di tempat yang sama dengan `--delta` (hanya berkas yang berbeda yang ditulis ulang):
 
     ```bash
@@ -352,11 +352,13 @@ Tanpa `--target`, pgBackRest memutar semua WAL yang ada sampai ujung arsip. Bila
 Lewat Backrest: pilih repositori → snapshot → **Restore** ke `/restore` (folder `BACKREST_RESTORE_DIR` di server), periksa, lalu salin ke tempatnya. Lewat terminal:
 
 ```bash
-sudo docker run --rm -e RESTIC_PASSWORD -v /opt/apps/sigrak/production/backups/restic:/repo:ro \
+read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD
+sudo --preserve-env=RESTIC_PASSWORD docker run --rm -e RESTIC_PASSWORD \
+  -v /opt/apps/sigrak/production/backups/restic:/repo:ro \
   -v /root/restore:/restore restic/restic:0.20.0 --no-lock -r /repo restore latest --target /restore --include /host/etc/ssh
 ```
 
-`RESTIC_PASSWORD` diisi dulu dengan `read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD`. Path di snapshot diawali `/host` karena restic membaca server lewat `/host`.
+Baris pertama menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya: tempel, lalu tekan Enter. `--preserve-env` diperlukan karena `sudo` membuang variabel dari terminal Anda. Hasilnya ada di `/root/restore`, yang hanya bisa dibuka dengan `sudo`, misalnya `sudo ls -R /root/restore`. Setelah selesai, hapus dengan `sudo rm -r /root/restore`, lalu jalankan `unset RESTIC_PASSWORD`. Path di snapshot diawali `/host` karena restic membaca server lewat `/host`.
 
 ## Salinan bulanan
 
@@ -378,9 +380,10 @@ rclone check sigrak-r2:<bucket R2>/sigrak-production/2026-12 /path/disk-backup/s
 
 `rclone check` harus berakhir dengan `0 differences found`. Simpan tiga bulan terakhir di disk, hapus yang lebih lama. Disk ini menyimpan data pribadi murid yang terenkripsi: simpan di tempat terkunci, jangan dipinjamkan, dan jangan pernah menyimpan `BACKUP_PG_CIPHER_PASS` atau `BACKUP_RESTIC_PASSWORD` di disk yang sama.
 
-Menguji salinan di disk (perlu Docker, misalnya di Linux atau WSL):
+Menguji salinan di disk (perlu Docker, misalnya di Linux atau WSL). Baris pertama menunggu password restic (`BACKUP_RESTIC_PASSWORD`) tanpa menampilkannya:
 
 ```bash
+read -rs RESTIC_PASSWORD; export RESTIC_PASSWORD
 docker run --rm -e RESTIC_PASSWORD -v /path/disk-backup/sigrak/2026-12/restic:/repo:ro \
   restic/restic:0.20.0 --no-lock --no-cache -r /repo snapshots
 ```

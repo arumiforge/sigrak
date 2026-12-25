@@ -18,7 +18,7 @@
 # Needs: sigrak-setup.sh has run, <env>/stack.env holds the SAME secrets as the lost
 # server (from the password manager: APP_KEY, the database and Redis passwords,
 # BACKUP_*), the checkout /opt/apps/sigrak/src has commit <tag>, and
-# `docker login ghcr.io` was done. The postgres volume must be empty: this never
+# `sudo docker login ghcr.io` was done. The postgres volume must be empty: this never
 # overwrites a database.
 #
 # Steps (each timed):
@@ -77,7 +77,7 @@ release=$ENV_DIR/releases/$tag
 timeout=${RESTORE_TIMEOUT:-3600}
 pgdata=/var/lib/postgresql/18/docker
 for tool in docker git tar flock; do
-  command -v "$tool" >/dev/null || die "$tool is not installed" "run deploy/server/base/setup.sh and sigrak-setup.sh first"
+  command -v "$tool" >/dev/null || die "$tool is not installed" "run base/setup.sh and sigrak-setup.sh first (docs/server/server-setup-flow.md)"
 done
 [[ $(stack_value APP_ENV) == "$env_name" ]] || die "APP_ENV in $STACK_ENV is not $env_name"
 require_values APP_KEY POSTGRES_PASSWORD DB_PASSWORD DB_APP_PASSWORD BACKUP_DIR BACKUP_S3_ENDPOINT \
@@ -168,9 +168,9 @@ PG_CID=$(pg_container)
 until [[ $(pg_exec psql -X -At -c 'SELECT NOT pg_is_in_recovery()' 2>/dev/null) == t ]]; do
   if [[ -z $(pg_container) ]]; then
     dc logs --tail 30 postgres >&2 || true
-    die "postgres stopped during the WAL replay" "dc logs postgres; docs/server/pemulihan-darurat.md"
+    die "postgres stopped during the WAL replay" "dc logs postgres   (dc: docs/server/compose-and-processes.md); docs/server/pemulihan-darurat.md"
   fi
-  (($(date +%s) - mark < timeout)) || die "the WAL replay took longer than ${timeout}s" "dc logs --tail 50 postgres"
+  (($(date +%s) - mark < timeout)) || die "the WAL replay took longer than ${timeout}s" "dc logs --tail 50 postgres   (dc: docs/server/compose-and-processes.md)"
   sleep 2
   PG_CID=$(pg_container)
 done
@@ -191,7 +191,7 @@ fi
 
 echo "Restored $BACKUP_PROJECT in $(($(date +%s) - started)) s."
 if ((drill)); then
-  echo "NEXT: check the copy on 127.0.0.1:$(stack_value APP_PORT), then remove it: docker compose -p $BACKUP_PROJECT -f $ENV_DIR/deploy/compose.yaml --env-file $STACK_ENV down -v"
+  echo "NEXT: check the copy on 127.0.0.1:$(stack_value APP_PORT), then remove it: sudo docker compose -p $BACKUP_PROJECT -f $ENV_DIR/deploy/compose.yaml --env-file $STACK_ENV down -v"
   exit 0
 fi
 echo "NEXT: sudo $ENV_DIR/deploy/server/backup-setup.sh $env_name   # restic repositories, timers"

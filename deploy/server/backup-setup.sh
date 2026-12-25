@@ -56,18 +56,18 @@ fi
 PG_CID=$(pg_container)
 if [[ -z $PG_CID ]]; then
   note "postgres is not running: stanza not created yet"
-  echo "NEXT: cd $ENV_DIR && dc up -d --wait postgres, then run this again"
+  echo "NEXT: dc up -d --wait postgres, then run this again   (dc: docs/server/compose-and-processes.md)"
   rc=1
 elif ! pg_exec sh -c 'command -v pgbackrest' >/dev/null 2>&1; then
   bad "the running postgres has no pgBackRest (image $(docker inspect -f '{{.Config.Image}}' "$PG_CID"))"
-  echo "NEXT: deploy a release whose deploy/compose.yaml builds postgres from deploy/backup/postgres (R3-09), or dc build postgres && dc up -d --wait postgres"
+  echo "NEXT: deploy a release whose deploy/compose.yaml builds postgres from deploy/backup/postgres (R3-09), or dc build postgres && dc up -d --wait postgres   (dc: docs/server/compose-and-processes.md)"
   rc=1
 else
   pg_exec pgbackrest --stanza="$PG_STANZA" stanza-create >/dev/null
   ok "stanza $PG_STANZA in both repositories"
   if [[ $(pg_sql "SHOW archive_mode") != on ]]; then
     bad "archive_mode is off"
-    echo "NEXT: deploy/postgres/conf.d/archive.conf must be in the release; then dc up -d --wait --force-recreate postgres"
+    echo "NEXT: deploy/postgres/conf.d/archive.conf must be in the release; then dc up -d --wait --force-recreate postgres   (dc: docs/server/compose-and-processes.md)"
     rc=1
   elif pg_exec pgbackrest --stanza="$PG_STANZA" check >/dev/null; then
     ok "WAL archiving reaches both repositories"

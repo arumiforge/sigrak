@@ -755,12 +755,12 @@ if [[ "$SIGRAK_ENV" == production ]]; then
     cat <<NEXT
  2. Cloudflare: IP list "sigrak_blokir", a WAF custom rule (Managed Challenge) and the token in
     ${ROOT}/crowdsec/stack.env, so CrowdSec bans reach Cloudflare.
- 3. Log in to GHCR and deploy production with the tag already tried on the staging VPS
+ 3. Log in to GHCR (sudo docker login ghcr.io) and deploy production with the tag already tried on the staging VPS
     (docs/server/compose-and-processes.md).
 NEXT
 else
     cat <<NEXT
- 2. Log in to GHCR and deploy staging: sudo ${SRC}/deploy/server/deploy.sh staging <tag>
+ 2. Log in to GHCR (sudo docker login ghcr.io) and deploy staging: sudo ${SRC}/deploy/server/deploy.sh staging <tag>
     (docs/server/compose-and-processes.md); staging holds synthetic data only (D-497).
 NEXT
 fi

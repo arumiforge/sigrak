@@ -35,6 +35,8 @@ dc() { sudo docker compose -p sigrak-staging -f /opt/apps/sigrak/staging/deploy/
 dc ps
 ```
 
+Fungsi `dc` hanya berlaku di terminal tempat Anda menempelnya. Setelah membuka terminal atau jendela tmux baru, tempel lagi barisnya sebelum memakai `dc`.
+
 ## Layanan per lingkungan
 
 Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`web`, `exam`, `worker-ai`, `worker-exports`, `worker-default`, `scheduler`, `migrate`, `curriculum`; `curriculum` juga mengimpor wilayah); `bin/role` di image menjalankan satu proses Node untuk peran itu dan healthcheck image (`bin/healthcheck`) memeriksanya (R3-01). Batas heap diatur dengan `NODE_MAX_OLD_SPACE_SIZE` (MB).
@@ -100,7 +102,7 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
   - `DB_USER` (`sigrak`): pemilik database. Hanya dipakai lewat koneksi `owner` yang disebut dengan jelas: migrasi (`migrate`), impor dan terbit kurikulum (`curriculum`), seeder, dan perintah data rujukan (`regions:import`, `calendar:import`, `layers:import-catalog`, `school-directory:import`). Bukan superuser.
   - `sigrak_app`, `sigrak_staff`, `sigrak_staff_readonly`: peran grup yang dipakai migrasi dan RLS.
   - `DB_APP_USER` (`sigrak_app_user`): login aplikasi dan koneksi bawaan (R3-12). `web`, `exam`, semua worker, dan `scheduler` hanya memakai login ini, jadi RLS selalu berlaku. Anggota `sigrak_app`, dan anggota kedua peran staf tanpa pewarisan (hanya lewat `SET LOCAL ROLE`). Tabel migrasi (`adonis_schema`) tidak bisa dibaca login ini.
-  - Cek cepat: `dc exec postgres psql -U postgres -d "$DB_DATABASE" -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"`. Saat aplikasi berjalan normal, koneksi dari PgBouncer hanya milik `sigrak_app_user`; `sigrak` hanya muncul selama migrasi atau perintah pemilik.
+  - Cek cepat: `dc exec postgres sh -c 'psql -U postgres -d "$DB_DATABASE" -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"'`. Saat aplikasi berjalan normal, koneksi dari PgBouncer hanya milik `sigrak_app_user`; `sigrak` hanya muncul selama migrasi atau perintah pemilik.
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.

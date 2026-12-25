@@ -88,7 +88,7 @@ proxy_set_header X-Real-IP         "";
 
 Log akses nginx berupa JSON, satu baris per permintaan, dengan kolom `remote_addr` yang sudah berisi IP asli. CrowdSec membaca log ini. Log tidak memuat cookie, header `Authorization`, atau isi permintaan.
 
-Cara memeriksa setelah deploy: buka `app.` dari HP dengan data seluler, lalu cari baris permintaannya di log nginx (`dc logs --tail=50 nginx | grep remote_addr`). Alamat yang tercatat harus IP HP itu, bukan `172.31.250.1`. Bila yang tercatat alamat gateway, `set_real_ip_from` belum cocok dengan `EDGE_GATEWAY`. Bila yang tercatat alamat lain dari `172.16.0.0/12`, port nginx mengarah ke jaringan yang salah; periksa `gw_priority`.
+Cara memeriksa setelah deploy: buka `app.` dari HP dengan data seluler, lalu cari baris permintaannya di log nginx (`dc logs --tail=50 nginx | grep remote_addr`; fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan)). Alamat yang tercatat harus IP HP itu, bukan `172.31.250.1`. Bila yang tercatat alamat gateway, `set_real_ip_from` belum cocok dengan `EDGE_GATEWAY`. Bila yang tercatat alamat lain dari `172.16.0.0/12`, port nginx mengarah ke jaringan yang salah; periksa `gw_priority`.
 
 ## 2. nginx: `limit_req` dan `limit_conn`
 
@@ -214,7 +214,7 @@ sudo journalctl -t sigrak-ip-allowlist --since today
 sudo cat /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
 ```
 
-Baris log `whitelist updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Baris `error: ...` berarti file lama tetap dipakai; periksa apakah kontainer `web` berjalan (`dc ps web`).
+Baris log `whitelist updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Baris `error: ...` berarti file lama tetap dipakai; periksa apakah kontainer `web` berjalan (`dc ps web`; fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan)).
 
 Daftar ini ditinjau tiga bulan sekali bersama aturan WAF ([jadwal-perawatan.md](jadwal-perawatan.md)), karena IP sekolah bisa berganti saat sekolah pindah penyedia internet. Entri yang sudah lewat tanggal berakhirnya keluar sendiri dari daftar.
 
@@ -223,6 +223,7 @@ Daftar ini ditinjau tiga bulan sekali bersama aturan WAF ([jadwal-perawatan.md](
 **Membuka blokir yang salah**:
 
 ```bash
+cs() { docker compose -p sigrak-crowdsec exec crowdsec cscli "$@"; }
 cs decisions list --ip 203.0.113.10
 cs decisions delete --ip 203.0.113.10
 sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
