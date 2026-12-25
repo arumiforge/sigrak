@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@napi-rs/nice:optional': '-'
+  '@napi-rs/nice': '-'
 
 importers:
 

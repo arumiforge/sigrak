@@ -4,10 +4,10 @@ allowBuilds:
   '@swc/core': false
   # Optional native speed-up for msgpackr (BullMQ); the pure JavaScript fallback is used.
   'msgpackr-extract': false
-# Optional dependencies never installed (D-422, D-469): `:optional` matches only
-# `optionalDependencies`, and "-" removes the dependency.
+# Dependencies never installed (D-422, D-469): "-" removes the dependency. Keys carry no
+# `:optional` suffix: pnpm accepts it, but Renovate cannot parse it and stops every run.
 overrides:
   # Piscina (CPU pool): prebuilt native binaries, loaded only for `niceIncrement`,
   # which the pool leaves at 0. Piscina itself has no install script.
-  '@napi-rs/nice:optional': '-'
+  '@napi-rs/nice': '-'
 minimumReleaseAge: 1440
