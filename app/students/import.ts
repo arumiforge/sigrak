@@ -13,7 +13,6 @@ import {
   type Parsed,
   NumberText,
   dateOf,
-  digitsOf,
   enumOf,
   isBlank,
   labelMap,
@@ -26,6 +25,7 @@ import SchoolClass from '../school_year/models/school_class.js'
 import { logStudentData } from './data_log.js'
 import { enrol, LEAVING_REASONS } from './enrollments.js'
 import { studentDbError } from './errors.js'
+import { nisKey, parseNis, parseNisn } from './numbers.js'
 
 /**
  * The pupil import (RS-91 part b, D-686, D-687): an `.xlsx` in the
@@ -265,7 +265,6 @@ function addWarning(
 }
 
 const nameKey = (name: string) => squeeze(name).toLocaleLowerCase('id')
-const nisKey = (nis: string) => nis.trim().toLocaleLowerCase('id')
 const isoOf = (date: DateTime | null | undefined) => date?.toISODate() ?? null
 
 interface Parsers {
@@ -331,11 +330,9 @@ function parseCell(
     case 'name':
       return nameOf(cell, PUPIL_NAME, 'name_format')
     case 'nisn':
-      return digitsOf(cell, 10)
-    case 'nis': {
-      const text = textOf(cell, { max: 30 })
-      return text
-    }
+      return parseNisn(cell)
+    case 'nis':
+      return parseNis(cell)
     case 'gender':
       return enumOf(cell, parsers.gender, parsers.genderChoices)
     case 'birthDate':

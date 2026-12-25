@@ -19,6 +19,18 @@
     "nisn_taken": "NISN ini sudah dipakai murid lain di sekolah ini.",
     "nis_taken": "NIS ini sudah dipakai murid lain di sekolah ini."
   },
+  "numbers": {
+    "saved": "NISN dan NIS tersimpan.",
+    "errors": {
+      "nisn_digits": "NISN harus {length} angka.",
+      "nis_not_text": "Isi NIS dengan teks biasa.",
+      "nis_too_long": "NIS paling banyak {max} karakter.",
+      "nis_control_chars": "NIS memuat karakter tersembunyi yang tidak bisa disimpan. Ketik ulang NIS."
+    }
+  },
+  "export": {
+    "file_name": "data-murid"
+  },
   "import": {
     "page": {
       "title": "Impor data murid",
@@ -132,7 +144,7 @@
       "too_wide": "Ada isi di luar {max} kolom pertama. Hapus isi yang tidak dipakai, lalu unggah lagi.",
       "missing_columns": "Kolom wajib tidak ditemukan: {columns}. Pakai judul kolom dari templat.",
       "duplicate_column": "Kolom {column} muncul dua kali. Hapus salah satunya.",
-      "throttle": "Terlalu banyak unggahan dalam satu jam. Coba lagi nanti."
+      "throttle": "Terlalu banyak impor atau ekspor data murid dalam satu jam. Coba lagi nanti."
     },
     "reasons": {
       "required": "Wajib diisi.",
@@ -147,8 +159,8 @@
       "parent_name_format": "Nama orang tua atau wali minimal 2 huruf dan hanya berisi huruf, spasi, titik, koma, tanda petik, atau tanda hubung.",
       "phone_format": "Tulis nomor seluler Indonesia, misalnya 0812-3456-7890.",
       "keys_conflict": "NISN atau NIS di baris ini milik murid lain yang sudah tercatat. Periksa lagi datanya.",
-      "nisn_differs": "NISN di berkas berbeda dengan NISN murid ini yang sudah tercatat. Periksa lagi NISN di berkas.",
-      "nis_differs": "NIS di berkas berbeda dengan NIS murid ini yang sudah tercatat. Periksa lagi NIS di berkas.",
+      "nisn_differs": "NISN di berkas berbeda dengan NISN murid ini yang sudah tercatat. Periksa lagi NISN di berkas. Kalau NISN yang tercatat salah, perbaiki di halaman murid.",
+      "nis_differs": "NIS di berkas berbeda dengan NIS murid ini yang sudah tercatat. Periksa lagi NIS di berkas. Kalau NIS yang tercatat salah, perbaiki di halaman murid.",
       "control_chars": "Isi sel ini memuat karakter tersembunyi yang tidak bisa disimpan. Ketik ulang isinya.",
       "several_matches": "Nama dan tanggal lahir ini cocok dengan {count} murid. Isi NISN atau NIS supaya jelas murid yang mana.",
       "duplicate_in_file": "Data yang sama juga ada di baris {rows}.",

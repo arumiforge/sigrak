@@ -188,6 +188,7 @@ export default function StudentImport({
         eyebrow={t('students.import.page.eyebrow')}
         eyebrowIcon="users"
         description={t('students.import.page.intro')}
+        back={{ href: '/murid', label: t('nav.students') }}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">

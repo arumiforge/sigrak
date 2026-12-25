@@ -5,7 +5,7 @@ import { contentDisposition } from '#services/storage/files_controller'
 import { ImportFileError } from '../../imports/errors.js'
 import { templateFileName } from '../../imports/template.js'
 import { MAX_FILE_BYTES } from '../../imports/xlsx_guard.js'
-import { currentYear, today, yearsOfSchool } from '../../school_year/academic_years.js'
+import { today } from '../../school_year/academic_years.js'
 import SchoolClass from '../../school_year/models/school_class.js'
 import { StudentRuleError } from '../errors.js'
 import {
@@ -17,6 +17,7 @@ import {
   type ImportUpload,
   type Translate,
 } from '../import.js'
+import { runningYear } from '../roll.js'
 
 /**
  * Impor data murid (RS-91 part b, D-686, D-687), operator only:
@@ -38,9 +39,7 @@ function translate(ctx: HttpContext): Translate {
 /** What the page shows besides a report. */
 async function pageProps() {
   return tenantTransaction(async () => {
-    const now = today()
-    const year = currentYear(await yearsOfSchool(), now)
-    const running = year && year.endsOn.toISODate()! >= now.toISODate()! ? year : null
+    const running = await runningYear()
     const classes = running
       ? await SchoolClass.query().where('academic_year_id', running.id).count('* as total').first()
       : null
