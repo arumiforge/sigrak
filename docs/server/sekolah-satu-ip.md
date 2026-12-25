@@ -88,6 +88,13 @@ proxy_set_header X-Real-IP         "";
 
 Log akses nginx berupa JSON, satu baris per permintaan, dengan kolom `remote_addr` yang sudah berisi IP asli. CrowdSec membaca log ini. Log tidak memuat cookie, header `Authorization`, atau isi permintaan.
 
+Untuk halaman murid (`/murid` dan semua alamat di bawahnya), nama atau NISN yang dicari tidak boleh masuk log (D-694). Karena itu:
+
+- log akses mencatat alamat dan `referer` halaman itu tanpa bagian setelah `?`;
+- nginx tidak menulis log error untuk halaman itu, karena pesan error nginx selalu mengutip alamat lengkap.
+
+Bila `/murid` bermasalah, lihat `status`, `upstream_status`, dan `request_id` di log akses, lalu cari `request_id` yang sama di log aplikasi. Penyebab rinci dari nginx, misalnya `connection refused` atau `timed out`, hanya tercatat untuk halaman lain. Gangguan pada seluruh aplikasi tetap terlihat di log error lewat halaman lain itu.
+
 Cara memeriksa setelah deploy: buka `app.` dari HP dengan data seluler, lalu cari baris permintaannya di log nginx (`dc logs --tail=50 nginx | grep remote_addr`; fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md#satu-file-compose-dua-lingkungan)). Alamat yang tercatat harus IP HP itu, bukan `172.31.250.1`. Bila yang tercatat alamat gateway, `set_real_ip_from` belum cocok dengan `EDGE_GATEWAY`. Bila yang tercatat alamat lain dari `172.16.0.0/12`, port nginx mengarah ke jaringan yang salah; periksa `gw_priority`.
 
 ## 2. nginx: `limit_req` dan `limit_conn`
@@ -115,9 +122,14 @@ location = /masuk {
     proxy_pass http://$sigrak_upstream;         # web, or exam on ujian.
 }
 
-location / {
+location / {                                    # sigrak/app-page.conf
     limit_req zone=pages burst=2000 nodelay;
     proxy_pass http://$sigrak_upstream;
+}
+
+location ~* ^/murid(?:/|$) {                    # same as "/", without an error log (D-694)
+    error_log /dev/null emerg;
+    include /etc/nginx/sigrak/app-page.conf;
 }
 
 location ^~ /__transmit/ {                      # SSE: no buffering, no gzip, no limit_req
@@ -140,7 +152,7 @@ Catatan:
 - Hanya `POST /masuk` yang dihitung di zona `sign_in`. Membuka halaman masuk (`GET`) tidak mengurangi jatah.
 - `limit_conn` menghitung permintaan yang sedang berjalan per IP, termasuk aliran SSE yang terbuka lama. 1.000 cukup untuk 300 guru yang membuka aplikasi bersamaan.
 - Jangan memakai `limit_req` dengan angka per orang (misalnya 5 per menit) di nginx: nginx hanya melihat IP, dan satu IP bisa berarti satu sekolah.
-- Bila angka diubah, ubah di `deploy/nginx/templates/00-http.conf.template` atau `deploy/nginx/sigrak/site.conf`, lalu jalankan uji lokal (bagian 6) sebelum deploy.
+- Bila angka diubah, ubah di `deploy/nginx/templates/00-http.conf.template` atau `deploy/nginx/sigrak/` (`site.conf`, `app-page.conf`), lalu jalankan uji lokal (bagian 6) sebelum deploy.
 
 ## 3. Cloudflare: rate limit dan WAF
 
@@ -248,7 +260,8 @@ Semua file ada di `deploy/nginx/`:
 | `nginx.conf` | Pengaturan utama: `worker_processes auto`, 16.384 koneksi per worker, `server_tokens off` |
 | `templates/00-http.conf.template` | IP asli, log JSON, zona batas, upstream `web` dan `exam`, header ke aplikasi, batas ukuran unggahan, gzip, cache file statis |
 | `templates/10-sites.conf.template` | Host: `app.`, `admin.`, dan domain utama ke `web`; `ujian.` ke `exam`; host lain ditolak; `stub_status` di port 8081 |
-| `sigrak/site.conf` | Isi bersama untuk setiap host aplikasi: halaman perbaikan, batas, SSE, file statis |
+| `sigrak/site.conf` | Isi bersama untuk setiap host aplikasi: halaman perbaikan, batas, SSE, file statis, halaman murid tanpa log error |
+| `sigrak/app-page.conf` | Batas dan penerusan ke aplikasi, dipakai bersama oleh `/` dan `/murid` |
 | `html/` | Halaman bahasa Indonesia: sedang diperbaiki (503), belum bisa dihubungi (502/504), terlalu banyak permintaan (429) |
 | `compose.snippet.yaml` | Blok layanan `nginx` untuk `deploy/compose.yaml` |
 | `test/run.sh` | Uji lokal dengan aplikasi tiruan |

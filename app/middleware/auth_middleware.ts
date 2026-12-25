@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import { errors } from '@adonisjs/auth'
 import type { Authenticators } from '@adonisjs/auth/types'
 import StaffUser from '#models/staff_user'
 import User from '#models/user'
@@ -26,12 +27,25 @@ import { sessionStillValid } from '#staff/staff_sessions'
  * app/accounts/user_sessions.ts), and sends an account that still has
  * its initial password to the change page before any other page
  * (D-611, app/accounts/first_password.ts).
+ *
+ * The visit's query never goes along to the login or first-password
+ * page: it can hold a pupil's name (`/murid?cari=`), which the web
+ * server's log leaves out only for /murid (D-694). config/app.ts
+ * forwards queries on every redirect, so these clear it.
  */
 export default class AuthMiddleware {
   redirectTo = '/masuk'
 
   async handle(ctx: HttpContext, next: NextFn, options: { guard: keyof Authenticators }) {
-    await ctx.auth.authenticateUsing([options.guard], { loginRoute: this.redirectTo })
+    try {
+      await ctx.auth.authenticateUsing([options.guard], { loginRoute: this.redirectTo })
+    } catch (error) {
+      if (!(error instanceof errors.E_UNAUTHORIZED_ACCESS) || !wantsPage(ctx)) throw error
+      // Instead of the library's redirect, which forwards the query and keeps the full
+      // address and the input in the session. Sign-in always lands on the area's home.
+      ctx.session.flash('error', error.getResponseMessage(error, ctx))
+      return ctx.response.redirect().clearQs().toPath(this.redirectTo)
+    }
     const user = ctx.auth.user
     if (user instanceof StaffUser) {
       if (user.disabledAt) {
@@ -54,14 +68,20 @@ export default class AuthMiddleware {
       }
     } else if (user instanceof User) {
       if (await signOutIfEnded(ctx, user)) {
-        return ctx.response.redirect().toPath(this.redirectTo)
+        return ctx.response.redirect().clearQs().toPath(this.redirectTo)
       }
       if (user.passwordChangeRequired && !FIRST_PASSWORD_ROUTES.has(ctx.route?.name ?? '')) {
-        return ctx.response.redirect().toPath(FIRST_PASSWORD_PATH)
+        return ctx.response.redirect().clearQs().toPath(FIRST_PASSWORD_PATH)
       }
     }
     return next()
   }
+}
+
+/** A page visit, as the auth library tells it apart from a fetch that gets a JSON 401. */
+function wantsPage(ctx: HttpContext) {
+  const type = ctx.request.accepts(['html', 'application/vnd.api+json', 'json'])
+  return type === 'html' || type === null
 }
 
 /**

@@ -203,7 +203,7 @@
     "intro_homeroom": "Murid di kelas yang Anda pegang.",
     "year": "Tahun ajaran {year}",
     "export": "Ekspor",
-    "export_note": "Ekspor berisi semua murid di daftar ini, termasuk nomor orang tua, agama, dan alamat. Simpan berkasnya di tempat yang aman.",
+    "export_note": "Ekspor berisi semua murid di daftar ini, termasuk nomor orang tua, agama, dan alamat. Simpan berkasnya di tempat yang aman. Murid tanpa NISN, NIS, dan tanggal lahir dianggap murid baru saat berkas ini diimpor lagi, jadi isi dulu NISN atau NIS di halaman murid.",
     "caption": "Daftar murid",
     "filter_title": "Cari dan saring murid",
     "search": "Nama, NISN, atau NIS",
@@ -224,8 +224,8 @@
     "empty_homeroom": "Murid muncul di sini setelah operator sekolah memasukkan mereka ke kelas Anda.",
     "no_match_title": "Tidak ada murid yang cocok",
     "no_match_body": "Periksa ejaan nama atau nomornya, atau hapus filter untuk melihat semua murid.",
-    "none_title": "Anda belum memegang kelas",
-    "none_body": "Guru bisa melihat data murid di kelas yang dipegangnya sebagai guru kelas atau wali kelas. Jika Anda sudah memegang kelas, minta operator sekolah memeriksa datanya di halaman Kelas.",
+    "none_title": "Belum ada data murid untuk Anda",
+    "none_body": "Data murid muncul di sini jika Anda guru kelas atau wali kelas dan tahun ajaran kelas itu sudah berjalan. Jika seharusnya sudah muncul, minta operator sekolah memeriksa datanya di halaman Kelas.",
     "none_no_year": "Data murid di kelas Anda muncul setelah operator sekolah mengatur tahun ajaran yang berjalan.",
     "no_year_title": "Belum ada tahun ajaran yang berjalan",
     "no_year_operator": "Kelas murid belum bisa ditampilkan. Atur tahun ajaran yang berjalan dulu.",
@@ -237,6 +237,7 @@
     "next": "Berikutnya"
   },
   "detail": {
+    "head_title": "Detail murid",
     "in_class": "Kelas {name}",
     "class_name": "Kelas {name}",
     "identity": "Identitas",

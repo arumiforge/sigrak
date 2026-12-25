@@ -1,7 +1,7 @@
 # RS-91 — Pupil data for attendance
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (parts a and b1 done; b2 in progress; c todo)
+- **Status:** in-progress (parts a, b1 and b2 done; c todo)
 - **Tier:** high (D-542): personal data of children, RLS, migrations
 - **Owner:** pw/quirky-planck-wsnyqc for b2 (part a done in igi/charming-curie-d3yn6n, b1 in igi/nice-noether-7in2b6)
 - **Agents and skills:** orchestrator; `database` (migrations, RLS, DB tests), `backend` (models, registry settings, enrolment service, import, routes, tests), `frontend` (import page, later the pupil pages); reviewers `qa` and `security` (D-542); skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (personal data, uploads, NISN, phone), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review` (D-540)
@@ -29,7 +29,7 @@ Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-61
 |---|---|---|
 | a | Migrations with RLS (`students`, `enrollments`, `student_custom_fields`, `student_custom_values`, `student_photos`, `student_data_logs`), models, enrolment invariants, registry settings in `app/configuration/registry/students.ts`, `data-model.md` rows for students and enrollments, tests | done (#225) |
 | b1 | Excel import that adds and updates pupils (D-150, D-614, D-686, D-687): template with Indonesian headings, preview with a validation report, *Simpan*, NISN and phone rules, NIS unique index, `student_data_logs` with `group_id`, class placement; routes `start/routes/students.ts`, lang `resources/lang/id/students.json` (every `students.errors.*` reason), the import page; NISN clash and `deleteClass` 23001 mapped | done |
-| b2 | Pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), nav item, link to the import, export of the pupil list in the import layout (D-150), correcting NISN and NIS on the pupil page | in-progress |
+| b2 | Pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), nav item, link to the import, export of the pupil list in the import layout (D-150), correcting NISN and NIS on the pupil page | done |
 | c | Leaving and entering through the D-304 draft with effective date and recount from it, "Salah input", custom column editor (cap per school, sensitive-word check), parent WhatsApp number masked (D-608), photos behind `features.student_photos` (private disk, metadata stripped, deleted on leaving, D-613) | todo |
 
 Parts b1, b2 and c each need their own session; c may split again (draft flow vs custom columns and photos). Custom-column values in the import come with part c (its column editor).
@@ -46,6 +46,8 @@ Parts b1, b2 and c each need their own session; c may split again (draft flow vs
 - Part c calls `withCustomFieldRoom()` around the field insert or un-archive (it holds the per-school lock).
 - Parts b and c: `actor_user_id`, `cancelled_by` and `student_photos.uploaded_by` point at `users` without a school check; set them only from the request context, never from input.
 - Part c: a promotion recorded ahead of time blocks a mid-year leave (`already_ended`); today only "Salah input" undoes it, which cancels the whole history. The D-304 draft must handle reopening such an ending.
+- Part c, from the b2 reviews: a pupil who left shows "Belum punya kelas" and falls under `penempatan=belum`; leaving is not possible in the app before part c, which gives such pupils their own label and filter. Deleting a pupil also removes the pupil's rows in `recent_items`.
+- Part c: D-686 sends clearing a value to the pupil page; b2 corrects only NISN and NIS, so the other fields still have no place to be cleared or corrected by hand.
 - Presenters and support views name columns: read-only staff get a permission error on `enrollments.end_note`, `student_custom_values.value` and `student_data_logs.changes` (D-685).
 
 ## Interview answers (part b, 2026-12-19)
@@ -83,14 +85,16 @@ Props are fixed here; `backend` and `frontend` both build to them.
 - `POST /murid/:student/nomor-induk` (`app.students.numbers`): `{ nisn, nis }`, operator only.
 - `GET /murid/ekspor` (`app.students.export`): the list's filters without the page, operator only.
 
+- Allowed by the owner outside the part's own files (security review), only to keep search words from `/murid` out of recent pages, logs and redirects: `inertia/components/command/palette_logic.ts`, `deploy/nginx/`, the "full URI" comments in `deploy/crowdsec/`, and the query forwarding on the redirect to sign-in (`config/app.ts` and the accounts code). The owner deploys the nginx part.
+
 ## Done when (part b2)
 
 - [x] D-694 recorded before code
-- [ ] List and detail with explicit presenters; teacher scope through `effectiveRolesOf`
-- [ ] Tests: a wali kelas cannot open a pupil of another class; parent number masked in the list; religion absent for supervisors and support; no pupil of another school in list, detail, correction or export
-- [ ] NISN and NIS correction with the import's rules, clash messages, lock and log
-- [ ] Export read back by the import with every row unchanged
-- [ ] Menu item, link to `/murid/impor`; every screen state; screenshots at 360 and 1280 px
+- [x] List and detail with explicit presenters; teacher scope through `effectiveRolesOf`
+- [x] Tests: a wali kelas cannot open a pupil of another class; parent number masked in the list; religion absent for supervisors and support; no pupil of another school in list, detail, correction or export
+- [x] NISN and NIS correction with the import's rules, clash messages, lock and log
+- [x] Export read back by the import with every row unchanged (a pupil without NISN, NIS and birth date is read as new, D-694)
+- [x] Menu item, link to `/murid/impor`; every screen state; screenshots at 360 and 1280 px
 - [ ] `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
 
 ## Output (part a)
@@ -116,7 +120,7 @@ Props are fixed here; `backend` and `frontend` both build to them.
 
 ## Next session
 
-Part b2 in its own session and branch: the pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), the nav item, a link to the import (`/murid/impor`), and the pupil list export in the import layout (`app/imports/template.ts`, D-150). Start from *Carried into parts b and c*; the import itself (b1) is done and needs no re-reading beyond `start/routes/students.ts` and `resources/lang/id/students.json`.
+Part c in its own session and branch. First an owner interview (`sigrak-interview`) on the retention of left pupils' records and of `student_data_logs`, then the D-304 draft for leaving and entering. Split off the custom columns and photos if the draft flow fills the session. Start from the part c lines in *Carried into parts b and c*; the pages of b2 are `app/students/pupils.ts` (scope and presenters) and `inertia/pages/students/show.tsx`.
 
 ## Result
 
@@ -130,3 +134,8 @@ Part b2 in its own session and branch: the pupil list and detail pages with expl
 - `app/imports/` (zip and XML guard, D-150 value reading, sheet reading, template writing) for later imports; `read-excel-file` and `write-excel-file` (D-687), BlueOak-1.0.0 allowed (D-689); upload kept in memory only, 60 per hour per account, `students.import.max_rows` setting.
 - NIS unique per school (partial index); NISN and NIS clashes and `deleteClass` 23001 mapped to field reasons without the database detail; `resources/lang/id/students.json` with every `students.errors.*` reason.
 - Reviews: qa and security in three rounds, pass with notes at the final head (PR body).
+
+**Part b2** (arumiforge/sigrak#242, high tier, approver developer; the owner's merge approves it):
+- `/murid` and `/murid/{student}` with presenters per reader scope, NISN and NIS correction with lock and log, export at `/murid/ekspor` in the import's layout, "Data murid" in the menu of the operator, the principal and teachers who hold a class (D-694).
+- Limits of the export: a pupil without NISN, NIS and birth date is read back as a new pupil (D-686 has nothing to match on; the page says so), and a school with more pupils than `students.import.max_rows` exports per class to import the file again.
+- Outside the pages: browser history encrypted, search words and pupil names kept out of recent pages, nginx's access and error logs and the redirect to sign-in. The nginx part works after the owner's next deploy.

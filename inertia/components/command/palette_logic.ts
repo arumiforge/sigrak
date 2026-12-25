@@ -115,10 +115,15 @@ export function titleFromDocument(documentTitle: string): string {
  */
 const ONE_TIME_PARAMS = ['aksi']
 
-/** "?aksi=buat&tahun=2" → "?tahun=2". */
-export function cleanSearch(search: string): string {
+/**
+ * "?aksi=buat&tahun=2" → "?tahun=2". On `/murid` and below, `cari` goes
+ * too: it holds a pupil's name or number, which is never stored (D-694).
+ * Elsewhere it stays, e.g. for a setting's key.
+ */
+export function cleanSearch(search: string, pathname: string): string {
   const params = new URLSearchParams(search)
   for (const name of ONE_TIME_PARAMS) params.delete(name)
+  if (pathname === '/murid' || pathname.startsWith('/murid/')) params.delete('cari')
   const rest = params.toString()
   return rest ? `?${rest}` : ''
 }
@@ -144,7 +149,7 @@ export function buildRecentEntry(
   if (visit.component.startsWith('errors/')) return null
   const title = titleFromDocument(visit.documentTitle)
   if (!title) return null
-  const href = `${visit.pathname}${cleanSearch(visit.search)}`
+  const href = `${visit.pathname}${cleanSearch(visit.search, visit.pathname)}`
   if (href === visit.previousHref) return null
 
   // The most specific item: "/pengaturan/integrasi" over "/pengaturan".

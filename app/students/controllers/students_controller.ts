@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { logSystemActivity } from '#accounts/activity_log'
 import { requireRole } from '#accounts/http'
+import { mayEncryptHistory } from '#accounts/once_shown'
 import { contentDisposition } from '#services/storage/files_controller'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { templateFileName } from '../../imports/template.js'
@@ -61,12 +62,22 @@ function pageOf(ctx: HttpContext) {
   return typeof halaman === 'string' && /^[1-9]\d{0,5}$/.test(halaman) ? Number(halaman) : 1
 }
 
+/**
+ * The browser keeps a page's props in `window.history.state`. Encrypted,
+ * they are unreadable once signing out clears the key, so Back shows no
+ * pupil data (D-694).
+ */
+function encryptPupilHistory(ctx: HttpContext) {
+  if (mayEncryptHistory(ctx)) ctx.inertia.encryptHistory()
+}
+
 export default class StudentsController {
   async index(ctx: HttpContext) {
     const scope = await pupilScopeOf(ctx)
     const filters = filtersOf(ctx)
     const list = await pupilList(scope, filters, pageOf(ctx))
     const isOperator = ctx.membership?.role === 'operator'
+    encryptPupilHistory(ctx)
     return ctx.inertia.render('students/index', {
       scope: scope.kind,
       canImport: isOperator,
@@ -81,6 +92,7 @@ export default class StudentsController {
   async show(ctx: HttpContext) {
     const scope = await pupilScopeOf(ctx)
     const { student, enrollments } = await pupilDetail(scope, ctx.params.student)
+    encryptPupilHistory(ctx)
     return ctx.inertia.render('students/show', {
       student,
       enrollments,

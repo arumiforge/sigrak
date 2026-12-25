@@ -1,6 +1,8 @@
 import { test } from '@japa/runner'
+import { HttpRequest } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import type { ApiClient } from '@japa/api-client'
+import emitter from '@adonisjs/core/services/emitter'
 import testUtils from '@adonisjs/core/services/test_utils'
 import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
@@ -18,12 +20,15 @@ import {
   signIn,
   type Session,
 } from '#tests/accounts'
-import { createSchool, PASSWORD, visit, type EmailUser } from '#tests/helpers'
+import { createSchool, eventually, PASSWORD, visit, type EmailUser } from '#tests/helpers'
 import { asSchool, createMember } from '#tests/tenancy'
 import User from '#models/user'
+import { STUDENT_IMPORTS_PER_HOUR } from '#start/limiter'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { saveAcademicYear, today } from '../../../app/school_year/academic_years.js'
 import type SchoolClass from '../../../app/school_year/models/school_class.js'
 import { endEnrollment, enrol, moveClass } from '../../../app/students/enrollments.js'
+import { correctNumbers } from '../../../app/students/numbers.js'
 import { createClass, createYear, signInAs } from '../school_year/fixtures.js'
 
 /**
@@ -140,6 +145,20 @@ async function download(client: ApiClient, session: Session, path = '/murid/eksp
       res.on('end', () => callback(null, Buffer.concat(chunks)))
     })
   })
+}
+
+/** The import preview's report on an exported file. */
+async function previewOf(client: ApiClient, session: Session, bytes: Buffer) {
+  const page = await inertiaPage(client, session, '/murid/impor')
+  const preview = await client
+    .post('/murid/impor/pratinjau')
+    .header('host', hosts.app)
+    .header('x-csrf-token', page.cookie('XSRF-TOKEN')!.value as string)
+    .withCookie(sessionCookieNames.app, session.sessionId)
+    .withInertia()
+    .file('file', bytes, { filename: 'data-murid.xlsx', contentType: XLSX })
+  preview.assertStatus(200)
+  return preview.body().props.report
 }
 
 function setup(group: { each: { setup: (hook: () => Promise<() => Promise<void>>) => unknown } }) {
@@ -425,6 +444,115 @@ test.group('Students | detail', (group) => {
   })
 })
 
+test.group('Students | browser history', (group) => {
+  setup(group)
+
+  // The test host is plain http, where history is not encrypted (tests/unit/once_shown.spec.ts),
+  // so requests count as https here. (X-Forwarded-Proto cannot do it: the framework keeps
+  // its first answer on whether an address is a trusted proxy for the whole process.)
+  test('list and pupil page are history-encrypted for operator and Wali kelas; sign-out clears the key', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const original = Object.getOwnPropertyDescriptor(HttpRequest.prototype, 'secure')!
+    Object.defineProperty(HttpRequest.prototype, 'secure', { ...original, value: () => true })
+    cleanup(() => {
+      Object.defineProperty(HttpRequest.prototype, 'secure', original)
+    })
+    const { school, homeroom, ani } = await scene(client)
+    const readers = { operator: await signInAs(client, school), homeroom }
+    for (const [reader, session] of Object.entries(readers)) {
+      for (const [path, component] of [
+        ['/murid', 'students/index'],
+        [`/murid/${ani.publicId}`, 'students/show'],
+      ]) {
+        const page = await inertiaPage(client, session, path)
+        page.assertStatus(200)
+        assert.equal(page.body().component, component)
+        assert.isTrue(page.body().encryptHistory, `${reader} ${component}`)
+      }
+      const out = await postForm(client, session, '/keluar', {}, '/akun')
+      const signedOut = await inertiaPage(client, out.session, '/masuk')
+      assert.isTrue(signedOut.body().clearHistory, reader)
+    }
+  })
+})
+
+test.group('Students | a search word stays out of redirect addresses', (group) => {
+  setup(group)
+
+  // Only /murid addresses are cleaned in the web server's log (D-694), so a redirect away
+  // from there must not carry the query along.
+  const SEARCHES = ['/murid?cari=Wulandari&kelas=x', '/murid/ekspor?cari=Wulandari']
+
+  test('an expired session goes to a bare /masuk; the word is not kept for after sign-in', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const school = await createSchool('SD Uji Alamat')
+    const { user } = await createMember(school, 'operator')
+    const stored: string[] = []
+    const keep = ({ session }: { session: { all(): unknown } }) => {
+      stored.push(JSON.stringify(session.all()))
+    }
+    emitter.on('session:committed', keep)
+    cleanup(() => emitter.off('session:committed', keep))
+    for (const path of SEARCHES) {
+      for (const inertia of [false, true]) {
+        const request = visit(client, 'app', path)
+        const response = await (inertia ? request.withInertia() : request)
+        response.assertStatus(302)
+        assert.equal(response.header('location'), '/masuk', path)
+        assert.notInclude(response.text(), 'Wulandari')
+
+        const guest: Session = {
+          area: 'app',
+          sessionId: response.cookie(sessionCookieNames.app)!.value as string,
+        }
+        const page = await inertiaPage(client, guest, '/masuk')
+        assert.exists(page.body().flash.error)
+        const signedIn = await postForm(
+          client,
+          guest,
+          '/masuk',
+          { login: user.email!, password: PASSWORD },
+          '/masuk'
+        )
+        assert.equal(signedIn.response.header('location'), '/kalender')
+      }
+    }
+    assert.isNotEmpty(stored)
+    assert.notInclude(stored.join(), 'Wulandari')
+  })
+
+  test('a fetch that asks for JSON still gets a 401', async ({ client }) => {
+    const response = await visit(client, 'app', SEARCHES[0]).header('accept', 'application/json')
+    response.assertStatus(401)
+  })
+
+  test('an ended session and an initial password redirect without the query', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Alamat')
+    for (const path of SEARCHES) {
+      const operator = await signInAs(client, school)
+      const user = await User.findOrFail(operator.userId)
+      await user.merge({ passwordChangeRequired: true }).save()
+      const first = await visit(client, 'app', path, cookieOf(operator))
+      first.assertStatus(302)
+      assert.equal(first.header('location'), '/akun/kata-sandi-awal', path)
+
+      await user.merge({ password: 'kata sandi lain 42' }).save()
+      const ended = await visit(client, 'app', path, cookieOf(operator))
+      ended.assertStatus(302)
+      assert.equal(ended.header('location'), '/masuk', path)
+    }
+  })
+})
+
 test.group('Students | who gets nothing', (group) => {
   setup(group)
 
@@ -573,6 +701,53 @@ test.group('Students | correcting NISN and NIS', (group) => {
     }
   })
 
+  test('two corrections at once wait for each other, so the log holds the replaced value', async ({
+    assert,
+    client,
+  }) => {
+    const { school, ani } = await scene(client)
+
+    // The first keeps its transaction open until the second is blocked by it. Without the row
+    // lock the second has by then read the old number and logs that as `from`.
+    let locked!: (pid: number) => void
+    const lockHeld = new Promise<number>((resolve) => (locked = resolve))
+    const first = asSchool(school, () =>
+      tenantTransaction(async (trx) => {
+        await correctNumbers(ani.publicId, { nisn: '0011111111' })
+        const { rows } = await trx.rawQuery('SELECT pg_backend_pid() AS pid')
+        const pid = rows[0].pid as number
+        locked(pid)
+        await eventually(
+          async () => {
+            const waiting = await db
+              .connection('owner')
+              .rawQuery(
+                'SELECT 1 FROM pg_locks WHERE NOT granted AND ? = ANY(pg_blocking_pids(pid))',
+                [pid]
+              )
+            return waiting.rows.length > 0
+          },
+          5000,
+          'the second correction to wait'
+        )
+      })
+    )
+    await Promise.race([lockHeld, first])
+    const second = asSchool(school, () => correctNumbers(ani.publicId, { nisn: '0022222222' }))
+    await Promise.all([first, second])
+
+    const student = await asSchool(school, () => Student.findOrFail(ani.id))
+    assert.equal(student.nisn, '0022222222')
+    const logs = await dataLogs(school)
+    assert.deepEqual(
+      logs.map((row) => row.changes),
+      [
+        { nisn: { from: '0099999991', to: '0011111111' } },
+        { nisn: { from: '0011111111', to: '0022222222' } },
+      ]
+    )
+  })
+
   test('refused values and clashes come back on their field and change nothing', async ({
     client,
     assert,
@@ -688,19 +863,62 @@ test.group('Students | export', (group) => {
       '4A',
     ])
 
-    const page = await inertiaPage(client, operator, '/murid/impor')
-    const preview = await client
-      .post('/murid/impor/pratinjau')
-      .header('host', hosts.app)
-      .header('x-csrf-token', page.cookie('XSRF-TOKEN')!.value as string)
-      .withCookie(sessionCookieNames.app, operator.sessionId)
-      .withInertia()
-      .file('file', bytes, { filename: 'data-murid.xlsx', contentType: XLSX })
-    preview.assertStatus(200)
-    const { report } = preview.body().props
+    const report = await previewOf(client, operator, bytes)
     assert.deepEqual(report.issues, [])
     assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 5, wrong: 0, placed: 0 })
   })
+
+  // The matching rule is D-686's; `students.list.export_note` tells the operator.
+  test('a pupil without NISN, NIS and birth date reads back as new until a number is filled in', async ({
+    client,
+    assert,
+  }) => {
+    const { school, citra } = await scene(client)
+    const operator = await signInAs(client, school)
+    const readBack = async () => {
+      const file = await download(client, operator, '/murid/ekspor?cari=Citra')
+      return previewOf(client, operator, file.body() as Buffer)
+    }
+
+    const report = await readBack()
+    assert.deepEqual(report.counts, { add: 1, update: 0, unchanged: 0, wrong: 0, placed: 0 })
+    assert.lengthOf(report.issues, 1)
+    assert.deepInclude(report.issues[0], { row: 2, kind: 'warning', reason: 'similar_name' })
+
+    await correct(client, operator, citra.publicId, { nis: 'C-1' })
+    const filled = await readBack()
+    assert.deepEqual(filled.issues, [])
+    assert.deepEqual(filled.counts, { add: 0, update: 0, unchanged: 1, wrong: 0, placed: 0 })
+  })
+
+  test('is limited per account in an hour; another operator still exports', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    // The counters are in memory and user ids start over per test: leave none behind.
+    cleanup(() => limiter.clear(['memory']))
+    const { school } = await scene(client)
+    const operator = await signInAs(client, school)
+    const other = await signInAs(client, school)
+    for (let sent = 0; sent < STUDENT_IMPORTS_PER_HOUR; sent++) {
+      const file = await download(client, operator, '/murid/ekspor?cari=tidakada')
+      file.assertStatus(200)
+    }
+
+    // The web throttle answers with a redirect back, without a file.
+    const refused = await download(client, operator)
+    refused.assertStatus(302)
+    assert.notEqual(refused.header('content-type'), XLSX)
+    const exports = await db
+      .connection('owner')
+      .from('staff_activity_logs')
+      .where('action', 'student.export')
+    assert.lengthOf(exports, STUDENT_IMPORTS_PER_HOUR)
+
+    const allowed = await download(client, other)
+    allowed.assertStatus(200)
+  }).timeout(60_000)
 
   test('follows the filters and logs the row count without the search', async ({
     client,

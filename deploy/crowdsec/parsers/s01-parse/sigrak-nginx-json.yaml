@@ -28,7 +28,8 @@ statics:
   - meta: http_verb
     expression: evt.Unmarshaled.nginx.method
   # The full request URI with its query: crowdsecurity/http-logs splits it
-  # into http_path and http_args.
+  # into http_path and http_args. nginx leaves the query out for /murid and
+  # below (pupils' names, D-694), so those lines have no http_args.
   - parsed: request
     expression: evt.Unmarshaled.nginx.uri
   - meta: http_path

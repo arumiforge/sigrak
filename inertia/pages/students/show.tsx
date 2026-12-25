@@ -68,6 +68,8 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
     <>
       <PageHeader
         title={student.name}
+        // The tab title is stored in "Terakhir dibuka", so it never names the pupil (D-694).
+        headTitle={t('students.detail.head_title')}
         titleTransitionName={sharedElementName('student-name', student.publicId)}
         description={
           student.className

@@ -170,7 +170,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 
 | Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
 |---|---|---|---|---|---|---|---|
-| Kehadiran harian (pupil data, status engine, gate stations, manual entry, leave) | partial | none | decided | D-029, D-600, D-601, D-603, D-604, D-685, D-686, D-687 | `app/students/`, `app/imports/`, `start/routes/students.ts`, `inertia/pages/students/` | `docs/drafts/attendance-design.md`; RS-90, RS-78 | pupil tables (RS-91a) and Excel import (RS-91b1) built; pupil pages (b2), leaving and custom columns (c), RS-92 to RS-97 next |
+| Kehadiran harian (pupil data, status engine, gate stations, manual entry, leave) | partial | none | decided | D-029, D-600, D-601, D-603, D-604, D-685, D-686, D-687, D-694 | `app/students/`, `app/imports/`, `start/routes/students.ts`, `inertia/pages/students/` | `docs/drafts/attendance-design.md`; RS-90, RS-78 | pupil tables (RS-91a) and Excel import (RS-91b1) and pupil pages with export (RS-91b2) built; leaving and custom columns (c), RS-92 to RS-97 next |
 | Attendance recaps, early warning and parent messages | planned | none | decided | D-303, D-603, D-608 | — | `docs/drafts/attendance-design.md`; handbook §4.5 | RS-98, RS-99; WhatsApp gateway and pupil requests later (RS-100) |
 
 ## Assessment and reports

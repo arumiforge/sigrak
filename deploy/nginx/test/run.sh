@@ -138,6 +138,22 @@ fline="$(grep '"uri":"/log-check"' "$NGINX_LOG_DIR/access.json.log" | tail -n 1)
 check "CrowdSec log file has the real IP" "$client_ip" "$(field "$fline" remote_addr)"
 check "CrowdSec log status is a string" '"200"' "$(printf '%s' "$fline" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.stringify(JSON.parse(d).status)))')"
 
+# Pupil search words (D-694): no query of /murid in uri or referer; other paths unchanged.
+access_line() { # access_line <request_id>
+    grep -F "\"request_id\":\"$1\"" "$NGINX_LOG_DIR/access.json.log" | tail -n 1
+}
+secret=BudiRahasia
+for path in /murid /murid/ekspor //murid/ /%6Durid /MURID; do
+    id="$(field "$(get app.sigrak.test "$path?cari=$secret" -e "https://app.sigrak.test$path?cari=$secret")" requestId)"
+    sleep 0.2
+    line="$(access_line "$id")"
+    check "$path logged without its query" "$path https://app.sigrak.test$path" "$(field "$line" uri) $(field "$line" referer)"
+done
+id="$(field "$(get app.sigrak.test '/muridx?cari=tes' -e 'https://app.sigrak.test/muridx?cari=tes')" requestId)"
+sleep 0.2
+line="$(access_line "$id")"
+check "/muridx keeps its query" "/muridx?cari=tes https://app.sigrak.test/muridx?cari=tes" "$(field "$line" uri) $(field "$line" referer)"
+
 # 5. Host routing.
 check "app. -> web" "web" "$(field "$(get app.sigrak.test /)" role)"
 check "admin. -> web" "web" "$(field "$(get admin.sigrak.test /)" role)"
@@ -208,6 +224,7 @@ head -c $((21 * 1024 * 1024)) /dev/zero >"$upload"
 check "21 MB upload reaches the app" "200" "$(code app.sigrak.test /unggah -X POST --data-binary "@$upload" -H 'Content-Type: application/octet-stream')"
 head -c $((26 * 1024 * 1024)) /dev/zero >"$upload"
 check "26 MB upload refused (413)" "413" "$(code app.sigrak.test /unggah -X POST --data-binary "@$upload" -H 'Content-Type: application/octet-stream')"
+check "26 MB upload to /murid refused (413)" "413" "$(code app.sigrak.test "/murid?cari=$secret" -X POST --data-binary "@$upload" -H 'Content-Type: application/octet-stream')"
 rm -f "$upload"
 
 # 12. stub_status only inside the Docker networks.
@@ -223,6 +240,17 @@ check "nginx starts without an exam replica" "running" "$(dc ps --format '{{.Sta
 check "ujian. without exam -> 502" "502" "$(code ujian.sigrak.test /)"
 if get ujian.sigrak.test / | grep -q 'SIGRAK belum bisa dihubungi'; then ok "502 shows the Indonesian page"; else bad "502 page body"; fi
 check "app. unaffected" "200" "$(code app.sigrak.test /)"
+check "ujian. /murid without exam -> 502" "502" "$(code ujian.sigrak.test "/murid/ekspor?cari=$secret")"
+sleep 1
+# docker logs hold the access log and the error log: the 413 and 502 above
+# must leave a trace for other paths and no search words for /murid.
+logs="$(dc logs --no-log-prefix nginx 2>&1)"
+if grep -q 'too large body.*POST /unggah' <<<"$logs" && grep -q 'request: "GET / HTTP.*host: "ujian' <<<"$logs"; then
+    ok "error log still reports 413 and 502 on other paths"
+else bad "error log lost messages of other paths"; fi
+if grep -q "$secret" <<<"$logs" || grep -q "$secret" "$NGINX_LOG_DIR/access.json.log"; then
+    bad "pupil search words from /murid are in nginx's logs"
+else ok "no pupil search words in nginx's logs"; fi
 dc up -d --scale exam=1 exam >/dev/null 2>&1
 sleep 7
 check "exam replica picked up again without reload" "exam" "$(field "$(get ujian.sigrak.test /)" role)"
