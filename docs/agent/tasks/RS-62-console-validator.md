@@ -21,7 +21,7 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 ## Read first
 
 - `docs/agent/decisions/process.md`: D-541, D-542, D-547
-- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-703
+- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-704
 - `docs/agent/decisions/product.md`: D-314, D-317, D-338, D-339
 - `docs/drafts/internal-roles.md` §2, §3, §5
 - `app/curriculum/console/review.ts`, `app/staff/`
@@ -46,6 +46,7 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 | 4 | Validator's `layers.approve` also activates calendars | Remove calendar activation only, in a follow-up | D-701 |
 | 4 | TKA frameworks and region list | Not reviewed for now | D-700 |
 | 4 | Corrected data in use | Waits for approval of the new content | D-703 |
+| 5 | Rollback of MI's or MTs's JP version | SD and SMP approvals stay | D-704 |
 
 ## Output (part a)
 

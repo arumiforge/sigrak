@@ -2,7 +2,7 @@
 
 - **Status:** draft for approval (D-541): the owner for behaviour (§2–§9, §14), the developer for §10–§13
 - **Task:** [`RS-62`](../agent/tasks/RS-62-console-validator.md). Part a: data, service, JSON-ready controllers. Part b: console pages (§15)
-- **Decisions:** D-700, D-701, D-702, D-703 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
+- **Decisions:** D-700, D-701, D-702, D-703, D-704 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
 
 A design choice made here, without a decision behind it, is marked **[choice]** with its reason. The owner's answers are in §17.
 
@@ -145,7 +145,7 @@ Reaching the needed number sets `validator_approved_at`, but only while nobody's
 | Event | Pemilik's approval | Tim Validasi's verdicts |
 |---|---|---|
 | The content changed (§4.2) | cleared | cleared |
-| A component version was rolled back (§7.3) | cleared | cleared |
+| The topics, the CP or the owning level's JP version was rolled back (§7.3) | cleared | cleared |
 | Pemilik chooses "Buka lagi tinjauan" | **kept** | cleared |
 
 Cleared means they no longer count; the history stays readable.
@@ -230,7 +230,8 @@ The version keeps its statuses (`draft`, `signed_off`, `active`, `retired`); wha
 - The version-level fingerprint check at publish goes away, because portions now carry it. The check that the predecessor is published stays.
 - Publishing from `draft` fills `signed_off_at`, `signed_off_fingerprint` and `sign_off_note` in the same transaction, with no signer. The note reads: "Disetujui {count} dari {total} bagian saat diterbitkan." The current page then shows a complete record and the database checks hold.
 - **The version-level sign-off is replaced.** `POST /kurikulum/{version}/sahkan` stays but is refused with `use_data_review`; otherwise one click would skip every checklist. Withdrawing still works for old `signed_off` rows.
-- **Rollback** works as now, and every portion with that version as a component starts a new round. D-482 asks for a new sign-off after a rollback; the old block in the file does not approve it again, because its date is not newer.
+- **Rollback** works as now, and every portion with that version as a component starts a new round, except when it is the JP version of a level that only borrows the portion (D-704): the owning level keeps its approvals. D-482 asks for a new sign-off after a rollback; the old block in the file does not approve it again, because its date is not newer.
+- **Publishing** a version with rejected portions that come into use opens the urgent item for them.
 - **Retired** versions: portions stay readable, leave the waiting list and are not in use.
 - `curriculum:publish-imported` (D-482) publishes by the same rules as now and then syncs (§4.2). The log actions `curriculum.publish` and `curriculum.rollback` keep their names, because that command looks for them.
 
@@ -260,7 +261,7 @@ What stopping does for each kind:
 | Kind | Effect |
 |---|---|
 | Curriculum | That subject and phase is not usable. The version stays active, other portions are untouched, and the subject stays in timetables and class lists |
-| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped |
+| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) |
 | Other catalogs, taxonomy, regulations, subjects | The portion is not usable, for features that ask the service (§8) |
 | Level profiles | **Not offered**: it would take away the whole level. The page explains this; Pemilik waits for the fix |
 
@@ -276,7 +277,7 @@ Part a provides counts as tested service functions; part b shows them, because t
 | Data baru menunggu persetujuan (no approval yet) | Pemilik and Validator | no |
 | Data menunggu ditinjau Tim Validasi | Validator; the count in their own scope is named first | no |
 | Tinjauan yang sedang Anda pegang | Validator | no |
-| Data perlu perbaikan | Admin and the content role | no |
+| Data perlu perbaikan or ditolak | Admin and the content role | no |
 
 ## 8. How the application asks
 
@@ -425,6 +426,7 @@ Every change locks the portion row (`FOR UPDATE`), checks again inside the trans
 | `cannot_stop` | a level profile, or already stopped | Pemakaian bagian ini tidak bisa dihentikan. |
 | `not_stopped` | "Pakai lagi" without a stop | Pemakaian bagian ini tidak sedang dihentikan. |
 | `package_conflict` | another active package covers it | Paket lain sudah berlaku untuk wilayah dan tahun ajaran ini. |
+| `not_approved` | "Pakai lagi" on a stopped package whose current content nobody approved | Isi terbaru bagian ini belum disetujui. Setujui dulu, lalu pakai lagi. |
 | `missing` | the portion is no longer in the files | Data ini sudah tidak ada di berkas sumber. |
 
 ## 14. Edge cases
@@ -481,17 +483,17 @@ The curriculum version page gets a "Bagian yang disetujui" block ({count} dari {
 
 **Outside the session's list, with the owner's go-ahead:** `adonisrc.ts`, `taxonomy` added to the `docs/data` pattern (§4.2).
 
-**Follow-ups for the backlog:**
+**Follow-ups:**
 
-1. RS-150, calendar and catalog activation (`app/calendar`, `app/layers`): the Validator no longer activates calendars (D-701); refuse a package whose portion is not approved or is stopped. Until then activation works as now, and somebody could activate a stopped package again.
-2. P5-04: use `subjectUsage` on teacher pages, and add the app role's column right (§8).
-3. Features that read taxonomy, regulations or catalogs from files: ask `fileUsage`. Until then "Hentikan pemakaian" on those kinds only records Pemilik's decision, and the dialog must say so.
-4. Importers for SMP and MTs; their approved portions then come into use without a new review, as long as the content is the same.
-5. Muatan lokal rows in the MI and MTs allocation files belong to no portion; `data-review:sync` lists them on every run. Decide where they are reviewed.
+1. RS-150, calendar and catalog activation (`app/calendar`, `app/layers`): the Validator no longer activates calendars (D-701); refuse a package whose portion is not approved or is stopped; `calendar:import` must not put corrected items into an active package before they are approved (D-703). Until then activation and import work as now, and somebody could activate a stopped package again.
+2. RS-151, documents that still describe the version sign-off (§17), the feature inventory, the owner's handbook and the data model PDF.
+3. RS-152, what no portion covers or no feature asks yet: muatan lokal rows and other rules in the MI and MTs allocation files (`data-review:sync` lists them on every run); features that read taxonomy, regulations or catalogs from files ask `fileUsage`. Until then "Hentikan pemakaian" on those kinds only records Pemilik's decision, and the dialog must say so.
+4. P5-04: use `subjectUsage` on teacher pages, and add the app role's column right (§8).
+5. Importers for SMP and MTs; their approved portions then come into use without a new review, as long as the content is the same.
 
 ## 17. Conflicts and answered points
 
-**Existing decisions that read differently now** (the orchestrator updates their text):
+**Existing decisions that read differently now** (RS-151 updates their text):
 
 - **D-317** and `docs/drafts/internal-roles.md` §2 say a version is never published without a version sign-off. D-703 changes this to at least one approved portion.
 - **D-364** puts the `curated` status per subject in the file. The console state per subject and phase now decides; the file block only brings in Pemilik's approval.

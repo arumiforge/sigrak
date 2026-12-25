@@ -612,3 +612,9 @@ Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines 
 - A curriculum version may be activated while only part of it is approved. Teachers get only the approved portions; the others appear once they are approved. This replaces the sign-off of a whole version (D-317).
 - **Corrected data** in use waits like new data: teachers do not get the portion until the new content is approved. Pemilik avoids the gap by approving in the corrected file.
 Reason: finished subjects do not wait for the rest, and reviewing stays apart from activating.
+
+### D-704 — Rolling back a borrowing level's JP version
+Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines D-482, D-703
+- When MI's or MTs's own JP version goes back to draft, the approvals of the SD and SMP portions they borrow stay, and SD and SMP keep using them. The borrowing level cannot use those portions while its JP version is a draft; corrected JP changes their content, so they are reviewed again then.
+- Rolling back any other version (topics, CP, or the owning level's JP) still starts a new review of every portion that uses it.
+Reason: a problem in MI's hours is no reason to take data away from SD teachers.
