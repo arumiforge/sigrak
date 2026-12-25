@@ -54,7 +54,7 @@ Bila `check.sh` menampilkan `[!!] Network ... covers part of SIGRAK's fixed subn
 ```bash
 df -h /
 docker system df
-journalctl --disk-usage
+sudo journalctl --disk-usage
 ```
 
 - Disk tersisa minimal 25%. Lihat juga tren disk di Netdata: bila turun terus, rencanakan dengan pemilik sebelum habis.
@@ -88,17 +88,17 @@ sudo pro status
 1. **Latihan pemulihan otomatis** (D-430) berjalan sekali sebulan: backup terbaru dipulihkan ke kontainer PostgreSQL sementara (atau ke `sigrak-2` setelah VPS cadangan siap), datanya diperiksa, lalu kontainer dihapus. Periksa:
     - heartbeat latihan pemulihan di Better Stack hijau;
     - `check-app` menampilkan tanggal latihan terakhir bulan ini;
-    - laporan latihan: baris terakhir `tail /opt/apps/sigrak/production/backups/state/restore-drill.log` dan `backups/state/restore-drill.json` (lama pemulihan, label backup, jumlah migrasi dan baris dibanding database yang berjalan). Salin ringkasannya ke kartu "Ops" bulan ini.
+    - laporan latihan: baris terakhir `sudo tail /opt/apps/sigrak/production/backups/state/restore-drill.log` dan `backups/state/restore-drill.json` (lama pemulihan, label backup, jumlah migrasi dan baris dibanding database yang berjalan). Salin ringkasannya ke kartu "Ops" bulan ini.
 2. **Pulihkan satu file konfigurasi** dari restic lewat Backrest ke folder sementara (misalnya `/opt/apps/sigrak/production/deploys.log`), buka, lalu hapus salinan sementara itu. Ini membuktikan backup restic, bukan hanya database. File unggahan aplikasi ada di bucket (D-484) dan dilindungi versioning penyedia, bukan restic ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)).
 3. **Salinan bulanan** (D-404, D-484): `sigrak-backup-copy@production.timer` menyalin backup terenkripsi ke R2 setiap tanggal 1 dan membacanya ulang (`backups/state/last-copy.json`). Setelah itu pemilik mengunduh salinan bulan ini ke disknya sendiri seperti di [backup-dan-pemulihan.md](backup-dan-pemulihan.md) bagian "Salinan bulanan". Pastikan keduanya bertanggal bulan ini.
-4. **Kunci bucket** (D-430): di panel IDCloudHost dan dasbor R2, aturan kunci dan masa simpan masih sesuai (7 hari lokal, 30 hari luar server, salinan bulanan sesuai `BACKUP_COPY_KEEP`). Prune restic dan expire pgBackRest bulan ini tidak gagal (`journalctl -u 'sigrak-backup*' --since -31d | grep -i error`).
+4. **Kunci bucket** (D-430): di panel IDCloudHost dan dasbor R2, aturan kunci dan masa simpan masih sesuai (7 hari lokal, 30 hari luar server, salinan bulanan sesuai `BACKUP_COPY_KEEP`). Prune restic dan expire pgBackRest bulan ini tidak gagal (`sudo journalctl -u 'sigrak-backup*' --since -31d | grep -i error`).
 
 ### Kunci SSH dan grup Access
 
 Dikerjakan setiap bulan (D-432).
 
 ```bash
-for f in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do echo "== $f"; ssh-keygen -lf "$f"; done
+sudo bash -c 'for f in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do echo "== $f"; ssh-keygen -lf "$f"; done'
 getent group sudo
 ```
 
@@ -157,13 +157,13 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
 
     ```bash
     sudo systemctl start sigrak-lynis.service
-    sudo cat "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)summary.txt"
+    sudo bash -c 'cat "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)summary.txt"'
     ```
 
     Melihat semua peringatan dan saran:
 
     ```bash
-    sudo grep -E '^(warning|suggestion)' "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)report.dat" | cut -d'|' -f1-3
+    sudo bash -c 'grep -E "^(warning|suggestion)" "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)report.dat"' | cut -d'|' -f1-3
     ```
 
     Audit pertama di `sigrak-1` (2 Desember 2026): indeks 60, 1 peringatan, 32 saran (D-514). Saran yang sudah diterapkan `sigrak-setup.sh`: SSH tanpa *forwarding* dan X11, log `VERBOSE`, 3 kali coba masuk, sesi mati diputus setelah 10 menit (SSH-7408), serta protokol `dccp`, `sctp`, `rds`, `tipc`, dan USB storage tidak bisa dimuat (NETW-3200, USB-1000). Saran berikut **sengaja tidak diikuti**, jadi akan muncul lagi di setiap audit:

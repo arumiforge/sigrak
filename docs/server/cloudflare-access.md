@@ -171,7 +171,7 @@ Berkas peta (batas wilayah dalam format PMTiles) tidak berisi data pribadi. Kare
 3. **Batasi ke `maps/`**: bucket umum juga menyimpan file lain (gambar Kabar, aset buatan). Ganti ekspresi aturan WAF `Blokir jalur internal` dengan yang ada di `security-rules.yaml`, sehingga semua jalur di `peta.sigrak.com` selain `/maps/` diblokir. Slot aturan cadangan tetap kosong.
 4. **Caching → Cache Rules → Create rule** `Peta`: ekspresi dari `cache-rules.yaml`, **Eligible for cache**, Edge TTL **Use cache-control header if present**, Browser TTL **Respect origin**. Lama cache tiap berkas diatur oleh `maps:publish`: arsip satu tahun (`immutable`, karena namanya memuat hash isinya), `index.json` 60 detik.
 5. **`stack.env` produksi**: isi `MAPS_PUBLIC_BASE_URL=https://peta.sigrak.com/maps`. Bila `STORAGE_PUBLIC_S3_PREFIX` diisi, sisipkan prefiks itu sebelum `maps`. Deploy ulang tag yang sedang jalan supaya CSP mengizinkan asal ini. Di staging, biarkan kosong: aplikasi staging melayani berkas peta sendiri.
-6. **Unggah berkas peta** setiap kali `tiles.sh` membuat berkas baru. Salin folder `storage/public/maps` dari komputer tempat berkas dibuat ke server, misalnya ke `/opt/apps/sigrak/production/maps-upload`, lalu jalankan dari folder produksi (fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md)):
+6. **Unggah berkas peta** setiap kali `tiles.sh` membuat berkas baru. Salin folder `storage/public/maps` dari komputer tempat berkas dibuat ke server, misalnya ke `/opt/apps/sigrak/production/maps-upload`, lalu jalankan (fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md)):
 
    ```bash
    dc run --rm -v /opt/apps/sigrak/production/maps-upload:/maps:ro web node ace maps:publish --from /maps

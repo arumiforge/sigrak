@@ -27,7 +27,7 @@ Tanpa ini pemulihan tidak bisa berjalan. Periksa setiap tiga bulan bersama latih
 
 - [ ] **`stack.env` produksi lengkap di password manager**, sama persis dengan yang di server: `APP_KEY`, semua password database dan Redis, blok `BACKUP_*` (termasuk `BACKUP_PG_CIPHER_PASS` dan `BACKUP_RESTIC_PASSWORD`; tanpa keduanya backup tidak bisa dibuka), kunci `STORAGE_*`. Perbarui salinannya setiap kali `stack.env` diubah.
 - [ ] **Tag image yang terakhir jalan di produksi**: dicatat di password manager setelah setiap deploy produksi. Cadangannya: `deploys.log` di snapshot restic (langkah 3), atau ringkasan run *Image* terakhir di GitHub Actions.
-- [ ] Token GHCR baca-saja untuk `docker login ghcr.io` dan deploy key baca-saja repo (`github-sigrak`).
+- [ ] Token GHCR baca-saja untuk `sudo docker login ghcr.io` dan deploy key baca-saja repo (`github-sigrak`).
 - [ ] Akses ke panel IDCloudHost, dasbor Cloudflare (tunnel dan Access), dan panel penyedia VPS.
 - [ ] VPS cadangan: idealnya `sigrak-2` sudah disiapkan dengan alur [server-setup-flow.md](server-setup-flow.md) sampai `sigrak-setup.sh` dan tunnel-nya sendiri, tanpa menjalankan SIGRAK. Selama `sigrak-2` belum ada (D-485), siapkan nomor paket VPS dengan spesifikasi yang sama supaya bisa dibeli saat itu juga.
 
@@ -48,8 +48,8 @@ Lalu ganti `stack.env` produksi buatan `sigrak-setup.sh` dengan salinan dari pas
 ```bash
 sudo install -m 600 /dev/null /opt/apps/sigrak/production/stack.env
 sudoedit /opt/apps/sigrak/production/stack.env      # paste the password manager copy
-grep -c '^BACKUP_PG_CIPHER_PASS=.\+' /opt/apps/sigrak/production/stack.env   # expect 1
-docker login ghcr.io                                 # read-only token from the password manager
+sudo grep -c '^BACKUP_PG_CIPHER_PASS=.\+' /opt/apps/sigrak/production/stack.env   # expect 1
+sudo docker login ghcr.io                            # read-only token from the password manager
 sudo git -C /opt/apps/sigrak/src fetch
 ```
 
@@ -128,8 +128,8 @@ Backup penuh baru dibuat di *timeline* baru hasil pemulihan. Setelah itu `check-
 Bila `sigrak-1` hidup lagi, SIGRAK di sana **tidak boleh** berjalan bersamaan: PostgreSQL lama akan mengirim WAL ke repositori yang sama dan timer backup-nya ikut berjalan. Segera setelah bisa masuk:
 
 ```bash
-cd /opt/apps/sigrak/production
-docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env stop
+sudo docker compose -p sigrak-production -f /opt/apps/sigrak/production/deploy/compose.yaml \
+  --env-file /opt/apps/sigrak/production/stack.env stop
 sudo systemctl disable --now 'sigrak-backup-db@production.timer' 'sigrak-backup-wal@production.timer' \
   'sigrak-backup-files@production.timer' 'sigrak-backup-copy@production.timer' 'sigrak-restore-drill@production.timer'
 ```

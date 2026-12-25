@@ -210,7 +210,7 @@ whitelist:
 
 ```bash
 systemctl list-timers 'sigrak-*sync*'
-journalctl -t sigrak-ip-allowlist --since today
+sudo journalctl -t sigrak-ip-allowlist --since today
 sudo cat /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
 ```
 

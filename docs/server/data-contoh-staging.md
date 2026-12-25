@@ -23,9 +23,8 @@ Semua orang di data ini buatan. Semua alamat email memakai domain `staging.sigra
 3. Siapkan `dc` untuk staging:
 
 ```bash
-cd /opt/apps/sigrak/staging
-dc() { docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml --env-file stack.env "$@"; }
-sudo grep -E '^(APP_ENV|APP_DOMAIN)=' stack.env   # harus APP_ENV=staging dan domain staging
+dc() { sudo docker compose -p sigrak-staging -f /opt/apps/sigrak/staging/deploy/compose.yaml -f /opt/apps/sigrak/staging/deploy/compose.staging.yaml --env-file /opt/apps/sigrak/staging/stack.env "$@"; }
+sudo grep -E '^(APP_ENV|APP_DOMAIN)=' /opt/apps/sigrak/staging/stack.env   # harus APP_ENV=staging dan domain staging
 ```
 
 Setelah mengubah `stack.env`, jalankan `dc up -d --wait` supaya kontainer membaca nilai baru.
@@ -62,9 +61,8 @@ Akun `demo.tim-pemilik@…` dan `demo.tim-admin@…` wajib memasang verifikasi d
 Lakukan ini bila data contoh sudah berantakan, bila perintah berhenti di tengah jalan, atau setelah perubahan besar pada skema. Database staging dihapus seluruhnya lalu dibuat lagi; produksi tidak tersentuh karena proyek, database, dan volumenya terpisah.
 
 ```bash
-cd /opt/apps/sigrak/staging
-dc() { docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml --env-file stack.env "$@"; }
-sudo grep -E '^(APP_ENV|APP_DOMAIN)=' stack.env   # periksa sekali lagi: harus staging
+dc() { sudo docker compose -p sigrak-staging -f /opt/apps/sigrak/staging/deploy/compose.yaml -f /opt/apps/sigrak/staging/deploy/compose.staging.yaml --env-file /opt/apps/sigrak/staging/stack.env "$@"; }
+sudo grep -E '^(APP_ENV|APP_DOMAIN)=' /opt/apps/sigrak/staging/stack.env   # periksa sekali lagi: harus staging
 
 # 1. Hentikan aplikasi staging (database dan Redis tetap jalan).
 dc stop web exam worker-ai worker-exports worker-default scheduler

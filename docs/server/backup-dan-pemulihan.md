@@ -264,19 +264,18 @@ Selain itu `deploy.sh` menjalankan `backup-pre-deploy.sh` sebelum migrasi: backu
 
 ```bash
 systemctl list-timers 'sigrak-*'
-journalctl -u 'sigrak-backup-db@production' --since -2d
+sudo journalctl -u 'sigrak-backup-db@production' --since -2d
 ```
 
 ## Memeriksa backup
 
 ```bash
-cd /opt/apps/sigrak/production
 PG=$(docker ps -q --filter label=com.docker.compose.project=sigrak-production --filter label=com.docker.compose.service=postgres)
 docker exec -u postgres "$PG" pgbackrest --stanza=sigrak info
 docker exec -u postgres "$PG" pgbackrest --stanza=sigrak check
-sudo deploy/server/backup-wal-check.sh production
-cat backups/state/last-backup.json backups/state/restore-drill.json
-tail backups/state/restore-drill.log
+sudo /opt/apps/sigrak/production/deploy/server/backup-wal-check.sh production
+sudo cat /opt/apps/sigrak/production/backups/state/last-backup.json /opt/apps/sigrak/production/backups/state/restore-drill.json
+sudo tail /opt/apps/sigrak/production/backups/state/restore-drill.log
 ```
 
 Yang diharapkan dari `info`: `status: ok`, backup penuh tidak lebih dari 7 hari, dan baris `wal archive min/max` per repositori. Snapshot restic terlihat di Backrest (repositori `production-local` dan `production-offsite`).
@@ -300,7 +299,7 @@ Menjalankan sendiri dan melihat hasilnya sebelum dihapus:
 
 ```bash
 sudo /opt/apps/sigrak/production/deploy/server/restore-drill.sh production --keep
-docker exec -it -u postgres sigrak-drill-production psql -d "$(grep '^DB_DATABASE=' /opt/apps/sigrak/production/stack.env | cut -d= -f2)"
+docker exec -it -u postgres sigrak-drill-production psql -d "$(sudo grep '^DB_DATABASE=' /opt/apps/sigrak/production/stack.env | cut -d= -f2)"
 docker rm -f sigrak-drill-production; docker volume rm sigrak-drill-production
 ```
 
@@ -334,7 +333,7 @@ Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC).
     dc up -d --wait
     ```
 
-5. Jalankan backup penuh baru: `sudo deploy/server/backup-db.sh production full` (setelah pemulihan PostgreSQL memulai *timeline* baru).
+5. Jalankan backup penuh baru: `sudo /opt/apps/sigrak/production/deploy/server/backup-db.sh production full` (setelah pemulihan PostgreSQL memulai *timeline* baru).
 
 ### Server hilang (ke VPS cadangan)
 

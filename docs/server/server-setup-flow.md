@@ -111,8 +111,10 @@ Langkah sekali di dasbor Cloudflare (akun SIGRAK):
 
    ```bash
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
-   journalctl -t sigrak-crowdsec-cloudflare --since today
+   sudo journalctl -t sigrak-crowdsec-cloudflare --since today
    ```
+
+   `journalctl` perlu `sudo`: tanpa itu, akun Anda tidak boleh membaca log sistem dan yang muncul hanya `No entries`, seolah-olah tidak ada kejadian.
 
    Baris `cloudflare list updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Bila tidak ada blokir yang berubah, skrip diam. Selama `stack.env` itu kosong, CrowdSec tetap memutuskan tetapi tidak ada yang dikirim, dan `check-app` menandainya dengan `[--]`.
 
@@ -149,7 +151,7 @@ Langkah ini sekali saja, untuk server yang masih memakai daftar lama. Paket grat
 
    ```bash
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
-   journalctl -t sigrak-crowdsec-cloudflare -n 5
+   sudo journalctl -t sigrak-crowdsec-cloudflare -n 5
    ```
 
    Harus ada baris baru `cloudflare list updated: N address(es) or range(s)`. `N` boleh 0 bila tidak ada blokir. Tunggu sekitar satu menit supaya Cloudflare selesai memprosesnya, lalu jalankan uji di bawah.
@@ -172,7 +174,7 @@ Uji ini memakai `203.0.113.10`, alamat khusus dokumentasi yang tidak dimiliki si
    ```bash
    sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions delete --ip 203.0.113.10
    sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
-   journalctl -t sigrak-crowdsec-cloudflare --since "-10min"
+   sudo journalctl -t sigrak-crowdsec-cloudflare --since "-10min"
    ```
 
 Uji lulus bila log memuat dua baris baru `cloudflare list updated`, tidak ada baris `Cloudflare refuses the update`, dan alamat itu hilang dari daftar di dasbor. Timer juga berjalan setiap menit, jadi salah satu baris bisa berasal dari timer.
@@ -184,7 +186,7 @@ Baris `Cloudflare cannot take the update yet (HTTP 429)` bukan kegagalan: kodeny
 1. Baca penolakannya:
 
    ```bash
-   journalctl -t sigrak-crowdsec-cloudflare -n 20
+   sudo journalctl -t sigrak-crowdsec-cloudflare -n 20
    ```
 
    Baris `Cloudflare refuses the update` berarti kode `10040`; lanjutkan ke langkah 2. Baris `Cloudflare cannot take the update yet` berarti kode lain; skrip mencoba lagi sendiri, jadi bagian ini tidak diperlukan. Kedua baris menulis waktu percobaan berikutnya.

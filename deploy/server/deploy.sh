@@ -49,9 +49,9 @@
 #                          release's (local tests only, e.g. a test S3 CA)
 #
 # Day-to-day commands for the same environment (after a deploy):
-#   cd /opt/apps/sigrak/production
-#   dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
-#   (staging: -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml)
+#   e=/opt/apps/sigrak/production   # readable by root only, hence sudo
+#   dc() { sudo docker compose -p sigrak-production -f "$e/deploy/compose.yaml" --env-file "$e/stack.env" "$@"; }
+#   (staging: -p sigrak-staging, and -f "$e/deploy/compose.staging.yaml" after compose.yaml)
 set -euo pipefail
 
 usage() {

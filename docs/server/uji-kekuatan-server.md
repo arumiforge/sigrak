@@ -124,7 +124,7 @@ Di kernel Ubuntu 26.04, driver `virtio_balloon` **tertanam di kernel**, bukan mo
 | `[!!] RAM: … below the 24 GB sold` atau `MemTotal dropped …` | RAM berkurang: balloon atau memori dicabut oleh host. |
 | `[!!] Memory balloon: the host holds … MB` | Balloon sedang menahan RAM kita. |
 | `[--] Memory balloon: blocked, but the driver stays active until the next reboot` | Blokir sudah dipasang, berlaku setelah reboot berikutnya. |
-| `[!!] Host resources: last sample … ago` | Timer tidak berjalan: `systemctl status sigrak-host-resources.timer`. |
+| `[!!] Host resources: last sample … ago` | Timer tidak berjalan: `sudo systemctl status sigrak-host-resources.timer`. |
 
 Angka pembanding diambil dari spesifikasi D-496 (`EXPECTED_VCPU=8`, `EXPECTED_RAM_GB=24`). Untuk server dengan spesifikasi lain, jalankan `sudo EXPECTED_VCPU=<n> EXPECTED_RAM_GB=<n> /opt/apps/sigrak/check-app`.
 

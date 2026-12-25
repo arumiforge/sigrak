@@ -44,7 +44,7 @@ CrowdSec's bans reach Cloudflare again within a minute or two, and a refusal by 
 - [x] No `sigrak_crowdsec` left outside old task files
 - [x] D-487 names the new list and the reason
 - [x] qa report in the PR
-- [ ] Owner, after the merge: switch on `sigrak-1` and the two-update check
+- [x] Owner, after the merge: switch on `sigrak-1` and the two-update check
 
 ## If the new list is refused too
 
@@ -52,10 +52,11 @@ The name was not the cause. Next option to put to the owner: write the bans into
 
 ## Result
 
-Approved by the merge of #238. Everything under *Output* is in place; the tests ran against a real CrowdSec container and a fake Cloudflare API, so whether Cloudflare accepts the new list shows only in the owner's two-update check on `sigrak-1`.
+Approved by the merge of #238. Everything under *Output* is in place; the tests ran against a real CrowdSec container and a fake Cloudflare API, and the owner's two-update check on `sigrak-1` passed on 2026-12-25: Cloudflare accepted three updates of the new list within eight minutes, an added and a removed ban among them.
 
-- **Another possible cause:** Cloudflare's endpoints page answers a successful write with HTTP 201, and the old script accepted only 200, so it may have sent the same list again every minute. Not proven; the script now accepts both.
+- **Another possible cause:** Cloudflare's endpoints page answers a successful write with HTTP 201, and the old script accepted only 200, so it may have sent the same list again every minute. The script now accepts both. The check does not tell this cause from the list name, since both changed at once.
 - **`check-app`:** `[!!]` with the end time for code 10040, `[--]` for a short wait, `[!!]` when other 429s last 15 minutes or more.
 - **WAF rule:** it keeps the name `CrowdSec`; the guide renames it only if 10040 returns.
 - **qa:** the first review asked for changes (a short 429 got the long wait; the new list ID was missing from the password manager step), the second passed.
 - Neither shell test runs in CI.
+- **Follow-up PR:** the owner's account is in neither `adm` nor `systemd-journal`, so the guide's `journalctl` said "No entries". Commands in `docs/server/` and the hints of `check-app` now carry `sudo` where they need root, and the guides' `dc` helper works from that account.

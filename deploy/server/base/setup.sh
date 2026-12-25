@@ -277,7 +277,7 @@ if [ "$DOCKER_OK" = 1 ]; then
         if [ "$DOCKER_ACTIVE" = 0 ]; then
             say "$what; Docker starts below."
         elif [ "$running" -eq 0 ]; then
-            systemctl restart docker 2>/dev/null || warn "Docker did not restart; check: journalctl -u docker"
+            systemctl restart docker 2>/dev/null || warn "Docker did not restart; check: sudo journalctl -u docker"
             say "$what; Docker restarted (no container was running)."
         elif [ "$RESTART_DOCKER" = 1 ]; then
             say "$what; RESTART_DOCKER=1, so Docker restarts now ($running containers keep running through live-restore)."
@@ -285,7 +285,7 @@ if [ "$DOCKER_OK" = 1 ]; then
                 say "Docker restarted; the address pools and log limits apply now."
                 say "Connections may have dropped for a few seconds. Check the apps now: sudo $APPS_DIR/sigrak/check-app"
             else
-                warn "Docker did not restart; check: journalctl -u docker"
+                warn "Docker did not restart; check: sudo journalctl -u docker"
             fi
         else
             # SIGHUP applies live-restore without touching containers; the address pools and the
