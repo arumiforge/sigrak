@@ -1,0 +1,403 @@
+import { rm, unlink } from 'node:fs/promises'
+import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import type { Assert } from '@japa/assert'
+import { test } from '@japa/runner'
+import ace from '@adonisjs/core/services/ace'
+import app from '@adonisjs/core/services/app'
+import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
+import { OWNER_CONNECTION } from '#tenancy/database_roles'
+import { createStaff } from '#tests/helpers'
+import CurriculumImport from '../../../commands/curriculum_import.js'
+import DataReviewSync from '../../../commands/data_review_sync.js'
+import DataReview from '../../../app/curriculum/models/data_review.js'
+import DataReviewUnit from '../../../app/curriculum/models/data_review_unit.js'
+import { publishImportedVersions } from '../../../app/curriculum/console/owner_decision.js'
+import { reviewedDirectories } from '../../../app/curriculum/data_review/files.js'
+import { currentPortion, loadPortions } from '../../../app/curriculum/data_review/portions.js'
+import {
+  startNewRound,
+  startNewRoundForVersion,
+} from '../../../app/curriculum/data_review/rounds.js'
+import { syncDataReview, type SyncReport } from '../../../app/curriculum/data_review/sync.js'
+import {
+  fileUsage,
+  subjectUsage,
+  subjectUsages,
+} from '../../../app/curriculum/data_review/usage.js'
+import { PolicyProfileResolver } from '../../../app/curriculum/policy/policy_profile_resolver.js'
+import { copyData, editData, readData, recordImported } from './data_review_fixtures.js'
+
+const MTK_A = 'curriculum:SIGRAK-SD-2026-R1:MTK:A'
+const FIK_A = 'curriculum:SIGRAK-MI-2026-R1:FIK:A'
+const SMP_MTK = 'curriculum:SIGRAK-SMP-2026-R1:MTK:D'
+const GENERAL = 'curriculum/sigrak-sd-2026-r1-umum.json'
+const FACET = 'taxonomy/facet-a-policy.json'
+
+/** The app role may not read the tables, so the tests look as the owner, like the commands. */
+function asOwner() {
+  const previous = db.primaryConnectionName
+  db.primaryConnectionName = OWNER_CONNECTION
+  return () => {
+    db.primaryConnectionName = previous
+  }
+}
+
+const unitOf = (key: string) => DataReviewUnit.findByOrFail('key', key)
+const valueOf = async <K extends keyof DataReviewUnit>(key: string, name: K) => {
+  const unit = await unitOf(key)
+  return unit[name]
+}
+const assertSync = async (assert: Assert, root: string, expected: Partial<SyncReport>) => {
+  const report = await syncDataReview({ root })
+  for (const [name, value] of Object.entries(expected)) {
+    assert.deepEqual(report[name as keyof SyncReport], value)
+  }
+}
+const snapshot = async () => ({
+  units: await db.from('data_review_units').orderBy('id'),
+  reviews: await db.from('data_reviews').orderBy('id'),
+})
+const subject = (data: any, code: string) => data.subjects.find((row: any) => row.code === code)
+
+test.group('Data review | sync', (group) => {
+  let root: string
+  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(asOwner)
+  group.each.setup(async () => {
+    PolicyProfileResolver.clearCache()
+    root = await copyData()
+    await recordImported(root)
+    return () => rm(root, { recursive: true, force: true })
+  })
+  group.each.timeout(30_000)
+
+  test('cuts the files into portions, once (1, 2)', async ({ assert }) => {
+    const report = await syncDataReview({ root })
+    const { portions, files } = await loadPortions(root)
+
+    const expected = new Set<string>()
+    for (const { path, data } of files) {
+      if (data.dataset === 'sigrak_curriculum_topics') {
+        for (const row of data.subjects as any[]) {
+          for (const { phase } of [...row.topics, ...row.allocations]) {
+            expected.add(`curriculum:${data.version_code}:${row.code}:${phase}`)
+          }
+        }
+      } else if (!path.startsWith('curriculum/') || path === 'curriculum/subjects.json') {
+        expected.add(`file:${path}`)
+      }
+    }
+    const units = await DataReviewUnit.all()
+    assert.sameMembers(
+      units.map(({ key }) => key),
+      [...expected]
+    )
+    assert.equal(report.created.length, expected.size)
+    assert.isFalse(units.some(({ key }) => /tka|regions|crosswalk/.test(key)))
+    assert.isTrue(units.every(({ round }) => round === 1))
+    for (const portion of portions.values()) {
+      assert.equal(new Set(portion.parts.map(({ key }) => key)).size, portion.parts.length)
+    }
+
+    const mtk = await unitOf(MTK_A)
+    assert.equal(mtk.title, 'Matematika, SD Fase A')
+    assert.deepEqual(mtk.usedByLevels, ['mi'])
+    assert.sameMembers(mtk.versionCodes, [
+      'SIGRAK-SD-2026-R1',
+      'CP-UMUM-SD-BSKAP-046-2025',
+      'STRUKTUR-SD-PERMENDIKDASMEN-13-2025',
+      'ALOKASI-MI-KMA-1503-2025',
+    ])
+    const pai = await unitOf('curriculum:SIGRAK-SD-2026-R1:PAI:A')
+    assert.deepEqual(pai.usedByLevels, [])
+    // A JP row without a portion is listed, not dropped (§3.1).
+    assert.isTrue(report.uncovered.some((line) => line.includes('muatan lokal')))
+    assert.isFalse(report.uncovered.some((line) => line.includes('JP of')))
+
+    const before = await snapshot()
+    const again = await syncDataReview({ root })
+    assert.equal(again.unchanged, expected.size)
+    assert.deepEqual(await snapshot(), before)
+  })
+
+  test('starts a new round only where the content changed (3, 4)', async ({ assert }) => {
+    await syncDataReview({ root })
+    await editData(root, GENERAL, (data) => {
+      subject(data, 'MTK').topics.find((topic: any) => topic.phase === 'A').title = 'Judul baru'
+    })
+    await recordImported(root)
+    await assertSync(assert, root, { changed: [MTK_A] })
+    assert.equal(await valueOf(MTK_A, 'round'), 2)
+
+    await editData(root, 'curriculum/mi-allocation-kma-1503-2025.json', (data) => {
+      const grade = data.grades.find((row: any) => row.grades.includes(1))
+      grade.subjects.find((row: any) => row.key === 'matematika').intrakurikuler += 36
+    })
+    await recordImported(root)
+    await assertSync(assert, root, { changed: [MTK_A] })
+    assert.equal(await valueOf(MTK_A, 'round'), 3)
+  })
+
+  test('ignores formatting and review keys, not a row status (5)', async ({ assert }) => {
+    await syncDataReview({ root })
+    await editData(root, GENERAL, (data) => {
+      data.status = 'draft'
+      data.authoring.review.notes = 'Lain'
+      for (const row of data.subjects) row.curation.note = 'Lain'
+      data.subjects = data.subjects.map((row: any) =>
+        Object.fromEntries(Object.entries(row).reverse())
+      )
+    })
+    await editData(root, 'calendar/national-holidays-2026-2027.json', (data) => {
+      data.verify_by = 'Lain'
+      data.review.notes = 'Lain'
+    })
+    await recordImported(root)
+    await assertSync(assert, root, { changed: [] })
+
+    const facet = await readData(root, FACET)
+    const list = Object.keys(facet).find((key) => Array.isArray(facet[key]))!
+    await editData(root, FACET, (data) => {
+      data[list][0].status = 'uji'
+    })
+    await assertSync(assert, root, { changed: [`file:${FACET}`] })
+  })
+
+  test('waits for the import of a changed file (6)', async ({ assert }) => {
+    await syncDataReview({ root })
+    await editData(root, GENERAL, (data) => {
+      subject(data, 'MTK').topics.find((topic: any) => topic.phase === 'A').title = 'Judul baru'
+      data.subjects = data.subjects.filter((row: any) => row.code !== 'SSD')
+    })
+    const before = await unitOf(MTK_A)
+    const report = await syncDataReview({ root })
+    assert.isTrue(report.skipped.some(({ key, files }) => key === MTK_A && files.includes(GENERAL)))
+    // The database still has SSD, so its portions are not missing yet.
+    assert.deepEqual(report.missing, [])
+    assert.equal(await valueOf(MTK_A, 'fingerprint'), before.fingerprint)
+    // The console compares this with the stored one (`out_of_sync`).
+    const current = await currentPortion(MTK_A, root)
+    assert.notEqual(current!.fingerprint, before.fingerprint)
+
+    await recordImported(root)
+    const after = await syncDataReview({ root })
+    assert.deepEqual(after.changed, [MTK_A])
+    assert.lengthOf(after.missing, 3)
+  })
+
+  test('marks a removed file as missing and keeps its history (7)', async ({ assert }) => {
+    await syncDataReview({ root })
+    const path = 'catalogs/extracurriculars.json'
+    assert.deepEqual(await fileUsage(path), { usable: true })
+    await unlink(join(root, path))
+    await assertSync(assert, root, { missing: [`file:${path}`] })
+    const unit = await unitOf(`file:${path}`)
+    assert.isNotNull(unit.missingSince)
+    assert.isFalse(unit.usable)
+    assert.lengthOf(await DataReview.query().where('unitId', unit.id), 1)
+    assert.deepEqual(await fileUsage(path), { usable: false, reason: 'missing' })
+    assert.deepEqual(await fileUsage('catalogs/lain.json'), { usable: false, reason: 'no_unit' })
+  })
+
+  test('fails without a data directory, and in the build none is left out (8, 9)', async ({
+    assert,
+  }) => {
+    await rm(join(root, 'taxonomy'), { recursive: true })
+    ace.ui.switchMode('raw')
+    const command = await ace.create(DataReviewSync, ['--root', root])
+    await command.exec()
+    command.assertFailed()
+    assert.equal(await DataReviewUnit.query().first(), null)
+
+    const pattern = /docs\/data\/\{([^}]+)\}/.exec(
+      readFileSync(app.makePath('adonisrc.ts'), 'utf8')
+    )
+    assert.includeMembers(pattern![1].split(','), [...reviewedDirectories])
+  })
+
+  test('has SMP and MTs portions that are not in use yet (10)', async ({ assert }) => {
+    await syncDataReview({ root })
+    const unit = await unitOf(SMP_MTK)
+    assert.deepEqual(unit.usedByLevels, ['mts'])
+    const input = { schoolYear: '2026/2027', region: null, grade: 7, subjectCode: 'MTK' }
+    assert.deepEqual(await subjectUsage({ ...input, level: 'smp' }), {
+      usable: false,
+      reason: 'not_approved',
+    })
+    await unit.merge({ validatorApprovedAt: DateTime.now() }).save()
+    for (const level of ['smp', 'mts'] as const) {
+      assert.deepEqual(await subjectUsage({ ...input, level }), {
+        usable: false,
+        reason: 'version_not_active',
+      })
+    }
+  })
+
+  test("records Pemilik's approval from the files, never Tim Validasi's (11, 12)", async ({
+    assert,
+  }) => {
+    await editData(root, 'catalogs/archive-classification.json', (data) => {
+      data.meta.review = {
+        reviewer: 'Pemilik SIGRAK',
+        status: 'pending',
+        reviewed_on: '2026-12-20',
+      }
+    })
+    await editData(root, FACET, (data) => {
+      data.meta.review.reviewer = 'Tim Validasi SIGRAK'
+    })
+    const report = await syncDataReview({ root })
+
+    const { curation } = subject(await readData(root, GENERAL), 'MTK')
+    const unit = await unitOf(MTK_A)
+    assert.equal(
+      unit.ownerApprovedAt!.setZone('Asia/Jakarta').toISO(),
+      DateTime.fromISO(curation.reviewed_on, { zone: 'Asia/Jakarta' }).toISO()
+    )
+    const [review] = await DataReview.query().where('unitId', unit.id)
+    assert.include(review.serialize(), { party: 'owner', source: 'file', staffUserId: null })
+    assert.equal(review.decidedOn.toISODate(), curation.reviewed_on)
+
+    const units = await DataReviewUnit.all()
+    assert.isTrue(units.every(({ validatorApprovedAt }) => validatorApprovedAt === null))
+    for (const row of units.filter(({ kind }) => kind === 'curriculum')) {
+      assert.equal(row.ownerApprovedAt !== null, ['sd', 'mi'].includes(row.level!), row.key)
+    }
+    assert.isNull(await valueOf('file:catalogs/archive-classification.json', 'ownerApprovedAt'))
+    assert.isNull(await valueOf(`file:${FACET}`, 'ownerApprovedAt'))
+    assert.deepEqual(report.namesValidator, [`file:${FACET}`])
+  })
+
+  test('approves changed content only with a later date (13)', async ({ assert }) => {
+    await syncDataReview({ root })
+    const path = 'catalogs/form-options.json'
+    const key = `file:${path}`
+    const { decidedOn } = await DataReview.query()
+      .where('unitId', await valueOf(key, 'id'))
+      .firstOrFail()
+
+    await editData(root, path, (data) => (data.uji = 1))
+    await syncDataReview({ root })
+    let unit = await unitOf(key)
+    assert.equal(unit.round, 2)
+    assert.isNull(unit.ownerApprovedAt)
+    assert.isFalse(unit.usable)
+
+    // The sign-off follows later: same content, so the same round (§14, 10).
+    const later = decidedOn.plus({ days: 1 }).toISODate()!
+    await editData(root, path, (data) => (data.meta.review.reviewed_on = later))
+    await assertSync(assert, root, { approvedFromFile: [key] })
+    unit = await unitOf(key)
+    assert.equal(unit.round, 2)
+    assert.isTrue(unit.usable)
+    await assertSync(assert, root, { approvedFromFile: [] })
+  })
+
+  test('starts a round as the cause asks, and keeps a stop', async ({ assert }) => {
+    await syncDataReview({ root })
+    const staff = await createStaff()
+    const held = await unitOf(MTK_A)
+    const now = DateTime.now()
+    await held
+      .merge({
+        claimedById: staff.id,
+        claimedAt: now,
+        validatorApprovedAt: now,
+        rejectionOpen: true,
+        stoppedAt: now,
+        stoppedById: staff.id,
+        stopReason: 'Uji',
+      })
+      .save()
+    await db.transaction((trx) => startNewRound(trx, held, 'reopen'))
+    let unit = await unitOf(MTK_A)
+    assert.equal(unit.round, 2)
+    assert.isNotNull(unit.ownerApprovedAt)
+    assert.isNull(unit.validatorApprovedAt)
+    assert.isNull(unit.claimedById)
+    assert.isFalse(unit.rejectionOpen)
+    assert.isNotNull(unit.stoppedAt)
+
+    const version = 'ALOKASI-MI-KMA-1503-2025'
+    const units = await db.transaction((trx) => startNewRoundForVersion(trx, version))
+    assert.includeMembers(
+      units.map(({ key }) => key),
+      [MTK_A, FIK_A]
+    )
+    assert.isTrue(units.every(({ versionCodes }) => versionCodes.includes(version)))
+    // The old date in the file does not approve it again (36).
+    await syncDataReview({ root })
+    unit = await unitOf(MTK_A)
+    assert.equal(unit.round, 3)
+    assert.isNull(unit.ownerApprovedAt)
+  })
+
+  test('completes a review after the needed number went down, and names who prepared it', async ({
+    assert,
+  }) => {
+    const staff = await createStaff()
+    await syncDataReview({ root, staffId: staff.id })
+    const unit = await unitOf(SMP_MTK)
+    assert.deepEqual(unit.preparedByIds, [staff.id])
+    await DataReview.create({
+      unitId: unit.id,
+      round: 1,
+      fingerprint: unit.fingerprint,
+      party: 'validator',
+      verdict: 'approved',
+      source: 'console',
+      staffUserId: staff.id,
+      decidedOn: DateTime.now(),
+      checklist: { version: 1, items: { cp_official: 'ok' } },
+    })
+    await assertSync(assert, root, { completed: [SMP_MTK] })
+    assert.isTrue(await valueOf(SMP_MTK, 'usable'))
+
+    const logs = await db.from('staff_activity_logs').where('action', 'data_review.sync')
+    assert.lengthOf(logs, 2)
+    assert.include(logs[1].changes, { completed: 1, changed: 0 })
+  })
+})
+
+test.group('Data review | after a fresh import', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(asOwner)
+  group.each.setup(() => PolicyProfileResolver.clearCache())
+
+  test('makes SD and MI subjects usable once published (39)', async ({ assert }) => {
+    ace.ui.switchMode('raw')
+    const command = await ace.create(CurriculumImport, [])
+    await command.exec()
+    assert.equal(command.exitCode, 0, JSON.stringify(ace.ui.logger.getLogs().slice(-4)))
+    const input = { schoolYear: '2026/2027', region: 'Jawa Tengah', grade: 1 }
+    assert.deepEqual(await subjectUsage({ ...input, level: 'sd', subjectCode: 'MTK' }), {
+      usable: false,
+      reason: 'version_not_active',
+    })
+
+    await publishImportedVersions()
+    assert.deepEqual(await subjectUsage({ ...input, level: 'sd', subjectCode: 'MTK' }), {
+      usable: true,
+    })
+    const mi = await subjectUsages({ ...input, level: 'mi' })
+    assert.deepEqual(mi.get('MTK'), { usable: true })
+    assert.deepEqual(mi.get('FIK'), { usable: true })
+    // The six religions of SD are not MI subjects.
+    assert.isFalse(mi.has('PAI'))
+    assert.deepEqual(await subjectUsage({ ...input, level: 'mi', subjectCode: 'PAI' }), {
+      usable: false,
+      reason: 'no_unit',
+    })
+
+    const now = DateTime.now()
+    const unit = await unitOf(MTK_A)
+    await unit.merge({ stoppedAt: now, stoppedById: 1, stopReason: 'Uji' }).save()
+    assert.deepEqual(await subjectUsage({ ...input, level: 'mi', subjectCode: 'MTK' }), {
+      usable: false,
+      reason: 'stopped',
+    })
+  }).timeout(120_000)
+})

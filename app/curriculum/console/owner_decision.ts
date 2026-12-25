@@ -3,6 +3,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import CurriculumVersion from '../models/curriculum_version.js'
 import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
+import { syncDataReview } from '../data_review/sync.js'
 import { changedSinceSignOff, fingerprintOf } from './review.js'
 
 /**
@@ -20,6 +21,8 @@ import { changedSinceSignOff, fingerprintOf } from './review.js'
  *   with the new fingerprint before it is published.
  * - Each version's change and its two log rows commit in one
  *   transaction, oldest version first (predecessors before successors).
+ * - Afterwards the data review portions follow the files (RS-62 §4.2),
+ *   so a deploy and the seeders need no step of their own.
  */
 
 /** The versions D-482 covers, in import order. */
@@ -97,5 +100,6 @@ export async function publishImportedVersions(): Promise<OwnerDecisionReport> {
     report.push({ code, outcome })
   }
   PolicyProfileResolver.clearCache()
+  await syncDataReview()
   return report
 }

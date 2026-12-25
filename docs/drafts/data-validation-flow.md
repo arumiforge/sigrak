@@ -130,7 +130,7 @@ Computed from the latest verdict **per person** in the current round; the first 
 | `partly_approved` | Disetujui {count} dari {needed} | Fewer approvals than needed |
 | `waiting` | Menunggu ditinjau | No verdict in this round |
 
-Reaching the needed number sets `validator_approved_at`. That stays for the whole round, so raising the setting later does not undo a finished review. After lowering it, partly approved portions are recalculated at the next decision or sync.
+Reaching the needed number sets `validator_approved_at`, but only while nobody's latest verdict in the round is a rejection or a fix request. **[choice]** Otherwise new data could come into use while it shows Ditolak; Pemilik can still approve it or reopen the review. That stays for the whole round, so raising the setting later does not undo a finished review. After lowering it, partly approved portions are recalculated at the next decision or sync.
 
 ### 5.2 Pemilik's state
 
@@ -289,7 +289,7 @@ fileUsage(path): Promise<Usage>
 // reason: 'no_unit' | 'missing' | 'not_approved' | 'stopped' | 'version_not_active'
 ```
 
-- `subjectUsage` finds the topics version with `PolicyProfileResolver`, so MI with a general subject resolves to the SD portion, turns the grade into its phase and requires every component version to be active.
+- `subjectUsage` finds the topics version with `PolicyProfileResolver`, so MI with a general subject resolves to the SD portion, turns the grade into its phase and requires the component versions that the asking level uses to be active: the topics, the CP and that level's own JP. A borrowing level's JP version that is still a draft (MTs) therefore never blocks the level that owns the topics (SMP).
 - A batch form for all subjects of a grade avoids one query per subject.
 - **Part a gives school requests no right to the table.** P5-04 enforces the rule and adds the only right it needs: `GRANT SELECT (key, usable, version_codes)` to the app role with a read policy. Remarks, names and verdicts stay unreadable.
 
@@ -487,6 +487,7 @@ The curriculum version page gets a "Bagian yang disetujui" block ({count} dari {
 2. P5-04: use `subjectUsage` on teacher pages, and add the app role's column right (§8).
 3. Features that read taxonomy, regulations or catalogs from files: ask `fileUsage`. Until then "Hentikan pemakaian" on those kinds only records Pemilik's decision, and the dialog must say so.
 4. Importers for SMP and MTs; their approved portions then come into use without a new review, as long as the content is the same.
+5. Muatan lokal rows in the MI and MTs allocation files belong to no portion; `data-review:sync` lists them on every run. Decide where they are reviewed.
 
 ## 17. Conflicts and answered points
 

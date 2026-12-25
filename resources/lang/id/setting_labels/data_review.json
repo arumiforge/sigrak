@@ -1,0 +1,8 @@
+{
+  "data_review": {
+    "validator_approvals": {
+      "label": "Jumlah persetujuan Tim Validasi",
+      "help": "Banyaknya validator berbeda yang harus menyetujui satu bagian data sebelum tinjauannya selesai. Tinjauan yang sudah selesai tidak berubah."
+    }
+  }
+}

@@ -10,7 +10,9 @@ import type { FileReport } from '../app/curriculum/import/report.js'
  * `--strict` the first file that has any writes nothing and the
  * command fails. `--by <staff email>` records who imported, so that
  * person cannot sign the version off in the curriculum console (R2-08,
- * D-339).
+ * D-339). Afterwards the data review portions follow the files, as
+ * `data-review:sync` does (RS-62 §4.2), also when a file failed: the
+ * portions of a file that is not imported are skipped.
  */
 export default class CurriculumImport extends BaseCommand {
   static commandName = 'curriculum:import'
@@ -82,6 +84,17 @@ export default class CurriculumImport extends BaseCommand {
       }
     }
     if (result.profiles) this.#print(result.profiles)
+
+    const { DataReviewFilesError } = await import('../app/curriculum/data_review/files.js')
+    const { syncDataReview, syncSummary } = await import('../app/curriculum/data_review/sync.js')
+    try {
+      const sync = await syncDataReview({ staffId: staff?.id })
+      for (const { level, message } of syncSummary(sync)) this.logger[level](message)
+    } catch (error) {
+      if (!(error instanceof DataReviewFilesError)) throw error
+      this.logger.error(error.message)
+      this.exitCode = 1
+    }
 
     const mismatches = result.files.reduce((sum, report) => sum + report.mismatches.length, 0)
     if (result.failed) {
