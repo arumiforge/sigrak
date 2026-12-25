@@ -74,6 +74,25 @@ Parts b1, b2 and c each need their own session; c may split again (draft flow vs
 - [x] Every `students.errors.*` reason in `students.json`; import page with every state, screenshots at 360 and 1280 px
 - [x] `pnpm test`, lint and typecheck pass; `qa` and `security` reports in the PR
 
+## Part b2 plan (D-694)
+
+Props are fixed here; `backend` and `frontend` both build to them.
+
+- `GET /murid` (`app.students.index`) renders `students/index`: `scope` (`school`, `homeroom`, `none`), `canImport`, `canExport`, `currentYear` (name or null), `classes` (`{ publicId, name }[]`, only those in scope), `filters` (`{ search, class, placement, page }`, `placement` is `all`, `placed` or `unplaced`), `students` (`{ data: StudentListItem[], meta: { total, page, perPage, lastPage } }`). `StudentListItem`: `publicId`, `name`, `nisn`, `nis`, `gender`, `className`, `parentWhatsapp` (masked).
+- `GET /murid/:student` (`app.students.show`) renders `students/show`: `student` (`publicId`, `name`, `nisn`, `nis`, `gender`, `birthDate`, `religion`, `parentName`, `parentWhatsapp` as `{ display, url }` or null, `address`, `className`), `enrollments` (`{ publicId, className, academicYear, startedOn, endedOn, endReason }[]`, newest first, cancelled ones left out), `canCorrectNumbers`.
+- `POST /murid/:student/nomor-induk` (`app.students.numbers`): `{ nisn, nis }`, operator only.
+- `GET /murid/ekspor` (`app.students.export`): the list's filters without the page, operator only.
+
+## Done when (part b2)
+
+- [x] D-694 recorded before code
+- [ ] List and detail with explicit presenters; teacher scope through `effectiveRolesOf`
+- [ ] Tests: a wali kelas cannot open a pupil of another class; parent number masked in the list; religion absent for supervisors and support; no pupil of another school in list, detail, correction or export
+- [ ] NISN and NIS correction with the import's rules, clash messages, lock and log
+- [ ] Export read back by the import with every row unchanged
+- [ ] Menu item, link to `/murid/impor`; every screen state; screenshots at 360 and 1280 px
+- [ ] `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
+
 ## Output (part a)
 
 - `database/migrations/<ts>_create_students_table.ts`, `…_create_enrollments_table.ts`, `…_create_student_custom_fields_tables.ts`, `…_create_student_photos_table.ts`, `…_create_student_data_logs_table.ts`
