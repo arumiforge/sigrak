@@ -17,12 +17,28 @@ real_ip_recursive off;
 # real client IP after the realip step above. No cookies, no Authorization,
 # no request bodies. The file is CrowdSec's input (bind mount of
 # /opt/apps/sigrak/<env>/logs/nginx); stdout keeps `docker logs` useful.
+#
+# Search words from the pupil pages (/murid?cari=, /murid/ekspor?cari=) are
+# children's personal data (D-694): for /murid and everything below it the
+# query string is left out of "uri" and "referer". All other values are logged
+# as received. The maps read $request_uri, not $uri: $uri has already changed
+# at log time when nginx answers with its own page (429, 502, 503). The path is
+# therefore matched undecoded: any case, percent-encoded letters and slashes,
+# doubled slashes and "/./". /muridx does not match.
+map $request_uri $sigrak_log_uri {
+    "~*^(?<sigrak_log_uri_path>(?:(?:/|%2f)(?:(?:\.|%2e)(?=/|%2f))?)+(?:m|%[46]d)(?:u|%[57]5)(?:r|%[57]2)(?:i|%[46]9)(?:d|%[46]4)(?:(?:/|%2f)[^?#]*)?)[?#]"  $sigrak_log_uri_path;
+    default  $request_uri;
+}
+map $http_referer $sigrak_log_referer {
+    "~*^(?<sigrak_log_referer_path>(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:(?:/|%2f)(?:(?:\.|%2e)(?=/|%2f))?)+(?:m|%[46]d)(?:u|%[57]5)(?:r|%[57]2)(?:i|%[46]9)(?:d|%[46]4)(?:(?:/|%2f)[^?#]*)?)[?#]"  $sigrak_log_referer_path;
+    default  $http_referer;
+}
 log_format sigrak_json escape=json
     '{"time":"$time_iso8601",'
     '"remote_addr":"$remote_addr",'
     '"host":"$host",'
     '"method":"$request_method",'
-    '"uri":"$request_uri",'
+    '"uri":"$sigrak_log_uri",'
     '"protocol":"$server_protocol",'
     '"status":"$status",'
     '"bytes":"$body_bytes_sent",'
@@ -31,7 +47,7 @@ log_format sigrak_json escape=json
     '"upstream_status":"$upstream_status",'
     '"upstream_response_time":"$upstream_response_time",'
     '"cache":"$upstream_cache_status",'
-    '"referer":"$http_referer",'
+    '"referer":"$sigrak_log_referer",'
     '"user_agent":"$http_user_agent",'
     '"request_id":"$request_id",'
     '"cf_ray":"$http_cf_ray"}';
