@@ -17,18 +17,25 @@ import {
   type RequestView,
   type Summary,
 } from '#configuration/changes'
-import { consoleHistory, restoreInputs } from '#configuration/history'
+import {
+  consoleHistory,
+  HISTORY_SUBJECTS,
+  restoreInputs,
+  type RestoreSubject,
+} from '#configuration/history'
 import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
 import { mayOpenApprovals } from '#configuration/shared/approvals_gate'
 import { featureRegistry } from '#configuration/features/registry'
 import { featureLabelOf, featureTargetView, isFeatureInput } from '#configuration/features/targets'
 import { isRolePowerInput, parseRolePowerKey } from '#configuration/role_powers'
+import { isSchoolRolePowerInput, parseSchoolRolePowerKey } from '#configuration/school_role_powers'
 import { isStaffScopeInput, parseStaffScopeKey } from '#configuration/staff_scopes'
 import { isTextInput, isTextKeyShape } from '#configuration/texts'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import { isDocumentKey, isTemplateInput, isTemplateKey } from '#configuration/templates/flow'
 import { templateNameKey } from '#configuration/templates/registry'
+import { schoolRolePowerLabel } from '#configuration/version_view'
 import {
   hasSecret,
   isSecretMarker,
@@ -41,9 +48,11 @@ import {
   hasRole,
   staffCan,
   StaffForbiddenException,
+  withinScope,
 } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
 import { twoFactorEnabled } from '#staff/two_factor'
+import { powerLabelKey } from '../../school_roles/powers.js'
 
 /**
  * Konsol: Ringkasan perubahan and Persetujuan (RS-73 part b,
@@ -106,6 +115,7 @@ function sealDraft(staff: StaffUser, inputs: AnyChangeInput[]): DraftInput[] {
       isFeatureInput(input) ||
       isRolePowerInput(input) ||
       isStaffScopeInput(input) ||
+      isSchoolRolePowerInput(input) ||
       isTextInput(input) ||
       isTemplateInput(input)
     ) {
@@ -127,6 +137,7 @@ function openDraft(staff: StaffUser, draft: Draft): AnyChangeInput[] | null {
       isFeatureInput(input) ||
       isRolePowerInput(input) ||
       isStaffScopeInput(input) ||
+      isSchoolRolePowerInput(input) ||
       isTextInput(input) ||
       isTemplateInput(input)
     ) {
@@ -207,11 +218,10 @@ const historyValidator = vine.compile(
      * `text`: the text overrides' versions (D-581, D-583), for staff with
      * `settings.view` or `texts.manage`; `template`: the message
      * templates' versions (D-585), for staff with `settings.view` or
-     * `message_templates.manage`.
+     * `message_templates.manage`; `school_role_power`: the cells schools
+     * changed on Peran sekolah (D-690), for staff with `settings.view`.
      */
-    subject: vine
-      .enum(['setting', 'feature', 'role_power', 'staff_scope', 'text', 'template'] as const)
-      .optional(),
+    subject: vine.enum(HISTORY_SUBJECTS).optional(),
   })
 )
 
@@ -259,8 +269,31 @@ export interface ApprovalResult {
 
 const RESULTS_FLASH = 'approvalResults'
 
+/** The refusals of a Peran sekolah cell (D-690), worded for that page (`school_roles.errors.*`). */
+const SCHOOL_POWER_MESSAGES: Partial<Record<ChangeRefusedException['reason'], string>> = {
+  school_power_locked: 'cell_locked',
+  school_power_own_role: 'own_role',
+  school_power_scope: 'scope_unknown',
+  changed_meanwhile: 'stale',
+  already_open: 'already_open',
+}
+
+/** Reasons any kind of change gives: only a cell's key gets the page's own words. */
+const SHARED_REASONS: readonly ChangeRefusedException['reason'][] = [
+  'changed_meanwhile',
+  'already_open',
+]
+
 /** The page text of a refusal (`configuration.refused.*`). */
 export function refusalMessage(ctx: HttpContext, error: ChangeRefusedException) {
+  const message = SCHOOL_POWER_MESSAGES[error.reason]
+  const cell = error.key ? parseSchoolRolePowerKey(error.key) : null
+  if (message && (cell || !SHARED_REASONS.includes(error.reason))) {
+    return ctx.i18n.t(`school_roles.errors.${message}`, {
+      role: cell ? ctx.i18n.t(`school_roles.roles.${cell.role}`) : '',
+      power: cell ? ctx.i18n.t(powerLabelKey(cell.power)) : '',
+    })
+  }
   return ctx.i18n.t(`configuration.refused.${error.reason}`, {
     minutes: error.minutes ?? 15,
   })
@@ -317,7 +350,8 @@ export async function draftChange(
  * Who may act on a draft or a restore (RS-74 review): settings need the
  * settings power; a switch the features power; a public-site setting
  * (`site.*`, changed with `features.manage`, D-577) either; a role
- * power (D-578) and a staff scope (D-580) `access.manage` for every action. `look`
+ * power (D-578), a staff scope (D-580) and a school's own role power
+ * (D-690) `access.manage` for every action. `look`
  * opens or drops the Ringkasan, `send` confirms it, `restore` turns a
  * version into a draft (the same power as "Pulihkan" on Riwayat versi).
  * Pemilik always. `summarize` and `propose` still check each target.
@@ -342,8 +376,9 @@ const ROLE_POWER_POWER: Record<DraftAction, StaffAbility> = {
   restore: 'access.manage',
 }
 
-/** Staff scopes (D-580): as role powers. */
+/** Staff scopes (D-580) and the schools' own role powers (D-690): as role powers. */
 const STAFF_SCOPE_POWER = ROLE_POWER_POWER
+const SCHOOL_ROLE_POWER_POWER = ROLE_POWER_POWER
 
 /** Texts (D-581, D-583): one power for every action on a draft. */
 const TEXT_POWER: Record<DraftAction, StaffAbility> = {
@@ -397,6 +432,10 @@ export function mayActOn(
   const feature = staffCan(staff, FEATURE_POWER[action])
   const rolePower = staffCan(staff, ROLE_POWER_POWER[action])
   const staffScope = staffCan(staff, STAFF_SCOPE_POWER[action])
+  // A restore brings back a version of Riwayat versi, which opens with `settings.view` (D-690).
+  const schoolRolePower =
+    staffCan(staff, SCHOOL_ROLE_POWER_POWER[action]) &&
+    (action !== 'restore' || staffCan(staff, 'settings.view'))
   // Texts have one power for every action (D-581); the change flow checks its reach.
   const text = staffCan(staff, TEXT_POWER[action])
   // Templates likewise (D-585, D-586); the change flow checks the target's reach.
@@ -411,13 +450,15 @@ export function mayActOn(
         ? text
         : isStaffScopeInput(input)
           ? staffScope
-          : isRolePowerInput(input)
-            ? rolePower
-            : isFeatureInput(input)
-              ? feature
-              : isSiteKey(input.key)
-                ? setting || feature
-                : setting
+          : isSchoolRolePowerInput(input)
+            ? schoolRolePower
+            : isRolePowerInput(input)
+              ? rolePower
+              : isFeatureInput(input)
+                ? feature
+                : isSiteKey(input.key)
+                  ? setting || feature
+                  : setting
   )
 }
 
@@ -435,6 +476,21 @@ async function draftStaff(ctx: HttpContext, action: DraftAction) {
       : hasRole(staff, 'owner') || POWER_SETS.some((set) => staffCan(staff, set[action]))
   if (!allowed) throw new StaffForbiddenException()
   return staff
+}
+
+/**
+ * Refuses (403) versions of a school's role powers (D-690) in a school
+ * `settings.view` does not reach: Riwayat versi does not list them, so
+ * their id opens no Ringkasan either.
+ */
+async function assertMayReadCells(staff: StaffUser, subjects: readonly RestoreSubject[]) {
+  if (hasRole(staff, 'owner')) return
+  const cells = subjects.filter((subject) => subject.subject === 'school_role_power')
+  for (const schoolId of new Set(cells.map((cell) => cell.schoolId))) {
+    if (!schoolId || !(await withinScope(staff, 'settings.view', schoolId))) {
+      throw new StaffForbiddenException()
+    }
+  }
 }
 
 /** Refuses (403) a draft whose items the staff member may not take `action` on. */
@@ -456,9 +512,11 @@ function itemsOf(ctx: HttpContext, summary: Summary) {
         ? `${item.key} @ staff_scope`
         : item.rolePower
           ? `${item.key} @ role_power`
-          : item.feature
-            ? featureLabelOf(item.key, item.feature)
-            : labelOf(item.key, item.target),
+          : item.subject === 'school_role_power'
+            ? schoolRolePowerLabel((key, data) => ctx.i18n.t(key, data), item.key)
+            : item.feature
+              ? featureLabelOf(item.key, item.feature)
+              : labelOf(item.key, item.target),
     // A switch shows as on/off, a rollout as a number of percent (RS-74); a role power on/off;
     // a text override as text (D-581).
     type:
@@ -470,11 +528,13 @@ function itemsOf(ctx: HttpContext, summary: Summary) {
             ? 'staff_scope'
             : item.rolePower
               ? 'boolean'
-              : item.feature
-                ? item.feature.kind === 'rollout'
-                  ? 'count'
-                  : 'boolean'
-                : registry.get(item.key).type.kind,
+              : item.subject === 'school_role_power'
+                ? 'school_role_power'
+                : item.feature
+                  ? item.feature.kind === 'rollout'
+                    ? 'count'
+                    : 'boolean'
+                  : registry.get(item.key).type.kind,
     target: item.target,
     // Contract with the change list (RS-74 review): every item names its subject and switch target.
     subject: item.subject,
@@ -483,6 +543,8 @@ function itemsOf(ctx: HttpContext, summary: Summary) {
     rolePower: item.rolePower ?? null,
     // A staff scope item's person, role and named scopes (RS-74 part d); null for other items.
     staffScope: item.staffScope ?? null,
+    // A Peran sekolah cell's code default (D-690), what a null side reads as; null for other items.
+    defaultScope: item.defaultScope ?? null,
     // A text item's lang-file text and its own override's status (D-581); null for other items.
     text: item.text ?? null,
     // A template item's name as a lang key (D-585); null for other items.
@@ -757,7 +819,8 @@ export default class SettingChangesController {
    * one key. `subject=feature` lists the switch versions (RS-74 part b,
    * `features.view`); each version then carries its switch target.
    * `subject=role_power` lists the Peran matrix's versions (`access.view`,
-   * key `<role>:<ability>`); a `site.*` setting key opens with
+   * key `<role>:<ability>`), `subject=school_role_power` the schools' own
+   * role powers (D-690, `settings.view`); a `site.*` setting key opens with
    * `features.view` as well as `settings.view` (D-578).
    */
   async history(ctx: HttpContext) {
@@ -770,6 +833,7 @@ export default class SettingChangesController {
     const staffScope = shownSubject === 'staff_scope'
     const text = shownSubject === 'text'
     const template = shownSubject === 'template'
+    const schoolRolePower = shownSubject === 'school_role_power'
     // An unknown key is ignored, not echoed back. A text key may be gone from the lang files
     // and still have versions (an orphaned override), so only its shape is checked.
     const known =
@@ -780,11 +844,13 @@ export default class SettingChangesController {
           ? parseRolePowerKey(key) !== null
           : staffScope
             ? parseStaffScopeKey(key) !== null
-            : text
-              ? isTextKeyShape(key)
-              : template
-                ? isTemplateKey(key)
-                : registry.has(key))
+            : schoolRolePower
+              ? parseSchoolRolePowerKey(key) !== null
+              : text
+                ? isTextKeyShape(key)
+                : template
+                  ? isTemplateKey(key)
+                  : registry.has(key))
         ? key
         : null
     const staff = await currentStaff(ctx)
@@ -813,21 +879,13 @@ export default class SettingChangesController {
           ? `${version.key} @ staff_scope`
           : version.rolePower
             ? `${version.key} @ role_power`
-            : version.feature
-              ? featureLabelOf(version.key, version.feature)
-              : labelOf(version.key, version.target),
-        subject: (staffScope
-          ? 'staff_scope'
-          : template
-            ? 'template'
-            : text
-              ? 'text'
-              : version.rolePower
-                ? 'role_power'
-                : version.feature
-                  ? 'feature'
-                  : 'setting') as
-          'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template',
+            : schoolRolePower
+              ? schoolRolePowerLabel((name, data) => ctx.i18n.t(name, data), version.key)
+              : version.feature
+                ? featureLabelOf(version.key, version.feature)
+                : labelOf(version.key, version.target),
+        // Every version on the page is of the subject asked for.
+        subject: shownSubject,
         templateName: template ? templateNameKey(version.key) : null,
         rolePower: version.rolePower ?? null,
         staffScope: version.staffScope ?? null,
@@ -857,7 +915,7 @@ export default class SettingChangesController {
               ? FEATURE_POWER.restore
               : staffScope
                 ? STAFF_SCOPE_POWER.restore
-                : rolePower
+                : rolePower || schoolRolePower
                   ? ROLE_POWER_POWER.restore
                   : text
                     ? TEXT_POWER.restore
@@ -869,6 +927,7 @@ export default class SettingChangesController {
           ) ||
           (!feature &&
             !rolePower &&
+            !schoolRolePower &&
             !staffScope &&
             !text &&
             !template &&
@@ -898,13 +957,14 @@ export default class SettingChangesController {
       const { inputs, restoreOf } = await restoreInputs(
         { kind: 'staff', staff },
         ref,
-        (subjects) => {
+        async (subjects) => {
           const allowed =
             subjects.length > 0
               ? mayActOn(staff, subjects, 'restore')
               : hasRole(staff, 'owner') ||
                 (staffCan(staff, SETTING_POWER.restore) && staffCan(staff, FEATURE_POWER.restore))
           if (!allowed) throw new StaffForbiddenException()
+          await assertMayReadCells(staff, subjects)
         }
       )
       if (!mayActOn(staff, inputs, 'restore')) throw new StaffForbiddenException()

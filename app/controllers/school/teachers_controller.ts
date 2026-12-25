@@ -38,7 +38,7 @@ import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#account
 import { usernameAnswer } from '#accounts/username_endpoint'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { addedRolesByUser, roleAvailabilityFor } from '../../school_roles/grants.js'
-import { recordRoleEvent } from '../../school_roles/events.js'
+import { recordOperatorReset } from '../../school_roles/events.js'
 import { ADDED_ROLES } from '../../school_roles/roles.js'
 import {
   accountResetValidator,
@@ -283,9 +283,8 @@ export default class TeachersController {
    * once, or a set-password link for the operator's WhatsApp. Only for
    * an account whose every active membership is in this school and holds
    * no principal or operator role (added roles never block it); every
-   * session of the account ends. Logged; the reset of an account that
-   * holds or once held Guru BK in this school is also a
-   * `bk_password_reset` event for the principal (D-691).
+   * session of the account ends. Logged, and every reset is an event
+   * the principal sees on Persetujuan (D-693).
    */
   async resetPassword(ctx: HttpContext) {
     const membership = requireRole(ctx, 'operator')
@@ -322,22 +321,11 @@ export default class TeachersController {
         .forUpdate()
         .firstOrFail()
       const reset = await resetAccountPassword(account, method)
-      // A Guru BK's reset is listed for the principal on Persetujuan (D-691). An ended row
-      // counts too: removing the role, resetting and giving it back must not hide the reset.
-      const guruBk = await trx
-        .from('school_memberships')
-        .where({ school_id: membership.schoolId, user_id: account.id, role: 'guru_bk' })
-        .select('id')
-        .first()
-      if (guruBk) {
-        await recordRoleEvent(trx, {
-          schoolId: membership.schoolId,
-          userId: account.id,
-          role: 'guru_bk',
-          action: 'bk_password_reset',
-          actor: { userId: operator.id },
-        })
-      }
+      await recordOperatorReset(trx, {
+        schoolId: membership.schoolId,
+        userId: account.id,
+        operatorId: operator.id,
+      })
       await logSystemActivity(
         'account.password_reset',
         'user',

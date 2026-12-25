@@ -19,9 +19,9 @@ type Props = {
   /** Approved changes that wait for their start time (§10). */
   scheduled: ChangeRequest[]
   decided: ChangeRequest[]
-  /** Added roles given, removed or ended, and Guru BK resets; unread first (D-691). */
+  /** Added roles given, removed or ended, and password resets; unread first (D-691, D-693). */
   roleChanges: RoleChange[]
-  /** All unread role changes of the school; may be more than `roleChanges` lists. */
+  /** All unread role changes and resets of the school; may be more than `roleChanges` lists. */
   roleChangesUnread: number
 }
 
@@ -30,8 +30,8 @@ type Props = {
  * operators' changes of settings that need the principal, approved or
  * rejected one by one; nothing applies before. Principal only. An
  * approved change with a start time waits under "Terjadwal" (part d).
- * "Perubahan peran" is a notice, not a decision: the principal reads it
- * and marks it read (RS-92 part b1, D-691).
+ * "Perubahan peran dan kata sandi" is a notice, not a decision: the
+ * principal reads it and marks it read (RS-92 part b, D-691, D-693).
  */
 export default function SchoolApprovals({
   waiting,
@@ -233,7 +233,7 @@ export default function SchoolApprovals({
       >
         <form
           id="reject-form"
-          className="space-y-4 px-4 pb-2 sm:px-0"
+          className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault()
             if (rejecting !== null) reject(rejecting)

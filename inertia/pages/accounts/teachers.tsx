@@ -204,6 +204,7 @@ export default function Teachers({
             : null
         }
         onClose={() => setResetting(null)}
+        note={t('accounts.reset.principal_note')}
       />
       <ManageRolesDialog
         target={

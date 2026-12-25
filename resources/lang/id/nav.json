@@ -192,7 +192,7 @@
   },
   "approvals_waiting": "{count} usulan menunggu",
   "approvals_waiting_owner": "Menunggu persetujuan Pemilik",
-  "school_approvals_waiting": "{count} perubahan perlu Anda periksa",
+  "school_approvals_waiting": "{count} hal perlu Anda periksa",
   "back_to": "Kembali ke {name}",
   "context": {
     "global": "Nasional",

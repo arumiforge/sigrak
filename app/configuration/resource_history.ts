@@ -86,7 +86,7 @@ export interface ResourceHistoryOptions {
   rowLimit?: number
 }
 
-type Kind = 'setting' | 'feature' | 'text' | 'template' | 'staff_scope'
+type Kind = 'setting' | 'feature' | 'text' | 'template' | 'staff_scope' | 'school_role_power'
 
 /** The powers each subject kind's history opens with (as `consoleHistory`'s `historyPowersOf`). */
 const KIND_POWERS: Record<Exclude<Kind, 'staff_scope'>, StaffAbility[]> = {
@@ -94,6 +94,8 @@ const KIND_POWERS: Record<Exclude<Kind, 'staff_scope'>, StaffAbility[]> = {
   feature: ['features.view'],
   text: ['texts.manage', 'settings.view'],
   template: ['message_templates.manage', 'document_templates.manage', 'settings.view'],
+  // As the school's settings: every staff role holds `access.view` (D-690).
+  school_role_power: ['settings.view'],
 }
 
 /** The subject kinds of the resource the person may read; empty when none. */
@@ -440,8 +442,14 @@ async function compareOf(
     for (const group of groups.slice(0, number - offset)) {
       for (const row of group) if (identityOf(row) === identity) found = row
     }
-    // Nothing set here after that version: the resource follows the level above.
-    if (!found) return t('activity.values.cleared')
+    if (!found) {
+      // A cell of Peran sekolah has no level above (D-690): it held what its first change here
+      // replaced, the code default when that was nothing.
+      const next = groups.flat().find((row) => identityOf(row) === identity)
+      if (next?.subject_kind === 'school_role_power') return valueText(t, next, next.old_value)
+      // Nothing set here after that version: the resource follows the level above.
+      return t('activity.values.cleared')
+    }
     return valueText(t, found, found.value, {
       cleared: found.cleared,
       scope: found.subject_kind === 'staff_scope' ? names.scopeOf(found)?.scope : null,

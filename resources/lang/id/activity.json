@@ -2,6 +2,7 @@
   "not_found": "Catatan aktivitas ini tidak ditemukan.",
   "labels": {
     "role_power": "{role}: {ability}",
+    "school_role_power": "Hak {role}: {power}",
     "staff_scope": "Cakupan {role}"
   },
   "targets": {

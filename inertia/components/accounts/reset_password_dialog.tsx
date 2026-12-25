@@ -83,12 +83,7 @@ export function ResetPasswordDialog({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        className="space-y-4 px-4 pb-4 sm:px-0 sm:pb-0"
-        noValidate
-      >
+      <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-semibold">{t('accounts.reset.method_label')}</legend>
           <RadioGroup

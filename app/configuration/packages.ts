@@ -190,6 +190,15 @@ export interface StaffScopePackageItem {
   key: string
 }
 
+/**
+ * A school's own role power (D-690) in a file: like a staff scope it
+ * never travels, so an import skips it as `unknown_key`.
+ */
+export interface SchoolRolePowerPackageItem {
+  subject: 'school_role_power'
+  key: string
+}
+
 export type AnyPackageItem =
   | PackageItem
   | FeaturePackageItem
@@ -197,6 +206,7 @@ export type AnyPackageItem =
   | TextPackageItem
   | TemplatePackageItem
   | StaffScopePackageItem
+  | SchoolRolePowerPackageItem
 
 export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePackageItem {
   return (item as { subject?: unknown }).subject === 'feature'
@@ -214,8 +224,12 @@ export function isTemplatePackageItem(item: AnyPackageItem): item is TemplatePac
   return (item as { subject?: unknown }).subject === 'template'
 }
 
-function isStaffScopePackageItem(item: AnyPackageItem): item is StaffScopePackageItem {
-  return (item as { subject?: unknown }).subject === 'staff_scope'
+/** An item kind that never travels: a staff scope (D-580) or a school's role power (D-690). */
+function neverTravels(
+  item: AnyPackageItem
+): item is StaffScopePackageItem | SchoolRolePowerPackageItem {
+  const { subject } = item as { subject?: unknown }
+  return subject === 'staff_scope' || subject === 'school_role_power'
 }
 
 /** A setting item (no `subject`). */
@@ -507,8 +521,11 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
       seen.add(id)
       continue
     }
-    if (isRecord(item) && item.subject === 'staff_scope') {
-      // Never imported (D-580); only its key is read, for the skipped list.
+    if (
+      isRecord(item) &&
+      (item.subject === 'staff_scope' || item.subject === 'school_role_power')
+    ) {
+      // Never imported (D-580, D-690); only its key is read, for the skipped list.
       if (typeof item.key !== 'string' || item.key.length === 0 || item.key.length > 120) {
         throw new PackageRefusedException('bad_file')
       }
@@ -1369,7 +1386,7 @@ function featureInputFor(
 
 /** Whether an item of the file may travel to this server (kept in the import row). */
 function travelsHere(item: AnyPackageItem) {
-  if (isStaffScopePackageItem(item)) return false
+  if (neverTravels(item)) return false
   if (isTextPackageItem(item)) return defaultTextOf(item.key) !== null
   if (isTemplatePackageItem(item)) return templateRegistry.has(item.key)
   if (isRolePowerPackageItem(item)) {
@@ -1438,7 +1455,7 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
                 reason,
                 subject: item.subject,
               }
-            : isStaffScopePackageItem(item)
+            : neverTravels(item)
               ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason }
               : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
     )
@@ -1446,8 +1463,8 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   const candidates: { item: AnyPackageItem; input: AnyChangeInput }[] = []
   const scopes = await staffReadTransaction((client) => scopesOf(client, file.items))
   for (const item of file.items) {
-    if (isStaffScopePackageItem(item)) {
-      // Staff scopes never travel (D-580).
+    if (neverTravels(item)) {
+      // Staff scopes and schools' role powers never travel (D-580, D-690).
       skip(item, 'unknown_key')
       continue
     }

@@ -242,7 +242,7 @@ Routes are proposals for the build tasks, Indonesian and kebab-case (D-149); eve
 
 ### 11.1 Powers by role (defaults, D-610)
 
-The pack's matrix (RP l.118–123, l.201–251) mapped to SIGRAK roles. Roles are editable (D-610, RS-74); these are the defaults RS-92 seeds. An account's rights are the union of its roles (RP l.128).
+The pack's matrix (RP l.118–123, l.201–251) mapped to SIGRAK roles. Each school can change these rights on Peran sekolah (D-610, D-690, RS-92; `docs/drafts/school-role-powers.md`); the table holds the defaults. An account's rights are the union of its roles (RP l.128).
 
 | Power | Guru piket | Wali kelas | Guru BK | Wakil kepala | Kepala sekolah | Operator |
 |---|---|---|---|---|---|---|

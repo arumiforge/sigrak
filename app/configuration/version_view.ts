@@ -5,6 +5,8 @@ import { featureRegistry } from './features/registry.js'
 import { targetOfRow } from './features/targets.js'
 import { registry } from './registry.js'
 import { parseRolePowerKey } from './role_powers.js'
+import { defaultScopeOfKey, parseSchoolRolePowerKey } from './school_role_powers.js'
+import { findPower, powerLabelKey } from '../school_roles/powers.js'
 import { parseStaffScopeKey, staffScopeNamer, type NamedScope } from './staff_scopes.js'
 import { templateNameKey } from './templates/registry.js'
 import { templateSideView } from './templates/documents.js'
@@ -56,6 +58,30 @@ export function isSecretRow(row: Pick<NamedRow, 'subject_kind' | 'subject_key'>)
   )
 }
 
+/** "Hak Guru piket: Papan hari ini, nama siswa" for a cell of Peran sekolah (D-690). */
+export function schoolRolePowerLabel(t: Translate, key: string) {
+  const cell = parseSchoolRolePowerKey(key)
+  // A power the catalogue no longer has reads by its key.
+  return cell
+    ? t('activity.labels.school_role_power', {
+        role: t(`school_roles.roles.${cell.role}`),
+        power: findPower(cell.power) ? t(powerLabelKey(cell.power)) : cell.power,
+      })
+    : key
+}
+
+/** A cell's value as text: its scope, or the default it follows ("Bawaan (Hari ini)"). */
+function schoolRolePowerText(t: Translate, key: string, value: unknown, cleared: boolean) {
+  if (typeof value === 'string' && !cleared) return t(`school_roles.scopes.${value}`)
+  const words = cleared ? 'cleared' : 'default'
+  const scope = defaultScopeOfKey(key)
+  return scope
+    ? t(`configuration.school_role_power.${words}_scope`, {
+        scope: t(`school_roles.scopes.${scope}`),
+      })
+    : t(`configuration.school_role_power.${words}`)
+}
+
 /** The row's name: the setting's, switch's or template's label; a role cell or a scope by role. */
 export function rowLabel(t: Translate, row: Pick<NamedRow, keyof NamedRow>) {
   switch (row.subject_kind) {
@@ -86,6 +112,8 @@ export function rowLabel(t: Translate, row: Pick<NamedRow, keyof NamedRow>) {
         ? t('activity.labels.staff_scope', { role: t(`staff.roles.${parsed.role}`) })
         : row.subject_key
     }
+    case 'school_role_power':
+      return schoolRolePowerLabel(t, row.subject_key)
     default:
       // A text override is named by its lang key (the text itself may be gone).
       return row.subject_key
@@ -187,6 +215,9 @@ export function valueText(
   value: unknown,
   options: { cleared?: boolean; scope?: NamedScope | null } = {}
 ): string | null {
+  if (row.subject_kind === 'school_role_power') {
+    return schoolRolePowerText(t, row.subject_key, value, Boolean(options.cleared))
+  }
   if (options.cleared) return t('activity.values.cleared')
   if (value === null || value === undefined) return null
   if (isSecretRow(row)) {

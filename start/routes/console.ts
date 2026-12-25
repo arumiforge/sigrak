@@ -192,6 +192,8 @@ router
       'setting_packages',
       // Role-power items on Ringkasan, Riwayat and Persetujuan name the role as `staff.roles.<role>` (D-578).
       'staff',
+      // Schools' own role powers name the role, power and scope (`school_roles.*`), D-690.
+      'school_roles',
       // Staff scope items name their regions with the kind word (Kabupaten, Kecamatan…), D-580.
       'regions',
       // Text items on Ringkasan, Riwayat, Paket and Persetujuan use `texts.item.*` (D-583).

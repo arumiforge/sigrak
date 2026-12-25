@@ -5,6 +5,7 @@ import {
   type SettingValue,
 } from '~/components/configuration/change_list'
 import { isSchoolTemplateKey } from '~/components/configuration/print_draft'
+import { useSchoolRolePowerWords } from '~/components/configuration/school_role_power_parts'
 import { SchoolSettingsTabs } from '~/components/configuration/school_settings_tabs'
 import { SchoolTemplateDiff } from '~/components/configuration/print_parts'
 import {
@@ -24,8 +25,10 @@ type Entry = {
   key: string
   /** The setting's, term's or template's name, already translated. */
   label: string
-  /** A letterhead or signers entry is a template (D-586). */
-  subject: 'setting' | 'text' | 'template'
+  /** A letterhead or signers entry is a template (D-586), a matrix cell a `school_role_power` (D-690). */
+  subject: 'setting' | 'text' | 'template' | 'school_role_power'
+  /** The code default of a Peran sekolah cell, for "Bawaan (…)". */
+  defaultScope?: string | null
   /** A template entry's name as a lang key. */
   templateName?: string
   scope: 'school' | 'region' | 'global'
@@ -47,7 +50,7 @@ type Row = Entry & { rowId: string }
 
 type Props = {
   entries: Entry[]
-  /** Added roles given, removed or ended, and Guru BK resets; newest first (D-691). */
+  /** Added roles given, removed or ended, and password resets; newest first (D-691, D-693). */
   roleChanges: LoggedRoleChange[]
 }
 
@@ -55,8 +58,9 @@ type Props = {
  * Sekolah /log-pengaturan (RS-73 part d, configuration-model §11.2):
  * what changed in the school's settings, newest first, including Global
  * and Wilayah changes that reach it and the operators' changes the
- * principal rejected. Below it "Perubahan peran", the school's added
- * roles (RS-92 part b1). Operator and principal; read-only.
+ * principal rejected. Below it "Perubahan peran dan kata sandi", the
+ * school's added roles and password resets (RS-92 part b), without
+ * whether the principal has read them. Operator and principal; read-only.
  */
 export default function SchoolSettingLog({ entries, roleChanges }: Props) {
   const t = useT()
@@ -158,15 +162,22 @@ export default function SchoolSettingLog({ entries, roleChanges }: Props) {
 
 /**
  * Old → new of one log entry. A setting entry with its registry type
- * reads by type and choices ("Senin, Selasa", "09.30"); a term or a
+ * reads by type and choices ("Senin, Selasa", "09.30"), a Peran
+ * sekolah cell by its scope ("Hari ini", "Bawaan (Tidak ada)"); a term or a
  * setting the registry no longer has reads as plain text.
  */
 function EntryValues({ entry }: { entry: Entry }) {
   const t = useT()
   const plain = useFormatValue()
   const typed = useFormatSettingValue(entry.subject === 'setting' ? entry.key : undefined)
+  const schoolPowerWords = useSchoolRolePowerWords()
+  const matrixCell = entry.subject === 'school_role_power'
   const format = (value: SettingValue | null) =>
-    entry.type ? typed(value, entry.type) : plain(value)
+    matrixCell
+      ? schoolPowerWords.value(value, entry.defaultScope)
+      : entry.type
+        ? typed(value, entry.type)
+        : plain(value)
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm">
       <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
@@ -176,7 +187,11 @@ function EntryValues({ entry }: { entry: Entry }) {
       <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
       <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
         <span className="sr-only">{t('configuration.log.new')}: </span>
-        {entry.cleared ? t('configuration.log.cleared') : format(entry.next)}
+        {entry.cleared
+          ? matrixCell
+            ? schoolPowerWords.cleared(entry.defaultScope)
+            : t('configuration.log.cleared')
+          : format(entry.next)}
       </span>
     </p>
   )

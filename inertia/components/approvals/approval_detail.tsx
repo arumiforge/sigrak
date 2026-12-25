@@ -11,6 +11,7 @@ import {
   useTextItemWords,
   type SettingValue,
 } from '~/components/configuration/change_list'
+import { useSchoolRolePowerWords } from '~/components/configuration/school_role_power_parts'
 import {
   CodeField,
   ContextLabel,
@@ -305,6 +306,7 @@ export function ApprovalDetail({
                 rolePower={item.rolePower}
                 staffScope={item.staffScope}
                 templateName={item.templateName}
+                defaultScope={item.defaultScope}
                 current={item.old}
                 next={item.next}
                 clears={item.clears}
@@ -525,6 +527,7 @@ function StaleBanner({
 }) {
   const t = useT()
   const label = useItemLabel()
+  const schoolPowerWords = useSchoolRolePowerWords()
   const text = useValueText()
   const moved = request.items.filter((item) => item.moved)
   return (
@@ -562,15 +565,17 @@ function StaleBanner({
               {plain ? (
                 <dl className="grid gap-2 sm:grid-cols-3">
                   <Value label={t('console_approvals.stale.proposed_from')}>
-                    {text(item.subject, item.old, item.featureTarget?.kind === 'rollout')}
+                    {text(item, item.old)}
                   </Value>
                   <Value label={t('console_approvals.stale.now')} emphasis="now">
-                    {text(item.subject, current, item.featureTarget?.kind === 'rollout')}
+                    {text(item, current)}
                   </Value>
                   <Value label={t('console_approvals.stale.proposed')} emphasis="next">
                     {item.clears
-                      ? t('configuration.summary.cleared')
-                      : text(item.subject, item.next, item.featureTarget?.kind === 'rollout')}
+                      ? item.subject === 'school_role_power'
+                        ? schoolPowerWords.cleared(item.defaultScope)
+                        : t('configuration.summary.cleared')
+                      : text(item, item.next)}
                   </Value>
                 </dl>
               ) : (
@@ -583,6 +588,7 @@ function StaleBanner({
                     rolePower={item.rolePower}
                     staffScope={item.staffScope}
                     templateName={item.templateName}
+                    defaultScope={item.defaultScope}
                     current={current}
                     next={item.next}
                     clears={item.clears}
@@ -629,12 +635,16 @@ function Value({
   )
 }
 
-/** A plain value as ChangeRow words it: Diberi/Dicabut, Aktif/Mati/Tidak diatur, 30%, the default text. */
+/** A plain value as ChangeRow words it: Diberi/Dicabut, a Peran sekolah scope, Aktif/Mati/Tidak diatur, 30%, the default text. */
 function useValueText() {
   const t = useT()
   const format = useFormatValue()
   const textWords = useTextItemWords()
-  return (subject: string, value: SettingValue | null | undefined, rollout: boolean) => {
+  const schoolPowerWords = useSchoolRolePowerWords()
+  return (item: ConsoleRequest['items'][number], value: SettingValue | null | undefined) => {
+    const { subject } = item
+    const rollout = item.featureTarget?.kind === 'rollout'
+    if (subject === 'school_role_power') return schoolPowerWords.value(value, item.defaultScope)
     const empty = value === null || value === undefined || value === ''
     if (subject === 'role_power' && typeof value === 'boolean')
       return t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)

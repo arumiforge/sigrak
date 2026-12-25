@@ -7,7 +7,8 @@ import { featureRegistry } from '#configuration/features/registry'
 import type { ActiveMembership } from '#tenancy/active_membership'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { ADDED_ROLES, roleSwitchKey, type SchoolRole } from './roles.js'
-import { defaultScopeOf, powerEntry, type Scope } from './powers.js'
+import { powerEntry, scopeOf, type Scope } from './powers.js'
+import { cellKey, schoolCells, type SchoolCells } from './school_cells.js'
 
 /**
  * School permission checks (RS-92 part b1; D-690; design §3.6):
@@ -24,8 +25,9 @@ import { defaultScopeOf, powerEntry, type Scope } from './powers.js'
  * the current school year there. Added roles join the teacher role only;
  * rights are never merged across base roles (owner) or schools (D-398).
  *
- * b1 reads the code defaults only; b2 adds the school's changed cells
- * with a stamp-checked cache per school. Existing `requireRole` checks
+ * A cell is the school's stored scope, else the code default
+ * (`scopeOf`); the stored ones come from a stamp-checked cache per
+ * school (`school_cells.ts`), read once per request. Existing `requireRole` checks
  * stay for the locked operator and principal actions; new code uses
  * `requirePower` (`app/accounts/http.ts`).
  */
@@ -67,6 +69,7 @@ export interface EffectiveRoles {
 }
 
 const memo = new WeakMap<object, Promise<EffectiveRoles>>()
+const cellsMemo = new WeakMap<object, Promise<SchoolCells>>()
 
 function today() {
   return DateTime.now().setZone(ZONE).toISODate()!
@@ -139,6 +142,16 @@ export function effectiveRolesOf(ctx: HttpContext): Promise<EffectiveRoles> {
   return found
 }
 
+/** The active school's stored matrix cells, checked against their stamp once per request. */
+function schoolCellsOf(ctx: HttpContext, membership: ActiveMembership): Promise<SchoolCells> {
+  let found = cellsMemo.get(ctx)
+  if (!found) {
+    found = schoolCells.of(membership.schoolId, membership.userId)
+    cellsMemo.set(ctx, found)
+  }
+  return found
+}
+
 function daysBetween(from: string, to: string) {
   return Math.round(
     DateTime.fromISO(to, { zone: ZONE }).diff(DateTime.fromISO(from, { zone: ZONE }), 'days').days
@@ -204,9 +217,10 @@ export async function schoolCan(ctx: HttpContext, power: string, target?: PowerT
     if (!(await features.enabled(entry.feature, features.of(ctx)))) return false
   }
   const { roles, homeroomClassIds } = await effectiveRolesOf(ctx)
+  const cells = await schoolCellsOf(ctx, membership)
   const now = today()
   for (const role of roles) {
-    const scope = defaultScopeOf(entry, role)
+    const scope = scopeOf(entry, role, cells.get(cellKey(role, power)))
     if (covers(scope, target, homeroomClassIds, now, entry.undated)) return true
   }
   return false

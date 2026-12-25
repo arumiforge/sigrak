@@ -3,21 +3,37 @@ import type { AddedRole } from '#models/school_membership'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
- * The log of added school roles (RS-92 part b1; D-691; design §4):
- * `school_role_events` rows for giving and removing a role, its ending
- * with the teacher row (written by the database trigger) and the
- * operator's password reset of an account that holds or once held Guru
- * BK in the school. The principal reads them on Persetujuan as
- * "Perubahan peran"; unread rows count in the principal's header badge
- * until "Tandai sudah dibaca" sets `principal_seen_at`, the only column
- * the app may change. Operator and principal read them in Log pengaturan
- * (D-562). No email (owner).
+ * The log of added school roles and password resets (RS-92 part b;
+ * D-691, D-693; design §4): `school_role_events` rows for giving and
+ * removing a role, its ending with the teacher row (written by the
+ * database trigger), every password reset the operator does, and Tim
+ * SIGRAK's reset of an account that holds or once held Guru BK. The
+ * principal reads them on Persetujuan; unread rows count in the
+ * principal's header badge until "Tandai sudah dibaca" sets
+ * `principal_seen_at`, the only column the app may change. Operator and
+ * principal read them in Log pengaturan (D-562). No email (owner).
+ *
+ * A row says who, what and when: never the password, the link or the
+ * WhatsApp number, and nothing here logs them. A row is deleted 30 days
+ * after it was written, read or unread (`event_retention.ts`).
  *
  * Every read and write runs in a tenant transaction of the school: the
  * table has row-level security by school (D-398).
  */
 
-export type RoleEventAction = 'grant' | 'remove' | 'ended_with_teacher' | 'bk_password_reset'
+/**
+ * `bk_password_reset` is the reset of an account with a Guru BK row in
+ * the school, active or ended (role `guru_bk`); `password_reset` is any
+ * other reset and has no role.
+ */
+export type RoleEventAction =
+  'grant' | 'remove' | 'ended_with_teacher' | 'bk_password_reset' | 'password_reset'
+
+/** What happened, with the role it needs; the table's checks require the same. */
+type RoleEventKind =
+  | { action: 'grant' | 'remove'; role: AddedRole }
+  | { action: 'bk_password_reset'; role: 'guru_bk' }
+  | { action: 'password_reset'; role: null }
 
 /** Who did it: a school user, a Tim SIGRAK staff member, or nobody known. */
 export type RoleEventActor = { userId: number } | { staffId: number } | null
@@ -30,10 +46,8 @@ export async function recordRoleEvent(
   input: {
     schoolId: number
     userId: number
-    role: AddedRole
-    action: RoleEventAction
     actor: RoleEventActor
-  }
+  } & RoleEventKind
 ) {
   await trx.table('school_role_events').insert({
     school_id: input.schoolId,
@@ -45,12 +59,68 @@ export async function recordRoleEvent(
   })
 }
 
-/** One row of "Perubahan peran". Tim SIGRAK shows as such, never by name (D-568). */
+const BK_RESET = { action: 'bk_password_reset', role: 'guru_bk' } as const
+const PLAIN_RESET = { action: 'password_reset', role: null } as const
+
+/**
+ * The operator's password reset of an account in their school (D-693):
+ * one event for every reset, whatever the account's roles or the
+ * method. An ended Guru BK row counts too, so removing the role,
+ * resetting and giving it back still shows as a Guru BK reset. Call in
+ * the tenant transaction that resets the password.
+ */
+export async function recordOperatorReset(
+  trx: QueryClientContract,
+  input: { schoolId: number; userId: number; operatorId: number }
+) {
+  const guruBk = await trx
+    .from('school_memberships')
+    .where({ school_id: input.schoolId, user_id: input.userId, role: 'guru_bk' })
+    .select('id')
+    .first()
+  await recordRoleEvent(trx, {
+    schoolId: input.schoolId,
+    userId: input.userId,
+    actor: { userId: input.operatorId },
+    ...(guruBk ? BK_RESET : PLAIN_RESET),
+  })
+}
+
+/**
+ * Tim SIGRAK's password reset from the console (D-693): one event in
+ * each school where the account holds or once held Guru BK, shown there
+ * as "Tim SIGRAK" (D-568); none in its other schools, and none at all
+ * for an account that never held it. Call in the staff transaction that
+ * resets the password. Returns how many schools got one.
+ */
+export async function recordStaffReset(
+  trx: QueryClientContract,
+  input: { userId: number; staffId: number }
+) {
+  // One row per school and role: giving the role again reopens the ended row.
+  const schools = (await trx
+    .from('school_memberships')
+    .where({ user_id: input.userId, role: 'guru_bk' })
+    .select('school_id')
+    .orderBy('school_id')) as { school_id: number | string }[]
+  for (const school of schools) {
+    await recordRoleEvent(trx, {
+      schoolId: Number(school.school_id),
+      userId: input.userId,
+      actor: { staffId: input.staffId },
+      ...BK_RESET,
+    })
+  }
+  return schools.length
+}
+
+/** One role change or password reset. Tim SIGRAK shows as such, never by name (D-568). */
 export interface RoleChangeView {
   publicId: string
-  role: AddedRole
+  /** Null for `password_reset`: that reset is about no added role. */
+  role: AddedRole | null
   action: RoleEventAction
-  /** The account the role belongs to; null for a person no longer visible to the school. */
+  /** The account the row is about; null for a person no longer visible to the school. */
   memberName: string | null
   actor: { kind: 'user'; name: string | null } | { kind: 'staff' } | { kind: 'system' }
   createdAt: string
@@ -62,7 +132,7 @@ export type RoleChangeLogView = Omit<RoleChangeView, 'seen'>
 
 interface EventRow {
   public_id: string
-  role: AddedRole
+  role: AddedRole | null
   action: RoleEventAction
   member_name: string | null
   by_user_id: number | string | null
@@ -77,7 +147,7 @@ function iso(value: Date | string) {
 }
 
 /**
- * The school's role changes, newest first (at most `LIST_LIMIT`);
+ * The school's role changes and password resets, newest first (at most `LIST_LIMIT`);
  * `unreadFirst` lists the unread ones before the others (Persetujuan).
  */
 export async function roleChangesFor(

@@ -17,6 +17,7 @@ import {
   useStaffScopeLabel,
   useStaffScopeValues,
 } from '~/components/configuration/staff_scope_parts'
+import { useSchoolRolePowerWords } from '~/components/configuration/school_role_power_parts'
 import { staffScopeKeyOf } from '~/components/configuration/staff_scope_draft'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
@@ -52,6 +53,8 @@ type Version = {
   staffScope?: StaffScope | null
   /** A template version's name as a lang key (`subject: 'template'`, D-585), else absent. */
   templateName?: string | null
+  /** The code default of a Peran sekolah cell (`subject: 'school_role_power'`, D-690), else absent. */
+  defaultScope?: string | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -100,9 +103,12 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const itemLabel = useItemLabel()
   const textWords = useTextItemWords()
   const targetText = useTargetText()
+  const schoolPowerWords = useSchoolRolePowerWords()
   const staffScopeValues = useStaffScopeValues()
   // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
   const powerList = subject === 'role_power'
+  // The schools' own cells of Peran sekolah (`subject=school_role_power`, D-690), likewise.
+  const schoolPowerList = subject === 'school_role_power'
   // A staff scope list (`subject=staff_scope`, from Staf) names the scope and leads back to the person.
   const scopeList = subject === 'staff_scope'
   // The text list (`subject=text`, from Teks dan istilah) keeps its subject and leads back there.
@@ -145,8 +151,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   // The staff member and role the list is filtered to, with the name its versions carry.
   const scopeOfKey = scopeList && key ? staffScopeKeyOf(key, staffScopeByKey.get(key)) : null
   const scopeName = key ? staffScopeByKey.get(key)?.staffName : undefined
-  const textKey = (setting: string, power: string, staffScope: string) =>
-    scopeList ? staffScope : powerList ? power : setting
+  const textKey = (setting: string, power: string, staffScope: string, schoolPower: string) =>
+    scopeList ? staffScope : powerList ? power : schoolPowerList ? schoolPower : setting
 
   // The filter sends `subject` with a switch or Peran key, so the server reads it as one.
   const [selectedKey, setSelectedKey] = useState(key ?? '')
@@ -175,6 +181,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   /** A rollout target's value is a percent ("25%"); no text override reads "Teks bawaan"; everything else as usual. */
   function valueText(version: Version, value: SettingValue | null) {
     if (version.subject === 'text' && (value === null || value === '')) return textWords.unset()
+    if (version.subject === 'school_role_power') {
+      return schoolPowerWords.value(value, version.defaultScope)
+    }
     if (version.subject === 'role_power' && typeof value === 'boolean') {
       return t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
     }
@@ -190,7 +199,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         textKey(
           'configuration.history.setting',
           'configuration.history.power',
-          'staff.scope_history.column'
+          'staff.scope_history.column',
+          'configuration.history.school_power'
         )
       ),
       primary: true,
@@ -255,6 +265,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 {version.cleared ? (
                   version.subject === 'text' ? (
                     textWords.cleared()
+                  ) : version.subject === 'school_role_power' ? (
+                    schoolPowerWords.cleared(version.defaultScope)
                   ) : (
                     t(
                       version.subject === 'feature'
@@ -290,11 +302,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       cell: (version) =>
         version.actorName || version.approverName ? (
           <div className="space-y-0.5 text-sm">
-            {version.actorName && (
-              <p className="break-words">
-                {t('configuration.history.by', { name: version.actorName })}
-              </p>
-            )}
+            {version.actorName && <p className="break-words">{version.actorName}</p>}
             {version.approverName && (
               <p className="break-words text-muted-foreground">
                 {t('configuration.history.approved_by', { name: version.approverName })}
@@ -357,7 +365,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
           textKey(
             'configuration.history.intro',
             'configuration.history.power_intro',
-            'staff.scope_history.intro'
+            'staff.scope_history.intro',
+            'configuration.history.school_power_intro'
           )
         )}
         back={
@@ -391,7 +400,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               textKey(
                 'configuration.history.filter_key',
                 'configuration.history.filter_power',
-                'staff.scope_history.filter'
+                'staff.scope_history.filter',
+                'configuration.history.filter_school_power'
               )
             )}
             className="min-w-60 flex-1"
@@ -410,7 +420,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                     textKey(
                       'configuration.history.all_keys',
                       'configuration.history.all_powers',
-                      'staff.scope_history.all'
+                      'staff.scope_history.all',
+                      'configuration.history.all_school_powers'
                     )
                   )}
                 </option>
@@ -428,7 +439,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               </select>
             )}
           </FormField>
-          {powerList || scopeList || textList || templateList ? (
+          {powerList || schoolPowerList || scopeList || textList || templateList ? (
             <input type="hidden" name="subject" value={subject} />
           ) : (
             selectedKey &&
@@ -448,7 +459,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
           textKey(
             'configuration.history.caption',
             'configuration.history.power_caption',
-            'staff.scope_history.caption'
+            'staff.scope_history.caption',
+            'configuration.history.school_power_caption'
           )
         )}
         empty={<EmptyState icon="activity" description={t('configuration.history.empty')} />}
@@ -503,7 +515,7 @@ function RestoreButton({
           variant={variant}
           disabled={processing}
           data-testid={testId}
-          className="h-auto min-h-8 max-w-full justify-start py-1.5 text-left whitespace-normal"
+          className="h-auto min-h-11 max-w-full justify-start py-1.5 text-left whitespace-normal md:h-auto md:min-h-8"
         >
           <Icon name="undo" size={16} className="shrink-0" />
           {label}

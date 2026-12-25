@@ -1,15 +1,15 @@
 # RS-92 — School roles and accounts
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (part a in #224, part b1 in #231; part b2 next)
+- **Status:** done (part a in #224, part b1 in #231, part b2 in #236)
 - **Tier:** high (D-542): sign-in, passwords, sessions, invitations and role powers
-- **Owner:** igi/bold-planck-mgt608 (part b); part a: igi/optimistic-clarke-ofobeu
+- **Owner:** —
 - **Agents and skills:** orchestrator (main session); `Explore` for the code survey; `architect` (part b: school-role power matrix), `database` (migrations: username, must-change flag, invitation channel; part b: roles), `backend` (sign-in, invitations, first-sign-in password change, settings, Profil Jenjang roles and power defaults, Japa tests), `frontend` (sign-in, invitation, set-password and account-creation screens, Indonesian copy); `qa` and `security` reviews as separate agents; skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (sign-in, passwords, rate limits), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (product and security; the developer of the area for the code, D-541)
-- **Approving PR:** part a #224; part b1 #231; part b2 its own PR
+- **Approving PR:** part a #224; part b1 #231; part b2 #236
 - **Depends on:** RS-90 (D-615…D-617, `docs/drafts/attendance-design.md` §11.1), RS-73…RS-77 (registry, power matrix), RS-45 (Profil Jenjang)
 - **Can run in parallel with:** RS-91 (pupils: owns `registry/students.ts`, students routes and lang), RS-46 part d, RS-130
-- **Context budget:** medium (100–200K); the code survey and the build go to sub-agents, files are read by excerpt. If the estimate goes above 200K, the task is split into parts below and part a is done in this session.
+- **Context budget:** part b2 about 170K in the main session: start, decisions and claim 80K, step 1 (resets and retention) 25K, step 2 (editable matrix) 35K, reviews and handoff 30K. Reading `changes.ts`, building and checks go to the role agents. Above 200K: finish and review step 1, hand step 2 to a new session.
 
 ## Goal
 
@@ -29,8 +29,10 @@ The code survey found no school-role power matrix (the RS-74 matrix covers staff
 
 - **Part a (this session): accounts and sign-in.** Username sign-in, the three ways to create an account with the allowed-ways setting, the initial password changed at the first sign-in, operator and console password resets, session defaults (8 h idle, 7 days at most) and password rules (minimum 8, common-password check, no letter-and-digit rule for school accounts).
 - **Part b: school roles** (design `docs/drafts/school-role-powers.md`, decisions D-690, D-691). Split again (D-556):
-  - **b1 (this PR):** `guru_piket`, `wakil_kepala`, `guru_bk` as membership rows with the database trigger and `school_role_events`; availability switches with the per-level profile default; the code catalogue with §11.1 defaults and `schoolCan`/`requirePower`; the operator and console give and remove roles (no self-grant); the principal's "Perubahan peran" list on Persetujuan; the Guru BK reset event; a read-only matrix page; `docs/final/data-model.md` rows. File lists: design note §6 b1.
-  - **b2 (next PR, after b1 merges):** `school_role_powers`, the change-flow subject `school_role_power` (operator proposes, principal approves) and the editable matrix. File lists: design note §6 b2.
+  - **b1 (#231):** `guru_piket`, `wakil_kepala`, `guru_bk` as membership rows with the database trigger and `school_role_events`; availability switches with the per-level profile default; the code catalogue with §11.1 defaults and `schoolCan`/`requirePower`; the operator and console give and remove roles (no self-grant); the principal's "Perubahan peran" list on Persetujuan; the Guru BK reset event; a read-only matrix page; `docs/final/data-model.md` rows.
+  - **b2 (#236), in two steps:**
+    1. *Resets and retention* (D-693): `school_role_events` stores a reset without an added role; operator resets of every account and console resets of a Guru BK are listed on Persetujuan and Log pengaturan; rows are deleted after 30 days.
+    2. *Editable matrix* (D-690): `school_role_powers`, the change-flow subject `school_role_power` (operator proposes, principal approves), stored cells in `schoolCan`, editable `/peran-sekolah`; `all_any_date` dropped from `attendance.board_names`.
 
 ## Part a plan (developer's choices, D-541)
 
@@ -60,7 +62,7 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 ## Done when
 
 - [x] Owner choices settled (interview below), decisions recorded
-- [ ] Guru piket and Wakil kepala seeded with the §11.1 defaults, editable in the power matrix (part b)
+- [x] Guru piket and Wakil kepala seeded with the §11.1 defaults, editable in the power matrix (part b)
 - [x] Username sign-in for every school role, failures throttled per account and IP
 - [x] WhatsApp invitation link and username-with-initial-password account creation; allowed ways per school
 - [x] Initial password changed at the first sign-in; nothing else reachable before
@@ -89,25 +91,30 @@ RS-92 owns `app/configuration/registry/schools_users.ts`, `start/routes/auth.ts`
 | B2 | Roles in the SD and MI profiles | All three listed; only Guru piket on by default, Wakil kepala and Guru BK off but switchable per school or several schools | D-690 |
 | B2 | Principal's notice channel | Persetujuan only, no email | D-691 |
 | B2 | Wakil kepala's powers | §11.1 only | D-690 |
+| b2 | Which password resets does the principal see? | Every reset the operator does, for any account | D-693 |
+| b2 | Is a console reset of a Guru BK shown to the principal? | Yes, as "Tim SIGRAK" | D-693 |
+| b2 | How long are role change records kept? | 30 days | D-693 |
 | B2 | Locked columns and a national default matrix | Principal, operator and counselling access locked in code; national matrix later | D-690 |
 
-## Next session
-
-Parts a (#224) and b1 (#231) are done (see *Result*). Next: **part b2**, the editable matrix, in a new session and a new PR once #231 is merged. File lists, storage and checks: design note `docs/drafts/school-role-powers.md` §3.3, §3.4 and §6 b2. `app/controllers/school/school_roles_controller.ts` already exists from b1.
+## For later tasks
 
 Carried notes:
 - The Indonesian `docs/pdf/src/data-model.md` lacks the WhatsApp columns of `invitations` (part a) and the school-role rows (b1): a separate docs pass (D-156).
 - `docs/final/data-model.md` lets the homeroom teacher see BK notes, against D-522: same docs pass.
 - The BK module must look up who handles the pupil before it passes `responsible: true` to `schoolCan` (scope `handled_pupils`).
 - The developer handbook's role table (`docs/pdf/src/developer-handbook.md` §2.1) lacks the three added roles: same docs pass.
-- Before the matrix becomes editable: drop `all_any_date` from the choices of `attendance.board_names` (a board is today only).
 - Before attendance ships: decide whether `attendance.leave_view` for Guru piket and Guru BK follows the backdating limit (`docs/drafts/attendance-design.md` §11.1 names only entering and changing leave), and how the principal approves corrections (D-604 has no power entry). `schoolCan` does not apply the D-614 history limit for a wali kelas on `attendance.recap`; the recap query must.
-- Owner questions: should the principal see every operator password reset, not only a Guru BK's (an account can be reset before it gets the role); should a console reset of a Guru BK be listed too (decide before the BK module); how long `school_role_events` is kept (no period set yet).
-- Closing a dialog with the keyboard drops focus to the page body on every page (`inertia/components/patterns/responsive_dialog.tsx`): its own small task.
 - The staff reset page shows no password hint; failed sign-ins per username could be watched later (part a).
+- The console has no page yet where Tim SIGRAK proposes a school's matrix change; the change flow supports and tests it (`docs/drafts/school-role-powers.md` §7).
+- The 30 days of role change records are fixed in the database function `prune_school_role_events()`, not a panel setting, so the staff login can never delete younger rows.
+- RS-145 collects the small faults the browser check of part b2 found outside this task.
+- RS-144: `sigrak_app` holds DELETE on `users` and `schools` (security review of part b2).
+- Could follow: Persetujuan names the operators who hold the role a waiting change is about (security review of part b2).
 
 ## Result
 
 **Part a (PR #224):** sign-in by email or username (`login` field), the three ways to create an account on Guru and in the console with `accounts.creation_methods` enforced on the server, username suggestion and availability (reserved names refused), the initial password shown once (history encrypted and scrubbed), WhatsApp links through `wa.me` with "Salin tautan", the first-sign-in change at `/akun/kata-sandi-awal`, operator and console resets with a notice mail to a confirmed email, a password stamp per session that ends other sessions on any change, sessions 480 min idle and 7 days at most, the common-password list (SecLists, MIT), per-account limits, unused WhatsApp invitations deleted 7 days after expiry (`whatsapp-invitations-prune`). Decisions D-688 (new), D-682 (part b), D-182 and D-183 rewritten. Checks, reviews and screenshots: PR body.
 
 **Part b1 (PR #231):** `guru_piket`, `wakil_kepala` and `guru_bk` as membership rows with a database trigger (an active Guru row is required and ends them), `school_role_events` with RLS, one availability switch per role with the Profil Jenjang default (SD and MI: only Guru piket on), the code catalogue with the §11.1 defaults and `schoolCan` / `requirePower`, giving and removing on Guru and in the console without self-grant, "Perubahan peran" on Persetujuan with the unread count in the header (marking read covers only the rows shown) and read-only on Log pengaturan for operator and principal, the Guru BK reset event, and the read-only matrix at `/peran-sekolah`. Counselling records use the scope `handled_pupils` for Guru BK, refused unless the caller says the person handles the pupil (D-522). A second toast on the same page no longer disappears (`flash_toasts.tsx`, every page). Decisions D-690, D-691. Checks, reviews and screenshots: PR body.
+
+**Part b2 (PR #236):** the principal sees every password reset the operator does and every console reset of an account with a Guru BK row (as "Tim SIGRAK"), on Persetujuan with the unread count and on Log pengaturan without the read state; the daily job `school-role-events-prune` deletes these records 30 days after they were made through a database function only the staff login may run. The matrix on Peran sekolah is editable: `school_role_powers` holds only changed cells, the subject `school_role_power` runs through Ringkasan, Persetujuan, Riwayat versi, Pulihkan and Jadwalkan, principal, operator, account and counselling powers are locked in code and by database CHECKs, and an operator never changes a column of an added role they hold. `schoolCan` reads the stored cells through a cache per school. `attendance.board_names` no longer offers `all_any_date`. Decision D-693. Checks, reviews and screenshots: PR body.

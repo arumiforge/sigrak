@@ -38,6 +38,7 @@ export const RLS_TABLES = [
   'school_memberships',
   'school_package_choices',
   'school_role_events',
+  'school_role_powers',
   'setting_change_items',
   'setting_change_requests',
   'setting_packages',

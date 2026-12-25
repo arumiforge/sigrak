@@ -30,6 +30,7 @@
     },
     "confirm_title": "Simpan atau kirim",
     "role_power_items": "Wewenang peran",
+    "school_role_power_items": "Hak peran sekolah",
     "staff_scope_items": "Cakupan staf"
   },
   "scope": {
@@ -233,6 +234,9 @@
     "own_account": "Perubahan cakupan tidak diterapkan karena akun itu milik pengusul sendiri.",
     "owner_account": "Perubahan cakupan tidak diterapkan karena akun itu kini akun Pemilik.",
     "high_account": "Perubahan cakupan tidak diterapkan karena akun itu kini memegang peran tinggi dan pengusul tidak berhak mengubahnya.",
+    "school_power_locked": "Perubahan hak peran tidak diterapkan karena hak ini tidak lagi bisa diatur sekolah.",
+    "school_power_no_proposer": "Perubahan hak peran tidak diterapkan karena akun pengusulnya sudah tidak ada. Usulkan lagi jika masih perlu.",
+    "school_power_own_role": "Perubahan hak peran tidak diterapkan karena pengusul kini memegang peran yang diubah.",
     "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut.",
     "copy_check": "Perubahan teks tidak diterapkan karena teksnya tidak lagi sesuai kaidah penulisan.",
     "text_gone": "Perubahan teks tidak diterapkan karena teks ini sudah tidak dipakai atau tidak bisa diatur sekolah.",
@@ -246,6 +250,7 @@
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
     "help": "Kosongkan agar perubahan langsung berlaku setelah disetujui. Waktu dalam WIB.",
+    "help_at_once": "Kosongkan agar perubahan langsung berlaku saat disimpan. Waktu dalam WIB.",
     "restore_note": "Anda memulihkan nilai lama. Riwayat tetap utuh dan pemulihan ini menjadi versi baru."
   },
   "history": {
@@ -259,6 +264,11 @@
     "power": "Wewenang",
     "power_intro": "Setiap perubahan wewenang peran yang sudah berlaku. Pilih Pulihkan untuk mengusulkan wewenang lama lagi.",
     "power_caption": "Riwayat versi wewenang peran, terbaru di atas",
+    "filter_school_power": "Hak peran sekolah",
+    "all_school_powers": "Semua hak peran sekolah",
+    "school_power": "Hak peran",
+    "school_power_intro": "Setiap perubahan hak peran di sekolah yang sudah berlaku. Pilih Pulihkan untuk mengusulkan hak lama lagi.",
+    "school_power_caption": "Riwayat versi hak peran sekolah, terbaru di atas",
     "filter_apply": "Tampilkan",
     "caption": "Riwayat versi pengaturan, terbaru di atas",
     "setting": "Pengaturan",
@@ -272,7 +282,6 @@
     "new": "Sesudahnya",
     "cleared": "Dikembalikan ke nilai bawaan",
     "locked": "Dikunci untuk tingkat di bawahnya",
-    "by": "Oleh {name}",
     "approved_by": "Disetujui oleh {name}",
     "restore": "Pulihkan versi ini",
     "restore_request": "Pulihkan seluruh perubahan ini",
@@ -402,6 +411,13 @@
     "scope": "Semua staf dengan peran ini",
     "granted": "Diberi",
     "revoked": "Dicabut"
+  },
+  "school_role_power": {
+    "label": "Hak {role}: {power}",
+    "default": "Bawaan",
+    "default_scope": "Bawaan ({scope})",
+    "cleared": "Kembali ke bawaan",
+    "cleared_scope": "Kembali ke bawaan ({scope})"
   },
   "staff_scope": {
     "label": "Cakupan {role} — {name}",

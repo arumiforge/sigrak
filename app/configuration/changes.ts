@@ -130,11 +130,28 @@ import {
   type FeatureTargetView,
   type FeatureValue,
 } from './features/targets.js'
+import {
+  addedRolesHeldBy,
+  defaultScopeOfKey,
+  deleteSchoolRolePower,
+  isSchoolRolePowerInput,
+  parseSchoolRolePowerKey,
+  schoolCellRef,
+  schoolRolePowerColumnsOf,
+  schoolRolePowerStructuralRefusal,
+  schoolRolePowerVersionOf,
+  schoolRolePowerVersionsOf,
+  writeSchoolRolePower,
+  type SchoolCellState,
+  type SchoolRolePowerChangeInput,
+} from './school_role_powers.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
 import { isLockTimeout, lockUrgentMail, mailUrgentApproval } from './urgent_approval.js'
 import type { CopyProblem } from '#services/i18n/copy_checks'
 import { settings } from './settings.js'
+import { findPower, type EditableRole, type Scope } from '../school_roles/powers.js'
+import { schoolCells } from '../school_roles/school_cells.js'
 import {
   contrastProblems,
   hasSecret,
@@ -230,6 +247,16 @@ import {
  * Tim SIGRAK only, with `message_templates.manage` reaching every school
  * for Nasional and the Wilayah for a Wilayah; anyone but Pemilik waits
  * for Pemilik. Never applied by `applyDirect`.
+ *
+ * School role powers (RS-92 part b2, D-690): a
+ * `SchoolRolePowerChangeInput` item (`subject: 'school_role_power'`, key
+ * `<role>:<power>`, one school, a scope or a clear) changes one cell of
+ * that school's Peran sekolah (`school_role_powers.ts`). The operator's
+ * change waits for the principal, the principal's applies at once; Tim
+ * SIGRAK needs `access.manage` reaching the school and, unless Pemilik,
+ * waits for Pemilik. Locked cells and an operator's own added role are
+ * refused on propose and again on every apply. Never in a package and
+ * never applied by `applyDirect`.
  */
 
 export type { FeatureChangeInput, FeatureTarget } from './features/targets.js'
@@ -237,6 +264,7 @@ export type { RolePowerChangeInput } from './role_powers.js'
 export type { StaffScopeChangeInput } from './staff_scopes.js'
 export type { TextChangeInput } from './texts.js'
 export type { TemplateChangeInput } from './templates/flow.js'
+export type { SchoolRolePowerChangeInput } from './school_role_powers.js'
 
 export type Target =
   | { level: 'global' }
@@ -268,7 +296,7 @@ export interface ChangeInput {
   fixHere?: boolean
 }
 
-/** A setting, a feature switch, a role power, a staff scope, a text or a template item. */
+/** A setting, a feature switch, a role power, a staff scope, a text, a template or a school role power. */
 export type AnyChangeInput =
   | ChangeInput
   | FeatureChangeInput
@@ -276,18 +304,21 @@ export type AnyChangeInput =
   | StaffScopeChangeInput
   | TextChangeInput
   | TemplateChangeInput
+  | SchoolRolePowerChangeInput
 
 /** The subjects of change items (`setting_change_items.subject_kind`). */
-export type Subject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
+export type Subject =
+  'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template' | 'school_role_power'
 
-/** A setting input: neither a switch, a role power, a staff scope, a text nor a template. */
+/** A setting input: none of the other subjects. */
 function isSettingInput(input: AnyChangeInput): input is ChangeInput {
   return (
     !isFeatureInput(input) &&
     !isRolePowerInput(input) &&
     !isStaffScopeInput(input) &&
     !isTextInput(input) &&
-    !isTemplateInput(input)
+    !isTemplateInput(input) &&
+    !isSchoolRolePowerInput(input)
   )
 }
 
@@ -357,6 +388,12 @@ export const REFUSALS = [
   'changed_in_bulk',
   /** The Darurat mail lock stayed busy past its timeout; nothing was stored, try again (D-594). */
   'urgent_busy',
+  /** A cell of Peran sekolah that is fixed in code: a locked column or row (D-690). */
+  'school_power_locked',
+  /** The operator never changes the powers of an added role they hold (D-690). */
+  'school_power_own_role',
+  /** A scope the power does not allow (D-690). */
+  'school_power_scope',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -848,6 +885,83 @@ function checkRolePowerRight(proposer: Proposer, role: StaffRole, key: string) {
   if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
 }
 
+/** A school role power item's code rules (D-690), checked on propose. */
+function checkSchoolRolePowerStructure(input: SchoolRolePowerChangeInput) {
+  const refusal = schoolRolePowerStructuralRefusal(input)
+  if (refusal) throw new ChangeRefusedException(refusal, input.key)
+}
+
+/**
+ * The proposer's right on a school's role power (D-690). Staff: Pemilik
+ * always; anyone else needs `access.manage` reaching the school. School:
+ * only its own cells, by its operator or principal (the route sends the
+ * operator's change to the principal). The operator's own added roles
+ * need the database: `checkOwnSchoolRoles`.
+ */
+async function checkSchoolRolePowerRight(proposer: Proposer, key: string, schoolId: number) {
+  if (proposer.kind === 'staff') {
+    const staff = proposer.staff
+    if (isOwner(staff)) return
+    const power: StaffAbility = 'access.manage'
+    if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
+    if (!(await withinScope(staff, power, schoolId))) {
+      throw new ChangeRefusedException('out_of_scope', key)
+    }
+    return
+  }
+  if (schoolId !== proposer.schoolId) throw new ChangeRefusedException('out_of_scope', key)
+  if (proposer.role !== 'principal' && proposer.role !== 'operator') {
+    throw new ChangeRefusedException('no_power', key)
+  }
+}
+
+/** Refuses an operator's change to the column of an added role they hold in this school (D-690). */
+async function checkOwnSchoolRoles(
+  client: QueryClientContract,
+  proposer: Proposer,
+  inputs: SchoolRolePowerChangeInput[]
+) {
+  if (inputs.length === 0 || proposer.kind !== 'school' || proposer.role !== 'operator') return
+  const held = await addedRolesHeldBy(client, proposer.schoolId, proposer.userId)
+  const own = inputs.find((input) => held.has(input.role))
+  if (own) throw new ChangeRefusedException('school_power_own_role', own.key)
+}
+
+/**
+ * Why a stored school role power item may not be applied (D-690), or
+ * null: a cell or scope the catalogue no longer allows (also a row
+ * changed outside the flow), a school's request whose proposer is no
+ * longer known (their account is gone, so the own-role rule cannot be
+ * checked), or an operator who meanwhile holds the added role of the
+ * column. The principal's own change has no such limit.
+ */
+async function schoolRolePowerFault(
+  client: QueryClientContract,
+  request: RequestRow,
+  item: ItemRow
+): Promise<'school_power_locked' | 'school_power_no_proposer' | 'school_power_own_role' | null> {
+  const cell = parseSchoolRolePowerKey(item.subject_key)
+  const structural =
+    item.level === 'school'
+      ? schoolRolePowerStructuralRefusal({
+          key: item.subject_key,
+          target: targetOf(item),
+          scope: item.new_value,
+          clear: item.clears,
+        })
+      : 'level_not_allowed'
+  // A school's request only ever holds its own cells.
+  const foreign =
+    request.origin === 'school' && idOrNull(item.school_id) !== idOrNull(request.school_id)
+  if (structural || foreign || !cell) return 'school_power_locked'
+  if (request.origin !== 'school') return null
+  const proposerId = idOrNull(request.proposed_by_user_id)
+  if (proposerId === null) return 'school_power_no_proposer'
+  if (proposerId === idOrNull(request.principal_decided_by)) return null
+  const held = await addedRolesHeldBy(client, Number(item.school_id), proposerId)
+  return held.has(cell.role) ? 'school_power_own_role' : null
+}
+
 /** A staff scope item's code rules (D-580), checked on propose. */
 function checkStaffScopeStructure(input: StaffScopeChangeInput) {
   const refusal = staffScopeStructuralRefusal(input)
@@ -1031,8 +1145,8 @@ const SWITCH_LIKE_SETTINGS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * A switch, role power, staff scope or text item, or a setting routed
- * like a switch (`features.plan_mapping`): staff other than Pemilik
+ * A switch, role power, staff scope, text, template or school role
+ * power item, or a setting routed like a switch (`features.plan_mapping`): staff other than Pemilik
  * always wait for Pemilik (D-576, D-578, D-580, D-581).
  */
 function routedLikeSwitch(input: AnyChangeInput) {
@@ -1042,6 +1156,7 @@ function routedLikeSwitch(input: AnyChangeInput) {
     isStaffScopeInput(input) ||
     isTextInput(input) ||
     isTemplateInput(input) ||
+    isSchoolRolePowerInput(input) ||
     SWITCH_LIKE_SETTINGS.has(input.key)
   )
 }
@@ -1063,7 +1178,7 @@ async function routeOf(
   entries: SettingEntry[],
   client?: QueryClientContract,
   needsOwner = false,
-  /** A school's text (term) item: the operator's change waits for the principal (D-581). */
+  /** A school's term, template or role power: the operator's change waits for the principal (D-581). */
   needsPrincipal = false
 ): Promise<Route> {
   if (proposer.kind === 'staff') {
@@ -1100,6 +1215,11 @@ export interface SummaryItem {
   text?: TextView
   /** A template item's name and its own version's status now (`key` is the template key). */
   template?: TemplateView
+  /**
+   * A school role power item (`key` is `<role>:<power>`): the cell's code
+   * default, what it reads as while `current` or `next` is null.
+   */
+  defaultScope?: Scope | null
   /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
   secret: boolean
   /** The value in force at the target now. */
@@ -1288,6 +1408,41 @@ async function rolePowerSummaryItem(
 }
 
 /**
+ * A school role power item's summary: the school's own scope now and
+ * after, null where the code default applies (`defaultScope`).
+ */
+function schoolRolePowerSummaryItem(
+  input: SchoolRolePowerChangeInput,
+  states: Map<string, SchoolCellState>
+): SummaryItem {
+  const schoolId = input.target.schoolId
+  const state = states.get(schoolCellRef({ schoolId, key: input.key }))
+  const current = state?.scope ?? null
+  const next = input.clear ? null : (input.scope ?? null)
+  return {
+    key: input.key,
+    target: input.target,
+    subject: 'school_role_power',
+    featureTarget: null,
+    defaultScope: defaultScopeOfKey(input.key),
+    secret: false,
+    current,
+    source:
+      current === null
+        ? { kind: 'default' }
+        : { kind: 'value', level: 'school', scopeId: schoolId },
+    next,
+    clears: Boolean(input.clear),
+    locked: false,
+    envWins: false,
+    schools: 1,
+    // A stored scope the catalogue dropped reads as the default, but its row can still be cleared.
+    unchanged: input.clear ? !state?.exists : current === next,
+    version: state?.version ?? 0,
+  }
+}
+
+/**
  * The summaries of staff scope items, in input order: the assignment's
  * scope now and the cleaned scope after (`cleanedScopeFor`), with the
  * person's, regions' and schools' names read in one batch. Schools 0:
@@ -1462,6 +1617,13 @@ function normalise(inputs: AnyChangeInput[]): AnyChangeInput[] {
     if (isTextInput(input)) {
       return input.clear ? input : { ...input, value: normaliseText(input.value) as string }
     }
+    // Only changed cells are stored (D-690): the code default is a clear, whoever sends it.
+    if (isSchoolRolePowerInput(input)) {
+      if (input.clear || input.scope !== defaultScopeOfKey(input.key)) return input
+      const rest = { ...input }
+      delete rest.scope
+      return { ...rest, clear: true }
+    }
     if (!isSettingInput(input)) return input
     if (input.clear || !registry.has(input.key)) return input
     if (!hasSecret(registry.get(input.key).type) || !isEmptySecret(input.value)) return input
@@ -1497,7 +1659,13 @@ export async function summarize(
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: (SettingEntry | null)[] = []
   for (const input of inputs) {
-    if (isTemplateInput(input)) {
+    if (isSchoolRolePowerInput(input)) {
+      // A setting package never carries a school's role powers.
+      if (options.viaPackage) throw new ChangeRefusedException('not_allowed', input.key)
+      checkSchoolRolePowerStructure(input)
+      await checkSchoolRolePowerRight(proposer, input.key, input.target.schoolId)
+      entries.push(null)
+    } else if (isTemplateInput(input)) {
       checkTemplateStructure(input)
       await checkTemplateRight(proposer, input.key, input.target)
       entries.push(null)
@@ -1528,6 +1696,12 @@ export async function summarize(
       inputs.filter(isFeatureInput).map((input) => input.target)
     )
     const cells = await rolePowerVersionsOf(client, inputs.filter(isRolePowerInput))
+    const schoolCellInputs = inputs.filter(isSchoolRolePowerInput)
+    await checkOwnSchoolRoles(client, proposer, schoolCellInputs)
+    const schoolCellStates = await schoolRolePowerVersionsOf(
+      client,
+      schoolCellInputs.map((input) => ({ schoolId: input.target.schoolId, key: input.key }))
+    )
     const scopeInputs = inputs.filter(isStaffScopeInput)
     await checkStaffScopeGuards(client, proposer, scopeInputs)
     const scopeItems = await staffScopeSummaryItems(
@@ -1537,6 +1711,10 @@ export async function summarize(
     )
     for (const [index, input] of inputs.entries()) {
       const entry = entries[index]
+      if (isSchoolRolePowerInput(input)) {
+        list.push(schoolRolePowerSummaryItem(input, schoolCellStates))
+        continue
+      }
       if (isTemplateInput(input)) {
         list.push(await templateSummaryItem(client, input))
         continue
@@ -1570,8 +1748,10 @@ export async function summarize(
       settingEntries(entries),
       undefined,
       options.viaPackage || inputs.some(routedLikeSwitch),
-      // A school's term, letterhead or signers: the operator's change waits for the principal.
-      inputs.some((input) => isTextInput(input) || isTemplateInput(input))
+      // A school's term, letterhead, signers or role power: the operator's change waits for the principal.
+      inputs.some(
+        (input) => isTextInput(input) || isTemplateInput(input) || isSchoolRolePowerInput(input)
+      )
     ),
   }
 }
@@ -1619,8 +1799,8 @@ export async function packageItemRefusals(
   const out: (Refusal | null)[] = []
   const passed: number[] = []
   for (const [index, input] of inputs.entries()) {
-    // Staff scopes never travel in a package (D-580): refused as unknown.
-    if (isStaffScopeInput(input)) {
+    // Staff scopes (D-580) and a school's role powers (D-690) never travel: refused as unknown.
+    if (isStaffScopeInput(input) || isSchoolRolePowerInput(input)) {
       out.push('unknown_setting')
       continue
     }
@@ -1992,7 +2172,23 @@ export async function propose(
       }
     }
 
+    // Held now, not only when the Ringkasan was read (D-690).
+    await checkOwnSchoolRoles(client, proposer, inputs.filter(isSchoolRolePowerInput))
     for (const input of inputs) {
+      if (isSchoolRolePowerInput(input)) {
+        if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
+          await supersede(
+            client,
+            proposer.staff,
+            input.key,
+            schoolRolePowerColumnsOf(input.target.schoolId),
+            request.id,
+            'school_role_power'
+          )
+        }
+        await insertOpenItem(input.key, () => insertSchoolRolePowerItem(client, request.id, input))
+        continue
+      }
       if (isTemplateInput(input)) {
         if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
           await supersede(
@@ -2120,6 +2316,7 @@ export async function propose(
 
 /** The subject an input becomes as an item (`setting_change_items.subject_kind`). */
 function subjectOfInput(input: AnyChangeInput): Subject {
+  if (isSchoolRolePowerInput(input)) return 'school_role_power'
   if (isTemplateInput(input)) return 'template'
   if (isTextInput(input)) return 'text'
   if (isStaffScopeInput(input)) return 'staff_scope'
@@ -2135,6 +2332,7 @@ function clearCaches() {
   texts.clearCache()
   messageTemplates.clearCache()
   documentTemplates.clearCache()
+  schoolCells.forget()
 }
 
 /** Runs an item insert; a second open item on the same target is `already_open`. */
@@ -2231,6 +2429,36 @@ async function insertRolePowerItem(
     new_value: JSON.stringify(input.granted),
     new_value_encrypted: null,
     clears: false,
+    locked: false,
+    is_open: true,
+  })
+}
+
+/**
+ * One open school role power item with its base version, read under the
+ * cell's row lock. Both values are the school's own scope: null is the
+ * code default.
+ */
+async function insertSchoolRolePowerItem(
+  client: QueryClientContract,
+  requestId: number,
+  input: SchoolRolePowerChangeInput
+) {
+  const schoolId = input.target.schoolId
+  const { version, scope } = await schoolRolePowerVersionOf(client, schoolId, input.key, true)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
+  await client.table('setting_change_items').insert({
+    change_request_id: requestId,
+    subject_kind: 'school_role_power',
+    subject_key: input.key,
+    ...schoolRolePowerColumnsOf(schoolId),
+    base_version: version,
+    old_value: scope === null ? null : JSON.stringify(scope),
+    new_value: input.clear ? null : JSON.stringify(input.scope),
+    new_value_encrypted: null,
+    clears: Boolean(input.clear),
     locked: false,
     is_open: true,
   })
@@ -2351,6 +2579,7 @@ function changesOf(
     staffScope?: unknown
     text?: unknown
     template?: unknown
+    subject?: Subject
     current: unknown
     next: unknown
     clears: boolean
@@ -2362,6 +2591,9 @@ function changesOf(
         return [`template:${labelOf(item.key, item.target)}`, [item.current, item.next]]
       }
       if (item.text) return [`text:${labelOf(item.key, item.target)}`, [item.current, item.next]]
+      if (item.subject === 'school_role_power') {
+        return [`school_role_power:${labelOf(item.key, item.target)}`, [item.current, item.next]]
+      }
       if (item.rolePower) return [`${item.key} @ role_power`, [item.current, item.next]]
       if (item.staffScope) return [`${item.key} @ staff_scope`, [item.current, item.next]]
       if (item.feature) return [featureLabelOf(item.key, item.feature), [item.current, item.next]]
@@ -2470,6 +2702,8 @@ export interface RequestRow {
   school_id: number | null
   proposed_by_staff_id: number | null
   proposed_by_user_id: number | null
+  /** The principal who approved, or whose own change it is; null while it waits. */
+  principal_decided_by: number | null
 }
 
 /**
@@ -2634,6 +2868,7 @@ async function applyRequest(
     staffScope?: { staffId: number; role: StaffRole }
     text?: true
     template?: true
+    subject?: 'school_role_power'
     current: unknown
     next: unknown
     clears: boolean
@@ -2650,6 +2885,7 @@ async function applyRequest(
     staffScope?: { staffId: number; role: StaffRole; from: StaffScopeValue; to: StaffScopeValue }
     text?: { key: string; schoolId: number | null }
     template?: { key: string; target: TemplateTarget }
+    schoolRolePower?: { role: EditableRole; power: string; schoolId: number }
   }[] = []
   const proposerRoles = request.proposed_by_staff_id
     ? await rolesOfStaff(client, request.proposed_by_staff_id)
@@ -2666,6 +2902,32 @@ async function applyRequest(
     return proposerStaff
   }
   for (const item of items) {
+    if (item.subject_kind === 'school_role_power') {
+      // A locked cell, a scope no longer allowed, an unknown proposer or their own added role: also after it waited.
+      const fault = await schoolRolePowerFault(client, request, item)
+      const cell = parseSchoolRolePowerKey(item.subject_key)
+      if (fault || !cell) {
+        const note = failedNote(fault ?? 'school_power_locked')
+        await closeRequest(client, requestId, 'failed', note)
+        return 'failed'
+      }
+      const schoolId = Number(item.school_id)
+      const { version } = await schoolRolePowerVersionOf(client, schoolId, item.subject_key, true)
+      if (version !== item.base_version) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
+      versions.push({
+        columns: item,
+        key: item.subject_key,
+        version: version + 1,
+        item,
+        secret: false,
+        value: item.clears ? null : item.new_value,
+        schoolRolePower: { ...cell, schoolId },
+      })
+      continue
+    }
     if (item.subject_kind === 'template') {
       const target = storedTemplateTargetOf(item)
       const value = item.clears ? null : item.new_value
@@ -2983,12 +3245,25 @@ async function applyRequest(
     staffScope,
     text,
     template,
+    schoolRolePower,
   } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
     }
-    if (template) {
+    if (schoolRolePower) {
+      if (item.clears) {
+        await deleteSchoolRolePower(client, schoolRolePower.schoolId, schoolRolePower)
+      } else {
+        await writeSchoolRolePower(client, schoolRolePower.schoolId, schoolRolePower, {
+          scope: value as string,
+          version,
+          staffId: request.proposed_by_staff_id,
+          userId: request.proposed_by_user_id,
+          requestId,
+        })
+      }
+    } else if (template) {
       if (item.clears) {
         await retireTemplateAt(client, template.key, template.target)
       } else {
@@ -3070,17 +3345,19 @@ async function applyRequest(
       )
     }
     await client.table('config_versions').insert({
-      subject_kind: template
-        ? 'template'
-        : text
-          ? 'text'
-          : staffScope
-            ? 'staff_scope'
-            : rolePower
-              ? 'role_power'
-              : feature
-                ? 'feature'
-                : 'setting',
+      subject_kind: schoolRolePower
+        ? 'school_role_power'
+        : template
+          ? 'template'
+          : text
+            ? 'text'
+            : staffScope
+              ? 'staff_scope'
+              : rolePower
+                ? 'role_power'
+                : feature
+                  ? 'feature'
+                  : 'setting',
       subject_key: key,
       level: columns.level,
       region_id: columns.region_id,
@@ -3107,6 +3384,7 @@ async function applyRequest(
       ...(staffScope ? { staffScope: { staffId: staffScope.staffId, role: staffScope.role } } : {}),
       ...(text ? { text: true as const } : {}),
       ...(template ? { template: true as const } : {}),
+      ...(schoolRolePower ? { subject: 'school_role_power' as const } : {}),
       current: item.old_value,
       // A secret's marker also when cleared (a key list names the keys removed).
       next: staffScope ? staffScope.to : item.clears && !secret ? null : item.new_value,
@@ -3205,6 +3483,9 @@ function failedNote(
     | 'template_default_changed'
     | 'template_compile'
     | 'letterhead_missing'
+    | 'school_power_locked'
+    | 'school_power_no_proposer'
+    | 'school_power_own_role'
 ) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
@@ -3258,8 +3539,13 @@ async function recheckScheduled(
     const target = item.subject_kind === 'template' ? storedTemplateTargetOf(item) : null
     return target ? [{ key: item.subject_key, target }] : []
   })
+  const schoolCellItems = items.filter((item) => item.subject_kind === 'school_role_power')
   const rightOf = async (proposer: Proposer) => {
     try {
+      // Locked cells and the proposer's own added roles are applyRequest's (on every apply).
+      for (const item of schoolCellItems) {
+        await checkSchoolRolePowerRight(proposer, item.subject_key, Number(item.school_id))
+      }
       for (const { key, target } of templateItems) await checkTemplateRight(proposer, key, target)
       // A key gone or no longer a term is applyRequest's (it fails the request).
       for (const { key, target } of textItems) await checkTextRight(proposer, key, target)
@@ -3467,8 +3753,14 @@ async function applyDirect(
 ) {
   const inputs = normalise(given)
   for (const input of inputs) {
-    // A scope always goes through a usulan with its guards (D-580); a text with its checks (D-581).
-    if (isStaffScopeInput(input) || isTextInput(input) || isTemplateInput(input)) {
+    // A scope always goes through a usulan with its guards (D-580); a text with its checks (D-581);
+    // a school's role power with its principal or Pemilik (D-690).
+    if (
+      isStaffScopeInput(input) ||
+      isTextInput(input) ||
+      isTemplateInput(input) ||
+      isSchoolRolePowerInput(input)
+    ) {
       throw new ChangeRefusedException('not_allowed', input.key)
     }
     if (isRolePowerInput(input)) {
@@ -3829,6 +4121,12 @@ async function rebasable(
   if (item.subject_kind === 'staff_scope' && (await scopeGuardFails(client, request, item))) {
     return false
   }
+  if (
+    item.subject_kind === 'school_role_power' &&
+    (await schoolRolePowerFault(client, request, item)) !== null
+  ) {
+    return false
+  }
   const entry =
     item.subject_kind === 'setting' && registry.has(item.subject_key)
       ? registry.get(item.subject_key)
@@ -3913,7 +4211,22 @@ export async function decideAsPrincipal(
         .from('setting_change_items')
         .where('change_request_id', requestId)
         .select(ITEM_COLUMNS)) as ItemRow[]
+      const decided = { ...request, principal_decided_by: principal.userId }
       for (const item of items) {
+        if (item.subject_kind === 'school_role_power') {
+          // Also for a change that only applies later: closed with its reason, never scheduled.
+          const fault = await schoolRolePowerFault(client, decided, item)
+          if (fault) {
+            await closeRequest(client, requestId, 'failed', failedNote(fault))
+            return { requestId, status: 'failed' } as Decided
+          }
+          await checkSchoolRolePowerRight(
+            { kind: 'school', ...principal },
+            item.subject_key,
+            Number(item.school_id)
+          )
+          continue
+        }
         if (item.subject_kind === 'text') {
           const target = textTargetOf(item)
           checkTextStructure({
@@ -3960,6 +4273,7 @@ export async function decideAsPrincipal(
   settings.clearCache()
   texts.clearCache()
   documentTemplates.clearCache()
+  schoolCells.forget(principal.schoolId)
   return result
 }
 
@@ -4171,6 +4485,8 @@ export interface RequestView {
     staffScope?: StaffScopeView
     /** A template item's name as a lang key (D-585); absent for other items. */
     templateName?: string
+    /** A school role power item's code default: what its cell reads as while a value is null. */
+    defaultScope?: Scope | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -4217,6 +4533,7 @@ const KIND_OF_SUBJECT: Record<Subject, RequestKind> = {
   template: 'template',
   role_power: 'role',
   staff_scope: 'role',
+  school_role_power: 'role',
 }
 
 /** A request's kind: layer and package by origin, else its items' subject; several: `mixed`. */
@@ -4273,6 +4590,16 @@ async function itemNow(
   forUpdate: boolean
 ): Promise<ItemNow | null> {
   const base = Number(item.base_version)
+  if (item.subject_kind === 'school_role_power') {
+    if (!parseSchoolRolePowerKey(item.subject_key)) return null
+    const { version, scope } = await schoolRolePowerVersionOf(
+      client,
+      Number(item.school_id),
+      item.subject_key,
+      forUpdate
+    )
+    return { version, value: scope, moved: version !== base, readable: knownKey(item) }
+  }
   if (item.subject_kind === 'template') {
     const target = storedTemplateTargetOf(item)
     if (!target) return null
@@ -4361,12 +4688,16 @@ async function itemNow(
   }
 }
 
-/** An item's key still known to this release (a setting or a switch); other subjects pass. */
+/** An item's key still known to this release (a setting, a switch, a school role power); others pass. */
 function knownKey(item: ItemRow) {
   if (item.subject_kind === 'setting') return registry.has(item.subject_key)
   if (item.subject_kind === 'feature') {
     const parsed = targetOfRow(item)
     return parsed !== null && featureRegistry.has(parsed.key)
+  }
+  if (item.subject_kind === 'school_role_power') {
+    const cell = parseSchoolRolePowerKey(item.subject_key)
+    return cell !== null && findPower(cell.power) !== null
   }
   return true
 }
@@ -4571,11 +4902,31 @@ async function itemsNow<Item extends ItemRow>(
     })
   )
 
+  const schoolCellStates = await schoolRolePowerVersionsOf(
+    client,
+    open.flatMap((item) =>
+      item.subject_kind === 'school_role_power'
+        ? [{ schoolId: Number(item.school_id), key: item.subject_key }]
+        : []
+    )
+  )
+
   const settingItems: Item[] = []
   const textItems: Item[] = []
   for (const item of open) {
     const id = Number(item.id)
-    if (item.subject_kind === 'role_power') {
+    if (item.subject_kind === 'school_role_power') {
+      const state = schoolCellStates.get(
+        schoolCellRef({ schoolId: Number(item.school_id), key: item.subject_key })
+      )
+      if (!state || !parseSchoolRolePowerKey(item.subject_key)) continue
+      out.set(id, {
+        version: state.version,
+        value: state.scope,
+        moved: state.version !== baseOf(item),
+        readable: knownKey(item),
+      })
+    } else if (item.subject_kind === 'role_power') {
       const parsed = parseRolePowerKey(item.subject_key)
       const cell = parsed ? cells.get(item.subject_key) : undefined
       if (!parsed || !cell) continue
@@ -4906,6 +5257,21 @@ async function viewsOf(
       }
     }
     for (const item of own) {
+      if (item.subject_kind === 'school_role_power') {
+        list.push({
+          key: item.subject_key,
+          target: targetOf(item),
+          subject: 'school_role_power',
+          featureTarget: null,
+          defaultScope: defaultScopeOfKey(item.subject_key),
+          old: item.old_value,
+          next: item.clears ? null : item.new_value,
+          clears: item.clears,
+          locked: false,
+          ...(await stateOf(item)),
+        })
+        continue
+      }
       if (item.subject_kind === 'template') {
         const target = storedTemplateTargetOf(item)
         if (!target) continue

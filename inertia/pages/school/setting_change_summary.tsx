@@ -6,6 +6,8 @@ import {
   type ItemSubject,
   type SettingValue,
 } from '~/components/configuration/change_list'
+import { SCHOOL_SETTINGS_PATH } from '~/components/configuration/print_draft'
+import { SCHOOL_ROLES_PATH } from '~/components/configuration/school_settings_tabs'
 import {
   useFormatSettingValue,
   type SettingTypeView,
@@ -30,12 +32,14 @@ type Source =
 type Item = {
   key: string
   label: string
-  /** A setting, a feature switch named by `features.<name>.label`, or a school term (`text`, D-584). */
+  /** A setting, a switch (`features.<name>.label`), a term (`text`, D-584) or a Peran sekolah cell (D-690). */
   subject: ItemSubject
   /** A switch item's target; null for a setting. */
   featureTarget: FeatureTarget | null
   /** A school template item's name as a lang key (letterhead or signers, D-586). */
   templateName?: string | null
+  /** The code default of a Peran sekolah cell, for "Bawaan (…)". */
+  defaultScope?: string | null
   /** Absent for a text item. */
   type?: SettingTypeView
   current: SettingValue
@@ -72,6 +76,7 @@ function SummaryRow({ item }: { item: Item }) {
       target={SCHOOL_TARGET}
       featureTarget={item.featureTarget}
       templateName={item.templateName}
+      defaultScope={item.defaultScope}
       current={item.current}
       next={item.next}
       clears={item.clears}
@@ -81,7 +86,8 @@ function SummaryRow({ item }: { item: Item }) {
       formatValue={textItem || templateItem ? undefined : (value) => format(value, item.type)}
       notes={
         <>
-          {item.source && (
+          {/* A matrix cell already reads "Bawaan (…)" or the school's own scope. */}
+          {item.source && item.subject !== 'school_role_power' && (
             <p>
               {t('configuration.summary.source')}:{' '}
               {t(`configuration.source.${sourceKey(item.source)}`)}
@@ -109,17 +115,28 @@ const SCHOOL_TARGET = { level: 'school', schoolId: 0 } as const
 export default function SchoolSettingChangeSummary({ items, route, schedule }: Props) {
   const t = useT()
   const toPrincipal = route === 'pending_principal'
+  // A draft of Peran sekolah goes back there (D-690).
+  const matrix = items.length > 0 && items.every((item) => item.subject === 'school_role_power')
 
   return (
     <>
       <PageHeader
         title={t('configuration.summary.title')}
         description={t('configuration.summary.intro')}
-        back={{ href: '/pengaturan-sekolah', label: t('common.actions.back') }}
+        back={{
+          href: matrix ? SCHOOL_ROLES_PATH : SCHOOL_SETTINGS_PATH,
+          label: t('common.actions.back'),
+        }}
       />
 
       <div className="max-w-2xl space-y-4">
-        <Section title={t('configuration.summary.setting')}>
+        <Section
+          title={t(
+            matrix
+              ? 'configuration.summary.school_role_power_items'
+              : 'configuration.summary.setting'
+          )}
+        >
           <ul className="divide-y">
             {items.map((item, index) => (
               <SummaryRow key={`${item.key}-${index}`} item={item} />
@@ -142,7 +159,9 @@ export default function SchoolSettingChangeSummary({ items, route, schedule }: P
                 </FormField>
                 <TextField
                   label={t('configuration.summary_schedule.label')}
-                  hint={t('configuration.summary_schedule.help')}
+                  hint={t(
+                    `configuration.summary_schedule.${toPrincipal ? 'help' : 'help_at_once'}`
+                  )}
                   name="starts_at"
                   type="datetime-local"
                   min={schedule.min}

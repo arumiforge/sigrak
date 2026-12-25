@@ -24,6 +24,7 @@ import {
 } from '#accounts/school_accounts'
 import { flashIssuedPassword, flashWhatsAppLink, onceShownProps } from '#accounts/once_shown'
 import { betaExtendValidator } from '#validators/early_access'
+import { recordStaffReset } from '../../school_roles/events.js'
 import { extendBeta } from '#early_access/beta'
 import { NoBetaPeriodError } from '#early_access/errors'
 
@@ -103,7 +104,9 @@ export default class UsersController {
    * password shown once, or a set-password link for the staff member's
    * WhatsApp; every session of the account ends. Ability
    * `invitations.manage`, and an area-scoped staff member only for an
-   * account whose every active school lies in their area; logged.
+   * account whose every active school lies in their area; logged. The
+   * principal of each school where the account holds or once held Guru
+   * BK sees the reset as done by "Tim SIGRAK" (D-693).
    */
   async resetPassword(ctx: HttpContext) {
     const userId = Number(ctx.params.user)
@@ -120,6 +123,7 @@ export default class UsersController {
         .forUpdate()
         .firstOrFail()
       const reset = await resetAccountPassword(account, method)
+      await recordStaffReset(trx, { userId: account.id, staffId: staff.id })
       await logStaffActivity(staff, 'account.password_reset', 'user', account.id, { method }, trx)
       return { user: account, result: reset }
     })

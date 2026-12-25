@@ -220,15 +220,28 @@ router
       ])
 
     /*
-    | Operator and principal: Peran sekolah, the school power matrix (D-690), read only until b2.
+    | Operator and principal: Peran sekolah, the school power matrix (D-690). A change is drafted
+    | here and confirmed on /pengaturan-sekolah/ringkasan.
     */
     router
-      .get('/peran-sekolah', [SchoolRolesController, 'index'])
-      .as('school_roles.index')
+      .group(() => {
+        router.get('/peran-sekolah', [SchoolRolesController, 'index']).as('index')
+        router
+          .post('/peran-sekolah/ubah', [SchoolRolesController, 'draft'])
+          .as('draft')
+          .use(textChecksThrottle)
+      })
+      .as('school_roles')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'school_roles', 'templates']),
+        middleware.translations([
+          'accounts',
+          'configuration',
+          'school_roles',
+          'settings_editor',
+          'templates',
+        ]),
       ])
 
     /*
@@ -343,6 +356,8 @@ router
         middleware.translations([
           'accounts',
           'configuration',
+          // Peran sekolah cells on the Ringkasan (D-690).
+          'school_roles',
           'settings',
           'settings_editor',
           'staff',

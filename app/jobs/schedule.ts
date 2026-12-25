@@ -4,6 +4,7 @@ import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { contactMessagesPrune } from '#jobs/contact_messages_prune'
 import { letterheadPrune } from '#jobs/letterhead_prune'
 import { whatsAppInvitationsPrune } from '#jobs/whatsapp_invitations_prune'
+import { schoolRoleEventsPrune } from '#jobs/school_role_events_prune'
 import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 import { settings } from '#configuration/settings'
 
@@ -80,6 +81,14 @@ export const scheduledTasks: ScheduledTask[] = [
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: whatsAppInvitationsPrune.jobName,
+  },
+  {
+    // Role changes and password resets after 30 days, daily at 04:00 WIB (RS-92, D-693, app/school_roles/event_retention.ts).
+    id: 'school-role-events-prune',
+    pattern: '0 4 * * *',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: schoolRoleEventsPrune.jobName,
   },
   {
     // Scheduled setting changes (RS-73 part d, app/configuration/changes.ts).

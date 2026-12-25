@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { router } from '@inertiajs/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useFormatWhen } from '~/components/configuration/change_list'
@@ -15,11 +15,15 @@ import { cn } from '~/lib/utils'
 import { ROLE_CHANGES_LIMIT, shownChanges, unreadIdsOf } from './added_roles'
 import type { AddedRole } from './types'
 
-/** One role change as Log pengaturan gets it (app/school_roles/events.ts): no read state. */
+/**
+ * One role change or password reset as Log pengaturan gets it
+ * (app/school_roles/events.ts): no read state.
+ */
 export type LoggedRoleChange = {
   publicId: string
-  role: AddedRole
-  action: 'grant' | 'remove' | 'ended_with_teacher' | 'bk_password_reset'
+  /** Null for `password_reset`, which is about the account and not a role. */
+  role: AddedRole | null
+  action: 'grant' | 'remove' | 'ended_with_teacher' | 'password_reset' | 'bk_password_reset'
   /** Null for a person the school no longer sees. */
   memberName: string | null
   actor: { kind: 'user'; name: string | null } | { kind: 'staff' } | { kind: 'system' }
@@ -35,21 +39,25 @@ const actionIcon: Record<RoleChange['action'], IconName> = {
   grant: 'user-add',
   remove: 'minus',
   ended_with_teacher: 'minus',
+  password_reset: 'key',
   bk_password_reset: 'key',
 }
 
 /**
- * "Perubahan peran" on the principal's Persetujuan (RS-92 part b1,
- * D-691): who got or lost an added role, and an operator's reset of a
- * Guru BK. Unread rows come first and say "Baru". `unread` is the
- * school's total, the same number the header badge counts; the page
- * lists at most 100 rows, so a line says how many unread ones are not
- * listed yet. "Tandai sudah dibaca" sends the ids of the unread rows on
- * screen, and only those are marked. Read rows stay as a short log.
+ * "Perubahan peran dan kata sandi" on the principal's Persetujuan
+ * (RS-92 part b, D-691, D-693): who got or lost an added role, every
+ * password reset by the operator, and Tim SIGRAK's reset of a Guru BK.
+ * Rows are deleted 30 days after they were written. Unread rows come
+ * first and say "Baru". `unread` is the school's total, the same number
+ * the header badge counts; the page lists at most 100 rows, so a line
+ * says how many unread ones are not listed yet. "Tandai sudah dibaca"
+ * sends the ids of the unread rows on screen, and only those are marked.
+ * Read rows stay as a short log until they are deleted.
  */
 export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread: number }) {
   const t = useT()
   const [marking, setMarking] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
   const ids = unreadIdsOf(changes)
   const notListed = Math.max(0, unread - ids.length)
 
@@ -59,7 +67,9 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
         <div className="min-w-0 flex-1 basis-64">
           <h2
             id="role-changes-title"
-            className="flex flex-wrap items-center gap-2 text-lg font-bold"
+            ref={heading}
+            tabIndex={-1}
+            className="flex flex-wrap items-center gap-2 rounded-sm text-lg font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {t('school_roles.changes.title')}
             {unread > 0 && (
@@ -68,7 +78,9 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
               </StatusChip>
             )}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t('school_roles.changes.intro')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t('school_roles.changes.intro')} {t('school_roles.changes.kept_unread')}
+          </p>
         </div>
         {ids.length > 0 && (
           <Button
@@ -83,6 +95,8 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
                 {
                   preserveScroll: true,
                   onStart: () => setMarking(true),
+                  // The button goes away: keep the keyboard at this list.
+                  onSuccess: () => heading.current?.focus({ preventScroll: true }),
                   onFinish: () => setMarking(false),
                 }
               )
@@ -105,8 +119,8 @@ export function RoleChanges({ changes, unread }: { changes: RoleChange[]; unread
 }
 
 /**
- * The same changes on Log pengaturan, for the operator and the principal
- * (D-691): newest first and read only, so no row says "Baru" and nothing
+ * The same rows on Log pengaturan, for the operator and the principal
+ * (D-691, D-693): newest first and read only, so no row says "Baru" and nothing
  * can be marked. A full list says that it holds only the latest ones.
  */
 export function RoleChangeLog({ changes }: { changes: LoggedRoleChange[] }) {
@@ -121,7 +135,9 @@ export function RoleChangeLog({ changes }: { changes: LoggedRoleChange[] }) {
         <h2 id="role-change-log-title" className="text-lg font-bold">
           {t('school_roles.changes.title')}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t('school_roles.changes.intro')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t('school_roles.changes.intro')} {t('school_roles.changes.kept')}
+        </p>
         {changes.length >= ROLE_CHANGES_LIMIT && (
           <p className="mt-1 text-sm" data-testid="role-change-log-limit">
             {t('school_roles.changes.latest_only', { count: formatNumber(changes.length) })}
@@ -178,9 +194,10 @@ function RoleChangeList({ changes }: { changes: RoleChange[] }) {
                     )}
                   </p>
                   <p className="text-sm">
-                    {t(`school_roles.events.${change.action}`, {
-                      role: t(`school_roles.roles.${change.role}`),
-                    })}
+                    {t(
+                      `school_roles.events.${change.action}`,
+                      change.role ? { role: t(`school_roles.roles.${change.role}`) } : {}
+                    )}
                   </p>
                   <p className="mt-0.5 text-sm break-words text-muted-foreground">
                     {t('school_roles.changes.by', { actor: actorOf(change) })} ·{' '}
