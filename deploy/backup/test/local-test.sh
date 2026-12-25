@@ -254,8 +254,13 @@ docker run --rm --network "$net" -e RESTIC_PASSWORD="$restic_pass" \
 result "restic forget --prune on the Object Lock bucket: succeeded"
 
 # --- Point-in-time target (after the forced expiry, which keeps one full backup) ------------------------------------------------------------------
-target=$(psql -c "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00'")
-target_count=$(psql -c "SELECT count(*) FROM generations")
+# Target and count must describe the same moment while the writer runs. The lock waits for open
+# writes and holds back new ones: every counted row committed before the target, all others after.
+target_row=$(psql -c "BEGIN;
+LOCK TABLE generations IN SHARE MODE;
+SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00', count(*) FROM generations;
+COMMIT;")
+IFS='|' read -r target target_count <<<"$target_row"
 result "PITR target: $target ($target_count rows in generations)"
 sleep 20
 psql -c "INSERT INTO schools (name) VALUES ('after-target')"
