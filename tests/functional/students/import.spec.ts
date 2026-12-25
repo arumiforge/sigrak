@@ -661,6 +661,8 @@ test.group('Students | import', (group) => {
       ofReason(report, 'left_school')[0].message,
       t('students.import.reasons.left_school')
     )
+    // The way back in is the entering draft on the pupil's page (D-695).
+    assert.include(t('students.import.reasons.left_school'), 'draf masuk')
     assert.deepInclude(ofReason(report, 'class_differs')[0], { row: 4, kind: 'warning' })
     assert.deepEqual(
       ofReason(report, 'nisn_differs').map((issue) => [issue.row, issue.column]),

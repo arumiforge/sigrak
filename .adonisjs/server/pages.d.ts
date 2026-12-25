@@ -130,6 +130,9 @@ declare module '@adonisjs/inertia/types' {
     'school/settings': ExtractProps<(typeof import('../../inertia/pages/school/settings.tsx'))['default']>
     'students/import': ExtractProps<(typeof import('../../inertia/pages/students/import.tsx'))['default']>
     'students/index': ExtractProps<(typeof import('../../inertia/pages/students/index.tsx'))['default']>
+    'students/movements/form': ExtractProps<(typeof import('../../inertia/pages/students/movements/form.tsx'))['default']>
+    'students/movements/index': ExtractProps<(typeof import('../../inertia/pages/students/movements/index.tsx'))['default']>
+    'students/movements/show': ExtractProps<(typeof import('../../inertia/pages/students/movements/show.tsx'))['default']>
     'students/show': ExtractProps<(typeof import('../../inertia/pages/students/show.tsx'))['default']>
     'timetable/class': ExtractProps<(typeof import('../../inertia/pages/timetable/class.tsx'))['default']>
     'timetable/compose': ExtractProps<(typeof import('../../inertia/pages/timetable/compose.tsx'))['default']>

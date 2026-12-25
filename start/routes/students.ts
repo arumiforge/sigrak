@@ -13,8 +13,13 @@
 | and the export, which shares the import's limit per account. `:student`
 | is a public id, so it never takes `/murid/impor` or `/murid/ekspor`.
 |
-| Every request runs in the school context (R1-01); a pupil of another
-| school is a 404.
+| Draf murid (part c1, D-695): entering, leaving, moving class, "Salah
+| input" and deleting. The operator and the principal read drafts, the
+| operator writes them, the principal applies or returns them; the
+| writes are limited per account (D-479).
+|
+| Every request runs in the school context (R1-01); a pupil or
+| draft of another school is a 404.
 |
 */
 
@@ -22,8 +27,10 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { studentImportThrottle } from '#start/limiter'
 import { hosts } from '#config/hosts'
+import { movementThrottle } from '../../app/students/throttle.js'
 
 const StudentImportController = () => import('../../app/students/controllers/import_controller.js')
+const MovementsController = () => import('../../app/students/controllers/movements_controller.js')
 const StudentsController = () => import('../../app/students/controllers/students_controller.js')
 
 const uuid = router.matchers.uuid()
@@ -65,6 +72,49 @@ router
           .where('student', uuid)
       })
       .as('students')
+
+    router
+      .group(() => {
+        router.get('/murid/draf', [MovementsController, 'index']).as('index')
+        router
+          .get('/murid/draf/:movement', [MovementsController, 'show'])
+          .as('show')
+          .where('movement', uuid)
+        router
+          .get('/murid/:student/draf/buat', [MovementsController, 'create'])
+          .as('create')
+          .where('student', uuid)
+        router
+          .get('/murid/draf/:movement/ubah', [MovementsController, 'edit'])
+          .as('edit')
+          .where('movement', uuid)
+        router
+          .post('/murid/:student/draf', [MovementsController, 'store'])
+          .as('store')
+          .where('student', uuid)
+          .use(movementThrottle)
+        router
+          .post('/murid/draf/:movement', [MovementsController, 'update'])
+          .as('update')
+          .where('movement', uuid)
+          .use(movementThrottle)
+        router
+          .post('/murid/draf/:movement/hapus', [MovementsController, 'destroy'])
+          .as('destroy')
+          .where('movement', uuid)
+          .use(movementThrottle)
+        router
+          .post('/murid/draf/:movement/tetapkan', [MovementsController, 'apply'])
+          .as('apply')
+          .where('movement', uuid)
+          .use(movementThrottle)
+        router
+          .post('/murid/draf/:movement/kembalikan', [MovementsController, 'return'])
+          .as('return')
+          .where('movement', uuid)
+          .use(movementThrottle)
+      })
+      .as('students.movements')
   })
   .domain(hosts.app)
   .as('app')

@@ -65,6 +65,8 @@ export type StudentRuleReason =
   | 'note_required'
   /** A note over the longest length. */
   | 'note_too_long'
+  /** A new draft of a kind that does not fit the pupil now, or of no known kind. */
+  | 'movement_not_possible'
   /** The pupil already has a draft that is not applied (`student_movements_one_open_per_student`). */
   | 'movement_open'
   /** The draft is applied and final (`student_movements_applied_final`). */

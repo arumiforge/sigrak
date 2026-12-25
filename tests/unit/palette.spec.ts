@@ -246,7 +246,7 @@ test.group('Palette: Terakhir dibuka', () => {
       visit(pathname, pageTitle('Data murid'), { search, previousHref })
     assert.equal(open('/murid', '?cari=Budi+Santoso')?.href, '/murid')
     assert.equal(open('/murid/', '?cari=0123456789')?.href, '/murid/')
-    assert.equal(open('/murid/abc', '?cari=Budi')?.href, '/murid/abc')
+    assert.equal(open('/murid/draf', '?cari=Budi')?.href, '/murid/draf')
     assert.equal(
       open('/murid', '?cari=Budi&kelas=k1&cari=Santoso&halaman=2')?.href,
       '/murid?kelas=k1&halaman=2'
@@ -254,6 +254,23 @@ test.group('Palette: Terakhir dibuka', () => {
     // Another search word is the same address, so it is not sent again.
     assert.isNull(open('/murid', '?cari=Siti', '/murid'))
     assert.isNull(open('/murid', '?cari=Siti&kelas=k1', '/murid?kelas=k1'))
+  })
+
+  test('pages about one pupil are not kept, the others below /murid are (D-694)', ({ assert }) => {
+    const id = '01890000-0000-7000-8000-000000000000'
+    const href = (pathname: string) => visit(pathname, pageTitle('Murid'))?.href ?? null
+    for (const pathname of [
+      `/murid/${id}`,
+      `/murid/${id}/`,
+      `/murid/${id}/draf/buat`,
+      `/murid/draf/${id}`,
+      `/murid/draf/${id}/ubah`,
+    ]) {
+      assert.isNull(href(pathname), pathname)
+    }
+    for (const pathname of ['/murid', '/murid/', '/murid/impor', '/murid/draf', '/murid-baru']) {
+      assert.equal(href(pathname), pathname)
+    }
   })
 
   test('other pages keep their search word', ({ assert }) => {

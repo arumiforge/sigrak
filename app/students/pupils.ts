@@ -6,7 +6,16 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { escapeLike } from '../palette/search_term.js'
 import SchoolClass from '../school_year/models/school_class.js'
 import { today } from '../school_year/academic_years.js'
-import { type StudentQuery, whereOnRoll } from './pupil_state.js'
+import {
+  pupilSituation,
+  type PupilStatus,
+  pupilStatuses,
+  retentionCutoff,
+  type StudentQuery,
+  whereOnRoll,
+  wherePupilStatus,
+  whereRetentionOver,
+} from './pupil_state.js'
 import { rollDate, runningYear } from './roll.js'
 import type { PupilScope } from './scope.js'
 
@@ -22,7 +31,8 @@ export const PER_PAGE = 50
 /** Longer searches are cut: no name or number is longer. */
 export const MAX_SEARCH = 150
 
-export type Placement = 'all' | 'placed' | 'unplaced'
+/** `deletable`: the retention period is over ("Boleh dihapus", D-696). */
+export type Placement = 'all' | PupilStatus | 'deletable'
 
 export interface PupilFilters {
   search: string
@@ -46,6 +56,8 @@ export interface StudentListItem {
   className: string | null
   /** Masked (D-608). */
   parentWhatsapp: string | null
+  /** On the same day as the class. */
+  status: PupilStatus
 }
 
 export interface StudentDetail {
@@ -94,7 +106,7 @@ async function classesInScope(scope: PupilScope, yearId: number | undefined) {
 }
 
 /** The class on `date` of each of these pupils, by pupil id. */
-async function classNamesOn(date: string, studentIds: number[], scope: PupilScope) {
+export async function classNamesOn(date: string, studentIds: number[], scope: PupilScope) {
   if (studentIds.length === 0) return new Map<number, string>()
   const query = Enrollment.query()
     .select('enrollments.student_id', 'classes.name as class_name')
@@ -113,6 +125,7 @@ async function listContext(scope: PupilScope, filters: PupilFilters) {
   const year = await runningYear()
   const date = rollDate(year)
   const classes = await classesInScope(scope, year?.id)
+  const cutoff = filters.placement === 'deletable' ? await retentionCutoff() : null
   const filtered = () => {
     const query = inScope(scope)
     if (filters.search) {
@@ -129,15 +142,18 @@ async function listContext(scope: PupilScope, filters: PupilFilters) {
       const chosen = classes.find((row) => row.publicId === filters.class)
       whereOnRoll(query, date, chosen ? [chosen.id] : [])
     }
-    if (filters.placement !== 'all') {
-      whereOnRoll(query, date, undefined, filters.placement === 'placed')
-    }
+    if (filters.placement === 'deletable') whereRetentionOver(query, cutoff!)
+    else if (filters.placement !== 'all') wherePupilStatus(query, filters.placement, date)
     return query
   }
   return { year, date, classes, filtered }
 }
 
-function listItem(student: Student, className: string | null): StudentListItem {
+function listItem(
+  student: Student,
+  className: string | null,
+  status: PupilStatus
+): StudentListItem {
   return {
     publicId: student.publicId,
     name: student.name,
@@ -146,6 +162,7 @@ function listItem(student: Student, className: string | null): StudentListItem {
     gender: student.gender,
     className,
     parentWhatsapp: maskPhone(student.parentWhatsapp),
+    status,
   }
 }
 
@@ -171,16 +188,16 @@ export function pupilList(scope: PupilScope, filters: PupilFilters, page: number
       .orderBy('students.id', 'asc')
       .limit(PER_PAGE)
       .offset((current - 1) * PER_PAGE)
-    const names = await classNamesOn(
-      date,
-      students.map((student) => student.id),
-      scope
-    )
+    const ids = students.map((student) => student.id)
+    const names = await classNamesOn(date, ids, scope)
+    const statuses = await pupilStatuses(ids, date)
     return {
       currentYear: year?.name ?? null,
       classes: classes.map(({ publicId, name }): ClassOption => ({ publicId, name })),
       students: {
-        data: students.map((student) => listItem(student, names.get(student.id) ?? null)),
+        data: students.map((student) =>
+          listItem(student, names.get(student.id) ?? null, statuses.get(student.id)!)
+        ),
         meta: { total, page: current, perPage: PER_PAGE, lastPage },
       },
     }
@@ -292,7 +309,11 @@ async function enrollmentItems(studentId: number, scope: PupilScope): Promise<En
   }))
 }
 
-/** One pupil in the reader's scope; 404 for any other, as for one who does not exist. */
+/**
+ * One pupil in the reader's scope; 404 for any other, as for one who does
+ * not exist. `situation` holds draft data too: the caller passes on only
+ * what the reader may see (D-695).
+ */
 export function pupilDetail(scope: PupilScope, publicId: string) {
   return tenantTransaction(async () => {
     const student = await inScope(scope)
@@ -316,6 +337,7 @@ export function pupilDetail(scope: PupilScope, publicId: string) {
     return {
       student: detail(student, names.get(student.id) ?? null),
       enrollments: await enrollmentItems(student.id, scope),
+      situation: await pupilSituation(student.id),
     }
   })
 }

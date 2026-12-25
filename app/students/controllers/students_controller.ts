@@ -1,13 +1,14 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { logSystemActivity } from '#accounts/activity_log'
 import { requireRole } from '#accounts/http'
-import { mayEncryptHistory } from '#accounts/once_shown'
 import { contentDisposition } from '#services/storage/files_controller'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { templateFileName } from '../../imports/template.js'
 import { today } from '../../school_year/academic_years.js'
 import { StudentRuleError } from '../errors.js'
 import { exportWorkbook } from '../export.js'
+import { encryptPupilHistory, pageOf } from '../http.js'
+import { waitingMovements } from '../movement_pages.js'
 import { correctNumbers, NumbersInvalidError } from '../numbers.js'
 import {
   MAX_SEARCH,
@@ -17,7 +18,7 @@ import {
   type Placement,
   type PupilFilters,
 } from '../pupils.js'
-import { pupilScopeOf } from '../scope.js'
+import { type PupilScope, pupilScopeOf } from '../scope.js'
 
 /**
  * Data murid (RS-91 part b2, D-694): the list, a pupil's page, the
@@ -29,14 +30,21 @@ import { pupilScopeOf } from '../scope.js'
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** `?penempatan=` values (D-149) and what they mean. */
-const PLACEMENTS: Record<string, Placement> = { sudah: 'placed', belum: 'unplaced' }
+const PLACEMENTS: Record<string, Placement> = {
+  'sudah': 'placed',
+  'belum': 'unplaced',
+  'keluar': 'left',
+  'salah-input': 'wrong_input',
+  'boleh-dihapus': 'deletable',
+}
 
 /**
  * The list's filters from the address: `cari`, `kelas` (a class public
- * id) and `penempatan` (`sudah`, `belum`). A value that is none of these
- * is no filter, as is a repeated one.
+ * id) and `penempatan` (a key of `PLACEMENTS`). A value that is none of
+ * these is no filter, as is a repeated one, and as is `boleh-dihapus` for
+ * a reader who does not see the whole school (D-696).
  */
-function filtersOf(ctx: HttpContext): PupilFilters {
+function filtersOf(ctx: HttpContext, scope: PupilScope['kind']): PupilFilters {
   const { cari, kelas, penempatan } = ctx.request.qs() as Record<string, unknown>
   const search =
     typeof cari === 'string'
@@ -46,37 +54,24 @@ function filtersOf(ctx: HttpContext): PupilFilters {
           .slice(0, MAX_SEARCH)
           .trim()
       : ''
+  const placement =
+    typeof penempatan === 'string' && Object.hasOwn(PLACEMENTS, penempatan)
+      ? PLACEMENTS[penempatan]
+      : 'all'
   return {
     search,
     class: typeof kelas === 'string' && UUID.test(kelas) ? kelas.toLowerCase() : null,
-    placement:
-      typeof penempatan === 'string' && Object.hasOwn(PLACEMENTS, penempatan)
-        ? PLACEMENTS[penempatan]
-        : 'all',
+    placement: placement === 'deletable' && scope !== 'school' ? 'all' : placement,
   }
-}
-
-/** `?halaman=`: a whole number from 1; anything else is the first page. */
-function pageOf(ctx: HttpContext) {
-  const { halaman } = ctx.request.qs() as Record<string, unknown>
-  return typeof halaman === 'string' && /^[1-9]\d{0,5}$/.test(halaman) ? Number(halaman) : 1
-}
-
-/**
- * The browser keeps a page's props in `window.history.state`. Encrypted,
- * they are unreadable once signing out clears the key, so Back shows no
- * pupil data (D-694).
- */
-function encryptPupilHistory(ctx: HttpContext) {
-  if (mayEncryptHistory(ctx)) ctx.inertia.encryptHistory()
 }
 
 export default class StudentsController {
   async index(ctx: HttpContext) {
     const scope = await pupilScopeOf(ctx)
-    const filters = filtersOf(ctx)
+    const filters = filtersOf(ctx, scope.kind)
     const list = await pupilList(scope, filters, pageOf(ctx))
     const isOperator = ctx.membership?.role === 'operator'
+    const seesDrafts = scope.kind === 'school'
     encryptPupilHistory(ctx)
     return ctx.inertia.render('students/index', {
       scope: scope.kind,
@@ -86,17 +81,27 @@ export default class StudentsController {
       classes: list.classes,
       filters: { ...filters, page: list.students.meta.page },
       students: list.students,
+      movements: seesDrafts
+        ? { canView: true, waiting: await waitingMovements() }
+        : { canView: false, waiting: 0 },
     })
   }
 
   async show(ctx: HttpContext) {
     const scope = await pupilScopeOf(ctx)
-    const { student, enrollments } = await pupilDetail(scope, ctx.params.student)
+    const { student, enrollments, situation } = await pupilDetail(scope, ctx.params.student)
+    const isOperator = ctx.membership?.role === 'operator'
     encryptPupilHistory(ctx)
     return ctx.inertia.render('students/show', {
       student,
       enrollments,
-      canCorrectNumbers: ctx.membership?.role === 'operator',
+      canCorrectNumbers: isOperator,
+      status: situation.status,
+      leftOn: situation.leftOn,
+      // Drafts are for the operator and the principal, starting one for the operator (D-695).
+      openMovement: scope.kind === 'school' ? situation.openMovement : null,
+      allowedKinds: isOperator ? situation.allowedKinds : [],
+      deleteReasons: isOperator ? situation.deleteReasons : [],
     })
   }
 
@@ -133,7 +138,7 @@ export default class StudentsController {
 
   async export(ctx: HttpContext) {
     const membership = requireRole(ctx, 'operator')
-    const filters = filtersOf(ctx)
+    const filters = filtersOf(ctx, 'school')
     const t = (key: string, params?: Record<string, string | number>) =>
       ctx.i18n.t(key, params ?? {})
     const pupils = await pupilsForExport(filters)

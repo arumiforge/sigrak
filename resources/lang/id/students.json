@@ -5,7 +5,7 @@
     "ends_before_start": "Tanggal selesai tidak boleh sebelum tanggal mulai.",
     "closed_year": "Tahun ajaran kelas ini sudah ditutup, jadi tidak bisa diubah.",
     "not_on_roll": "Murid tidak tercatat di kelas mana pun pada tanggal itu.",
-    "already_ended": "Data kelas murid ini sudah diakhiri. Perbaiki dengan Salah input.",
+    "already_ended": "Data kelas murid ini sudah diakhiri, jadi murid tidak bisa pindah kelas pada tanggal itu.",
     "not_year_end": "Naik kelas atau tinggal kelas hanya dicatat pada hari terakhir tahun ajaran.",
     "same_class": "Murid sudah berada di kelas ini.",
     "move_on_first_day": "Murid baru masuk kelas ini pada hari itu. Batalkan dengan Salah input, lalu masukkan ke kelas yang benar.",
@@ -32,7 +32,8 @@
     "movement_applied": "Draf ini sudah ditetapkan, jadi tidak bisa diubah.",
     "movement_changed": "Draf ini sudah berubah sejak halaman dibuka. Periksa lagi isinya.",
     "movement_not_submitted": "Draf ini belum diajukan ke kepala sekolah.",
-    "own_draft": "Draf ini diajukan dengan akun yang sama. Penetapannya harus dengan akun lain."
+    "own_draft": "Draf ini diajukan dengan akun yang sama. Penetapannya harus dengan akun lain.",
+    "movement_not_possible": "Draf itu tidak bisa dibuat untuk murid ini sekarang."
   },
   "numbers": {
     "title": "Perbaiki NISN dan NIS",
@@ -191,7 +192,7 @@
       "same_pupil_twice": "Baris ini dan baris {rows} mengubah murid yang sama.",
       "class_not_found": "Kelas {name} tidak ada di tahun ajaran {year}.",
       "class_differs": "Murid sudah di kelas {name} pada tahun ajaran {year}. Kelas tidak diubah lewat impor.",
-      "left_school": "Murid ini sudah keluar dari sekolah. Murid yang sudah keluar tidak bisa dimasukkan ke kelas lewat impor.",
+      "left_school": "Murid ini sudah keluar dari sekolah, jadi kolom Kelas dilewati. Untuk memasukkannya lagi, buat draf masuk di halaman murid.",
       "no_current_year": "Belum ada tahun ajaran yang berjalan, jadi kolom Kelas dilewati.",
       "year_closed": "Tahun ajaran {year} sudah ditutup, jadi kolom Kelas dilewati.",
       "similar_name": "Sudah ada murid dengan nama yang sama. Baris ini tetap ditambahkan sebagai murid baru."
@@ -227,7 +228,10 @@
     "placements": {
       "all": "Semua murid",
       "placed": "Sudah punya kelas",
-      "unplaced": "Belum punya kelas"
+      "unplaced": "Belum punya kelas",
+      "left": "Sudah keluar",
+      "wrong_input": "Salah input",
+      "deletable": "Boleh dihapus"
     },
     "apply": "Terapkan",
     "clear_filters": "Hapus filter",
@@ -271,6 +275,55 @@
       "left": "Keluar",
       "deceased": "Meninggal dunia",
       "other": "Alasan lain"
+    }
+  },
+  "statuses": {
+    "placed": "Punya kelas",
+    "unplaced": "Belum punya kelas",
+    "left": "Sudah keluar",
+    "wrong_input": "Salah input"
+  },
+  "movements": {
+    "saved": "Draf tersimpan. Data murid belum berubah.",
+    "submitted": "Draf diajukan ke kepala sekolah. Data murid berubah setelah ditetapkan.",
+    "removed": "Draf dihapus. Data murid tidak berubah.",
+    "returned": "Draf dikembalikan ke operator.",
+    "gone": "Draf ini tidak ada lagi. Mungkin sudah ditetapkan atau dihapus.",
+    "throttle": "Terlalu banyak perubahan draf murid dalam satu jam. Coba lagi nanti.",
+    "applied": {
+      "enter": "Draf ditetapkan. Murid sudah tercatat di kelasnya.",
+      "leave": "Draf ditetapkan. Murid sudah tercatat keluar.",
+      "move": "Draf ditetapkan. Murid sudah tercatat di kelas baru.",
+      "wrong_input": "Draf ditetapkan. Data kelas murid dibatalkan.",
+      "delete": "Draf ditetapkan. Data murid sudah dihapus.",
+      "already": "Draf ini sudah ditetapkan sebelumnya."
+    },
+    "kinds": {
+      "enter": "Masuk",
+      "leave": "Keluar",
+      "move": "Pindah kelas",
+      "wrong_input": "Salah input",
+      "delete": "Hapus data murid"
+    },
+    "statuses": {
+      "draft": "Draf",
+      "submitted": "Menunggu kepala sekolah",
+      "returned": "Dikembalikan",
+      "applied": "Ditetapkan"
+    },
+    "reasons": {
+      "transferred_out": "Pindah sekolah",
+      "left": "Keluar",
+      "deceased": "Meninggal dunia",
+      "other": "Alasan lain",
+      "retention_over": "Masa simpan data sudah habis",
+      "wrong_input": "Data kelas dibatalkan karena salah input",
+      "parent_request": "Permintaan orang tua atau wali",
+      "never_placed": "Belum pernah punya kelas"
+    },
+    "blocked": {
+      "own_draft": "Draf ini diajukan dengan akun yang sama. Penetapannya harus dengan akun lain.",
+      "not_yet": "Draf keluar baru bisa ditetapkan pada hari terakhir murid di sekolah."
     }
   }
 }
