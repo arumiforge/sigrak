@@ -145,12 +145,29 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
       [
         'calendar',
         'approvals',
+        'students',
         'setting_log',
         'school_settings',
         'extracurricular',
         'packages',
         'proposals',
       ]
+    )
+    assert.deepEqual(
+      appNavFor('operator')
+        .slice(0, 4)
+        .map((item) => item.key),
+      ['calendar', 'classes', 'students', 'teachers']
+    )
+    // Data murid is in the teacher's list, shown only to a Wali kelas (D-694).
+    const teacher = ['calendar', 'my_timetable', 'extracurricular', 'proposals']
+    assert.deepEqual(
+      appNavFor('teacher').map((item) => item.key),
+      teacher
+    )
+    assert.deepEqual(
+      navigation.appNavFor('teacher', MENUS, undefined, true).map((item) => item.key),
+      teacher.toSpliced(2, 0, 'students')
     )
     assert.deepEqual(
       appNavFor(null).map((item) => item.key),

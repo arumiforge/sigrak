@@ -21,7 +21,7 @@ import {
 import { createSchool, PASSWORD, visit, type EmailUser } from '#tests/helpers'
 import { asSchool, createMember } from '#tests/tenancy'
 import User from '#models/user'
-import { today } from '../../../app/school_year/academic_years.js'
+import { saveAcademicYear, today } from '../../../app/school_year/academic_years.js'
 import type SchoolClass from '../../../app/school_year/models/school_class.js'
 import { endEnrollment, enrol, moveClass } from '../../../app/students/enrollments.js'
 import { createClass, createYear, signInAs } from '../school_year/fixtures.js'
@@ -44,6 +44,18 @@ const t = (key: string, params: Record<string, string | number> = {}) =>
 function startYear() {
   const now = today()
   return now.month >= 7 ? now.year : now.year - 1
+}
+
+/** A school year that began a month ago, whatever today is. */
+function yearAroundToday(target: School) {
+  const startsOn = today().minus({ months: 1 })
+  return asSchool(target, () =>
+    saveAcademicYear({
+      startsOn,
+      evenSemesterStartsOn: startsOn.plus({ months: 6 }),
+      endsOn: startsOn.plus({ months: 11 }),
+    })
+  )
 }
 
 function addPupil(target: School, values: Partial<Student> & { name: string }) {
@@ -74,9 +86,13 @@ function pagePropsText(body: { props: Record<string, unknown> }) {
  * A school with class 4A (its Wali kelas signed in as `homeroom`) and
  * 4B, one full pupil in each, and one pupil without a class.
  */
-async function scene(client: ApiClient, name = 'SD Uji Murid') {
+async function scene(
+  client: ApiClient,
+  name = 'SD Uji Murid',
+  makeYear = (school: School) => createYear(school, startYear())
+) {
   const school = await createSchool(name)
-  const year = await createYear(school, startYear())
+  const year = await makeYear(school)
   const homeroom = await signInAs(client, school, 'teacher')
   const classA = await createClass(school, year, { name: '4A', homeroomTeacherId: homeroom.userId })
   const classB = await createClass(school, year, { name: '4B' })
@@ -348,43 +364,45 @@ test.group('Students | detail', (group) => {
     client,
     assert,
   }) => {
-    const { school, year, homeroom, classA, classB, budi, citra } = await scene(client)
+    // Moving needs an enrolment that began before today, so the year started a month ago.
+    const { school, homeroom, classA, classB, budi, citra } = await scene(
+      client,
+      'SD Uji Murid',
+      yearAroundToday
+    )
     const moved = await addPupil(school, { name: 'Eka Pindah' })
     const left = await addPupil(school, { name: 'Fajar Keluar' })
     const joined = await addPupil(school, { name: 'Gita Masuk' })
-    // Moving needs an enrolment that began before today; on the year's first day there is none.
     const before = today().minus({ days: 1 })
-    if (before.toISODate()! >= year.startsOn.toISODate()!) {
-      await place(school, moved, classA, before)
-      await place(school, left, classA, before)
-      await place(school, joined, classB, before)
-      await asSchool(school, async () => {
-        await moveClass({ studentId: moved.id, classId: classB.id, startsOn: today() })
-        await endEnrollment({ studentId: left.id, endedOn: before, reason: 'left', note: 'Sakit' })
-        await moveClass({ studentId: joined.id, classId: classA.id, startsOn: today() })
-      })
-      // The history in another class stays out of the Wali kelas's page (D-614).
-      const page = await inertiaPage(client, homeroom, `/murid/${joined.publicId}`)
-      page.assertStatus(200)
-      assert.deepEqual(
-        page.body().props.enrollments.map((row: { className: string }) => row.className),
-        ['4A']
-      )
-      const operator = await signInAs(client, school)
-      const full = await inertiaPage(client, operator, `/murid/${joined.publicId}`)
-      assert.deepEqual(
-        full.body().props.enrollments.map((row: { className: string }) => row.className),
-        ['4A', '4B']
-      )
-      const gone = await inertiaPage(client, operator, `/murid/${left.publicId}`)
-      assert.equal(gone.body().props.enrollments[0].endReason, 'left')
-      assert.isNull(gone.body().props.student.className)
-      assert.notInclude(pagePropsText(gone.body()), 'Sakit')
-    }
+    await place(school, moved, classA, before)
+    await place(school, left, classA, before)
+    await place(school, joined, classB, before)
+    await asSchool(school, async () => {
+      await moveClass({ studentId: moved.id, classId: classB.id, startsOn: today() })
+      await endEnrollment({ studentId: left.id, endedOn: before, reason: 'left', note: 'Sakit' })
+      await moveClass({ studentId: joined.id, classId: classA.id, startsOn: today() })
+    })
+    // The history in another class stays out of the Wali kelas's page (D-614).
+    const page = await inertiaPage(client, homeroom, `/murid/${joined.publicId}`)
+    page.assertStatus(200)
+    assert.deepEqual(
+      page.body().props.enrollments.map((row: { className: string }) => row.className),
+      ['4A']
+    )
+    const operator = await signInAs(client, school)
+    const full = await inertiaPage(client, operator, `/murid/${joined.publicId}`)
+    assert.deepEqual(
+      full.body().props.enrollments.map((row: { className: string }) => row.className),
+      ['4A', '4B']
+    )
+    const gone = await inertiaPage(client, operator, `/murid/${left.publicId}`)
+    assert.equal(gone.body().props.enrollments[0].endReason, 'left')
+    assert.isNull(gone.body().props.student.className)
+    assert.notInclude(pagePropsText(gone.body()), 'Sakit')
     for (const pupil of [budi, citra, moved, left]) {
-      const page = await visit(client, 'app', `/murid/${pupil.publicId}`, cookieOf(homeroom))
-      page.assertStatus(404)
-      assert.notInclude(page.text(), pupil.name)
+      const refused = await visit(client, 'app', `/murid/${pupil.publicId}`, cookieOf(homeroom))
+      refused.assertStatus(404)
+      assert.notInclude(refused.text(), pupil.name)
     }
   })
 

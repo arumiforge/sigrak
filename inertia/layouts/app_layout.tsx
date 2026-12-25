@@ -50,7 +50,7 @@ function AppShell({ children }: { children: ReactNode }) {
   const { props, url } = usePage()
   const { viewer, role, kabarUnread, helpUnread, navigation } = props
   const features = useFeatureFlags()
-  const items = appNavFor(role, navigation?.appMenus, features)
+  const items = appNavFor(role, navigation?.appMenus, features, props.homeroom === true)
   // The principal's waiting changes on Persetujuan (or Pengaturan sekolah), D-593.
   const approvalCount = schoolApprovalCountOf(props as Record<string, unknown>)
   const badgeText = schoolApprovalBadge(approvalCount)

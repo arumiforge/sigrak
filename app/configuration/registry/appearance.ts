@@ -18,6 +18,7 @@ export const APP_NAV_ITEMS = [
   'calendar',
   'school_years',
   'classes',
+  'students',
   'teachers',
   'timetable',
   'my_timetable',
@@ -183,6 +184,7 @@ const navigationEntries: SettingEntry[] = [
       operator: [
         'calendar',
         'classes',
+        'students',
         'teachers',
         'timetable',
         'school_years',
@@ -195,13 +197,15 @@ const navigationEntries: SettingEntry[] = [
       principal: [
         'calendar',
         'approvals',
+        'students',
         'setting_log',
         'school_settings',
         'extracurricular',
         'packages',
         'proposals',
       ],
-      teacher: ['calendar', 'my_timetable', 'extracurricular', 'proposals'],
+      // Data murid shows only while the teacher is Wali kelas (`homeroomOnly`, D-694).
+      teacher: ['calendar', 'my_timetable', 'students', 'extracurricular', 'proposals'],
       none: ['calendar'],
     },
     levels: ['global'],

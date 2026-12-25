@@ -511,7 +511,11 @@ function PreviewResult({
           <p className="text-sm font-medium">
             {ready > 0
               ? t('students.import.page.save_ready', { count: formatNumber(ready) })
-              : t('students.import.page.save_blocked')}
+              : t(
+                  report.counts.wrong > 0
+                    ? 'students.import.page.save_blocked'
+                    : 'students.import.page.save_nothing'
+                )}
           </p>
           <Button
             type="button"

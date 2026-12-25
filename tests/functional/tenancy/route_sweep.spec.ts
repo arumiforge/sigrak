@@ -4,6 +4,7 @@ import { hosts } from '#config/hosts'
 import type School from '#models/school'
 import type User from '#models/user'
 import type SchoolMembership from '#models/school_membership'
+import Student from '#models/student'
 import { sendHelpRequest } from '#help/help_requests'
 import db from '@adonisjs/lucid/services/db'
 import { documentDefaultHashOf, LETTERHEAD_KEY } from '#configuration/templates/documents'
@@ -41,6 +42,7 @@ const SCHOOL_OWNED: Record<string, (world: World) => string> = {
   draft: (world) => world.ids.draft,
   helpRequest: (world) => world.ids.helpRequest,
   sha256: (world) => world.ids.letterhead,
+  student: (world) => world.ids.student,
 }
 
 /** App routes with parameters that do not name a school-owned record. */
@@ -113,6 +115,9 @@ async function createWorld(name: string): Promise<World> {
       status: 'queued',
     })
   )
+  const student = await asSchool(school, () =>
+    Student.create({ name: `Pesan rahasia ${name}`, gender: 'p' })
+  )
   const help = await sendHelpRequest(
     user,
     {
@@ -135,6 +140,7 @@ async function createWorld(name: string): Promise<World> {
       class: schoolClass.publicId,
       draft: draft.publicId,
       helpRequest: help.publicId,
+      student: student.publicId,
     },
   }
 }

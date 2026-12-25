@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useForm } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -9,7 +9,7 @@ import { Section } from '~/components/section'
 import { TextField } from '~/components/text_field'
 import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
-import { formatShortDate } from '~/lib/format'
+import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
 import { sharedElementName } from '~/lib/motion'
 import { cn } from '~/lib/utils'
@@ -56,6 +56,13 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
   const [open, setOpen] = useState(false)
   // Every opening starts from the stored numbers, without old errors.
   const [opening, setOpening] = useState(0)
+  const correctButton = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(false)
+  // The dialog has no trigger of its own, so Radix would leave the focus nowhere.
+  useEffect(() => {
+    if (wasOpen.current && !open) correctButton.current?.focus({ preventScroll: true })
+    wasOpen.current = open
+  }, [open])
 
   return (
     <>
@@ -71,6 +78,7 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
         actions={
           canCorrectNumbers && (
             <Button
+              ref={correctButton}
               type="button"
               variant="outline"
               onClick={() => {
@@ -97,7 +105,7 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
             />
             <Fact
               label={t('students.fields.birth_date')}
-              value={student.birthDate && formatShortDate(student.birthDate)}
+              value={student.birthDate && formatDate(student.birthDate)}
               numeric
             />
             <Fact
@@ -158,8 +166,8 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <p className="text-sm tabular-nums">
                       {t('students.detail.period', {
-                        from: formatShortDate(item.startedOn),
-                        until: formatShortDate(item.endedOn),
+                        from: formatDate(item.startedOn),
+                        until: formatDate(item.endedOn),
                       })}
                     </p>
                     {item.endReason && (
@@ -286,12 +294,7 @@ function NumbersDialog({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className="max-h-[60dvh] space-y-4 overflow-y-auto px-4 pb-2 sm:max-h-[65dvh] sm:px-0"
-      >
+      <form id={formId} onSubmit={submit} noValidate className="space-y-4 pb-2 sm:pb-0">
         {offline && (
           <Alert variant="destructive" role="alert">
             <AlertDescription>

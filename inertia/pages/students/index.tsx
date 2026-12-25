@@ -89,6 +89,8 @@ export default function Students({
   const t = useT()
   const { data, meta } = students
   const filtered = Boolean(filters.search || filters.class || filters.placement !== 'all')
+  /** The empty state carries the import button itself. */
+  const empty = meta.total === 0 && !filtered
   const { loading, failed, visit, retry } = useListVisit()
 
   const description =
@@ -100,8 +102,8 @@ export default function Students({
         ? t('students.list.intro')
         : undefined
 
-  const importButton = (variant: 'default' | 'outline') => (
-    <Button asChild variant={variant}>
+  const importButton = (
+    <Button asChild>
       <Link href={IMPORT} data-testid="students-import">
         <Icon name="upload" />
         {t('students.import.page.title')}
@@ -116,11 +118,11 @@ export default function Students({
       primary: true,
       value: (student) => student.name,
       sortable: false,
-      size: 260,
+      size: 220,
       cell: (student) => (
         <Link
           href={`${LIST}/${student.publicId}`}
-          className="inline-flex min-h-11 items-center font-semibold break-words text-primary hover:underline sm:min-h-0"
+          className="-my-2.5 inline-flex min-h-11 items-center font-semibold break-words text-primary hover:underline sm:my-0 sm:min-h-0"
         >
           <span style={{ viewTransitionName: sharedElementName('student-name', student.publicId) }}>
             {student.name}
@@ -141,7 +143,12 @@ export default function Students({
     {
       id: 'nis',
       header: t('students.fields.nis'),
-      cell: (student) => student.nis ?? <Blank>{t('students.fields.blank')}</Blank>,
+      cell: (student) =>
+        student.nis ? (
+          <span className="sm:whitespace-nowrap">{student.nis}</span>
+        ) : (
+          <Blank>{t('students.fields.blank')}</Blank>
+        ),
     },
     {
       id: 'gender',
@@ -171,7 +178,8 @@ export default function Students({
             : undefined
         }
         actions={
-          (canImport || canExport) && (
+          (canImport || canExport) &&
+          !empty && (
             <>
               {canExport && meta.total > 0 && (
                 <Button asChild variant="outline">
@@ -183,7 +191,7 @@ export default function Students({
                   </a>
                 </Button>
               )}
-              {canImport && importButton('default')}
+              {canImport && importButton}
             </>
           )
         }
@@ -215,7 +223,7 @@ export default function Students({
             </Alert>
           )}
 
-          {meta.total === 0 && !filtered ? (
+          {empty ? (
             <EmptyState
               illustration="murid"
               title={t('students.list.empty_title')}
@@ -226,7 +234,7 @@ export default function Students({
                     ? 'students.list.empty_homeroom'
                     : 'students.list.empty_school'
               )}
-              action={canImport ? importButton('default') : undefined}
+              action={canImport ? importButton : undefined}
             />
           ) : (
             <>
@@ -289,7 +297,7 @@ export default function Students({
 
 /** "Belum diisi" and the like: quieter than a value, still readable. */
 function Blank({ children }: { children: ReactNode }) {
-  return <span className="font-normal text-muted-foreground">{children}</span>
+  return <span className="font-normal whitespace-nowrap text-muted-foreground">{children}</span>
 }
 
 /**
@@ -389,18 +397,18 @@ function FilterForm({
       method="get"
       onSubmit={submit}
       className={cn(
-        'mb-4 grid grid-cols-2 gap-3 rounded-xl border bg-card p-4 shadow-xs lg:items-end',
+        'mb-4 grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-2 xl:items-end',
         showClass && showPlacement
-          ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
+          ? 'xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(12rem,1fr)_auto]'
           : showClass || showPlacement
-            ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]'
-            : 'lg:grid-cols-[minmax(0,1fr)_auto]'
+            ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]'
+            : 'xl:grid-cols-[minmax(0,1fr)_auto]'
       )}
     >
       <h2 id={titleId} className="sr-only">
         {t('students.list.filter_title')}
       </h2>
-      <div className="col-span-2 lg:col-span-1">
+      <div className="sm:col-span-2 xl:col-span-1">
         <TextField
           label={t('students.list.search')}
           name="cari"
@@ -416,7 +424,7 @@ function FilterForm({
       {showClass && (
         <FormField
           label={t('students.fields.class')}
-          className={cn('min-w-0', !showPlacement && 'col-span-2 lg:col-span-1')}
+          className={cn('min-w-0', !showPlacement && 'sm:col-span-2 xl:col-span-1')}
         >
           {(field) => (
             <select
@@ -439,7 +447,7 @@ function FilterForm({
       {showPlacement && (
         <FormField
           label={t('students.list.placement')}
-          className={cn('min-w-0', !showClass && 'col-span-2 lg:col-span-1')}
+          className={cn('min-w-0', !showClass && 'sm:col-span-2 xl:col-span-1')}
         >
           {(field) => (
             <select
@@ -460,8 +468,8 @@ function FilterForm({
           )}
         </FormField>
       )}
-      <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1">
-        <Button type="submit" aria-busy={busy || undefined} className="max-lg:flex-1">
+      <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1">
+        <Button type="submit" aria-busy={busy || undefined} className="max-xl:flex-1">
           {t('students.list.apply')}
         </Button>
         {filtered && (
