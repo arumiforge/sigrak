@@ -9,8 +9,10 @@
 # sigrak-crowdsec-cloudflare-sync fills with this server's CrowdSec bans (D-427 as refined by
 # D-487; deploy/crowdsec/). Free plan: 1 list, 10,000 items; the sync puts in at most 9,000.
 lists:
-  - name: sigrak_crowdsec
+  - name: sigrak_blokir
     kind: ip
+    # No "crowdsec" in its name, description or items: Cloudflare allows lists managed by CrowdSec
+    # one bulk update a day (HTTP 429, code 10040; D-487).
     # Its ID (from the list page URL) goes into /opt/apps/sigrak/crowdsec/stack.env as CF_LIST_ID.
 
 # API token for the sync (My Profile -> API Tokens -> Create Token -> Custom token), kept in the
@@ -25,7 +27,7 @@ custom_rules:
   - name: CrowdSec
     action: managed_challenge
     expression: >-
-      (ip.src in $sigrak_crowdsec)
+      (ip.src in $sigrak_blokir)
 
   # 1. Probes for software SIGRAK does not run. Real users never ask for these.
   - name: Blokir pemindaian
