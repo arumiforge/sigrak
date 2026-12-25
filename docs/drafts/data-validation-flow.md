@@ -2,7 +2,7 @@
 
 - **Status:** draft for approval (D-541): the owner for behaviour (§2–§9, §14), the developer for §10–§13
 - **Task:** [`RS-62`](../agent/tasks/RS-62-console-validator.md). Part a: data, service, JSON-ready controllers. Part b: console pages (§15)
-- **Decisions:** D-700, D-701, D-702, D-703, D-704 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
+- **Decisions:** D-700, D-701, D-702, D-703, D-704, D-705 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
 
 A design choice made here, without a decision behind it, is marked **[choice]** with its reason. The owner's answers are in §17.
 
@@ -190,8 +190,8 @@ Pemilik's own actions check the role `owner`, **not** a matrix key: approve, sto
 
 Rules on top of the matrix:
 
-- **Pemilik is never Tim Validasi.** A person with the owner role gets no `data_review.decide`, even with a second role; one person never gives both approvals.
-- **Own data (D-339).** Nobody decides on a portion they imported or prepared: their id is in the portion's `prepared_by_ids` or in `imported_by_ids` of a component version. `--by` on `curriculum:import` or `data-review:sync` fills these. A deploy import without `--by` has no name and blocks nobody. The rule also applies to Pemilik in the console, as the version sign-off does today.
+- **Pemilik is never Tim Validasi.** A person with the owner role gets no `data_review.decide`, even with a second role; one person never gives both approvals in a round, also after a change of role (`other_party`).
+- **Own data (D-339).** Nobody decides on a portion they imported or prepared: their id is in the portion's `prepared_by_ids` or in `imported_by_ids` of a component version. `--by` on `curriculum:import` or `data-review:sync` adds that person to new and changed portions and removes nobody; `data-review:sync --by … --portion <key or path>` adds them to portions that did not change. A `--by` that recorded nobody fails, and a sync that creates or changes file portions without `--by` warns. A deploy import without `--by` has no name and blocks nobody. The rule also applies to Pemilik in the console, as the version sign-off does today.
 - **Scope only sorts (D-701).** Portions inside the assignment's subject, religion and level scope come first. A Validator without a scope gets the normal order.
 - **School users** reach none of this: no route, no table right.
 
@@ -226,8 +226,8 @@ A hold also ends when the content changes, when Pemilik or Admin releases it, an
 
 The version keeps its statuses (`draft`, `signed_off`, `active`, `retired`); what changes is what publishing needs.
 
-- **Publish** works from `draft`, and from `signed_off` rows that exist today, when **at least one portion that uses the version** is approved and not stopped. For a CP or structure version, that means a portion with the version as a component.
-- The version-level fingerprint check at publish goes away, because portions now carry it. The check that the predecessor is published stays.
+- **Publish** works from `draft`, and from `signed_off` rows that exist today, when **at least one portion that uses the version** is approved and not stopped. For a CP version, that means a portion with the version as a component. A version that holds JP needs **every** portion with it as a component, until P5-04 (D-705; `jp_not_fully_approved`).
+- The version-level fingerprint check at publish no longer blocks, because portions now carry it. An old sign-off keeps its signer only when the content did not change since and the signer imported nothing into the version; otherwise the record is written as for a draft. The check that the predecessor is published stays.
 - Publishing from `draft` fills `signed_off_at`, `signed_off_fingerprint` and `sign_off_note` in the same transaction, with no signer. The note reads: "Disetujui {count} dari {total} bagian saat diterbitkan." The current page then shows a complete record and the database checks hold.
 - **The version-level sign-off is replaced.** `POST /kurikulum/{version}/sahkan` stays but is refused with `use_data_review`; otherwise one click would skip every checklist. Withdrawing still works for old `signed_off` rows.
 - **Rollback** works as now, and every portion with that version as a component starts a new round, except when it is the JP version of a level that only borrows the portion (D-704): the owning level keeps its approvals. D-482 asks for a new sign-off after a rollback; the old block in the file does not approve it again, because its date is not newer.
@@ -242,6 +242,7 @@ New refusal texts:
 | Reason | Text |
 |---|---|
 | `use_data_review` | Pengesahan sekarang dilakukan per mata pelajaran dan fase di Tinjauan data. |
+| `jp_not_fully_approved` | Versi ini memuat JP. Semua bagian yang memakainya harus disetujui dulu di Tinjauan data. |
 | `nothing_approved` | Belum ada bagian versi ini yang disetujui. Setujui minimal satu bagian di Tinjauan data. |
 
 ### 7.4 Pemilik
@@ -342,7 +343,7 @@ Migrations use prefix `1766800`. Staff ids have no foreign key, like in `1764570
 | `fingerprint` | char(64) | current content |
 | `content_changed_at` | timestamptz | start of waiting |
 | `round` | integer | starts at 1 |
-| `prepared_by_ids` | bigint[] | from `--by`; replaced when the content changes |
+| `prepared_by_ids` | bigint[] | from `--by`; only grows (§6) |
 | `owner_approved_at`, `validator_approved_at` | timestamptz null | current round only |
 | `claimed_by_id`, `claimed_at` | null | CHECK both or none |
 | `rejection_open` | boolean | the urgent item; true only for data in use |
@@ -370,7 +371,7 @@ Indexes: `kind`; `(version_code, subject_code, phase)`; GIN on `version_codes`; 
 
 ### 10.3 `data_review_remarks` (append-only)
 
-`id`, `review_id` (FK), `position`, `part_key` varchar(200), `part_label` varchar(200), `reason` text (1 to 2,000), `proposed_text` text null (up to 5,000). At most 50 per review, checked in the validator. `part_key` must exist in the portion, or be `*` for "Seluruh bagian".
+`id`, `review_id` (FK), `position`, `part_key` varchar(200), `part_label` varchar(200), `reason` text (1 to 2,000), `proposed_text` text null (up to 5,000). At most 50 per review, checked in the validator. Remarks, notes and stop reasons are about reference data and must not name teachers or pupils; part b says so under the fields. They are kept with the data they belong to; if personal data was typed anyway, the database owner removes it on request. `part_key` must exist in the portion, or be `*` for "Seluruh bagian".
 
 ### 10.4 Rights and log
 
@@ -422,6 +423,7 @@ Every change locks the portion row (`FOR UPDATE`), checks again inside the trans
 | `own_data` | §6 | Anda ikut menyiapkan data ini. Minta orang lain meninjaunya. |
 | `checklist_incomplete` | an item is missing or "Tidak berlaku" is not allowed | Lengkapi daftar periksa sebelum menyetujui. |
 | `remarks_required` | fix or rejection without a remark | Tulis minimal satu catatan pada bagian yang bermasalah. |
+| `other_party` | the person already gave the other party's verdict in this round | Anda sudah memutuskan bagian ini dalam peran lain. |
 | `already_approved` | Pemilik approves twice in a round | Bagian ini sudah disetujui Pemilik. |
 | `cannot_stop` | a level profile, or already stopped | Pemakaian bagian ini tidak bisa dihentikan. |
 | `not_stopped` | "Pakai lagi" without a stop | Pemakaian bagian ini tidak sedang dihentikan. |
@@ -485,7 +487,7 @@ The curriculum version page gets a "Bagian yang disetujui" block ({count} dari {
 
 **Follow-ups:**
 
-1. RS-150, calendar and catalog activation (`app/calendar`, `app/layers`): the Validator no longer activates calendars (D-701); refuse a package whose portion is not approved or is stopped; `calendar:import` must not put corrected items into an active package before they are approved (D-703). Until then activation and import work as now, and somebody could activate a stopped package again.
+1. RS-150, calendar and catalog activation (`app/calendar`, `app/layers`): the Validator no longer activates calendars (D-701); refuse a package whose portion is not approved (a stopped one is already refused since RS-62); `calendar:import` must not put corrected items into an active package before they are approved (D-703). Until then importing works as now.
 2. RS-151, documents that still describe the version sign-off (§17), the feature inventory, the owner's handbook and the data model PDF.
 3. RS-152, what no portion covers or no feature asks yet: muatan lokal rows and other rules in the MI and MTs allocation files (`data-review:sync` lists them on every run); features that read taxonomy, regulations or catalogs from files ask `fileUsage`. Until then "Hentikan pemakaian" on those kinds only records Pemilik's decision, and the dialog must say so.
 4. P5-04: use `subjectUsage` on teacher pages, and add the app role's column right (§8).

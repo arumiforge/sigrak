@@ -21,7 +21,7 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 ## Read first
 
 - `docs/agent/decisions/process.md`: D-541, D-542, D-547
-- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-704
+- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-705
 - `docs/agent/decisions/product.md`: D-314, D-317, D-338, D-339
 - `docs/drafts/internal-roles.md` §2, §3, §5
 - `app/curriculum/console/review.ts`, `app/staff/`
@@ -47,12 +47,14 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 | 4 | TKA frameworks and region list | Not reviewed for now | D-700 |
 | 4 | Corrected data in use | Waits for approval of the new content | D-703 |
 | 5 | Rollback of MI's or MTs's JP version | SD and SMP approvals stay | D-704 |
+| 5 | Stopped calendar can be activated again | Refuse it in this PR, small change in `app/calendar` | D-702 |
+| 5 | Publishing a partly approved JP version | Not until each portion is checked (P5-04) | D-705 |
 
 ## Output (part a)
 
 - `docs/drafts/data-validation-flow.md`
 - `database/migrations/1766800…`, `database/schema.ts`, `tests/rls_tables.ts`, `docs/final/data-model.md` (new table rows)
-- `app/staff/`, `app/curriculum/`, routes, `resources/lang/id`, tests; `adonisrc.ts` (one word, owner's go-ahead)
+- `app/staff/`, `app/curriculum/`, routes, `resources/lang/id`, tests; `adonisrc.ts` (one word) and `app/calendar` (a stopped package cannot be activated), both with the owner's go-ahead
 
 Not touched: `inertia/`, `docs/data/`, `app/students`, `app/problems`, `app/integrations`, `app/timetable`.
 

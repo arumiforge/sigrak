@@ -618,3 +618,9 @@ Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines 
 - When MI's or MTs's own JP version goes back to draft, the approvals of the SD and SMP portions they borrow stay, and SD and SMP keep using them. The borrowing level cannot use those portions while its JP version is a draft; corrected JP changes their content, so they are reviewed again then.
 - Rolling back any other version (topics, CP, or the owning level's JP) still starts a new review of every portion that uses it.
 Reason: a problem in MI's hours is no reason to take data away from SD teachers.
+
+### D-705 — JP versions are published only when fully approved, for now
+Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines D-703
+- A version that holds JP (a curriculum structure or a level's allocation) can be published only when every portion that uses it is approved and not stopped. CP and topic versions can still be published while partly approved.
+- This ends once class lists and timetables ask for the approval of each portion (P5-04).
+Reason: classes and timetables read the JP of the active version without checking approval, so hours nobody reviewed would reach schools.
