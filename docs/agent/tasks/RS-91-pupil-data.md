@@ -95,7 +95,7 @@ Props are fixed here; `backend` and `frontend` both build to them.
 - [x] NISN and NIS correction with the import's rules, clash messages, lock and log
 - [x] Export read back by the import with every row unchanged (a pupil without NISN, NIS and birth date is read as new, D-694)
 - [x] Menu item, link to `/murid/impor`; every screen state; screenshots at 360 and 1280 px
-- [ ] `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
+- [x] `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
 
 ## Output (part a)
 
@@ -139,3 +139,4 @@ Part c in its own session and branch. First an owner interview (`sigrak-intervie
 - `/murid` and `/murid/{student}` with presenters per reader scope, NISN and NIS correction with lock and log, export at `/murid/ekspor` in the import's layout, "Data murid" in the menu of the operator, the principal and teachers who hold a class (D-694).
 - Limits of the export: a pupil without NISN, NIS and birth date is read back as a new pupil (D-686 has nothing to match on; the page says so), and a school with more pupils than `students.import.max_rows` exports per class to import the file again.
 - Outside the pages: browser history encrypted, search words and pupil names kept out of recent pages, nginx's access and error logs and the redirect to sign-in. The nginx part works after the owner's next deploy.
+- Reviews: qa and security in three rounds, pass with notes at `7310df6d` (PR body); open points in RS-148 and RS-149.
