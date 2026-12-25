@@ -18,7 +18,22 @@
 ## Facts
 
 - On 2026-12-25 the test failed in five of five runs with "PITR mismatch": the restored `generations` table has exactly one row fewer than expected, also on code without other changes.
-- The target (`clock_timestamp()`) and the row count come from two `psql` calls, while a background writer adds a row about every 0.2 s. Likely cause, to be confirmed: the count includes a row committed after the target.
+- **Cause, confirmed.** The target (`clock_timestamp()`) and the row count come from two `psql` calls about 0.1 s apart, while the writer commits a row about every 0.23 s. A row committed between the two is counted but lies after the target. It is a race, so the old test also passes at times.
+- **Measured** on 2026-12-25 with a temporary copy of the test (`track_commit_timestamp = on`; one server, 18 targets, each restored from S3 and compared row by row with the live table):
+
+| How target and count were taken | Targets | Count one too high | Rows lost or extra in the restore |
+|---|---|---|---|
+| Old, two calls | 9 | 2 | 0 |
+| Old, a slow transaction open at the target | 1 | 0 | 0 |
+| Under `LOCK TABLE … IN SHARE MODE` | 8 | 0 | 0 |
+| Under the lock, a slow transaction open when it is asked for | 1 | 0 | 0 |
+
+- In each mismatch the extra row was created and committed after the target (for example target 03:30:53.411, row created and committed 03:30:53.511). "Lost" means committed at or before the target but not restored: none in any restore, and no content differed. The restore is right; the expectation was wrong.
+- PostgreSQL's recovery stops on commit time, not on `created_at`: a row created at 03:31:05.18 and committed at 03:31:09.19 was rightly absent for target 03:31:06.27.
+
+## Approach
+
+Take both values in one transaction that holds `LOCK TABLE generations IN SHARE MODE`. The lock waits for open transactions that wrote to the table and holds back new writes until the count is done, so every counted row committed before the target and every other row commits after it. The writer waits a moment and goes on by itself, so rows still follow right after the target. Pass the statements with `-c`: the script's `psql` helper does not hand over stdin. The check at the restore stays as it is.
 
 ## Read first
 
@@ -31,7 +46,7 @@
 
 ## Done when
 
-- [ ] The cause is confirmed with the missing row's `created_at` and commit time against the target; a real loss in the restore is ruled out
+- [x] The cause is confirmed with the missing row's `created_at` and commit time against the target; a real loss in the restore is ruled out
 - [ ] The check is still exact (row count, no row after the target, no `after-target` school)
 - [ ] The full test passes several times in a row, including the status file and heartbeat steps after the check
 - [ ] `qa` report in the PR
