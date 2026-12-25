@@ -64,13 +64,12 @@ Coba dari atas ke bawah. Alamat, port, dan kunci ada di password manager.
 Semua contoh perintah di bawah memakai produksi. Jalankan blok ini sekali setiap membuka sesi:
 
 ```bash
-cd /opt/apps/sigrak/production
-dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
+dc() { sudo docker compose -p sigrak-production -f /opt/apps/sigrak/production/deploy/compose.yaml --env-file /opt/apps/sigrak/production/stack.env "$@"; }
 PORT=$(awk '$2=="sigrak-production"{print $1}' /opt/apps/PORTS)
 echo "$PORT"
 ```
 
-`deploy/` di folder lingkungan adalah konfigurasi rilis yang sedang berjalan (ditulis `deploy.sh`), dan `stack.env` memuat `APP_TAG`, jadi `dc` selalu cocok dengan image yang jalan. Untuk staging, ganti `production` dengan `staging` di ketiga tempat dan tambahkan `-f deploy/compose.staging.yaml` setelah `-f deploy/compose.yaml`. Penjelasannya ada di [compose-and-processes.md](compose-and-processes.md).
+`deploy/` di folder lingkungan adalah konfigurasi rilis yang sedang berjalan (ditulis `deploy.sh`), dan `stack.env` memuat `APP_TAG`, jadi `dc` selalu cocok dengan image yang jalan. Untuk staging, ganti setiap `production` dengan `staging`, lalu tambahkan `-f /opt/apps/sigrak/staging/deploy/compose.staging.yaml` sebelum `--env-file`. Penjelasannya ada di [compose-and-processes.md](compose-and-processes.md).
 
 Perintah yang sering dipakai:
 
@@ -109,8 +108,8 @@ Gejala: Better Stack melaporkan `app.sigrak.com` atau `ujian.sigrak.com` tidak m
 ### 2. Tunnel
 
 ```bash
-systemctl status cloudflared --no-pager
-journalctl -u cloudflared --since "30 min ago" --no-pager | tail -50
+sudo systemctl status cloudflared --no-pager
+sudo journalctl -u cloudflared --since "30 min ago" --no-pager | tail -50
 sudo systemctl restart cloudflared
 ```
 
@@ -180,8 +179,8 @@ Disk 100% berbahaya: PostgreSQL bisa berhenti. Kerjakan dengan tenang tetapi seg
 df -h /
 docker system df
 sudo ncdu -x /
-sudo du -sh /opt/apps/sigrak/*/backups
-journalctl --disk-usage
+sudo bash -c 'du -sh /opt/apps/sigrak/*/backups'
+sudo journalctl --disk-usage
 ```
 
 ### 2. Penyebab yang paling sering, dari yang paling aman
@@ -189,9 +188,9 @@ journalctl --disk-usage
 | Penyebab                                  | Cara memeriksa                                                | Cara membereskan                                                                                                                                                                                              |
 | ----------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Image dan build cache lama                | `docker system df`                                            | `docker image prune` (hanya image tanpa tag) dan `docker builder prune`. Jangan `docker image prune -a` tanpa memeriksa: image sebelumnya disimpan untuk rollback.                                            |
-| Backup lokal menumpuk                     | `du -sh /opt/apps/sigrak/*/backups`                           | Backup lokal disimpan 7 hari (D-404). Bila lebih tua dari itu masih ada, pembersihannya gagal: catat untuk perbaikan. Hapus hanya yang lebih tua dari 7 hari, dan hanya setelah memastikan salinan di R2 ada. |
+| Backup lokal menumpuk                     | `sudo bash -c 'du -sh /opt/apps/sigrak/*/backups'`            | Backup lokal disimpan 7 hari (D-404). Bila lebih tua dari itu masih ada, pembersihannya gagal: catat untuk perbaikan. Hapus hanya yang lebih tua dari 7 hari, dan hanya setelah memastikan salinan di R2 ada. |
 | WAL menumpuk karena kiriman gagal         | lihat [Backup atau WAL terlambat](#backup-atau-wal-terlambat) | Perbaiki pengirimannya. PostgreSQL menghapus WAL lama sendiri setelah terkirim. **Jangan pernah menghapus file di `pg_wal` dengan tangan.**                                                                   |
-| Log journald                              | `journalctl --disk-usage`                                     | `sudo journalctl --vacuum-size=500M`                                                                                                                                                                          |
+| Log journald                              | `sudo journalctl --disk-usage`                                | `sudo journalctl --vacuum-size=500M`                                                                                                                                                                          |
 | Staging memakan tempat                    | `docker system df -v`                                         | Matikan staging sementara: `docker compose -p sigrak-staging stop`. Datanya tetap ada.                                                                                                                        |
 | File unggahan atau database memang tumbuh | `ncdu`, Netdata (tren disk)                                   | Bukan sesuatu untuk dihapus. Rencanakan tambah disk dengan pemilik.                                                                                                                                           |
 
@@ -297,14 +296,14 @@ Simpan setiap kunci baru di password manager lebih dulu, baru di server. Setelah
 | Kunci                                               | Tempatnya                                      | Cara mengganti                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Private key SSH seseorang                           | laptop orang itu                               | Hapus public key-nya dari `authorized_keys` root dan akun admin di **setiap** server, cabut sesi Access-nya (Access → Users), lalu orang itu membuat kunci baru ([ssh-key.md](ssh-key.md)). Perbarui daftar kunci di password manager.                                                                                |
-| Password database (`DB_PASSWORD`, `DB_APP_PASSWORD`, `MONITOR_DB_PASSWORD`) | `stack.env`                    | Buat nilai baru (`openssl rand -hex 32`), simpan di password manager, ubah di `stack.env`, lalu deploy ulang tag yang sedang jalan: `sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production "$(sed -n 's/^APP_TAG=//p' stack.env)"`. Skrip peran database menyetel password baru, PgBouncer menulis ulang file auth-nya dari `stack.env` saat dibuat ulang (tidak ada file auth terpisah), dan aplikasi diganti satu per satu. PostgreSQL ikut dibuat ulang (beberapa detik 503). `POSTGRES_PASSWORD` (superuser) diganti dengan `ALTER ROLE postgres PASSWORD '…';` di `psql` (awali baris dengan spasi) lalu di `stack.env`. Ubah juga `MONITOR_DB_PASSWORD` di `stack.env` proyek ops. |
+| Password database (`DB_PASSWORD`, `DB_APP_PASSWORD`, `MONITOR_DB_PASSWORD`) | `stack.env`                    | Buat nilai baru (`openssl rand -hex 32`), simpan di password manager, ubah di `stack.env`, lalu deploy ulang tag yang sedang jalan: `sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production "$(sudo sed -n 's/^APP_TAG=//p' /opt/apps/sigrak/production/stack.env)"`. Skrip peran database menyetel password baru, PgBouncer menulis ulang file auth-nya dari `stack.env` saat dibuat ulang (tidak ada file auth terpisah), dan aplikasi diganti satu per satu. PostgreSQL ikut dibuat ulang (beberapa detik 503). `POSTGRES_PASSWORD` (superuser) diganti dengan `ALTER ROLE postgres PASSWORD '…';` di `psql` (awali baris dengan spasi) lalu di `stack.env`. Ubah juga `MONITOR_DB_PASSWORD` di `stack.env` proyek ops. |
 | `APP_KEY` aplikasi                                  | `stack.env`                                    | **Jangan diganti sendiri.** Nilai di panel admin (SMTP, kunci integrasi) dienkripsi dengan kunci ini (D-431). Hubungi pengembang dan ikuti `<prosedur rotasi APP_KEY>`. Mengganti kunci ini juga mengeluarkan semua pengguna.                                                                                         |
-| Kunci S3 (backup, file data pribadi, file umum, salinan bulanan) | `stack.env` (`BACKUP_S3_*`, `STORAGE_PRIVATE_S3_*`, `STORAGE_PUBLIC_S3_*`, `BACKUP_COPY_S3_*`) | Di panel penyedianya (IDCloudHost untuk backup dan file data pribadi; Cloudflare **R2 → Manage API tokens** untuk file umum dan salinan bulanan; B2 untuk staging): buat kunci baru dengan izin yang sama, ubah di `stack.env`, deploy ulang tag yang sedang jalan (seperti baris password database), jalankan `sudo deploy/server/backup-db.sh production incr` dan `dc exec web node ace storage:check`, lalu hapus kunci lama. Bucket backup dikunci (D-430), jadi backup lama tidak bisa dihapus dengan kunci bocor. |
+| Kunci S3 (backup, file data pribadi, file umum, salinan bulanan) | `stack.env` (`BACKUP_S3_*`, `STORAGE_PRIVATE_S3_*`, `STORAGE_PUBLIC_S3_*`, `BACKUP_COPY_S3_*`) | Di panel penyedianya (IDCloudHost untuk backup dan file data pribadi; Cloudflare **R2 → Manage API tokens** untuk file umum dan salinan bulanan; B2 untuk staging): buat kunci baru dengan izin yang sama, ubah di `stack.env`, deploy ulang tag yang sedang jalan (seperti baris password database), jalankan `sudo /opt/apps/sigrak/production/deploy/server/backup-db.sh production incr` dan `dc exec web node ace storage:check`, lalu hapus kunci lama. Bucket backup dikunci (D-430), jadi backup lama tidak bisa dihapus dengan kunci bocor. |
 | Kunci enkripsi backup (restic, pgBackRest)          | `stack.env`, password manager                  | Kunci saja yang bocor (bucket aman): ganti kata sandi restic dengan `restic key add` lalu `restic key remove <id lama>`. Kunci dan akses bucket sama-sama bocor: buat repositori backup baru dengan kunci baru, jalankan backup penuh, dan biarkan yang lama sampai masa kuncinya habis. Kerjakan bersama pengembang. |
 | Kunci penyedia AI untuk chatbot                     | panel admin atau `stack.env`                   | Cabut di dasbor penyedia, buat yang baru, simpan di panel admin (atau `stack.env`). Kunci Gemini milik guru diganti oleh guru itu sendiri; beri tahu dia.                                                                                                                                                             |
 | App password Gmail (SMTP)                           | panel admin                                    | Akun Google → **Keamanan → App passwords**: hapus yang lama, buat yang baru, simpan di panel admin, kirim email uji.                                                                                                                                                                                                  |
 | Token Cloudflare Tunnel                             | systemd service `cloudflared`                  | Dasbor Cloudflare → **Networks → Tunnels** → `sigrak-1`: putar (refresh) token bila tersedia, lalu `sudo cloudflared service uninstall` dan `sudo cloudflared service install <token baru>`. Bila tidak tersedia, buat tunnel baru dan pindahkan hostname.                                                            |
-| Token GitHub (GHCR di server, token pribadi)        | `~/.docker/config.json` di server, laptop      | Cabut di GitHub → **Settings → Developer settings**, buat token read-only baru, lalu `docker login ghcr.io` lagi di server.                                                                                                                                                                                           |
+| Token GitHub (GHCR di server, token pribadi)        | `/root/.docker/config.json` di server, laptop  | Cabut di GitHub → **Settings → Developer settings**, buat token read-only baru, lalu `sudo docker login ghcr.io` lagi di server.                                                                                                                                                                                      |
 | Deploy key repo (`github-sigrak`)                   | `/root/.ssh/` di server                        | Hapus di GitHub → repo → **Settings → Deploy keys**, buat kunci baru di server, daftarkan sebagai read-only.                                                                                                                                                                                                          |
 | Token API Cloudflare (situs catatan)                | GitHub Actions secrets                         | Cloudflare → **My Profile → API Tokens** → **Roll**, lalu perbarui `CLOUDFLARE_API_TOKEN` di GitHub secrets.                                                                                                                                                                                                          |
 | Webhook Slack (satu per alat)                       | Netdata: `NETDATA_SLACK_WEBHOOK_URL` di `stack.env` ops; Uptime Kuma: **Settings → Notifications**; GlitchTip: **Settings → Alerts** di setiap proyek | Ganti hanya webhook yang bocor: buat webhook baru di Slack untuk kanal yang sama dan hapus yang lama. Pasang yang baru di alatnya (Netdata: ubah `stack.env`, lalu `ops up -d netdata`), perbarui catatannya (`UPTIME_KUMA_SLACK_WEBHOOK_URL` atau `GLITCHTIP_SLACK_WEBHOOK_URL`) di `stack.env` ops dan di password manager, lalu kirim notifikasi uji ([pemantauan.md](pemantauan.md) bagian 3). Better Stack: sambungkan ulang integrasi Slack di dasbornya. |
@@ -332,9 +331,9 @@ dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT la
 
 Penyebab yang sering:
 
-- **Kunci S3 salah, kedaluwarsa, atau baru diganti**: pesan `403` atau `AccessDenied` di log (`dc logs --tail=50 postgres`, `journalctl -u 'sigrak-backup*'`). Pasang kunci yang benar di `stack.env` (`BACKUP_S3_*`), lalu deploy ulang tag yang sedang jalan supaya PostgreSQL membacanya.
+- **Kunci S3 salah, kedaluwarsa, atau baru diganti**: pesan `403` atau `AccessDenied` di log (`dc logs --tail=50 postgres`, `sudo journalctl -u 'sigrak-backup*'`). Pasang kunci yang benar di `stack.env` (`BACKUP_S3_*`), lalu deploy ulang tag yang sedang jalan supaya PostgreSQL membacanya.
 - **Bucket terkunci atau penuh aturan**: masa kunci bucket tidak cocok dengan jadwal prune (D-430). Hubungi pengembang.
-- **Internet VPS ke luar putus**: `curl -sI https://www.cloudflare.com` dari server. PostgreSQL keluar lewat jaringan `egress`-nya sendiri; `dc exec postgres pgbackrest --stanza=sigrak check` menunjukkan apakah penyimpanan luar server terjangkau.
+- **Internet VPS ke luar putus**: `curl -sI https://www.cloudflare.com` dari server. PostgreSQL keluar lewat jaringan `egress`-nya sendiri; `dc exec -u postgres postgres pgbackrest --stanza=sigrak check` menunjukkan apakah penyimpanan luar server terjangkau.
 - **Disk penuh**: ke [Disk penuh](#disk-penuh).
 
 File backup (restic) bisa dilihat di Backrest lewat "SIGRAK ops": snapshot terakhir dan pesan error-nya. Setelah diperbaiki, jalankan backup secara manual dan pastikan heartbeat kembali hijau:

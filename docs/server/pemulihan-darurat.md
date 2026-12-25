@@ -27,7 +27,7 @@ Tanpa ini pemulihan tidak bisa berjalan. Periksa setiap tiga bulan bersama latih
 
 - [ ] **`stack.env` produksi lengkap di password manager**, sama persis dengan yang di server: `APP_KEY`, semua password database dan Redis, blok `BACKUP_*` (termasuk `BACKUP_PG_CIPHER_PASS` dan `BACKUP_RESTIC_PASSWORD`; tanpa keduanya backup tidak bisa dibuka), kunci `STORAGE_*`. Perbarui salinannya setiap kali `stack.env` diubah.
 - [ ] **Tag image yang terakhir jalan di produksi**: dicatat di password manager setelah setiap deploy produksi. Cadangannya: `deploys.log` di snapshot restic (langkah 3), atau ringkasan run *Image* terakhir di GitHub Actions.
-- [ ] Token GHCR baca-saja untuk `docker login ghcr.io` dan deploy key baca-saja repo (`github-sigrak`).
+- [ ] Token GHCR baca-saja untuk `sudo docker login ghcr.io` dan deploy key baca-saja repo (`github-sigrak`).
 - [ ] Akses ke panel IDCloudHost, dasbor Cloudflare (tunnel dan Access), dan panel penyedia VPS.
 - [ ] VPS cadangan: idealnya `sigrak-2` sudah disiapkan dengan alur [server-setup-flow.md](server-setup-flow.md) sampai `sigrak-setup.sh` dan tunnel-nya sendiri, tanpa menjalankan SIGRAK. Selama `sigrak-2` belum ada (D-485), siapkan nomor paket VPS dengan spesifikasi yang sama supaya bisa dibeli saat itu juga.
 
@@ -48,8 +48,8 @@ Lalu ganti `stack.env` produksi buatan `sigrak-setup.sh` dengan salinan dari pas
 ```bash
 sudo install -m 600 /dev/null /opt/apps/sigrak/production/stack.env
 sudoedit /opt/apps/sigrak/production/stack.env      # paste the password manager copy
-grep -c '^BACKUP_PG_CIPHER_PASS=.\+' /opt/apps/sigrak/production/stack.env   # expect 1
-docker login ghcr.io                                 # read-only token from the password manager
+sudo grep -c '^BACKUP_PG_CIPHER_PASS=.\+' /opt/apps/sigrak/production/stack.env   # expect 1
+sudo docker login ghcr.io                            # read-only token from the password manager
 sudo git -C /opt/apps/sigrak/src fetch
 ```
 
@@ -128,8 +128,8 @@ Backup penuh baru dibuat di *timeline* baru hasil pemulihan. Setelah itu `check-
 Bila `sigrak-1` hidup lagi, SIGRAK di sana **tidak boleh** berjalan bersamaan: PostgreSQL lama akan mengirim WAL ke repositori yang sama dan timer backup-nya ikut berjalan. Segera setelah bisa masuk:
 
 ```bash
-cd /opt/apps/sigrak/production
-docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env stop
+sudo docker compose -p sigrak-production -f /opt/apps/sigrak/production/deploy/compose.yaml \
+  --env-file /opt/apps/sigrak/production/stack.env stop
 sudo systemctl disable --now 'sigrak-backup-db@production.timer' 'sigrak-backup-wal@production.timer' \
   'sigrak-backup-files@production.timer' 'sigrak-backup-copy@production.timer' 'sigrak-restore-drill@production.timer'
 ```
@@ -150,6 +150,6 @@ sudo /opt/apps/sigrak/src/deploy/server/restore-from-backup.sh production <tag> 
 curl -s -H 'Host: app.sigrak.com' "http://127.0.0.1:$(awk '$2=="sigrak-production"{print $1}' /opt/apps/PORTS)/healthz"
 ```
 
-`--drill` memulihkan dengan `archive_mode=off` dan tidak membuat *stanza*, jadi tidak ada yang ditulis ke repositori backup. Catat lama setiap langkah di kartu "Ops", lalu hapus salinan latihan dengan perintah `NEXT:` yang dicetak skrip (`docker compose … down -v`). Jangan jalankan `backup-setup.sh` atau timer backup di salinan latihan. Setelah latihan, hapus `stack.env` latihan itu, atau kosongkan lagi barisnya menjadi `MAIL_MAILER=` (jangan diisi `smtp`), supaya pemulihan sungguhan nanti mengirim email dengan isian konsol yang ikut pulih bersama database (D-431). `MAIL_MAILER=json` wajib selama latihan, karena salinan latihan juga membawa isian email konsol dan akan mengirim email bila baris itu kosong. Aturan ini berlaku setelah email `sigrak-1` dipindah ke konsol ([panduan-sigrak-1.md](panduan-sigrak-1.md), bagian "Memindahkan email ke konsol") dan tag yang dipakai sudah memuat RS-106. Sebelum itu, kembalikan baris `MAIL_*` dan `SMTP_*` (termasuk `MAIL_MAILER=smtp`) dari salinan `stack.env` di password manager, baik setelah latihan maupun saat pemulihan sungguhan.
+`--drill` memulihkan dengan `archive_mode=off` dan tidak membuat *stanza*, jadi tidak ada yang ditulis ke repositori backup. Catat lama setiap langkah di kartu "Ops", lalu hapus salinan latihan dengan perintah `NEXT:` yang dicetak skrip (`sudo docker compose … down -v`). Jangan jalankan `backup-setup.sh` atau timer backup di salinan latihan. Setelah latihan, hapus `stack.env` latihan itu, atau kosongkan lagi barisnya menjadi `MAIL_MAILER=` (jangan diisi `smtp`), supaya pemulihan sungguhan nanti mengirim email dengan isian konsol yang ikut pulih bersama database (D-431). `MAIL_MAILER=json` wajib selama latihan, karena salinan latihan juga membawa isian email konsol dan akan mengirim email bila baris itu kosong. Aturan ini berlaku setelah email `sigrak-1` dipindah ke konsol ([panduan-sigrak-1.md](panduan-sigrak-1.md), bagian "Memindahkan email ke konsol") dan tag yang dipakai sudah memuat RS-106. Sebelum itu, kembalikan baris `MAIL_*` dan `SMTP_*` (termasuk `MAIL_MAILER=smtp`) dari salinan `stack.env` di password manager, baik setelah latihan maupun saat pemulihan sungguhan.
 
 Latihan lokal yang sama bisa dijalankan pengembang kapan saja: `bash deploy/test/rehearsal.sh up seed k6 ops check failover drill down` (Docker, MinIO, k6; lihat kepala skripnya).

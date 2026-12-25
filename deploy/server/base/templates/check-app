@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Copied from Fondasi server/templates/check-app@fe88569 (D-490). SIGRAK's own copy: SIGRAK may adapt it.
 # SIGRAK changes: doc and script paths point to SIGRAK's copies. SIGRAK's real adapter is deploy/server/check-app.
+# SIGRAK: the printed start command runs through sudo, since only root can open the app folder (RS-143).
 #
 # App check adapter (docs/fondasi/app-contract.md, "App check adapter"). Copy to /opt/apps/<app>/check-app (or
 # link it to a file in the app's repository). deploy/server/base/check.sh runs it read-only and shows its lines
@@ -24,7 +25,7 @@ for env in staging production; do
         echo "  [ok] $env: $running container(s) running"
     else
         echo "  [!!] $env: no container running"
-        echo "NEXT: cd $ROOT/$env && docker compose -p $APP-$env --env-file stack.env up -d --wait"
+        echo "NEXT: sudo bash -c 'cd $ROOT/$env && docker compose -p $APP-$env --env-file stack.env up -d --wait'"
         rc=1
     fi
     if [ ! -d "$ROOT/$env/backups" ] || [ -z "$(find "$ROOT/$env/backups" -type f -mtime -2 2>/dev/null | head -n 1)" ]; then

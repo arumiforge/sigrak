@@ -545,7 +545,7 @@ curl -s http://127.0.0.1:8199/healthz
 
 Deploy ulang dengan tag yang sama juga aman, misalnya setelah mengubah `stack.env`. Lama prosesnya sekitar 2 sampai 6 menit.
 
-Tidak setiap merge perlu di-deploy. Merge yang hanya mengubah dokumen atau skrip server tidak mengubah aplikasi; untuk skrip server, cukup `git pull` lalu jalankan skripnya.
+Tidak setiap merge perlu di-deploy. Merge yang hanya mengubah dokumen atau skrip server tidak mengubah aplikasi; untuk skrip server, cukup `sudo git -C /opt/apps/sigrak/src pull --ff-only` lalu jalankan skripnya.
 
 ### Kembali ke versi sebelumnya
 

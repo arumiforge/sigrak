@@ -45,7 +45,7 @@ env=production
   die "no $SIGRAK_ROOT/$env/stack.env: Backrest runs on the production servers only (D-497, D-508)"
 backup_init "$env"
 password=$(stack_value BACKUP_RESTIC_PASSWORD)
-[[ -n $password ]] || die "$env: no BACKUP_RESTIC_PASSWORD in $STACK_ENV" "sudo backup-setup.sh production"
+[[ -n $password ]] || die "$env: no BACKUP_RESTIC_PASSWORD in $STACK_ENV" "sudo $(dirname "$0")/backup-setup.sh production"
 repos+=("{\"id\":\"$env-local\",\"uri\":\"/repos/$env\",\"password\":$(json_string "$password"),\"autoInitialize\":false,\"autoUnlock\":false}")
 s3_env BACKUP_S3
 if [[ -n $S3_BUCKET ]]; then
@@ -78,7 +78,7 @@ for repo in "${repos[@]}"; do
   fi
   with_guid+=("${repo%\}},\"guid\":\"$guid\"}")
 done
-((${#with_guid[@]} > 0)) || die "no readable restic repository" "sudo backup-setup.sh production"
+((${#with_guid[@]} > 0)) || die "no readable restic repository" "sudo $(dirname "$0")/backup-setup.sh production"
 
 install -d -m 0700 "$config_dir"
 tmp=$(mktemp "$config_dir/.config.XXXXXX")

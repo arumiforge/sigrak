@@ -99,7 +99,7 @@ pg_sql() {
 # require_pg: sets PG_CID or stops.
 require_pg() {
   PG_CID=$(pg_container)
-  [[ -n $PG_CID ]] || die "no running postgres container in project $BACKUP_PROJECT" "cd $ENV_DIR && dc up -d --wait postgres"
+  [[ -n $PG_CID ]] || die "no running postgres container in project $BACKUP_PROJECT" "dc up -d --wait postgres   (dc: docs/server/compose-and-processes.md)"
 }
 
 # heartbeat NAME [fail]: pings the Better Stack heartbeat BETTERSTACK_HEARTBEAT_<NAME>
@@ -134,7 +134,7 @@ take_lock() {
   local lock_dir=/run/lock
   [[ -w $lock_dir ]] || lock_dir=${TMPDIR:-/tmp}
   exec 9>"$lock_dir/sigrak-$1-$BACKUP_ENV.lock"
-  flock -n 9 || die "another $1 run for $BACKUP_ENV is still going" "wait for it, or check: systemctl status 'sigrak-$1@$BACKUP_ENV'"
+  flock -n 9 || die "another $1 run for $BACKUP_ENV is still going" "wait for it, or check: sudo systemctl status 'sigrak-$1@$BACKUP_ENV'"
 }
 
 now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
