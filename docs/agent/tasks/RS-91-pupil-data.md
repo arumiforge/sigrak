@@ -95,10 +95,25 @@ Pages and props, fixed here; `backend` and `frontend` both build to them. All of
 - **`POST /murid/draf/{movement}/hapus`** (`destroy`, operator; body `revision`), **`/tetapkan`** (`apply`, principal; `revision`), **`/kembalikan`** (`return`, principal; `revision`, `note` required). An applied deletion goes to `/murid/draf`, since its page is gone with the pupil.
 - **Rules' answers:** field errors under the field's name, the rest as a page error, always a `students.errors.*` text. Someone without the right gets 403, a pupil or draft of another school 404.
 
+### Backend of part c1
+
+Two runs, one after the other, each under 150K tokens. The schema is fixed (`1766700000003`…`05`); a schema change goes back to `database` through the orchestrator.
+
+**Run 1, rules and services** (`app/students/` without controllers, registry, job, `students.errors.*` texts, tests):
+- Lock order pupil, draft, enrolments (D-697). *Tetapkan* locks and rereads the draft inside the transaction, so a second press finds it applied and changes nothing; an old `revision` is refused.
+- "Left" and retention as D-696 and D-697 define them. Retention also covers a pupil whose last enrolment ended without a leaving reason, when no enrolment covers today or starts later and the last `ended_on` plus the years has passed. A pupil whose last day is today is still `placed` until tomorrow.
+- `move` in `enrollments.ts` keeps refusing `already_ended` (P5-08). `leave` keeps the enrolment's own `movement_id`; the log row names the draft.
+- Constraints to map in `errors.ts` to `students.errors.*`: `student_movements_one_open_per_student` (23505), `student_movements_class_school_foreign` (23001 when a class named by a draft is deleted, 23503 otherwise), `student_movements_applied_final`, `student_movements_two_people_check` (23514).
+- Deletion: conditions rechecked under the lock, log row `student.deleted` without personal data and with `student_id` null, `forget_student_recent_items()` before the pupil row goes, photo file last before the commit. The photo helper stands on its own, since c2 calls it on leaving (D-613).
+- Attendance hook called from enrol, move, end and cancel, so the import is covered; it does nothing until RS-94.
+- Settings `students.retention.left_years` (default 5, global and school; the operator proposes, the principal approves) and `students.retention.log_years` (default 2, at least 1, global only); a daily job for the log prune with the staff role.
+
+**Run 2, pages** (controllers, validators, presenters, routes, the page messages of the server, "Terakhir dibuka" on client and server, tests): the props above; `/murid`, `/murid/impor` and `/murid/draf` stay in "Terakhir dibuka", addresses under `/murid` with an ID do not; the import's `left_school` text names the entering draft.
+
 ## Done when (part c1)
 
 - [x] D-695, D-696 and D-697 recorded before code
-- [ ] `student_movements` with RLS, composite FKs and one open draft per pupil; `enrollments (movement_id, school_id)`; database tests
+- [x] `student_movements` with RLS, composite FKs and one open draft per pupil; `enrollments (movement_id, school_id)`; database tests
 - [ ] A draft changes nothing before *Tetapkan*; pressed twice or at the same time it takes effect once; an old `revision` is refused
 - [ ] Entering again after leaving; leaving over an ending recorded ahead of time; moving class; "Salah input"
 - [ ] Drafts of another school unreachable; only the operator prepares, only the principal sets, never the same account; teachers see no draft
