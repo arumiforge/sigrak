@@ -1,12 +1,12 @@
 # RS-146 — The backup test's point-in-time check is off by one row
 
 - **Phase:** R3 (operations)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542: a fix to a test script; no production script or data changes)
 - **Owner:** pw/peaceful-goodall-2mtdxy
 - **Agents and skills:** `devops` (test script), `qa` (review); `sigrak-server`
 - **Approver:** owner
-- **Approving PR:** —
+- **Approving PR:** #240
 - **Depends on:** —
 - **Can run in parallel with:** RS-91, RS-143 follow-up (#239, does not touch this file)
 - **Context budget:** small (under 100K)
@@ -47,10 +47,16 @@ Take both values in one transaction that holds `LOCK TABLE generations IN SHARE 
 ## Done when
 
 - [x] The cause is confirmed with the missing row's `created_at` and commit time against the target; a real loss in the restore is ruled out
-- [ ] The check is still exact (row count, no row after the target, no `after-target` school)
-- [ ] The full test passes several times in a row, including the status file and heartbeat steps after the check
-- [ ] `qa` report in the PR
+- [x] The check is still exact (row count, no row after the target, no `after-target` school)
+- [x] The full test passes several times in a row, including the status file and heartbeat steps after the check
+- [x] `qa` report in the PR
 
 ## Result
 
-—
+Done in #240. `local-test.sh` reads the target time and the row count in one statement under `LOCK TABLE generations IN SHARE MODE`; the check at the restore is unchanged and exact.
+
+- **Full test, four runs in a row** on `a9533583` (2026-12-25), all exit 0: restored and expected rows 201,240 · 201,252 · 201,235 · 201,245. Each run went on through the status files (`backup`, `restore-drill`) and the heartbeats (db 3, wal, files, copy and drill 1 each).
+- **Stress run** with the committed target block: 20 targets on one server, two of them asked for while a slow transaction was open, each restored from S3 and compared with the live rows' commit times: 20 exact, no row lost, extra or different.
+- `shellcheck -x` and `bash -n` report nothing. `qa` passed the change; its report is in the PR.
+- Not explained: why the old test failed five of five earlier, when it missed in about a quarter of the tries here.
+- Follow-ups: none.
