@@ -60,6 +60,54 @@ Each part has its own session and PR. Custom-column values in the import come wi
 | 1 | What happens with wrong rows? | Preview, then save the correct rows | D-686 |
 | 1 | What does an empty cell mean on update? | Leave the stored value | D-686 |
 
+## Interview answers (part c1, 2026-12-26)
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | How long is a left pupil's data kept? | 5 years, then deleted by a person; per-school setting | D-696 |
+| 1 | Who may delete it? | The operator proposes, the principal approves | D-696 |
+| 1 | How long is the change log kept? | 2 years from the change, deleted daily | D-696 |
+| 1 | When may a pupil be deleted earlier? | "Salah input", a parent's request after leaving, never had a class | D-696 |
+| 2 | Which drafts now? | Entering, leaving, moving class; P5-08 and P5-09 keep the rest | D-695 |
+| 2 | Who makes a draft, who sets it? | The operator makes it, the principal sets it | D-695 |
+| 2 | Correcting and clearing the other fields | Part c2 | D-695 |
+| 2 | "Terakhir dibuka" (RS-149) | Pupil pages are left out | D-694 |
+| 3 | Does "Salah input" wait for the principal too? | Yes, as a draft | D-695 |
+| 3 | The principal disagrees | Returns the draft with a note | D-695 |
+| 3 | A new pupil who is not in SIGRAK yet | Import first, then an entering draft; a form comes with c2 | D-695 |
+| 3 | Files outside the part's own list | All four groups allowed, see the plan | — |
+
+## Part c1 plan (D-695, D-696, D-697)
+
+Files allowed by the owner outside the part's own list: pupil models in `app/models/`, `database/schema.ts`, `database/schema_rules.ts`, `tests/rls_tables.ts`; the log prune job (one new file in `app/jobs/`, its lines in `schedule.ts` and `default_registry.ts`); `resources/lang/id/setting_labels/students.json`; "Terakhir dibuka" (`inertia/components/command/palette_logic.ts`, `app/palette/`, its tests). Anything else is a follow-up.
+
+No attendance table exists yet (checked in `database/migrations/`), so c1 leaves only the hook of D-697; RS-94 fills it.
+
+Pages and props, fixed here; `backend` and `frontend` both build to them. All of them call `encryptHistory()`, and no title or address holds a name. Dates are `YYYY-MM-DD`, times ISO strings.
+
+- **Shared:** `Kind` = `enter`, `leave`, `move`, `wrong_input`, `delete`. `Status` = `draft`, `submitted`, `returned`, `applied`. `MovementReason` for `leave` = `transferred_out`, `left`, `deceased`, `other`; for `delete` = `retention_over`, `wrong_input`, `parent_request`, `never_placed`; null otherwise. `PupilStatus` = `placed`, `unplaced`, `left`, `wrong_input`.
+- **`GET /murid`** (`students/index`) adds: `students.data[].status` (`PupilStatus`); `filters.placement` also `left`, `wrong_input`, `deletable` (query `penempatan=keluar`, `salah-input`, `boleh-dihapus`; `deletable` = retention over, not for a homeroom reader); `movements`: `{ canView, waiting }` (`waiting` = submitted drafts of the school; `{ false, 0 }` for a homeroom reader).
+- **`GET /murid/{student}`** (`students/show`) adds: `status`; `leftOn` (last day, or null); `openMovement`: `{ publicId, kind, status }` or null; `allowedKinds`: `Kind[]` the operator may start now (empty for others and while a draft is open); `deleteReasons`: the `delete` reasons that hold now (empty unless `delete` is allowed). All but `status` and `leftOn` are empty for a homeroom reader.
+- **`GET /murid/draf`** (`app.students.movements.index`, `students/movements/index`): `filters`: `{ status: 'open' | 'applied', page }` (query `status=ditetapkan`, `halaman`); `counts`: `{ open, submitted }`; `canPrepare` (operator), `canDecide` (principal), `hasPrincipal` (an active principal account exists); `movements`: `{ data: MovementItem[], meta: { total, page, perPage, lastPage } }`. `MovementItem`: `publicId`, `kind`, `status`, `pupil` `{ publicId, name, nis }`, `fromClass`, `toClass`, `effectiveOn`, `reason`, `updatedAt`.
+- **`GET /murid/draf/{movement}`** (`…movements.show`, `students/movements/show`): `movement`: `MovementItem` plus `revision`, `note`, `returnNote`, `submittedBy`, `submittedAt`, `returnedAt`, `appliedBy`, `appliedAt` (names of accounts); `can`: `{ edit, remove, apply, return }`; `applyBlockedReason`: null, `own_draft` or `not_yet` (leaving before its date); `hasPrincipal`.
+- **`GET /murid/{student}/draf/buat?jenis=`** (`…movements.create`; `masuk`, `keluar`, `pindah`, `salah-input`, `hapus`) and **`GET /murid/draf/{movement}/ubah`** (`…movements.edit`), both `students/movements/form`: `mode` (`create`, `edit`), `kind`, `pupil` `{ publicId, name, nis, className }`, `classes` `{ publicId, name, startsOn, endsOn }[]` (the year's first and last day; empty unless `enter` or `move`), `reasons` (`MovementReason[]`, those allowed now), `movement` (`{ publicId, revision, class, effectiveOn, reason, note, returnNote, status }` or null), `defaults` `{ effectiveOn }`.
+- **`POST /murid/{student}/draf`** (`store`; body `kind`, `class`, `effectiveOn`, `reason`, `note`, `submit` boolean) and **`POST /murid/draf/{movement}`** (`update`; the same without `kind`, plus `revision`): `submit` false saves the draft, true also hands it to the principal. Both go to the draft's page.
+- **`POST /murid/draf/{movement}/hapus`** (`destroy`, operator; body `revision`), **`/tetapkan`** (`apply`, principal; `revision`), **`/kembalikan`** (`return`, principal; `revision`, `note` required). An applied deletion goes to `/murid/draf`, since its page is gone with the pupil.
+- **Rules' answers:** field errors under the field's name, the rest as a page error, always a `students.errors.*` text. Someone without the right gets 403, a pupil or draft of another school 404.
+
+## Done when (part c1)
+
+- [x] D-695, D-696 and D-697 recorded before code
+- [ ] `student_movements` with RLS, composite FKs and one open draft per pupil; `enrollments (movement_id, school_id)`; database tests
+- [ ] A draft changes nothing before *Tetapkan*; pressed twice or at the same time it takes effect once; an old `revision` is refused
+- [ ] Entering again after leaving; leaving over an ending recorded ahead of time; moving class; "Salah input"
+- [ ] Drafts of another school unreachable; only the operator prepares, only the principal sets, never the same account; teachers see no draft
+- [ ] Label and filter for pupils who left and for "Salah input"; the import's `left_school` text points to the draft
+- [ ] Deletion per D-696 leaves no personal data of the pupil in any table; the log prune job
+- [ ] Pupil pages left out of "Terakhir dibuka"
+- [ ] The attendance hook, noted for RS-94
+- [ ] Every screen state; screenshots at 360 and 1280 px; `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
+
 ## Part b1 plan (D-686, D-687)
 
 - **Database:** forward-only migration: partial unique index on `students (school_id, lower(btrim(nis)))` where `nis` is not null; regenerate `database/schema.ts`; DB test for the clash.
