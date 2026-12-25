@@ -14,6 +14,7 @@ import {
   subjectReviewKey,
   textOf,
   type CurriculumPortion,
+  withoutReviewKeys,
   type Part,
 } from './portion.js'
 
@@ -92,14 +93,25 @@ function cpBlocks(files: DataFile[], subjects: SubjectLookup, uncovered: Set<str
         continue
       }
       const prefix = `cp:${versionCode}:${String(entry.cp_key ?? subject.code)}`
-      for (const phaseBlock of rowsOf(entry.phases)) {
+      const title = String(entry.subject_name ?? entry.name ?? subject.name)
+      // Branches, notes, pages and any field added later belong to every phase of the entry.
+      const { elements, phases: phaseBlocks, ...facts } = entry
+      for (const phaseBlock of rowsOf(phaseBlocks)) {
         const phase = phaseBlock.phase
         if (!isPhase(phase)) {
           uncovered.add(`${file.path}: CP of ${subject.code} in unknown phase "${String(phase)}"`)
           continue
         }
-        const parts: Part[] = []
-        for (const [index, element] of rowsOf(entry.elements).entries()) {
+        const parts: Part[] = [
+          {
+            key: `${prefix}:entry`,
+            label: `Keterangan CP ${title}`,
+            kind: 'cp_entry',
+            content: facts,
+            versionCode,
+          },
+        ]
+        for (const [index, element] of rowsOf(elements).entries()) {
           const { phases, ...definition } = element
           if (Array.isArray(phases) && !phases.includes(phase)) continue
           parts.push({
@@ -113,7 +125,7 @@ function cpBlocks(files: DataFile[], subjects: SubjectLookup, uncovered: Set<str
         const { outcomes, ...lead } = phaseBlock
         parts.push({
           key: `${prefix}:phase`,
-          label: `CP ${String(entry.subject_name ?? entry.name ?? subject.name)}, Fase ${phase}`,
+          label: `CP ${title}, Fase ${phase}`,
           kind: 'cp_phase',
           content: lead,
           versionCode,
@@ -136,6 +148,37 @@ function cpBlocks(files: DataFile[], subjects: SubjectLookup, uncovered: Set<str
   return blocks
 }
 
+/** What an allocation file says about itself, or what its JP rows already carry. */
+const allocationFacts = ['dataset', 'version_code', 'source', 'level', 'phases', 'grades']
+const allocationTableFacts = [
+  'grade',
+  'grades',
+  'phase',
+  'source',
+  'subjects',
+  'weeks_per_year',
+  'jp_minutes',
+  'muatan_lokal',
+]
+
+/**
+ * The rest of an allocation file (totals, units, rules, notes no JP row
+ * points to): it has no file portion, so nobody reviews it (§3.2).
+ */
+function uncoveredAllocation(file: DataFile, tables: Json[], uncovered: Set<string>) {
+  const { notes, ...content } = withoutReviewKeys(file.data)
+  for (const key of Object.keys(content)) {
+    if (!allocationFacts.includes(key)) uncovered.add(`${file.path}: ${key}`)
+  }
+  for (const key of tables.flatMap((table) => Object.keys(table))) {
+    if (!allocationTableFacts.includes(key)) uncovered.add(`${file.path}: grades, ${key}`)
+  }
+  const used = new Set(tables.flatMap(({ subjects }) => rowsOf(subjects).map(({ note }) => note)))
+  for (const key of Object.keys(isJson(notes) ? notes : {})) {
+    if (!used.has(key)) uncovered.add(`${file.path}: notes, ${key}`)
+  }
+}
+
 function jpRows(files: DataFile[], uncovered: Set<string>): JpRow[] {
   const rows: JpRow[] = []
   for (const file of files) {
@@ -146,6 +189,7 @@ function jpRows(files: DataFile[], uncovered: Set<string>): JpRow[] {
       fromStructure ? (allocation![1] as Json).tables : (file.data.grades as unknown)
     )
     const notes = isJson(file.data.notes) ? file.data.notes : {}
+    if (!fromStructure) uncoveredAllocation(file, tables, uncovered)
     for (const table of tables) {
       const footnotes = isJson(table.footnotes) ? table.footnotes : {}
       for (const grade of (table.grades ?? []) as number[]) {

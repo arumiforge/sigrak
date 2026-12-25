@@ -1,11 +1,11 @@
-import { BaseCommand } from '@adonisjs/core/ace'
+import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
 /**
  * `node ace curriculum:publish-imported` (D-482): signs off and
  * publishes the seven curriculum versions imported in R1, on the
  * owner's decision. Idempotent: published versions are skipped, and a
- * version that was rolled back stays in draft until it is signed off
+ * version that was rolled back stays in draft until it is published
  * again in the console. Run it once after `curriculum:import` on
  * deploy; the demo seeder runs it too.
  */
@@ -17,6 +17,9 @@ export default class CurriculumPublishImported extends BaseCommand {
     startApp: true,
   }
 
+  @flags.string({ description: 'Data directory for the data review (default: docs/data)' })
+  declare root?: string
+
   /**
    * Runs as the database owner (R3-12): shared reference data, published at deploy by the curriculum role.
    */
@@ -26,8 +29,15 @@ export default class CurriculumPublishImported extends BaseCommand {
   }
 
   async #import() {
-    const { publishImportedVersions } = await import('../app/curriculum/console/owner_decision.js')
-    const report = await publishImportedVersions()
+    const { publishImportedVersions, PublishedWithoutSyncException } =
+      await import('../app/curriculum/console/owner_decision.js')
+    const { report, error } = await publishImportedVersions({ root: this.root }).then(
+      (done) => ({ report: done, error: null }),
+      (caught: unknown) => {
+        if (!(caught instanceof PublishedWithoutSyncException)) throw caught
+        return { report: caught.report, error: caught }
+      }
+    )
     for (const { code, outcome } of report) {
       const line = `${code}: ${outcome.replaceAll('_', ' ')}`
       if (outcome === 'published') this.logger.success(line)
@@ -36,5 +46,9 @@ export default class CurriculumPublishImported extends BaseCommand {
     }
     const published = report.filter((row) => row.outcome === 'published').length
     this.logger.info(`${published} version(s) published`)
+    if (error) {
+      this.logger.error(`Data review not synced: ${error.message}. Run data-review:sync again`)
+      this.exitCode = 1
+    }
   }
 }

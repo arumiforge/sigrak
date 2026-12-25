@@ -7,7 +7,7 @@ import DataReview from '../models/data_review.js'
 import DataReviewRemark from '../models/data_review_remark.js'
 import DataReviewUnit from '../models/data_review_unit.js'
 import { checklistOf } from './checklists.js'
-import { contentRefusal, type DataReviewRefusal } from './decisions.js'
+import { contentRefusal, resumeRefusal, type DataReviewRefusal } from './decisions.js'
 import { isInUse } from './in_use.js'
 import {
   inTab,
@@ -18,7 +18,7 @@ import {
   type OverviewRow,
   type ReviewTab,
 } from './overview.js'
-import { activeHolders, isOwnData, isOwner, mayReview, type Holder } from './people.js'
+import { activeHolders, decidedFor, isOwnData, isOwner, mayReview, type Holder } from './people.js'
 import { isJson, rowsOf, textOf, type Portion } from './portion.js'
 import { currentPortion } from './portions.js'
 import { neededApprovals, validatorState, type ValidatorStateResult } from './state.js'
@@ -191,7 +191,10 @@ export async function detailPage(staff: StaffUser, unitId: number) {
       })),
       versions: await versionsOf(trx, unit),
       needed,
-      ...actions(staff, unit, holder, portion, await isOwnData(trx, staff, unit)),
+      ...actions(staff, unit, holder, portion, {
+        ownData: await isOwnData(trx, staff, unit),
+        otherParty: await decidedFor(trx, staff, unit, isOwner(staff) ? 'validator' : 'owner'),
+      }),
     }
   })
 }
@@ -241,19 +244,21 @@ function actions(
   unit: DataReviewUnit,
   holder: Holder | null,
   portion: Portion | null,
-  ownData: boolean
+  { ownData, otherParty }: { ownData: boolean; otherParty: boolean }
 ) {
   const reviewer = mayReview(staff)
   const owner = isOwner(staff)
   const content = contentRefusal(unit, portion)
   const readable = unit.missingSince === null
-  const judgeable = content === null && !ownData
+  const judgeable = content === null && !ownData && !otherParty
   const holds = unit.claimedById === staff.id
   const blocked: DataReviewRefusal[] = []
   if (content) blocked.push(content)
   if (ownData && (reviewer || owner)) blocked.push('own_data')
+  if (otherParty && (reviewer || owner)) blocked.push('other_party')
   if (reviewer && holder && !holds) blocked.push('held_by_other')
   if (owner && unit.kind === 'profile') blocked.push('cannot_stop')
+  if (owner && resumeRefusal(unit) === 'not_approved') blocked.push('not_approved')
   return {
     can: {
       claim: reviewer && judgeable && !holder,
@@ -261,7 +266,7 @@ function actions(
       release: unit.claimedById !== null && (holds || staffCan(staff, 'data_review.release')),
       ownerApprove: owner && judgeable && unit.ownerApprovedAt === null,
       stop: owner && readable && unit.kind !== 'profile' && unit.stoppedAt === null,
-      resume: owner && readable && unit.stoppedAt !== null,
+      resume: owner && resumeRefusal(unit) === null,
       wait: owner && readable && unit.rejectionOpen,
       reopen: owner && readable,
     },

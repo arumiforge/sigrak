@@ -110,11 +110,13 @@
     "checklist_incomplete": "Lengkapi daftar periksa sebelum menyetujui.",
     "remarks_required": "Tulis minimal satu catatan pada bagian yang bermasalah.",
     "unknown_part": "Ada catatan untuk bagian yang tidak dikenal. Muat ulang halaman dan periksa lagi.",
+    "other_party": "Anda sudah memutuskan bagian ini dalam peran lain.",
     "already_approved": "Bagian ini sudah disetujui Pemilik.",
     "cannot_stop": "Pemakaian bagian ini tidak bisa dihentikan.",
     "not_stopped": "Pemakaian bagian ini tidak sedang dihentikan.",
     "no_open_rejection": "Tidak ada penolakan yang menunggu keputusan Anda.",
     "package_conflict": "Paket lain sudah berlaku untuk wilayah dan tahun ajaran ini.",
+    "not_approved": "Isi terbaru bagian ini belum disetujui. Setujui dulu, lalu pakai lagi.",
     "missing": "Data ini sudah tidak ada di berkas sumber."
   }
 }

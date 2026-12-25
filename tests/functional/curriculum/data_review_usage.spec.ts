@@ -2,9 +2,14 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import type { SchoolLevel } from '#levels/school_levels'
-import { requiredVersions, subjectUsage } from '../../../app/curriculum/data_review/usage.js'
+import { createStaff } from '#tests/helpers'
+import {
+  fileUsage,
+  requiredVersions,
+  subjectUsage,
+} from '../../../app/curriculum/data_review/usage.js'
 import { PolicyProfileResolver } from '../../../app/curriculum/policy/policy_profile_resolver.js'
-import { createPortion } from './data_review_fixtures.js'
+import { createPortion, createRealPortion } from './data_review_fixtures.js'
 
 /**
  * `subjectUsage` asks only for the versions the asking level uses
@@ -94,6 +99,33 @@ test.group('Data review | usage per level', (group) => {
       await setVersion(code, kind, 'active')
       assert.deepEqual(await usageOf('smp'), usable)
       assert.deepEqual(await usageOf('mts'), usable)
+    }
+  })
+
+  test('no answer names a member of staff (44, D-112)', async ({ assert }) => {
+    const staff = await createStaff(['validator'])
+    const units = () => db.connection('owner').from('data_review_units')
+    await units().update({ claimed_by_id: staff.id, claimed_at: new Date() })
+    await setVersion(SMP_JP, 'structure', 'active')
+    await createRealPortion('file:taxonomy/facet-a-policy.json')
+    const answers = async () => [
+      await usageOf('smp'),
+      await usageOf('mts'),
+      await fileUsage('taxonomy/facet-a-policy.json', db.connection('owner')),
+    ]
+    const before = await answers()
+    await units().update({
+      stopped_at: new Date(),
+      stopped_by_id: staff.id,
+      stop_reason: `Dihentikan ${staff.name}`,
+      owner_approved_at: new Date(),
+    })
+    for (const answer of [...before, ...(await answers())]) {
+      // Only these two keys, so a name, an id or a reason has no place to appear.
+      assert.includeMembers(['usable', 'reason'], Object.keys(answer))
+      if (!answer.usable) {
+        assert.include(['not_approved', 'stopped', 'version_not_active'], answer.reason)
+      }
     }
   })
 

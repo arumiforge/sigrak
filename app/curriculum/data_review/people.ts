@@ -2,6 +2,7 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import StaffUser from '#models/staff_user'
 import { grantsFor, hasRole, staffCan } from '#staff/access'
 import { ROLE_SCOPES, type ScopeField } from '#staff/roles'
+import DataReview, { type ReviewParty } from '../models/data_review.js'
 import type DataReviewUnit from '../models/data_review_unit.js'
 
 /**
@@ -51,6 +52,32 @@ export async function isOwnData(
     .select('id')
     .first()
   return Boolean(imported)
+}
+
+/**
+ * Whether the person already decided on this content for `party`, so they
+ * may not decide for the other one, also after a change of role (§6).
+ * "Buka lagi tinjauan" keeps Pemilik's approval into the next round, so
+ * that one counts for as long as it stands.
+ */
+export async function decidedFor(
+  client: QueryClientContract,
+  staff: StaffUser,
+  unit: DataReviewUnit,
+  party: ReviewParty
+) {
+  const review = await DataReview.query({ client })
+    .where('unitId', unit.id)
+    .where('party', party)
+    .where('staffUserId', staff.id)
+    .where((query) => {
+      query.where('round', unit.round)
+      if (party === 'owner' && unit.ownerApprovedAt) {
+        query.orWhere('fingerprint', unit.fingerprint)
+      }
+    })
+    .first()
+  return review !== null
 }
 
 /**

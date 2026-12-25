@@ -198,6 +198,32 @@ test.group('Data review | console', (group) => {
     }
   })
 
+  test('Peran shows the three cells of Tinjauan data (42)', async ({ client, assert }) => {
+    powerMatrix.reset()
+    await db.connection('owner').from('role_powers').delete()
+    await powerMatrix.reload()
+    const { session } = await signedIn(client, ['owner'])
+    const page = await inertiaPage(client, session, '/peran')
+    const { groups } = page.body().props as {
+      groups: {
+        group: string
+        abilities: { ability: string; cells: Record<StaffRole, { granted: boolean }> }[]
+      }[]
+    }
+    const { abilities } = groups.find((row) => row.group === 'data_review')!
+    const holders = Object.fromEntries(
+      abilities.map(({ ability, cells }) => [
+        ability,
+        STAFF_ROLES.filter((role) => cells[role].granted).sort(),
+      ])
+    )
+    assert.deepEqual(holders, {
+      'data_review.view': [...RIGHTS.view].sort(),
+      'data_review.decide': ['validator'],
+      'data_review.release': ['admin', 'owner'],
+    })
+  })
+
   test('a decision over HTTP is saved and answered in plain words', async ({ client, assert }) => {
     const id = await createRealPortion(MTK_A)
     const { staff, session } = await signedIn(client, ['validator'])

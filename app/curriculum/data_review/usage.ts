@@ -58,14 +58,39 @@ export function requiredVersions(
   return versionCodes.filter((code) => !jp.all.has(code) || jp.own.has(code))
 }
 
-/** Every JP version a level profile lists; a version may not be imported yet, so the table cannot say. */
-async function jpVersions(resolver: PolicyProfileResolver): Promise<Set<string>> {
+/** The JP versions the level profiles list. */
+export interface JpVersions {
+  all: ReadonlySet<string>
+  /** Those of one level, whatever the school year. */
+  of: (level: string | null) => ReadonlySet<string>
+}
+
+/** From the profiles: a version may not be imported yet, so the table cannot say which hold JP. */
+export async function jpVersions(resolver = new PolicyProfileResolver()): Promise<JpVersions> {
   const profiles = await resolver.profiles()
-  return new Set(
-    [...profiles.values()]
-      .flatMap(({ versions }) => versions)
-      .flatMap(({ rule_sets: sets }) => sets.structure_jp ?? [])
-      .map(({ code }) => code)
+  const byLevel = new Map(
+    [...profiles].map(([level, { versions }]) => [
+      level,
+      new Set(
+        versions.flatMap(({ rule_sets: sets }) => sets.structure_jp ?? []).map(({ code }) => code)
+      ),
+    ])
+  )
+  const none = new Set<string>()
+  return {
+    all: new Set([...byLevel.values()].flatMap((codes) => [...codes])),
+    of: (level) => byLevel.get(level ?? '') ?? none,
+  }
+}
+
+type SharedUnit = Pick<DataReviewUnit, 'level' | 'usedByLevels' | 'versionCodes'>
+
+/** Whether one level or more has all its versions of a curriculum portion active (§2, §8). */
+export function hasActiveLevel(unit: SharedUnit, active: ReadonlySet<string>, jp: JpVersions) {
+  return [unit.level, ...unit.usedByLevels].some((level) =>
+    requiredVersions(unit.versionCodes, { own: jp.of(level), all: jp.all }).every((code) =>
+      active.has(code)
+    )
   )
 }
 
@@ -90,9 +115,10 @@ export async function subjectUsages(
     level: input.level,
     regionProvince: input.region,
   })
+  const listed = await jpVersions(resolver)
   const jp = {
     own: new Set((ruleSets.structure_jp ?? []).map(({ code }) => code)),
-    all: await jpVersions(resolver),
+    all: listed.all,
   }
   // The level's own version comes first in its profile, then the borrowed ones.
   const versions = (ruleSets.tp_atp_defaults ?? []).map(({ code }) => code)

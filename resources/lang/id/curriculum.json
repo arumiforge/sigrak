@@ -234,6 +234,7 @@
     "predecessor_unpublished": "Versi yang digantikan belum diterbitkan. Terbitkan versi itu lebih dulu.",
     "no_data": "Versi ini belum berisi data, jadi belum bisa diterbitkan.",
     "nothing_approved": "Belum ada bagian versi ini yang disetujui. Setujui minimal satu bagian di Tinjauan data.",
+    "jp_not_fully_approved": "Versi ini memuat JP. Semua bagian yang memakainya harus disetujui dulu di Tinjauan data.",
     "use_data_review": "Pengesahan sekarang dilakukan per mata pelajaran dan fase di Tinjauan data."
   }
 }

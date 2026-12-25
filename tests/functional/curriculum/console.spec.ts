@@ -5,6 +5,8 @@ import db from '@adonisjs/lucid/services/db'
 import { sessionCookieNames } from '#config/session'
 import StaffActivityLog from '#models/staff_activity_log'
 import type StaffUser from '#models/staff_user'
+import { loadStaffAccess } from '#staff/access'
+import { attentionFor } from '#staff/console_home'
 import { powerMatrix } from '#staff/power_matrix'
 import { createSchool, createStaff, visit } from '#tests/helpers'
 import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
@@ -266,9 +268,106 @@ test.group('Curriculum console | publish, rollback, old sign-offs', (group) => {
     assert.equal(await refusal(() => publish(curator, old.id)), 'no_data')
   }).timeout(60_000)
 
+  test('a version with JP is published only when every portion is approved (D-705)', async ({
+    assert,
+  }) => {
+    const { old } = await twoVersions()
+    const curator = await createStaff(['curriculum'])
+    await loadStaffAccess(curator)
+    await db.from('curriculum_versions').where('id', old.id).update({ kind: 'structure' })
+    const publishable = async () => {
+      const items = await attentionFor(curator)
+      return items.find(({ key }) => key === 'curriculum_publish')?.count
+    }
+    const units = () => db.connection('owner').from('data_review_units')
+    const now = new Date()
+    await createPortion(OLD, 'BIN', { missing_since: now })
+    const waiting = await createPortion(OLD, 'PP', { owner_approved_at: null })
+    assert.equal(await refusal(() => publish(curator, old.id)), 'nothing_approved')
+    await createPortion(OLD, 'MTK')
+    assert.equal(await refusal(() => publish(curator, old.id)), 'jp_not_fully_approved')
+    assert.equal(await publishable(), 0)
+    const stop = { stopped_at: now, stopped_by_id: 1, stop_reason: 'Uji' }
+    await units()
+      .where('key', waiting)
+      .update({ validator_approved_at: now, ...stop })
+    assert.equal(await refusal(() => publish(curator, old.id)), 'jp_not_fully_approved')
+    await units()
+      .where('key', waiting)
+      .update({ stopped_at: null, stopped_by_id: null, stop_reason: null })
+    assert.equal(await publishable(), 1)
+    const published = await publish(curator, old.id)
+    assert.equal(published.signOffNote, 'Disetujui 2 dari 2 bagian saat diterbitkan.')
+  }).timeout(60_000)
+
+  test('publishing makes a rejection urgent when the portion comes into use (§7.3)', async ({
+    assert,
+  }) => {
+    const { old } = await twoVersions()
+    const curator = await createStaff(['curriculum'])
+    const validator = await createStaff(['validator'])
+    const cp = await CurriculumVersion.findByOrFail('code', CP)
+    const codes = { version_codes: [CP, OLD] }
+    const rejected = await createPortion(OLD, 'PP', codes)
+    const accepted = await createPortion(OLD, 'MTK', codes)
+    const unusable = await createPortion(OLD, 'BIN', { ...codes, owner_approved_at: null })
+    for (const key of [rejected, accepted, unusable]) {
+      const { id, fingerprint } = await portionRow(key)
+      const verdict = key === accepted ? 'changes_requested' : 'rejected'
+      await db.connection('owner').table('data_reviews').insert({
+        unit_id: id,
+        round: 1,
+        fingerprint,
+        party: 'validator',
+        verdict,
+        source: 'console',
+        staff_user_id: validator.id,
+        decided_on: '2026-12-01',
+        created_at: new Date(),
+      })
+    }
+    const open = async () => {
+      const rows = await db
+        .connection('owner')
+        .from('data_review_units')
+        .where('rejection_open', true)
+      return rows.map(({ key }) => key)
+    }
+    // Not in use before its topics are published too.
+    await publish(curator, cp.id)
+    assert.deepEqual(await open(), [])
+    await publish(curator, old.id)
+    assert.deepEqual(await open(), [rejected])
+  }).timeout(60_000)
+
   test('an old sign-off is published by the new rule and keeps its record (37)', async ({
     assert,
   }) => {
+    const { old } = await twoVersions()
+    const validator = await createStaff(['validator'])
+    const curator = await createStaff(['curriculum'])
+    await signedOffBefore(old, validator, 'Sudah diperiksa.')
+    assert.equal(await refusal(() => publish(curator, old.id)), 'nothing_approved')
+    await createPortion(OLD, 'PP')
+    const published = await publish(curator, old.id)
+    assert.equal(published.status, 'active')
+    assert.equal(published.signedOffById, validator.id)
+    assert.equal(published.signOffNote, 'Sudah diperiksa.')
+  }).timeout(60_000)
+
+  test('an old sign-off by an importer is not kept (37, D-339)', async ({ assert }) => {
+    const { old } = await twoVersions()
+    const validator = await createStaff(['validator'])
+    const curator = await createStaff(['curriculum'])
+    await signedOffBefore(old, validator, 'Sudah diperiksa.')
+    await recordImport(validator, OLD, { file: 'old.json', changes: 1 })
+    await createPortion(OLD, 'PP')
+    const published = await publish(curator, old.id)
+    assert.isNull(published.signedOffById)
+    assert.equal(published.signOffNote, 'Disetujui 1 dari 1 bagian saat diterbitkan.')
+  }).timeout(60_000)
+
+  test('an old sign-off of other content is not kept (37)', async ({ assert }) => {
     const { old, newFile, profiles } = await twoVersions()
     const validator = await createStaff(['validator'])
     const curator = await createStaff(['curriculum'])
@@ -285,9 +384,9 @@ test.group('Curriculum console | publish, rollback, old sign-offs', (group) => {
     await createPortion(OLD, 'PP')
     const published = await publish(curator, old.id)
     assert.equal(published.status, 'active')
-    assert.equal(published.signedOffById, validator.id)
-    assert.equal(published.signOffNote, 'Sudah diperiksa.')
-    assert.isTrue(changedSinceSignOff(published))
+    assert.isNull(published.signedOffById)
+    assert.equal(published.signOffNote, 'Disetujui 1 dari 1 bagian saat diterbitkan.')
+    assert.isFalse(changedSinceSignOff(published))
   }).timeout(60_000)
 
   test('rollback starts a new round for the portions of the version (36)', async ({ assert }) => {

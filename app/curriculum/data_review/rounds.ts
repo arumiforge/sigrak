@@ -1,6 +1,7 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import DataReviewUnit from '../models/data_review_unit.js'
+import { jpVersions, requiredVersions } from './usage.js'
 
 /**
  * Why a new round starts (§5.4). `reopen` ("Buka lagi tinjauan") keeps
@@ -48,13 +49,21 @@ export function lockUnitsOfVersion(trx: TransactionClientContract, versionCode: 
     .forUpdate()
 }
 
-/** After a rollback: a new round for every portion with the version as a component (§7.3). */
+/**
+ * After a rollback: a new round for every portion with the version as a
+ * component (§7.3), except where it is only the JP of a level that
+ * borrows the portion: the owning level keeps its approvals (D-704).
+ */
 export async function startNewRoundForVersion(
   trx: TransactionClientContract,
   versionCode: string,
   now = DateTime.now()
 ): Promise<DataReviewUnit[]> {
-  const units = await lockUnitsOfVersion(trx, versionCode)
+  const locked = await lockUnitsOfVersion(trx, versionCode)
+  const jp = await jpVersions()
+  const units = locked.filter(
+    ({ level }) => requiredVersions([versionCode], { own: jp.of(level), all: jp.all }).length > 0
+  )
   for (const unit of units) await startNewRound(trx, unit, 'rollback', now)
   return units
 }

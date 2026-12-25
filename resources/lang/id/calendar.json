@@ -179,7 +179,8 @@
     },
     "errors": {
       "file": "Berkas data ini tidak ditemukan.",
-      "not_draft": "Paket ini sudah berlaku atau tidak ditemukan."
+      "not_draft": "Paket ini sudah berlaku atau tidak ditemukan.",
+      "stopped": "Pemilik menghentikan pemakaian data paket ini. Paket bisa diaktifkan setelah Pemilik memilih Pakai lagi di Tinjauan data."
     },
     "problems": {
       "dataset": "jenis data tidak dikenal",

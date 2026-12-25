@@ -7,6 +7,7 @@ import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { staffCan } from '#staff/access'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
+import { openRejections } from '../data_review/in_use.js'
 import { lockUnitsOfVersion, startNewRoundForVersion } from '../data_review/rounds.js'
 import CurriculumVersion, { type VersionMeta } from '../models/curriculum_version.js'
 import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
@@ -21,8 +22,8 @@ import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
  *
  * - The contents are approved per portion in the data review, not per
  *   version. The curriculum role (`curriculum.publish`) publishes a
- *   version once at least one portion that uses it is approved. Its
- *   predecessor (`supersedes_id`) stays active, so the resolver keeps
+ *   version once at least one portion that uses it is approved; one that
+ *   holds JP needs all of them (D-705, until P5-04). Its predecessor (`supersedes_id`) stays active, so the resolver keeps
  *   using it for school years before the new version starts; once a line
  *   has an active version, its unpublished versions are skipped
  *   (PolicyProfileResolver).
@@ -46,6 +47,7 @@ export type ReviewRefusal =
   | 'predecessor_unpublished'
   | 'no_data'
   | 'nothing_approved'
+  | 'jp_not_fully_approved'
   | 'use_data_review'
 
 export class CurriculumReviewRefusedException extends Exception {
@@ -128,6 +130,19 @@ export function publishRefusal(
   return null
 }
 
+/**
+ * Why the portions of a version do not allow publishing; null when they
+ * do. Classes and timetables read the JP of the active version without
+ * asking for approval, so JP needs every portion (D-705, until P5-04).
+ */
+export function portionsRefusal(
+  version: CurriculumVersion,
+  { approved, total }: PortionCounts
+): Extract<ReviewRefusal, 'nothing_approved' | 'jp_not_fully_approved'> | null {
+  if (approved === 0) return 'nothing_approved'
+  return version.kind === 'structure' && approved < total ? 'jp_not_fully_approved' : null
+}
+
 /** How many versions `publish` accepts now, for the console home. */
 export async function publishableCount(): Promise<number> {
   return staffReadTransaction(async (trx) => {
@@ -140,12 +155,15 @@ export async function publishableCount(): Promise<number> {
     const byId = new Map(versions.map((version) => [version.id, version]))
     const units = (await trx
       .from('data_review_units')
-      .where('usable', true)
-      .select('version_codes')) as { version_codes: string[] }[]
-    const approved = new Set(units.flatMap((unit) => unit.version_codes))
+      .whereNull('missing_since')
+      .select('version_codes', 'usable')) as { version_codes: string[]; usable: boolean }[]
+    const countsOf = ({ code }: CurriculumVersion): PortionCounts => {
+      const own = units.filter((unit) => unit.version_codes.includes(code))
+      return { approved: own.filter((unit) => unit.usable).length, total: own.length }
+    }
     return versions.filter(
       (version) =>
-        approved.has(version.code) &&
+        portionsRefusal(version, countsOf(version)) === null &&
         publishRefusal(version, byId.get(version.supersedesId ?? 0) ?? null) === null
     ).length
   })
@@ -188,14 +206,13 @@ export async function publish(staff: StaffUser, versionId: number) {
       approved: units.filter((unit) => unit.usable).length,
       total: units.filter((unit) => unit.missingSince === null).length,
     }
-    if (portions.approved === 0) throw new CurriculumReviewRefusedException('nothing_approved')
+    const notApproved = portionsRefusal(version, portions)
+    if (notApproved) throw new CurriculumReviewRefusedException(notApproved)
 
     const now = DateTime.now()
-    // A sign-off from before the data review keeps its signer, date and note.
-    const note =
-      version.status === 'draft'
-        ? `Disetujui ${portions.approved} dari ${portions.total} bagian saat diterbitkan.`
-        : null
+    const note = signOffStands(version)
+      ? null
+      : `Disetujui ${portions.approved} dari ${portions.total} bagian saat diterbitkan.`
     if (note) {
       version.merge({
         signedOffById: null,
@@ -206,6 +223,7 @@ export async function publish(staff: StaffUser, versionId: number) {
     }
     version.merge({ status: 'active', publishedById: staff.id, publishedAt: now })
     await version.save()
+    await openRejections(trx, version.code)
     await logStaffActivity(
       staff,
       'curriculum.publish',
@@ -256,6 +274,19 @@ export async function rollback(staff: StaffUser, versionId: number) {
     )
     return { version, restored }
   })
+}
+
+/**
+ * Whether a sign-off from before the data review keeps its signer, date
+ * and note: only for the content that person saw, and never for data
+ * they imported themselves (D-339).
+ */
+function signOffStands(version: CurriculumVersion) {
+  return (
+    version.status === 'signed_off' &&
+    !changedSinceSignOff(version) &&
+    !(version.signedOffById !== null && version.importedByIds.includes(version.signedOffById))
+  )
 }
 
 function clearSignOff(version: CurriculumVersion) {

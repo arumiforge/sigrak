@@ -11,6 +11,7 @@ import {
   CurriculumReviewRefusedException,
   isOwnImport,
   portionCountsOf,
+  portionsRefusal,
   publish,
   publishRefusal,
   rollback,
@@ -312,7 +313,7 @@ export default class CurriculumVersionsController {
       // Sign-offs are given per portion now (RS-62 §7.3).
       signOff: false,
       withdraw: signoff && version.status === 'signed_off',
-      publish: portions !== null && portions.approved > 0,
+      publish: portions !== null && portionsRefusal(version, portions) === null,
       rollback: publishAbility && version.status === 'active',
       blocked,
     }

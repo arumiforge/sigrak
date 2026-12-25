@@ -5,7 +5,7 @@ import { defaultCurriculumFiles } from '../data_files.js'
 import DataReview from '../models/data_review.js'
 import DataReviewUnit from '../models/data_review_unit.js'
 import type { VersionMeta } from '../models/curriculum_version.js'
-import type { DataFile } from './files.js'
+import { DataReviewFilesError, type DataFile } from './files.js'
 import type { Portion } from './portion.js'
 import { loadPortions, type PortionSet } from './portions.js'
 import { startNewRound } from './rounds.js'
@@ -17,6 +17,11 @@ const LOCK = 'data_review:sync'
 export interface SyncOptions {
   /** The staff member who prepared the data (`--by`); they cannot decide on it (D-339). */
   staffId?: number
+  /**
+   * Portions the person prepared although they did not change now: portion
+   * keys, or data files, which stand for every portion made from them.
+   */
+  portions?: readonly string[]
   /** The data directory; default `docs/data`. Tests give a copy. */
   root?: string
 }
@@ -28,6 +33,10 @@ export interface SyncReport {
   /** New content, so a new round. */
   changed: string[]
   unchanged: number
+  /** Name the person of `--by` as preparer now. */
+  prepared: string[]
+  /** File portions, new or changed, while nobody was named as preparer (§6). */
+  withoutPreparer: string[]
   /** Got Pemilik's approval from the file (§4.3). */
   approvedFromFile: string[]
   /** Tim Validasi's review became complete after the setting was lowered (§5.1). */
@@ -52,12 +61,14 @@ export interface SyncReport {
  */
 export async function syncDataReview(options: SyncOptions = {}): Promise<SyncReport> {
   const set = await loadPortions(options.root)
-  return db.transaction((trx) => syncPortions(trx, set, options))
+  const named = namedPortions(set, options.portions ?? [])
+  return db.transaction((trx) => syncPortions(trx, set, named, options))
 }
 
 async function syncPortions(
   trx: TransactionClientContract,
   set: PortionSet,
+  named: ReadonlySet<string>,
   options: SyncOptions
 ): Promise<SyncReport> {
   await trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [LOCK])
@@ -74,6 +85,8 @@ async function syncPortions(
     created: [],
     changed: [],
     unchanged: 0,
+    prepared: [],
+    withoutPreparer: [],
     approvedFromFile: [],
     completed: [],
     skipped: [],
@@ -91,6 +104,7 @@ async function syncPortions(
     }
 
     let unit = units.get(portion.key)
+    const fresh = unit?.fingerprint !== portion.fingerprint
     if (!unit) {
       unit = new DataReviewUnit()
       unit.merge({
@@ -99,21 +113,27 @@ async function syncPortions(
         fingerprint: portion.fingerprint,
         contentChangedAt: now,
         round: 1,
-        preparedByIds: options.staffId ? [options.staffId] : [],
+        preparedByIds: [],
       })
+      if (options.staffId) addPreparer(unit, options.staffId)
       await unit.useTransaction(trx).save()
       report.created.push(portion.key)
     } else {
       mergeChanged(unit, factsOf(portion))
       unit.missingSince = null
-      if (unit.fingerprint !== portion.fingerprint) {
+      if (options.staffId && (fresh || named.has(portion.key))) addPreparer(unit, options.staffId)
+      if (fresh) {
         unit.fingerprint = portion.fingerprint
-        unit.preparedByIds = options.staffId ? [options.staffId] : []
         await startNewRound(trx, unit, 'content_changed', now)
         report.changed.push(portion.key)
       } else {
         report.unchanged++
       }
+    }
+
+    if (options.staffId && (fresh || named.has(portion.key))) report.prepared.push(portion.key)
+    if (!options.staffId && fresh && portion.kind !== 'curriculum') {
+      report.withoutPreparer.push(portion.key)
     }
 
     const date = portion.approval?.date
@@ -183,12 +203,31 @@ async function syncPortions(
   return report
 }
 
+/** Nobody is ever removed: who prepared earlier content still knows the portion (D-339). */
+function addPreparer(unit: DataReviewUnit, staffId: number) {
+  if (!unit.preparedByIds.includes(staffId)) unit.preparedByIds = [...unit.preparedByIds, staffId]
+}
+
+/** The keys `--portion` names; a name that matches nothing is an error, before anything is written. */
+function namedPortions({ portions }: PortionSet, names: readonly string[]) {
+  const all = [...portions.values()]
+  return new Set(
+    names.flatMap((name) => {
+      const path = name.replace(/^docs\/data\//, '')
+      const found = all.filter(({ key, sources }) => key === name || sources.includes(path))
+      if (found.length === 0) throw new DataReviewFilesError(`${name}: no such portion or file`)
+      return found.map(({ key }) => key)
+    })
+  )
+}
+
 function countsOf(report: SyncReport) {
   return {
     total: report.total,
     created: report.created.length,
     changed: report.changed.length,
     unchanged: report.unchanged,
+    prepared: report.prepared.length,
     approved_from_file: report.approvedFromFile.length,
     completed: report.completed.length,
     skipped: report.skipped.length,
@@ -292,6 +331,13 @@ export function syncSummary(
     lines.push({
       level: 'warning',
       message: `${key}: the file names Tim Validasi SIGRAK; their verdict only comes from the console`,
+    })
+  }
+  const unnamed = report.withoutPreparer.length
+  if (unnamed > 0) {
+    lines.push({
+      level: 'warning',
+      message: `${unnamed} file portion(s) new or changed without --by, so nobody is kept from deciding on their own data (D-339): ${report.withoutPreparer.slice(0, 5).join(', ')}${unnamed > 5 ? ', …' : ''}. Name the preparer with data-review:sync --by <email> --portion <key or path>`,
     })
   }
   for (const text of report.uncovered) {

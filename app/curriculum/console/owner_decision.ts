@@ -3,6 +3,8 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import CurriculumVersion from '../models/curriculum_version.js'
 import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
+import { DataReviewFilesError } from '../data_review/files.js'
+import { openRejections } from '../data_review/in_use.js'
 import { syncDataReview } from '../data_review/sync.js'
 import { changedSinceSignOff, fingerprintOf } from './review.js'
 
@@ -44,6 +46,16 @@ export type OwnerDecisionOutcome =
 
 export type OwnerDecisionReport = { code: string; outcome: OwnerDecisionOutcome }[]
 
+/** The versions are published (`report`), but the portions could not follow the files. */
+export class PublishedWithoutSyncException extends DataReviewFilesError {
+  constructor(
+    readonly report: OwnerDecisionReport,
+    cause: DataReviewFilesError
+  ) {
+    super(cause.message, { cause })
+  }
+}
+
 async function log(
   trx: TransactionClientContract,
   action: string,
@@ -60,7 +72,9 @@ async function log(
   })
 }
 
-export async function publishImportedVersions(): Promise<OwnerDecisionReport> {
+export async function publishImportedVersions(
+  options: { root?: string } = {}
+): Promise<OwnerDecisionReport> {
   const report: OwnerDecisionReport = []
   for (const code of OWNER_DECISION_VERSIONS) {
     const outcome = await db.transaction(async (trx): Promise<OwnerDecisionOutcome> => {
@@ -94,12 +108,18 @@ export async function publishImportedVersions(): Promise<OwnerDecisionReport> {
       }
       version.merge({ status: 'active', publishedById: null, publishedAt: now })
       await version.save()
+      await openRejections(trx, version.code)
       await log(trx, 'curriculum.publish', version, { signed_off_by: version.signedOffById })
       return 'published'
     })
     report.push({ code, outcome })
   }
   PolicyProfileResolver.clearCache()
-  await syncDataReview()
+  try {
+    await syncDataReview({ root: options.root })
+  } catch (error) {
+    if (!(error instanceof DataReviewFilesError)) throw error
+    throw new PublishedWithoutSyncException(report, error)
+  }
   return report
 }

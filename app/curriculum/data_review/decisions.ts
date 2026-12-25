@@ -9,8 +9,8 @@ import DataReview, { type ReviewVerdict } from '../models/data_review.js'
 import DataReviewRemark from '../models/data_review_remark.js'
 import DataReviewUnit from '../models/data_review_unit.js'
 import { completeChecklist } from './checklists.js'
-import { deactivatePackage, isInUse, reactivatePackage } from './in_use.js'
-import { activeHolders, isOwnData, isOwner, mayReview, type Holder } from './people.js'
+import { deactivatePackage, isInUse, lockForResume, reactivatePackage } from './in_use.js'
+import { activeHolders, decidedFor, isOwnData, isOwner, mayReview, type Holder } from './people.js'
 import { WHOLE_PORTION, type Portion } from './portion.js'
 import { currentPortion } from './portions.js'
 import { lockUnit, startNewRound } from './rounds.js'
@@ -40,11 +40,13 @@ export type DataReviewRefusal =
   | 'checklist_incomplete'
   | 'remarks_required'
   | 'unknown_part'
+  | 'other_party'
   | 'already_approved'
   | 'cannot_stop'
   | 'not_stopped'
   | 'no_open_rejection'
   | 'package_conflict'
+  | 'not_approved'
   | 'missing'
 
 export class DataReviewRefusedException extends Exception {
@@ -94,6 +96,15 @@ export function contentRefusal(unit: DataReviewUnit, portion: Portion | null): R
   return portion?.fingerprint === unit.fingerprint ? null : 'out_of_sync'
 }
 
+/** Why "Pakai lagi" is refused; its package may not give schools content nobody approved (D-703). */
+export function resumeRefusal(unit: DataReviewUnit): Refusal {
+  if (unit.missingSince) return 'missing'
+  if (!unit.stoppedAt) return 'not_stopped'
+  return unit.stoppedPackage && !unit.ownerApprovedAt && !unit.validatorApprovedAt
+    ? 'not_approved'
+    : null
+}
+
 function refuse(reason: Refusal, values?: { name?: string }): asserts reason is null {
   if (reason) throw new DataReviewRefusedException(reason, values)
 }
@@ -105,10 +116,10 @@ function requireThat(allowed: boolean): asserts allowed {
 type Work = (trx: TransactionClientContract, unit: DataReviewUnit) => Promise<void>
 
 /** Runs a change on the locked portion as staff; a portion that does not exist is a 404. */
-async function change(staff: StaffUser, unitId: number, work: Work) {
+async function change(staff: StaffUser, unitId: number, work: Work, lock = lockUnit) {
   return staffTransaction(
     async (trx) => {
-      const unit = await lockUnit(trx, unitId)
+      const unit = await lock(trx, unitId)
       await work(trx, unit)
       return unit
     },
@@ -161,6 +172,7 @@ export async function claim(staff: StaffUser, unitId: number) {
   return change(staff, unitId, async (trx, unit) => {
     refuse(contentRefusal(unit, portion))
     refuse((await isOwnData(trx, staff, unit)) ? 'own_data' : null)
+    refuse((await decidedFor(trx, staff, unit, 'owner')) ? 'other_party' : null)
     if (unit.claimedById === staff.id) return
     const holder = await holderOf(trx, unit)
     refuse(holder ? 'held_by_other' : null, { name: holder?.name })
@@ -195,6 +207,7 @@ export async function decide(staff: StaffUser, unitId: number, input: DecisionIn
   return change(staff, unitId, async (trx, unit) => {
     checkSeen(unit, portion, input)
     refuse((await isOwnData(trx, staff, unit)) ? 'own_data' : null)
+    refuse((await decidedFor(trx, staff, unit, 'owner')) ? 'other_party' : null)
     if (unit.claimedById !== staff.id) {
       const holder = await holderOf(trx, unit)
       refuse(holder ? 'held_by_other' : 'not_holder', { name: holder?.name })
@@ -278,6 +291,7 @@ export async function ownerApprove(staff: StaffUser, unitId: number, input: Seen
   return change(staff, unitId, async (trx, unit) => {
     checkSeen(unit, portion, input)
     refuse((await isOwnData(trx, staff, unit)) ? 'own_data' : null)
+    refuse((await decidedFor(trx, staff, unit, 'validator')) ? 'other_party' : null)
     refuse(unit.ownerApprovedAt ? 'already_approved' : null)
     const now = DateTime.now()
     await DataReview.create(
@@ -325,15 +339,15 @@ export async function stop(staff: StaffUser, unitId: number, reason: string) {
 /** "Pakai lagi": ends a stop; its package becomes active only when the stop had taken it away. */
 export async function resume(staff: StaffUser, unitId: number) {
   requireThat(isOwner(staff))
-  return change(staff, unitId, async (trx, unit) => {
-    refuse(unit.missingSince ? 'missing' : null)
-    refuse(unit.stoppedAt ? null : 'not_stopped')
+  const work: Work = async (trx, unit) => {
+    refuse(resumeRefusal(unit))
     const code = unit.stoppedPackage
     refuse((await reactivatePackage(trx, unit)) ? null : 'package_conflict')
     unit.merge({ stoppedAt: null, stoppedById: null, stopReason: null, stoppedPackage: null })
     await save(trx, unit)
     await log(trx, staff, 'resume', unit, code ? { package: code } : {})
-  })
+  }
+  return change(staff, unitId, work, lockForResume)
 }
 
 /** "Tunggu perbaikan": closes the urgent item; use and the state stay. */

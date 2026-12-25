@@ -50,6 +50,6 @@ export async function waitingWork(staff: StaffUser): Promise<WaitingWork[]> {
           item('held_by_you', ({ holder }) => holder?.id === staff.id),
         ]
       : []),
-    ...(fixer ? [item('to_fix', (row) => inTab(row, 'perbaikan'))] : []),
+    ...(fixer ? [item('to_fix', (row) => inTab(row, 'perbaikan') || inTab(row, 'ditolak'))] : []),
   ]
 }

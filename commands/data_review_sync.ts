@@ -2,12 +2,13 @@ import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
 /**
- * `node ace data-review:sync [--by <staff email>]` (RS-62;
+ * `node ace data-review:sync [--by <staff email> [--portion <key or path>]…]` (RS-62;
  * docs/drafts/data-validation-flow.md §4.2): brings the portions Tim
  * Validasi reviews in line with the data files. Idempotent.
  * `curriculum:import` and `curriculum:publish-imported` end with the
- * same sync. `--by` names who prepared the data, so that person cannot
- * decide on it (D-339).
+ * same sync. `--by` names who prepared the new and changed portions, so
+ * that person cannot decide on them (D-339); `--portion` names portions
+ * that did not change. A `--by` that recorded nobody fails.
  */
 export default class DataReviewSync extends BaseCommand {
   static commandName = 'data-review:sync'
@@ -21,6 +22,11 @@ export default class DataReviewSync extends BaseCommand {
     description: 'Email of the staff member who prepared the data (they cannot decide on it)',
   })
   declare by?: string
+
+  @flags.array({
+    description: 'With --by: a portion key or data file that person prepared earlier (repeatable)',
+  })
+  declare portion?: string[]
 
   @flags.string({ description: 'Data directory (default: docs/data)' })
   declare root?: string
@@ -38,6 +44,11 @@ export default class DataReviewSync extends BaseCommand {
     const { DataReviewFilesError } = await import('../app/curriculum/data_review/files.js')
     const { syncDataReview, syncSummary } = await import('../app/curriculum/data_review/sync.js')
 
+    if (this.portion?.length && !this.by) {
+      this.logger.error('--portion needs --by: whose data is it?')
+      this.exitCode = 1
+      return
+    }
     const staff = this.by
       ? await StaffUser.findBy('email', this.by.trim().toLowerCase())
       : undefined
@@ -47,8 +58,18 @@ export default class DataReviewSync extends BaseCommand {
       return
     }
     try {
-      const report = await syncDataReview({ staffId: staff?.id, root: this.root })
+      const report = await syncDataReview({
+        staffId: staff?.id,
+        portions: this.portion,
+        root: this.root,
+      })
       for (const { level, message } of syncSummary(report)) this.logger[level](message)
+      if (staff && report.prepared.length === 0) {
+        this.logger.error(
+          `--by ${staff.email} recorded nobody: no portion is new or changed. Name the portions with --portion <key or path>`
+        )
+        this.exitCode = 1
+      }
     } catch (error) {
       if (!(error instanceof DataReviewFilesError)) throw error
       this.logger.error(error.message)

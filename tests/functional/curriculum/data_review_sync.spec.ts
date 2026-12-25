@@ -143,6 +143,50 @@ test.group('Data review | sync', (group) => {
     assert.equal(await valueOf(MTK_A, 'round'), 3)
   })
 
+  test("a CP entry's own fields are part of its portions", async ({ assert }) => {
+    const path = 'curriculum/cp-umum-sd-bskap-046-2025.json'
+    await syncDataReview({ root })
+    const seni = await currentPortion('curriculum:SIGRAK-SD-2026-R1:SB:A', root)
+    assert.isTrue(seni!.parts.some(({ kind }) => kind === 'cp_entry'))
+    await editData(root, path, (data) => {
+      data.subjects.find((entry: any) => entry.art_branch).art_branch = 'uji'
+    })
+    await recordImported(root)
+    const report = await syncDataReview({ root })
+    assert.include(report.changed, 'curriculum:SIGRAK-SD-2026-R1:SB:A')
+    assert.isTrue(report.changed.every((key) => key.includes(':SB:')))
+    // A field nobody knows yet counts too, for every phase of the entry.
+    await editData(root, path, (data) => {
+      data.subjects.find((entry: any) => entry.subject_code === 'MTK').catatan_baru = 'uji'
+    })
+    await recordImported(root)
+    const next = await syncDataReview({ root })
+    assert.sameMembers(
+      next.changed,
+      ['A', 'B', 'C'].map((phase) => `curriculum:SIGRAK-SD-2026-R1:MTK:${phase}`)
+    )
+  })
+
+  test('lists what no portion covers of the MI and MTs allocation files (§3.1)', async ({
+    assert,
+  }) => {
+    const { uncovered } = await loadPortions(root)
+    for (const file of ['mi', 'mts']) {
+      const path = `curriculum/${file}-allocation-kma-1503-2025.json`
+      for (const rest of ['units', 'rules', 'grades, totals', 'notes, muatan_lokal']) {
+        assert.isTrue(
+          uncovered.some((line) => line.startsWith(`${path}: ${rest}`)),
+          `${path}: ${rest}`
+        )
+      }
+      // Review keys and what the JP rows carry are no content nobody sees.
+      assert.isFalse(
+        uncovered.some((line) => /: (verification|status|task|grades)$/.test(line)),
+        path
+      )
+    }
+  })
+
   test('ignores formatting and review keys, not a row status (5)', async ({ assert }) => {
     await syncDataReview({ root })
     await editData(root, GENERAL, (data) => {
@@ -327,14 +371,27 @@ test.group('Data review | sync', (group) => {
     const units = await db.transaction((trx) => startNewRoundForVersion(trx, version))
     assert.includeMembers(
       units.map(({ key }) => key),
-      [MTK_A, FIK_A]
+      [FIK_A]
     )
-    assert.isTrue(units.every(({ versionCodes }) => versionCodes.includes(version)))
-    // The old date in the file does not approve it again (36).
-    await syncDataReview({ root })
+    assert.isTrue(units.every(({ level }) => level === 'mi'))
+    // SD keeps its approval when only MI's own JP goes back to draft (D-704).
     unit = await unitOf(MTK_A)
-    assert.equal(unit.round, 3)
-    assert.isNull(unit.ownerApprovedAt)
+    assert.include(unit.versionCodes, version)
+    assert.equal(unit.round, 2)
+    assert.isNotNull(unit.ownerApprovedAt)
+
+    // The owning level's JP, and the topics, start a new round.
+    for (const [index, code] of [
+      'STRUKTUR-SD-PERMENDIKDASMEN-13-2025',
+      'SIGRAK-SD-2026-R1',
+    ].entries()) {
+      await db.transaction((trx) => startNewRoundForVersion(trx, code))
+      // The old date in the file does not approve it again (36).
+      await syncDataReview({ root })
+      unit = await unitOf(MTK_A)
+      assert.equal(unit.round, 3 + index, code)
+      assert.isNull(unit.ownerApprovedAt)
+    }
   })
 
   test('a fix request keeps a review open, also when the needed number was reached (§5.1)', async ({
@@ -391,6 +448,79 @@ test.group('Data review | sync', (group) => {
     const logs = await db.from('staff_activity_logs').where('action', 'data_review.sync')
     assert.lengthOf(logs, 2)
     assert.include(logs[1].changes, { completed: 1, changed: 0 })
+  })
+
+  test('who prepared a portion is added and never removed (§6, D-339)', async ({ assert }) => {
+    const [first, second, third] = [await createStaff(), await createStaff(), await createStaff()]
+    await syncDataReview({ root, staffId: first.id })
+    await editData(root, GENERAL, (data) => {
+      subject(data, 'MTK').topics.find((topic: any) => topic.phase === 'A').title = 'Judul baru'
+    })
+    await recordImported(root)
+    const report = await syncDataReview({ root, staffId: second.id })
+    assert.deepEqual(report.prepared, [MTK_A])
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [first.id, second.id])
+    assert.deepEqual(await valueOf(FIK_A, 'preparedByIds'), [first.id])
+    await syncDataReview({ root })
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [first.id, second.id])
+
+    // Unchanged portions by key, or by a data file with or without its folder.
+    const named = await syncDataReview({
+      root,
+      staffId: third.id,
+      portions: [FIK_A, `docs/data/${FACET}`],
+    })
+    assert.sameMembers(named.prepared, [FIK_A, `file:${FACET}`])
+    assert.deepEqual(await valueOf(FIK_A, 'preparedByIds'), [first.id, third.id])
+    assert.deepEqual(await valueOf(`file:${FACET}`, 'preparedByIds'), [first.id, third.id])
+    assert.equal(await valueOf(FIK_A, 'round'), 1)
+    await syncDataReview({ root, staffId: third.id, portions: [FIK_A] })
+    assert.deepEqual(await valueOf(FIK_A, 'preparedByIds'), [first.id, third.id])
+  })
+
+  test('data-review:sync fails when --by recorded nobody, and warns without it (§6)', async ({
+    assert,
+    cleanup,
+  }) => {
+    ace.ui.switchMode('raw')
+    cleanup(() => ace.ui.switchMode('normal'))
+    const staff = await createStaff()
+    const run = async (...flags: string[]) => {
+      ace.ui.logger.flushLogs()
+      const command = await ace.create(DataReviewSync, ['--root', root, ...flags])
+      await command.exec()
+      return {
+        code: command.exitCode,
+        output: ace.ui.logger
+          .getLogs()
+          .map(({ message }) => message)
+          .join('\n'),
+      }
+    }
+    const by = ['--by', staff.email]
+    const warning = /file portion\(s\) new or changed without --by/
+    const first = await run()
+    assert.equal(first.code, 0)
+    assert.match(first.output, warning)
+    const again = await run()
+    assert.notMatch(again.output, warning)
+
+    const nobody = await run(...by)
+    assert.equal(nobody.code, 1)
+    assert.include(nobody.output, 'recorded nobody')
+    const named = await run(...by, '--portion', MTK_A, '--portion', FACET)
+    assert.equal(named.code, 0, named.output)
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [staff.id])
+    assert.deepEqual(await valueOf(`file:${FACET}`, 'preparedByIds'), [staff.id])
+
+    for (const wrong of [
+      [...by, '--portion', 'curriculum:LAIN:MTK:A'],
+      ['--portion', MTK_A],
+      ['--by', 'tidak-ada@uji.test'],
+    ]) {
+      const { code } = await run(...wrong)
+      assert.equal(code, 1, wrong.join(' '))
+    }
   })
 })
 

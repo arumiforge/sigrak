@@ -2,6 +2,7 @@ import type { Assert } from '@japa/assert'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
+import StaffUser from '#models/staff_user'
 import type { StaffRole } from '#staff/roles'
 import { loadStaffAccess, StaffForbiddenException } from '#staff/access'
 import { attentionFor } from '#staff/console_home'
@@ -29,6 +30,8 @@ import {
 } from '../../../app/curriculum/data_review/decisions.js'
 import { detailPage, listPage } from '../../../app/curriculum/data_review/pages.js'
 import { waitingWork } from '../../../app/curriculum/data_review/waiting_work.js'
+import { subjectUsage, subjectUsages } from '../../../app/curriculum/data_review/usage.js'
+import { publish } from '../../../app/curriculum/console/review.js'
 import { createRealPortion } from './data_review_fixtures.js'
 
 /**
@@ -37,6 +40,8 @@ import { createRealPortion } from './data_review_fixtures.js'
  */
 
 const MTK_A = 'curriculum:SIGRAK-SD-2026-R1:MTK:A'
+const BIN_A = 'curriculum:SIGRAK-SD-2026-R1:BIN:A'
+const SMP_MTK = 'curriculum:SIGRAK-SMP-2026-R1:MTK:D'
 const BIG_SD = 'curriculum:SIGRAK-SD-2026-R1:BIG:B'
 const FIK_A = 'curriculum:SIGRAK-MI-2026-R1:FIK:A'
 const NATIONAL = 'file:calendar/national-holidays-2026-2027.json'
@@ -427,6 +432,80 @@ test.group('Data review | Tim Validasi', (group) => {
     await assertForbidden(assert, reopen(admin, id))
   })
 
+  test('one person never decides for both parties, also after a change of role (§6)', async ({
+    assert,
+  }) => {
+    const id = await createRealPortion(MTK_A)
+    const other = await createRealPortion(FIK_A)
+    const switched = async (staff: Awaited<ReturnType<typeof person>>, role: StaffRole) => {
+      await db
+        .connection('owner')
+        .from('staff_role_assignments')
+        .where('staff_user_id', staff.id)
+        .update({ role })
+      const fresh = await StaffUser.findOrFail(staff.id)
+      await loadStaffAccess(fresh)
+      return fresh
+    }
+    const first = await person(['validator'])
+    await review(first, id, askFix)
+    const asOwner = await switched(first, 'owner')
+    await assertRefused(assert, ownerApprove(asOwner, id, await seen(id)), 'other_party')
+    const page = await detailPage(asOwner, id)
+    assert.isFalse(page.can.ownerApprove)
+    assert.include(page.blocked, 'other_party')
+    // In a new round the old verdict no longer counts.
+    await reopen(asOwner, id)
+    await ownerApprove(asOwner, id, await seen(id))
+
+    const pemilik = await person(['owner'])
+    await ownerApprove(pemilik, other, await seen(other))
+    // The approval stays through "Buka lagi tinjauan", so it still counts.
+    await reopen(pemilik, other)
+    const asValidator = await switched(pemilik, 'validator')
+    await assertRefused(assert, claim(asValidator, other), 'other_party')
+    await DataReviewUnit.query(owner())
+      .where('id', other)
+      .update({ claimed_by_id: asValidator.id, claimed_at: new Date() })
+    const decision = { ...(await seen(other)), ...approve }
+    await assertRefused(assert, decide(asValidator, other, decision), 'other_party')
+    assert.isNull(await valueOf(other, 'validatorApprovedAt'))
+  })
+
+  test('an SMP portion is decided while its versions are not imported (10)', async ({ assert }) => {
+    const id = await createRealPortion(SMP_MTK, {}, 'draft')
+    const staff = await person(['validator'])
+    await review(staff, id, approve)
+    assert.isTrue(await valueOf(id, 'usable'))
+    const input = { schoolYear: '2026/2027', region: null, grade: 7, subjectCode: 'MTK' }
+    assert.deepEqual(await subjectUsage({ ...input, level: 'smp' }, db.connection('owner')), {
+      usable: false,
+      reason: 'version_not_active',
+    })
+  })
+
+  test('after a partial publish the other portions stay not approved (33)', async ({ assert }) => {
+    await createRealPortion(MTK_A, { owner_approved_at: new Date() })
+    await createRealPortion(BIN_A)
+    const topics = 'SIGRAK-SD-2026-R1'
+    const versions = () => db.connection('owner').from('curriculum_versions')
+    await versions()
+      .where('code', topics)
+      .update({
+        status: 'draft',
+        published_at: null,
+        meta: JSON.stringify({ files: { 'uji.json': { sha256: 'x' } } }),
+      })
+    const { id } = await versions().where('code', topics).first()
+    await publish(await person(['curriculum']), Number(id))
+    const usages = await subjectUsages(
+      { schoolYear: '2026/2027', level: 'sd', region: null, grade: 1 },
+      db.connection('owner')
+    )
+    assert.deepEqual(usages.get('MTK'), { usable: true })
+    assert.deepEqual(usages.get('BIN'), { usable: false, reason: 'not_approved' })
+  })
+
   test('a portion that is gone from the files is only read', async ({ assert }) => {
     const id = await createRealPortion(MTK_A, { missing_since: new Date() })
     const staff = await person(['validator'])
@@ -587,6 +666,41 @@ test.group('Data review | Pemilik', (group) => {
   })
 })
 
+test.group('Data review | log', (group) => {
+  group.each.setup(clean)
+
+  test('a change without its log row is undone (43)', async ({ assert, cleanup }) => {
+    const id = await createRealPortion(MTK_A, { owner_approved_at: new Date() })
+    const staff = await person(['validator'])
+    const pemilik = await person(['owner'])
+    await claim(staff, id)
+    const decision = { ...(await seen(id)), ...reject }
+    const before = await db.connection('owner').from('data_review_units').where('id', id).first()
+
+    const table = 'ALTER TABLE staff_activity_logs'
+    cleanup(() =>
+      db.connection('owner').rawQuery(`${table} DROP CONSTRAINT IF EXISTS uji_log_gagal`)
+    )
+    await db
+      .connection('owner')
+      .rawQuery(
+        `${table} ADD CONSTRAINT uji_log_gagal CHECK (action NOT LIKE 'data\\_review.%') NOT VALID`
+      )
+    for (const work of [
+      () => decide(staff, id, decision),
+      () => release(staff, id),
+      () => stop(pemilik, id, 'Uji'),
+      () => reopen(pemilik, id),
+    ]) {
+      await assert.rejects(work, /uji_log_gagal/)
+    }
+    const after = await db.connection('owner').from('data_review_units').where('id', id).first()
+    assert.deepEqual(after, before)
+    assert.lengthOf(await reviewsOf(id), 0)
+    assert.lengthOf(await DataReviewRemark.query(owner()), 0)
+  })
+})
+
 test.group('Data review | packages of schools', (group) => {
   group.each.setup(clean)
   group.each.setup(async () => {
@@ -644,6 +758,93 @@ test.group('Data review | packages of schools', (group) => {
     assert.equal(row.changes.package, REGION_PACKAGE)
   })
 
+  /** A second school year of national holidays, which shares the package; not in docs/data. */
+  async function secondYear(id: number, fields: Record<string, unknown> = {}) {
+    const units = () => db.connection('owner').from('data_review_units')
+    const row = await units().where('id', id).first()
+    delete row.id
+    delete row.usable
+    const path = 'calendar/national-holidays-2027-2028.json'
+    const [copy] = await db
+      .connection('owner')
+      .table('data_review_units')
+      .insert({ ...row, key: `file:${path}`, source_path: path, ...fields })
+      .returning('id')
+    return Number(copy.id)
+  }
+  const stopped = { stopped_at: new Date(), stopped_by_id: 1, stop_reason: 'Uji' }
+
+  test('content nobody approved does not reach schools through "Pakai lagi"', async ({
+    assert,
+  }) => {
+    const pemilik = await person(['owner'])
+    const id = await createRealPortion(REGION, { owner_approved_at: new Date() })
+    const packageId = await packageFor(REGION_PACKAGE, 'active', true)
+    await stop(pemilik, id, 'Uji')
+    // As new content does: the stop stays, the approval goes.
+    await DataReviewUnit.query(owner()).where('id', id).update({ owner_approved_at: null })
+    await assertRefused(assert, resume(pemilik, id), 'not_approved')
+    assert.equal(await statusOf(packageId), 'draft')
+    const { can, blocked } = await detailPage(pemilik, id)
+    assert.isFalse(can.resume)
+    assert.include(blocked, 'not_approved')
+    await ownerApprove(pemilik, id, await seen(id))
+    await resume(pemilik, id)
+    assert.equal(await statusOf(packageId), 'active')
+  })
+
+  test('a shared package waits for the other stop, not for one gone from the files', async ({
+    assert,
+  }) => {
+    const pemilik = await person(['owner'])
+    const first = await createRealPortion(NATIONAL, { owner_approved_at: new Date() })
+    const second = await secondYear(first, stopped)
+    const packageId = await packageFor(NATIONAL_PACKAGE_CODE, 'active')
+    await stop(pemilik, first, 'Uji')
+    await resume(pemilik, first)
+    assert.equal(await statusOf(packageId), 'draft')
+    assert.equal(await valueOf(second, 'stoppedPackage'), NATIONAL_PACKAGE_CODE)
+    await resume(pemilik, second)
+    assert.equal(await statusOf(packageId), 'active')
+
+    await stop(pemilik, first, 'Uji')
+    await DataReviewUnit.query(owner())
+      .where('id', second)
+      .update({ ...stopped, missing_since: new Date() })
+    await resume(pemilik, first)
+    assert.equal(await statusOf(packageId), 'active')
+    assert.isNull(await valueOf(second, 'stoppedPackage'))
+  })
+
+  test('two people who end stops of one package do not lock each other out', async ({ assert }) => {
+    const pemilik = await person(['owner'])
+    const first = await createRealPortion(NATIONAL, { owner_approved_at: new Date(), ...stopped })
+    const second = await secondYear(first)
+    const row = (trx: any, id: number) => trx.from('data_review_units').where('id', id)
+    let ended: Promise<unknown> | undefined
+    await db.connection('owner').transaction(async (trx) => {
+      await row(trx, first).forUpdate()
+      ended = resume(pemilik, second)
+      ended.catch(() => {})
+      // Wait until the resume stands in the queue behind this transaction.
+      for (let tries = 0; ; tries++) {
+        const { rows } = await trx.rawQuery(
+          `SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND pg_backend_pid() = ANY(pg_blocking_pids(pid))`
+        )
+        if (rows.length > 0) break
+        if (tries > 200) throw new Error('The resume does not wait for the first portion')
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      // It holds nothing yet, so whoever has the first row can take the second.
+      const [free] = await row(trx, second).forUpdate().noWait()
+      assert.equal(Number(free.id), second)
+    })
+    await ended
+    assert.isNull(await valueOf(second, 'stoppedAt'))
+    assert.isNotNull(await valueOf(first, 'stoppedAt'))
+  })
+
   test('a package that another one replaced stays off, and so does the stop', async ({
     assert,
   }) => {
@@ -687,8 +888,9 @@ test.group('Data review | waiting work and rights', (group) => {
       { key: 'validator_review', count: 1, urgent: false, ownScope: 1 },
       { key: 'held_by_you', count: 1, urgent: false },
     ])
-    assert.deepEqual(await counts(await person(['admin'])), [['to_fix', 1, false]])
-    assert.deepEqual(await counts(await person(['content'])), [['to_fix', 1, false]])
+    // The fix request and the rejection.
+    assert.deepEqual(await counts(await person(['admin'])), [['to_fix', 2, false]])
+    assert.deepEqual(await counts(await person(['content'])), [['to_fix', 2, false]])
     assert.deepEqual(await waitingWork(await person(['curriculum'])), [])
     assert.deepEqual(await waitingWork(await person(['support'])), [])
   })

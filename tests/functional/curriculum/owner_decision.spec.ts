@@ -98,4 +98,24 @@ test.group('Curriculum | owner decision D-482', (group) => {
     assert.equal(target.status, 'draft')
     assert.isNull(target.signedOffAt)
   })
+
+  test('tells what it published when the data review cannot be synced', async ({
+    assert,
+    cleanup,
+  }) => {
+    await seedImportedVersions()
+    ace.ui.switchMode('raw')
+    cleanup(() => ace.ui.switchMode('normal'))
+    ace.ui.logger.flushLogs()
+    const command = await ace.exec('curriculum:publish-imported', ['--root', '/tidak-ada'])
+    command.assertFailed()
+    const output = ace.ui.logger
+      .getLogs()
+      .map(({ message }) => message)
+      .join('\n')
+    for (const code of OWNER_DECISION_VERSIONS) assert.include(output, `${code}: published`)
+    assert.include(output, 'Data review not synced')
+    const versions = await CurriculumVersion.query()
+    assert.isTrue(versions.every((version) => version.status === 'active'))
+  })
 })

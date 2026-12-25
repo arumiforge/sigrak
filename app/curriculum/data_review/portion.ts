@@ -5,6 +5,7 @@ import type { DataReviewKind } from '../models/data_review_unit.js'
 
 export type PartKind =
   | 'subject'
+  | 'cp_entry'
   | 'cp_element'
   | 'cp_phase'
   | 'cp_outcome'
