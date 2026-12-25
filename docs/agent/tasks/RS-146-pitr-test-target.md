@@ -18,7 +18,7 @@
 ## Facts
 
 - On 2026-12-25 the test failed in five of five runs with "PITR mismatch": the restored `generations` table has exactly one row fewer than expected, also on code without other changes.
-- **Cause, confirmed.** The target (`clock_timestamp()`) and the row count come from two `psql` calls about 0.1 s apart, while the writer commits a row about every 0.23 s. A row committed between the two is counted but lies after the target. It is a race, so the old test also passes at times.
+- **Cause, confirmed.** The target (`clock_timestamp()`) and the row count come from two `psql` calls about 0.1 s apart, while the writer commits a row about every 0.23 s. A row committed between the two is counted but lies after the target. It is a race, so the old test also passes at times. Here it missed in about a quarter of the tries; why it hit five of five in the earlier runs was not measured (a longer gap between the two calls on a busier machine would do it).
 - **Measured** on 2026-12-25 with a temporary copy of the test (`track_commit_timestamp = on`; one server, 18 targets, each restored from S3 and compared row by row with the live table):
 
 | How target and count were taken | Targets | Count one too high | Rows lost or extra in the restore |
@@ -37,7 +37,7 @@ Take both values in one transaction that holds `LOCK TABLE generations IN SHARE 
 
 ## Read first
 
-- `deploy/backup/test/local-test.sh`: the writer (line 198), the target (line 256 on), the restore check (line 321 on)
+- `deploy/backup/test/local-test.sh`: the sections "Continuous writes", "Point-in-time target" and "point-in-time restore"
 - `docs/agent/decisions/process.md`: D-541, D-542
 
 ## Output
