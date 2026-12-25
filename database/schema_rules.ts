@@ -79,6 +79,16 @@ export default {
       },
     },
     // Custom pupil columns (RS-91): the value is plain text, not the settings JSON above.
+    // The app role may not write `created_at` (D-696): no autoCreate, the default fills it.
+    student_data_logs: {
+      columns: {
+        created_at: {
+          tsType: 'DateTime',
+          imports: [{ source: 'luxon', namedImports: ['DateTime'] }],
+          decorators: [{ name: '@column.dateTime' }],
+        },
+      },
+    },
     student_custom_values: {
       columns: {
         value: { tsType: 'string', decorators: [{ name: '@column' }] },

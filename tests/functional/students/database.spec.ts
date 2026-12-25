@@ -7,7 +7,9 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import testUtils from '@adonisjs/core/services/test_utils'
 import type School from '#models/school'
 import Student from '#models/student'
-import { assertRlsHides, asSchool, createTwoSchools } from '#tests/tenancy'
+import StudentDataLog from '#models/student_data_log'
+import StudentMovement from '#models/student_movement'
+import { assertRlsHides, asSchool, createMember, createTwoSchools } from '#tests/tenancy'
 import { SchoolContext } from '#tenancy/school_context'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 
@@ -86,6 +88,34 @@ function enrollmentRow(
   }
 }
 
+/** A draft of one kind with the columns that kind needs, and no others. */
+function movementRow(
+  school: School,
+  studentId: number,
+  kind: 'enter' | 'leave' | 'move' | 'wrong_input' | 'delete',
+  values: Record<string, unknown> = {}
+) {
+  return {
+    public_id: randomUUID(),
+    school_id: school.id,
+    student_id: studentId,
+    kind,
+    ...(kind === 'enter' || kind === 'move' || kind === 'leave'
+      ? { effective_on: '2026-07-13' }
+      : {}),
+    ...(kind === 'leave' ? { reason: 'left' } : {}),
+    ...(kind === 'delete' ? { reason: 'never_placed' } : {}),
+    created_at: now(),
+    updated_at: now(),
+    ...values,
+  }
+}
+
+/** The columns of a draft that took effect. */
+function applied(values: Record<string, unknown> = {}) {
+  return { status: 'applied', submitted_at: now(), applied_at: now(), ...values }
+}
+
 /** A school with a 2026/2027 year, class 4A and one pupil. */
 async function seedSchool(school: School) {
   const yearId = await createYear(school)
@@ -150,6 +180,12 @@ function namesSeededYear(error: { message?: string; detail?: string }) {
   return text.includes('2026-07-01') || text.includes('2027-06-30')
 }
 
+/** Rows in a table, whatever the school. */
+async function countRows(table: string) {
+  const [{ total }] = await owner().from(table).count('* as total')
+  return Number(total)
+}
+
 const CHECK = '23514'
 const EXCLUSION = '23P01'
 const UNIQUE = '23505'
@@ -157,6 +193,7 @@ const FOREIGN_KEY = '23503'
 const RESTRICT = '23001'
 const PRIVILEGE = '42501'
 const RLS_CHECK = '42501'
+const INVALID_PARAMETER = '22023'
 
 test.group('Students | row-level security', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
@@ -938,6 +975,16 @@ test.group('Students | read-only staff', (group) => {
       subject_id: studentId,
       changes: JSON.stringify({ religion: [null, 'islam'] }),
     })
+    await insert(
+      'student_movements',
+      movementRow(a.school, studentId, 'leave', {
+        status: 'returned',
+        note: 'Pindah karena sakit',
+        return_note: 'Surat orang tua belum ada',
+        submitted_at: now(),
+        returned_at: now(),
+      })
+    )
 
     const walls = [
       {
@@ -956,6 +1003,31 @@ test.group('Students | read-only staff', (group) => {
           'school_id',
           'started_on',
           'student_id',
+          'updated_at',
+        ],
+      },
+      {
+        table: 'student_movements',
+        withheld: 'note',
+        readable: [
+          'applied_at',
+          'applied_by',
+          'class_id',
+          'created_at',
+          'created_by',
+          'effective_on',
+          'id',
+          'kind',
+          'public_id',
+          'reason',
+          'returned_at',
+          'returned_by',
+          'revision',
+          'school_id',
+          'status',
+          'student_id',
+          'submitted_at',
+          'submitted_by',
           'updated_at',
         ],
       },
@@ -1008,6 +1080,12 @@ test.group('Students | read-only staff', (group) => {
         )
       }
     }
+
+    await assertDbError(
+      assert,
+      staffReadTransaction((trx) => trx.rawQuery(`SELECT return_note FROM student_movements`)),
+      PRIVILEGE
+    )
 
     // The school and full staff still read the free text.
     const ownView = await asApp(
@@ -1114,5 +1192,534 @@ test.group('Students | change log', (group) => {
     const rows = await owner().from('student_data_logs').where('id', id)
     assert.lengthOf(rows, 1)
     assert.equal(rows[0].action, 'student.updated')
+  })
+
+  test('the draft is a subject of the log, and a deletion names no pupil by key', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const { school, studentId } = await seedSchool(a.school)
+    const row = { school_id: school.id, student_id: studentId }
+
+    await insert('student_data_logs', {
+      ...row,
+      action: 'movement.submitted',
+      subject_type: 'movement',
+    })
+    await assertDbError(
+      assert,
+      insert('student_data_logs', { ...row, action: 'movement.submitted', subject_type: 'draft' }),
+      CHECK,
+      'student_data_logs_subject_type_check'
+    )
+    await assertDbError(
+      assert,
+      insert('student_data_logs', { ...row, action: 'student.deleted', subject_type: 'student' }),
+      CHECK,
+      'student_data_logs_deleted_check'
+    )
+  })
+
+  test('neither the school nor staff can choose when a log row was written', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const { school, studentId } = await seedSchool(a.school)
+    const backdated = `INSERT INTO student_data_logs (school_id, student_id, action, subject_type, created_at)
+       VALUES (?, ?, 'student.updated', 'student', now() - interval '9 years')`
+
+    await assertDbError(assert, asApp(school, backdated, [school.id, studentId]), PRIVILEGE)
+    await assertDbError(
+      assert,
+      staffTransaction((trx) => trx.rawQuery(backdated, [school.id, studentId])),
+      PRIVILEGE
+    )
+
+    // The model leaves `created_at` to the database, for the school and for staff.
+    const values = {
+      action: 'student.updated',
+      subjectType: 'student' as const,
+      studentId,
+      changes: {},
+    }
+    const log = await asSchool(school, () => StudentDataLog.create(values))
+    await staffTransaction(() => StudentDataLog.create({ ...values, schoolId: school.id }))
+    const rows = await owner().from('student_data_logs').orderBy('id')
+    assert.lengthOf(rows, 2)
+    assert.equal(Number(rows[0].id), log.id)
+    for (const row of rows) {
+      assert.isBelow(Math.abs(Date.now() - new Date(row.created_at).getTime()), 60_000)
+    }
+  })
+
+  test('pruning removes old rows of every school and keeps the record of a deletion', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const [own, other] = [await seedSchool(a.school), await seedSchool(b.school)]
+    const ago = (days: number, years = 2) => DateTime.now().minus({ years, days }).toJSDate()
+    const log = (seeded: typeof own, createdAt: Date, extra: Record<string, unknown> = {}) =>
+      insert('student_data_logs', {
+        school_id: seeded.school.id,
+        student_id: seeded.studentId,
+        action: 'student.updated',
+        subject_type: 'student',
+        created_at: createdAt,
+        ...extra,
+      })
+    await log(own, ago(1))
+    await log(other, ago(400))
+    const kept = [
+      await log(own, ago(-1)),
+      await log(other, now()),
+      await log(own, ago(400), { action: 'student.deleted', student_id: null }),
+    ]
+
+    const prune = (years: number | null) =>
+      staffTransaction(async (trx) => {
+        const result = await trx.rawQuery('SELECT prune_student_data_logs(?::integer) AS pruned', [
+          years,
+        ] as never[])
+        return Number(result.rows[0].pruned)
+      })
+    for (const years of [0, -1, null]) {
+      await assertDbError(assert, prune(years), INVALID_PARAMETER)
+    }
+    await assertDbError(assert, asApp(own.school, `SELECT prune_student_data_logs(2)`), PRIVILEGE)
+    await assertDbError(
+      assert,
+      staffReadTransaction((trx) => trx.rawQuery(`SELECT prune_student_data_logs(2)`)),
+      PRIVILEGE
+    )
+    assert.equal(await countRows('student_data_logs'), 5)
+
+    assert.equal(await prune(2), 2)
+    const left = await owner().from('student_data_logs').orderBy('id').select('id')
+    assert.deepEqual(
+      left.map((row) => Number(row.id)),
+      kept
+    )
+    assert.equal(await prune(2), 0)
+  })
+})
+
+test.group('Students | drafts', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  test('a school sees and writes only its own drafts', async ({ assert }) => {
+    const { a, b } = await createTwoSchools()
+    const own = await seedSchool(a.school)
+    const other = await seedSchool(b.school)
+    const ownId = await insert(
+      'student_movements',
+      movementRow(a.school, own.studentId, 'enter', { class_id: own.classId })
+    )
+    const otherId = await insert(
+      'student_movements',
+      movementRow(b.school, other.studentId, 'wrong_input')
+    )
+
+    const visible = await asApp(a.school, `SELECT id FROM student_movements`)
+    assert.deepEqual(
+      visible.rows.map((row) => Number(row.id)),
+      [ownId]
+    )
+    for (const sql of [
+      `UPDATE student_movements SET revision = 2 WHERE id = ?`,
+      `DELETE FROM student_movements WHERE id = ?`,
+    ]) {
+      const touched = await asApp(a.school, sql, [otherId])
+      assert.equal(touched.rowCount, 0)
+    }
+    await assertDbError(
+      assert,
+      asApp(
+        a.school,
+        `INSERT INTO student_movements (public_id, school_id, student_id, kind, created_at, updated_at)
+         VALUES (?, ?, ?, 'wrong_input', now(), now())`,
+        [randomUUID(), b.school.id, other.studentId]
+      ),
+      RLS_CHECK
+    )
+
+    const found = await asSchool(a.school, () => StudentMovement.query().preload('schoolClass'))
+    assert.lengthOf(found, 1)
+    assert.include(found[0].serialize(), { kind: 'enter', status: 'draft', revision: 1 })
+    assert.equal(found[0].schoolClass.id, own.classId)
+  })
+
+  test('pupil, class and enrolment of a draft are of its own school', async ({ assert }) => {
+    const { a, b } = await createTwoSchools()
+    const own = await seedSchool(a.school)
+    const other = await seedSchool(b.school)
+
+    await assertDbError(
+      assert,
+      insert('student_movements', movementRow(a.school, other.studentId, 'wrong_input')),
+      FOREIGN_KEY,
+      'student_movements_student_school_foreign'
+    )
+    await assertDbError(
+      assert,
+      insert(
+        'student_movements',
+        movementRow(a.school, own.studentId, 'enter', { class_id: other.classId })
+      ),
+      FOREIGN_KEY,
+      'student_movements_class_school_foreign'
+    )
+    const otherMovement = await insert(
+      'student_movements',
+      movementRow(b.school, other.studentId, 'enter', applied({ class_id: other.classId }))
+    )
+    await assertDbError(
+      assert,
+      insert(
+        'enrollments',
+        enrollmentRow(a.school, own.studentId, own.classId, undefined, undefined, {
+          movement_id: otherMovement,
+        })
+      ),
+      FOREIGN_KEY,
+      'enrollments_movement_school_foreign'
+    )
+  })
+
+  test('each kind has exactly its own columns', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const { school, classId, studentId } = await seedSchool(a.school)
+    const attempt = (
+      kind: Parameters<typeof movementRow>[2],
+      values: Record<string, unknown> = {}
+    ) => insert('student_movements', movementRow(school, studentId, kind, values))
+
+    const refused: [Parameters<typeof attempt>[0], Record<string, unknown>, string][] = [
+      ['enter', {}, 'class'],
+      ['move', {}, 'class'],
+      ['enter', { class_id: classId, effective_on: null }, 'effective_on'],
+      ['move', { class_id: classId, effective_on: null }, 'effective_on'],
+      ['enter', { class_id: classId, reason: 'left' }, 'reason'],
+      ['leave', { class_id: classId }, 'class'],
+      ['leave', { effective_on: null }, 'effective_on'],
+      ['leave', { reason: null }, 'reason'],
+      ['leave', { reason: 'never_placed' }, 'reason'],
+      ['leave', { reason: 'graduated' }, 'reason'],
+      ['wrong_input', { class_id: classId }, 'class'],
+      ['wrong_input', { effective_on: '2026-07-13' }, 'effective_on'],
+      ['wrong_input', { reason: 'other' }, 'reason'],
+      ['delete', { reason: null }, 'reason'],
+      ['delete', { reason: 'left' }, 'reason'],
+      ['delete', { effective_on: '2026-07-13' }, 'effective_on'],
+      ['wrong_input', { kind: 'promote' }, 'kind'],
+      ['wrong_input', { status: 'approved', submitted_at: now() }, 'status'],
+      ['wrong_input', { revision: 0 }, 'revision'],
+      ['wrong_input', { note: '' }, 'note'],
+      ['wrong_input', { note: 'a'.repeat(501) }, 'note'],
+      ['wrong_input', { return_note: ' spasi' }, 'return_note'],
+    ]
+    for (const [kind, values, check] of refused) {
+      await assertDbError(assert, attempt(kind, values), CHECK, `student_movements_${check}_check`)
+    }
+
+    const accepted: typeof refused = [
+      ['enter', { class_id: classId }, ''],
+      ['move', { class_id: classId, note: 'a'.repeat(500) }, ''],
+      ['wrong_input', {}, ''],
+      ...['transferred_out', 'left', 'deceased', 'other'].map(
+        (reason): (typeof refused)[number] => ['leave', { reason }, '']
+      ),
+      ...['retention_over', 'wrong_input', 'parent_request', 'never_placed'].map(
+        (reason): (typeof refused)[number] => ['delete', { reason }, '']
+      ),
+    ]
+    for (const [kind, values] of accepted) {
+      const id = await attempt(kind, values)
+      await owner().from('student_movements').where('id', id).delete()
+    }
+  })
+
+  test('a status has its times, and two people are involved', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const colleague = await createMember(a.school, 'principal')
+    const { school, studentId } = await seedSchool(a.school)
+    const attempt = (values: Record<string, unknown>) =>
+      insert('student_movements', movementRow(school, studentId, 'wrong_input', values))
+
+    for (const values of [
+      { status: 'submitted' },
+      { status: 'returned', submitted_at: now(), return_note: 'Salah tanggal' },
+      { status: 'returned', submitted_at: now(), returned_at: now() },
+      { status: 'applied', submitted_at: now() },
+      { status: 'applied', applied_at: now() },
+      { status: 'submitted', submitted_at: now(), applied_at: now() },
+    ]) {
+      await assertDbError(assert, attempt(values), CHECK, 'student_movements_progress_check')
+    }
+    for (const column of ['submitted_by', 'returned_by', 'applied_by']) {
+      await assertDbError(
+        assert,
+        attempt({ [column]: a.user.id }),
+        CHECK,
+        'student_movements_accounts_check'
+      )
+    }
+    await assertDbError(
+      assert,
+      attempt(applied({ submitted_by: a.user.id, applied_by: a.user.id })),
+      CHECK,
+      'student_movements_two_people_check'
+    )
+    await attempt(applied({ submitted_by: a.user.id, applied_by: colleague.user.id }))
+  })
+
+  test('a pupil has one draft that is not applied, and any number of applied ones', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const { school, studentId } = await seedSchool(a.school)
+    const secondPupil = await createStudent(school)
+    await insert('student_movements', movementRow(school, studentId, 'leave', applied()))
+    await insert('student_movements', movementRow(school, studentId, 'leave', applied()))
+    const openId = await insert('student_movements', movementRow(school, studentId, 'leave'))
+    await insert('student_movements', movementRow(school, secondPupil, 'leave'))
+
+    for (const status of ['draft', 'submitted', 'returned']) {
+      await owner()
+        .from('student_movements')
+        .where('id', openId)
+        .update({ status, submitted_at: now(), returned_at: now(), return_note: 'Perbaiki' })
+      await assertDbError(
+        assert,
+        insert('student_movements', movementRow(school, studentId, 'delete')),
+        UNIQUE,
+        'student_movements_one_open_per_student'
+      )
+    }
+    await owner().from('student_movements').where('id', openId).update(applied())
+    await insert('student_movements', movementRow(school, studentId, 'delete'))
+  })
+
+  test('an applied draft is final for the school and for staff', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const { school, studentId } = await seedSchool(a.school)
+    const id = await insert(
+      'student_movements',
+      movementRow(school, studentId, 'leave', { submitted_at: now(), submitted_by: a.user.id })
+    )
+
+    // An open draft may be edited and applied by the app role.
+    const saved = await asApp(
+      school,
+      `UPDATE student_movements SET status = 'applied', applied_at = now() WHERE id = ?`,
+      [id]
+    )
+    assert.equal(saved.rowCount, 1)
+
+    for (const sql of [
+      `UPDATE student_movements SET revision = revision + 1 WHERE id = ?`,
+      `UPDATE student_movements SET submitted_by = NULL WHERE id = ?`,
+      `UPDATE student_movements SET status = 'draft', applied_at = NULL WHERE id = ?`,
+      `DELETE FROM student_movements WHERE id = ?`,
+    ]) {
+      await assertDbError(
+        assert,
+        asApp(school, sql, [id]),
+        CHECK,
+        'student_movements_applied_final'
+      )
+      await assertDbError(
+        assert,
+        staffTransaction((trx) => trx.rawQuery(sql, [id])),
+        CHECK,
+        'student_movements_applied_final'
+      )
+    }
+
+    // A draft that is still open can be deleted.
+    const openId = await insert('student_movements', movementRow(school, studentId, 'wrong_input'))
+    const removed = await asApp(school, `DELETE FROM student_movements WHERE id = ?`, [openId])
+    assert.equal(removed.rowCount, 1)
+  })
+
+  test('a deleted account leaves the applied draft without its name', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const principal = await createMember(a.school, 'principal')
+    const { school, studentId } = await seedSchool(a.school)
+    const id = await insert(
+      'student_movements',
+      movementRow(
+        school,
+        studentId,
+        'leave',
+        applied({
+          created_by: a.user.id,
+          submitted_by: a.user.id,
+          returned_by: principal.user.id,
+          returned_at: now(),
+          applied_by: principal.user.id,
+        })
+      )
+    )
+
+    // As the app role: the foreign key action, not the statement, changes the row.
+    for (const { user } of [a, principal]) {
+      const deleted = await asApp(school, `DELETE FROM users WHERE id = ?`, [user.id])
+      assert.equal(deleted.rowCount, 1)
+    }
+    const row = await owner().from('student_movements').where('id', id).firstOrFail()
+    assert.include(row, {
+      status: 'applied',
+      created_by: null,
+      submitted_by: null,
+      returned_by: null,
+      applied_by: null,
+    })
+    assert.isNotNull(row.applied_at)
+  })
+
+  test('a pupil with applied drafts and the enrolments they wrote can be deleted', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const { school, classId, studentId } = await seedSchool(a.school)
+    const movementId = await insert(
+      'student_movements',
+      movementRow(school, studentId, 'enter', applied({ class_id: classId }))
+    )
+    await insert(
+      'enrollments',
+      enrollmentRow(school, studentId, classId, undefined, undefined, { movement_id: movementId })
+    )
+    await insert(
+      'student_movements',
+      movementRow(school, studentId, 'delete', { status: 'submitted', submitted_at: now() })
+    )
+
+    await assertDbError(
+      assert,
+      asApp(school, `DELETE FROM classes WHERE id = ?`, [classId]),
+      RESTRICT
+    )
+
+    const deleted = await asApp(school, `DELETE FROM students WHERE id = ?`, [studentId])
+    assert.equal(deleted.rowCount, 1)
+    assert.lengthOf(await owner().from('student_movements'), 0)
+    assert.lengthOf(await owner().from('enrollments'), 0)
+  })
+
+  test('a class named by a draft alone stays', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    const { school, classId, studentId } = await seedSchool(a.school)
+    await insert(
+      'student_movements',
+      movementRow(school, studentId, 'enter', { class_id: classId })
+    )
+    await assertDbError(
+      assert,
+      asApp(school, `DELETE FROM classes WHERE id = ?`, [classId]),
+      RESTRICT,
+      'student_movements_class_school_foreign'
+    )
+  })
+
+  test('a deleted school takes its applied drafts along', async ({ assert }) => {
+    const { a, b } = await createTwoSchools()
+    for (const { school } of [a, b]) {
+      const { classId, studentId } = await seedSchool(school)
+      const movementId = await insert(
+        'student_movements',
+        movementRow(school, studentId, 'enter', applied({ class_id: classId }))
+      )
+      await insert(
+        'enrollments',
+        enrollmentRow(school, studentId, classId, undefined, undefined, { movement_id: movementId })
+      )
+    }
+    assert.equal(await owner().from('schools').where('id', a.school.id).delete(), 1)
+    const left = await owner().from('student_movements')
+    assert.deepEqual(
+      left.map((row) => Number(row.school_id)),
+      [b.school.id]
+    )
+  })
+})
+
+test.group('Students | pages kept in Terakhir dibuka', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  test('forgets one pupil for every account of the school, and nobody else’s', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const colleague = await createMember(a.school, 'principal')
+    const own = await seedSchool(a.school)
+    const other = await seedSchool(b.school)
+    const [pupil, neighbour, elsewhere, draft, neighbourDraft] = Array.from({ length: 5 }, () =>
+      randomUUID()
+    )
+    const neighbourId = await createStudent(a.school, { public_id: neighbour })
+    await owner().from('students').where('id', own.studentId).update({ public_id: pupil })
+    await owner().from('students').where('id', other.studentId).update({ public_id: elsewhere })
+    await insert(
+      'student_movements',
+      movementRow(a.school, own.studentId, 'leave', applied({ public_id: draft }))
+    )
+    await insert(
+      'student_movements',
+      movementRow(a.school, neighbourId, 'leave', { public_id: neighbourDraft })
+    )
+
+    const open = (school: School, userId: number, href: string) =>
+      insert('recent_items', {
+        user_id: userId,
+        school_id: school.id,
+        href,
+        title: 'Data murid',
+        kind: 'record',
+        opened_at: now(),
+        created_at: now(),
+        updated_at: now(),
+      })
+    for (const href of [
+      `/murid/${pupil}`,
+      `/murid/${pupil}?tab=kelas`,
+      `/murid/${pupil}/draf/buat?jenis=keluar`,
+      `/murid/${pupil.toUpperCase()}`,
+      `/murid/draf/${draft}`,
+      `/murid/draf/${draft}/ubah`,
+    ]) {
+      await open(a.school, a.user.id, href)
+      await open(a.school, colleague.user.id, href)
+    }
+    const kept = [
+      await open(a.school, a.user.id, '/murid'),
+      await open(a.school, a.user.id, '/murid/draf'),
+      await open(a.school, a.user.id, `/murid/${neighbour}`),
+      await open(a.school, colleague.user.id, `/murid/draf/${neighbourDraft}`),
+      await open(a.school, a.user.id, `/kelas/${pupil}`),
+      await open(b.school, b.user.id, `/murid/${elsewhere}`),
+    ]
+    const forget = `SELECT forget_student_recent_items(?::uuid) AS forgotten`
+
+    // Another school's pupil, an unknown one, no school at all, and support: refused.
+    await assertDbError(assert, asApp(a.school, forget, [elsewhere]), PRIVILEGE)
+    await assertDbError(assert, asApp(a.school, forget, [randomUUID()]), PRIVILEGE)
+    await assertDbError(
+      assert,
+      staffTransaction((trx) => trx.rawQuery(forget, [pupil])),
+      PRIVILEGE
+    )
+    await assertDbError(
+      assert,
+      staffReadTransaction((trx) => trx.rawQuery(forget, [pupil])),
+      PRIVILEGE
+    )
+    assert.equal(await countRows('recent_items'), 18)
+
+    const result = await asApp(a.school, forget, [pupil])
+    assert.equal(Number(result.rows[0].forgotten), 12)
+    const left = await owner().from('recent_items').orderBy('id').select('id')
+    assert.deepEqual(
+      left.map((row) => Number(row.id)),
+      kept
+    )
   })
 })

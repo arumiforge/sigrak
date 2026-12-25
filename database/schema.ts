@@ -2155,7 +2155,7 @@ export class StudentDataLogSchema extends BaseModel {
   declare actorUserId: number | null
   @column()
   declare changes: Record<string, unknown>
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime()
   declare createdAt: DateTime
   @column()
   declare groupId: string | null
@@ -2169,6 +2169,53 @@ export class StudentDataLogSchema extends BaseModel {
   declare subjectId: number | null
   @column()
   declare subjectType: string
+}
+
+export class StudentMovementSchema extends BaseModel {
+  static $columns = ['appliedAt', 'appliedBy', 'classId', 'createdAt', 'createdBy', 'effectiveOn', 'id', 'kind', 'note', 'publicId', 'reason', 'returnNote', 'returnedAt', 'returnedBy', 'revision', 'schoolId', 'status', 'studentId', 'submittedAt', 'submittedBy', 'updatedAt'] as const
+  $columns = StudentMovementSchema.$columns
+  @column.dateTime()
+  declare appliedAt: DateTime | null
+  @column()
+  declare appliedBy: number | null
+  @column()
+  declare classId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: number | null
+  @column.date()
+  declare effectiveOn: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare note: string | null
+  @column()
+  declare publicId: string
+  @column()
+  declare reason: string | null
+  @column()
+  declare returnNote: string | null
+  @column.dateTime()
+  declare returnedAt: DateTime | null
+  @column()
+  declare returnedBy: number | null
+  @column()
+  declare revision: number
+  @column()
+  declare schoolId: number
+  @column()
+  declare status: string
+  @column()
+  declare studentId: number
+  @column.dateTime()
+  declare submittedAt: DateTime | null
+  @column()
+  declare submittedBy: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class StudentPhotoSchema extends BaseModel {
