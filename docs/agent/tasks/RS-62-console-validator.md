@@ -1,7 +1,7 @@
 # RS-62 — Console Validator and data review flow
 
 - **Phase:** R5
-- **Status:** in-progress (part a)
+- **Status:** in-progress (part a ready in #243, part b next)
 - **Tier:** high (permissions, curriculum data and academic rules, D-542)
 - **Owner:** pw/busy-carson-bzfye6
 - **Agents and skills:** `system-analyst`, `database`, `backend`, `qa`, `security`; `sigrak-session`, `sigrak-interview`, `sigrak-review`
@@ -53,7 +53,7 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 ## Output (part a)
 
 - `docs/drafts/data-validation-flow.md`
-- `database/migrations/1766800…`, `database/schema.ts`, `tests/rls_tables.ts`, `docs/final/data-model.md` (new table rows)
+- `database/migrations/1766800000001…3`, `database/schema.ts`, `tests/rls_tables.ts`, `docs/final/data-model.md` (new table rows)
 - `app/staff/`, `app/curriculum/`, routes, `resources/lang/id`, tests; `adonisrc.ts` (one word) and `app/calendar` (a stopped package cannot be activated), both with the owner's go-ahead
 
 Not touched: `inertia/`, `docs/data/`, `app/students`, `app/problems`, `app/integrations`, `app/timetable`.
@@ -62,14 +62,37 @@ Not touched: `inertia/`, `docs/data/`, `app/students`, `app/problems`, `app/inte
 
 - [x] Owner's answers recorded as decisions before any code
 - [x] Specification with flow, states, powers, edge cases and acceptance tests
-- [ ] Migration, read rights and data model rows
-- [ ] Service, routes, texts and tests
+- [x] Migration, read rights and data model rows
+- [x] Service, routes, texts and tests
 - [ ] `qa` and `security` reports in the PR body
 
 ## Next session
 
-Filled in at the end of part a.
+**Part b, the console pages.** Tier high. Agents: `ui-ux`, `frontend`, `backend` (page responses only), `qa`, `security`. RS-91 part b2 is in `main`, so `inertia/lib/navigation.ts` is free; check the open PRs first. Do not re-read the interview or §5 to §11 of the specification unless something is unclear.
+
+1. Pages from `docs/drafts/data-validation-flow.md` §12 to §15: list `/tinjauan-data`, detail, dialogs and toasts, menu entry, and the counts of `waitingWork(staff)` on the console home. The GET routes answer JSON today; swap in `inertia.render`.
+2. The version page: use "x dari y bagian" and the refusals `use_data_review`, `nothing_approved`, `jp_not_fully_approved` and `out_of_sync`. Remove the sign-off dialog, its `sign_off_*` texts and the unused `curriculum_signoff` label in `console.json`. `can.blocked` does not name the reason a version cannot be published yet; add it.
+3. Show clearly:
+   - a hint under every free-text field not to name teachers or pupils (§10);
+   - "Hentikan pemakaian" on kinds that features do not check yet only records Pemilik's decision (§16, RS-152);
+   - "Pakai lagi" that leaves the package a draft (`package` in the answer of `resume`);
+   - a verdict that no longer counts because its author prepared the data (the detail page still marks it as current);
+   - the part kind `cp_entry` and the reasons `other_party` and `not_approved`.
+4. Screenshots at 360 and 1280 px, tests, then the reviews.
+
+Starter prompt for the owner to paste:
+
+```text
+Jalankan skill sigrak-session, lalu kerjakan RS-62 bagian b (docs/agent/tasks/RS-62-console-validator.md, "Next session"). Tier tinggi.
+Batas konteks (D-556): sesi utama 200K, sub-agent 150K. Bacaan berat dikerjakan sub-agent yang hanya mengembalikan kesimpulan.
+Lanjutkan dari "Next session"; jangan membaca ulang bagian yang sudah selesai.
+Sebelum selesai: gabungkan origin/main terbaru, jalankan lint, typecheck, tes, dan build. Jangan merge tanpa permintaan saya. Tanpa atribusi AI. Balas dalam bahasa Indonesia.
+```
 
 ## Result
 
-—
+**Part a** (#243): the Validator role with `data_review.view`, `data_review.decide` and `data_review.release`; 133 review portions with content fingerprints and rounds; two separate approvals; stop and resume; publishing by portion; `data-review:sync`; setting `data_review.validator_approvals`. Decisions D-700…D-705. Follow-ups: RS-150 (must be done before anyone gets the Validator role in production), RS-151, RS-152.
+
+- After deploy: run the migrations, then `node ace data-review:sync` once. Name the person who prepared a file with `--by` (and `--portion` for unchanged files), so they cannot approve it (D-339).
+- One portion that is out of sync blocks publishing of its version. A person named as preparer while holding a portion keeps the hold until it is released, but cannot decide.
+- Pemilik's approvals that come from the files name no person, so the own-data and other-party checks cannot apply to them.
