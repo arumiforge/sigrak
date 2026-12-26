@@ -219,7 +219,7 @@ Rules on top of the matrix:
 
 Remarks may also be sent with an approval as suggestions; they do not change the state.
 
-A hold also ends when the content changes, when Pemilik or Admin releases it, and when the holder's account is inactive or no longer has `data_review.decide`. In that last case the next Validator simply takes it over. There is no time limit **[choice: the team is small and Admin can release]**.
+A hold also ends when the content changes, when the holder is named as preparer of the portion, when Pemilik or Admin releases it, and when the holder's account is inactive or no longer has `data_review.decide`. In that last case the next Validator simply takes it over. There is no time limit **[choice: the team is small and Admin can release]**.
 
 ### 7.2 Correcting data
 
