@@ -1,7 +1,7 @@
 # RS-91 — Pupil data for attendance
 
 - **Phase:** R (Spensada series, after RS-90)
-- **Status:** in-progress (parts a, b1 and b2 done; c1 in progress, c2 todo)
+- **Status:** in-progress (parts a, b1 and b2 done; c1 done in arumiforge/sigrak#244; c2 todo)
 - **Tier:** high (D-542): personal data of children, RLS, migrations
 - **Owner:** pw/practical-allen-qsbu98 for c1
 - **Agents and skills:** orchestrator; `database` (migrations, RLS, DB tests), `backend` (models, registry settings, enrolment service, import, routes, tests), `frontend` (import page, later the pupil pages); reviewers `qa` and `security` (D-542); skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (personal data, uploads, NISN, phone), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review` (D-540)
@@ -30,7 +30,7 @@ Pupil records with dated enrolments for the Kehadiran harian module (D-613, D-61
 | a | Migrations with RLS (`students`, `enrollments`, `student_custom_fields`, `student_custom_values`, `student_photos`, `student_data_logs`), models, enrolment invariants, registry settings in `app/configuration/registry/students.ts`, `data-model.md` rows for students and enrollments, tests | done (#225) |
 | b1 | Excel import that adds and updates pupils (D-150, D-614, D-686, D-687): template with Indonesian headings, preview with a validation report, *Simpan*, NISN and phone rules, NIS unique index, `student_data_logs` with `group_id`, class placement; routes `start/routes/students.ts`, lang `resources/lang/id/students.json` (every `students.errors.*` reason), the import page; NISN clash and `deleteClass` 23001 mapped | done |
 | b2 | Pupil list and detail pages with explicit presenters (field rules D-036, D-608, D-685), class scope for wali kelas (design §11.1, D-614), nav item, link to the import, export of the pupil list in the import layout (D-150), correcting NISN and NIS on the pupil page | done |
-| c1 | The D-304 draft for entering and leaving (kinds per the interview): draft table with RLS, *Tetapkan* with an effective date, re-entry of pupils who left, reopening an ending recorded ahead of time, "Salah input" on the pupil page, label and filter for pupils who left, retention and deletion of pupil data (UU PDP, D-685), a hook for the attendance recount | in-progress |
+| c1 | The D-304 draft for entering and leaving (kinds per the interview): draft table with RLS, *Tetapkan* with an effective date, re-entry of pupils who left, reopening an ending recorded ahead of time, "Salah input" on the pupil page, label and filter for pupils who left, retention and deletion of pupil data (UU PDP, D-685), a hook for the attendance recount | done |
 | c2 | Custom column editor (cap per school, sensitive-word check) with its import values, photos behind `features.student_photos` (private disk, metadata stripped, deleted on leaving, D-613) | todo |
 
 Each part has its own session and PR. Custom-column values in the import come with c2 (its column editor). The parent WhatsApp number is already masked in lists (b2).
