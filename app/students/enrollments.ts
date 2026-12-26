@@ -35,7 +35,9 @@ import { enrollmentDbError, StudentRuleError } from './errors.js'
  *   An enrolment that already ended with a reason is not ended again.
  * - **Leave school** (`leaveSchool`, the D-304 draft): as ending with a
  *   leaving reason, but it also replaces an ending recorded ahead of time
- *   and cancels the enrolments that have not started yet (D-697).
+ *   and cancels the enrolments that have not started yet (D-697). A pupil
+ *   on no roll whose first day is still ahead ends nothing: only those
+ *   enrolments are cancelled (`leaveBeforeFirstDay`).
  * - **"Salah input":** cancels every enrolment of the pupil, which then
  *   counts as never enrolled (D-304, D-614); refused while one of them
  *   lies in a closed school year.
@@ -111,7 +113,6 @@ export interface LeaveInput {
   /** Last day on the roll; today or earlier. */
   endedOn: DateTime
   reason: LeaveReason
-  note?: string | null
   /** The draft that makes the pupil leave; named in the log, never on the enrolment. */
   movementId?: number | null
   groupId?: string | null
@@ -406,7 +407,8 @@ async function writeEnd(current: Enrollment, input: EndInput | LeaveInput) {
   current.merge({
     endedOn: input.endedOn,
     endReason: input.reason,
-    endNote: input.note?.trim() || null,
+    // The note of a draft stays on the draft (D-697).
+    endNote: ('note' in input && input.note?.trim()) || null,
   })
   await mapped(() => current.save())
   await log('ended', current, diff(before, snapshot(current)), {
@@ -435,10 +437,59 @@ async function writeCancel(
  * reason counts, except `graduated` while its last day is not over: that
  * ending is recorded ahead of time and may still be replaced (D-697).
  */
-export function hasLeft(enrollment: Enrollment, now = today()): boolean {
+function hasLeft(enrollment: Enrollment, now = today()): boolean {
   const { endReason, endedOn } = enrollment
   if (!endReason || !(LEAVING_REASONS as readonly string[]).includes(endReason)) return false
   return endReason !== 'graduated' || iso(endedOn) < iso(now)
+}
+
+const inClosedYear = (row: Enrollment) => row.schoolClass.academicYear.isClosed
+
+const coversDay = (row: Enrollment, day: string) =>
+  iso(row.startedOn) <= day && iso(row.endedOn) >= day
+
+/**
+ * How a pupil with these uncancelled enrolments (oldest first, with
+ * class and year) can leave now (D-697), or null:
+ *
+ * - `last_day`: the last enrolment that started ends on a day to choose;
+ * - `before_first_day`: there is none to end (the pupil left or graduated
+ *   before, that year is closed, or nothing started yet), the pupil is on
+ *   no roll today, and enrolments that have not started are cancelled.
+ */
+export function leavingWay(
+  rows: Enrollment[],
+  now = today()
+): 'last_day' | 'before_first_day' | null {
+  const day = iso(now)
+  const started = rows.findLast((row) => iso(row.startedOn) <= day)
+  if (started && !hasLeft(started, now) && !inClosedYear(started)) return 'last_day'
+  if (started && coversDay(started, day)) return null
+  const planned = rows.filter((row) => iso(row.startedOn) > day)
+  return planned.length > 0 && !planned.some(inClosedYear) ? 'before_first_day' : null
+}
+
+/**
+ * Whether a stored leaving draft dated `effectiveOn` ends nothing: the
+ * pupil was on no roll that day, so it was made before the first day.
+ */
+export function isBeforeFirstDay(rows: Enrollment[], effectiveOn: DateTime): boolean {
+  return !rows.some((row) => coversDay(row, iso(effectiveOn)))
+}
+
+/**
+ * The enrolments a leaving before the first day cancels: those after
+ * `since`, the day the draft was submitted. Throws `already_started`
+ * when one of them has started since. Shared with the check of a draft.
+ */
+export function planBeforeFirstDay(rows: Enrollment[], since: DateTime, now = today()) {
+  const planned = rows.filter((row) => iso(row.startedOn) > iso(since))
+  if (planned.length === 0) throw new StudentRuleError('not_on_roll', 'endedOn')
+  if (planned.some((row) => iso(row.startedOn) <= iso(now))) {
+    throw new StudentRuleError('already_started')
+  }
+  if (planned.some(inClosedYear)) throw new StudentRuleError('closed_year')
+  return planned
 }
 
 /**
@@ -450,14 +501,14 @@ export function hasLeft(enrollment: Enrollment, now = today()): boolean {
  */
 export function planLeaving(rows: Enrollment[], endedOn: DateTime, now = today()) {
   const day = iso(endedOn)
-  const current = rows.find((row) => iso(row.startedOn) <= day && iso(row.endedOn) >= day)
+  const current = rows.find((row) => coversDay(row, day))
   if (!current) throw new StudentRuleError('not_on_roll', 'endedOn')
   if (hasLeft(current, now)) throw new StudentRuleError('already_left')
   const later = rows.filter((row) => iso(row.startedOn) > day)
   if (later.some((row) => iso(row.startedOn) <= iso(now))) {
     throw new StudentRuleError('later_enrollment', 'endedOn')
   }
-  if ([current, ...later].some((row) => row.schoolClass.academicYear.isClosed)) {
+  if ([current, ...later].some(inClosedYear)) {
     throw new StudentRuleError('closed_year', 'endedOn')
   }
   return { current, later }
@@ -489,6 +540,27 @@ export function leaveSchool(
   })
 }
 
+/**
+ * The pupil leaves before the first day (D-697): the enrolments after
+ * `since` that have not started are cancelled, and the older ones stay as
+ * they are, also in a closed year. See `planBeforeFirstDay`.
+ */
+export function leaveBeforeFirstDay(input: {
+  studentId: number
+  /** The day the draft was submitted, its `effective_on`. */
+  since: DateTime
+  movementId?: number | null
+}): Promise<Enrollment[]> {
+  return tenantTransaction(async () => {
+    await lockStudent(input.studentId)
+    const rows = await standingEnrollments(input.studentId).forUpdate()
+    const planned = planBeforeFirstDay(rows, input.since)
+    const cancelledAt = DateTime.now()
+    for (const enrollment of planned) await writeCancel(enrollment, cancelledAt, input)
+    return planned
+  })
+}
+
 /** The pupil's uncancelled enrolments with class and year, oldest first. */
 export function standingEnrollments(studentId: number) {
   return Enrollment.query()
@@ -514,7 +586,7 @@ export function cancelAllEnrollments(
     const student = await lockStudent(studentId)
     const rows = await standingEnrollments(student.id).forUpdate()
     if (rows.length === 0) throw new StudentRuleError('nothing_to_cancel')
-    if (rows.some((row) => row.schoolClass.academicYear.isClosed)) {
+    if (rows.some(inClosedYear)) {
       throw new StudentRuleError('closed_year')
     }
 

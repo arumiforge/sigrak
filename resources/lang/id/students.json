@@ -11,6 +11,7 @@
     "move_on_first_day": "Murid baru masuk kelas ini pada hari itu. Batalkan dengan Salah input, lalu masukkan ke kelas yang benar.",
     "leaving_in_future": "Tanggal keluar tidak boleh setelah hari ini.",
     "later_enrollment": "Murid masih tercatat di kelas lain setelah tanggal itu.",
+    "already_started": "Murid ini sudah masuk kelas sejak draf ini diajukan. Draf ini perlu diperbaiki dengan hari terakhirnya di sekolah.",
     "use_move_class": "Untuk pindah kelas, pakai Pindah kelas.",
     "nothing_to_cancel": "Tidak ada data kelas murid yang bisa dibatalkan.",
     "custom_columns_off": "Kolom tambahan data murid belum aktif untuk sekolah ini.",
@@ -276,14 +277,14 @@
       "retained": "Tinggal kelas",
       "graduated": "Lulus",
       "transferred_out": "Pindah sekolah",
-      "left": "Keluar",
+      "left": "Berhenti sekolah",
       "deceased": "Meninggal dunia",
       "other": "Alasan lain"
     },
-    "left_on": "Hari terakhir di sekolah: {date}.",
+    "left_on": "Tercatat keluar pada {date}.",
     "wrong_input_note": "Data kelas murid ini sudah dibatalkan karena salah input.",
     "open_draft": {
-      "title": "Ada draf {kind} untuk murid ini",
+      "title": "Murid ini punya draf: {kind}",
       "draft": "Draf ini belum diajukan ke kepala sekolah. Data murid belum berubah.",
       "submitted": "Draf ini menunggu kepala sekolah. Data murid belum berubah.",
       "returned": "Kepala sekolah mengembalikan draf ini. Data murid belum berubah.",
@@ -321,9 +322,9 @@
     "gone": "Draf ini tidak ada lagi. Mungkin sudah ditetapkan atau dihapus.",
     "throttle": "Terlalu banyak perubahan draf murid dalam satu jam. Coba lagi nanti.",
     "applied": {
-      "enter": "Draf ditetapkan. Murid sudah tercatat di kelasnya.",
+      "enter": "Draf ditetapkan. Murid tercatat di kelasnya mulai tanggal yang tertulis di draf.",
       "leave": "Draf ditetapkan. Murid sudah tercatat keluar.",
-      "move": "Draf ditetapkan. Murid sudah tercatat di kelas baru.",
+      "move": "Draf ditetapkan. Murid tercatat di kelas baru mulai tanggal yang tertulis di draf.",
       "wrong_input": "Draf ditetapkan. Data kelas murid dibatalkan.",
       "delete": "Draf ditetapkan. Data murid sudah dihapus.",
       "already": "Draf ini sudah ditetapkan sebelumnya."
@@ -343,7 +344,7 @@
     },
     "reasons": {
       "transferred_out": "Pindah sekolah",
-      "left": "Keluar",
+      "left": "Berhenti sekolah",
       "deceased": "Meninggal dunia",
       "other": "Alasan lain",
       "retention_over": "Masa simpan data sudah habis",
@@ -478,7 +479,7 @@
       "return_note": "Catatan untuk operator",
       "return_note_hint": "Tulis apa yang perlu diperbaiki.",
       "return_action": "Kembalikan draf",
-      "remove_title": "Hapus draf {kind} untuk {name}?",
+      "remove_title": "Hapus draf untuk {name} ({kind})?",
       "remove_body": "Draf dan catatannya hilang dan tidak bisa dikembalikan. Data murid tidak berubah.",
       "remove_action": "Hapus draf"
     },

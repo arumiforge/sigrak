@@ -11,8 +11,16 @@ import type { ActiveMembership } from '#tenancy/active_membership'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { today } from '../school_year/academic_years.js'
 import SchoolClass from '../school_year/models/school_class.js'
+import { isBeforeFirstDay, leavingWay } from './enrollments.js'
 import { type ApplyBlockedReason, applyBlockedReason } from './movements.js'
-import { allowedKindsOf, deleteReasonsOf, pupilHistory, ruleDays } from './pupil_state.js'
+import {
+  allowedKindsOf,
+  deleteReasonsOf,
+  type PlannedStart,
+  plannedStart,
+  pupilHistory,
+  ruleDays,
+} from './pupil_state.js'
 import { classNamesOn } from './pupils.js'
 
 /**
@@ -32,7 +40,10 @@ export interface MovementItem {
   kind: MovementKind
   status: MovementStatus
   pupil: { publicId: string; name: string; nis: string | null }
-  /** The class the draft takes the pupil out of; null for `enter` and without a class. */
+  /**
+   * The class the draft takes the pupil out of; null for `enter`, without
+   * a class, and for a leaving before the first day (see `planned`).
+   */
   fromClass: string | null
   /** `enter` and `move`. */
   toClass: string | null
@@ -52,6 +63,8 @@ export interface MovementDetail extends MovementItem {
   returnedAt: string | null
   appliedBy: string | null
   appliedAt: string | null
+  /** An open `leave` draft that only cancels what has not started: the first of it. */
+  planned: PlannedStart | null
 }
 
 export interface MovementFilters {
@@ -77,6 +90,8 @@ export interface MovementForm {
     status: MovementStatus
   } | null
   defaults: { effectiveOn: string | null }
+  /** `leave` before the first day: no date is asked, the server takes today. */
+  planned: PlannedStart | null
 }
 
 const iso = (date: DateTime) => date.toISODate()!
@@ -110,6 +125,7 @@ function movementQuery() {
 /** An enrolment as `fromClassOf` needs it, with its class name. */
 interface Stay {
   startedOn: string
+  endedOn: string
   cancelledAt: number | null
   className: string
 }
@@ -122,6 +138,7 @@ async function staysOf(studentIds: number[]) {
     .select(
       'enrollments.student_id',
       'enrollments.started_on',
+      'enrollments.ended_on',
       'enrollments.cancelled_at',
       'classes.name as class_name'
     )
@@ -131,6 +148,7 @@ async function staysOf(studentIds: number[]) {
   for (const row of rows) {
     const stay = {
       startedOn: iso(row.startedOn),
+      endedOn: iso(row.endedOn),
       cancelledAt: row.cancelledAt?.toMillis() ?? null,
       className: row.$extras.class_name as string,
     }
@@ -155,9 +173,11 @@ function fromClassOf(movement: StudentMovement, stays: Stay[], now: string): str
   }
   const standing = stays.filter((stay) => stay.cancelledAt === null)
   const day = effectiveOn ? iso(effectiveOn) : now
-  const stay = standing.findLast(({ startedOn }) =>
-    kind === 'move' ? startedOn < day : startedOn <= day
-  )
+  const stay = standing.findLast(({ startedOn, endedOn }) => {
+    if (kind === 'move') return startedOn < day
+    // On no roll that day: a leaving before the first day takes the pupil out of no class.
+    return startedOn <= day && (kind !== 'leave' || endedOn >= day)
+  })
   // Without a date (deleting, "Salah input") a year still to come counts too.
   return (stay ?? (effectiveOn ? undefined : standing.at(0)))?.className ?? null
 }
@@ -258,6 +278,13 @@ export function movementList(reader: Reader, { status, page }: MovementFilters) 
  * One draft
  * -------------------------------------------------------------------- */
 
+/** The class a stored draft cancels before the pupil's first day there. */
+async function plannedOf(movement: StudentMovement): Promise<PlannedStart | null> {
+  if (movement.kind !== 'leave' || movement.status === 'applied') return null
+  const { rows } = await pupilHistory(movement.studentId)
+  return isBeforeFirstDay(rows, movement.effectiveOn!) ? plannedStart(rows, today()) : null
+}
+
 /** One draft of the school and what this reader may do with it; 404 for any other. */
 export function movementDetail(reader: Reader, publicId: string) {
   return tenantTransaction(async () => {
@@ -284,6 +311,7 @@ export function movementDetail(reader: Reader, publicId: string) {
       returnedAt: movement.returnedAt?.toISO() ?? null,
       appliedBy: movement.applier?.name ?? null,
       appliedAt: movement.appliedAt?.toISO() ?? null,
+      planned: await plannedOf(movement),
     }
     return {
       movement: detail,
@@ -314,10 +342,10 @@ export function findPupil(publicId: string): Promise<Student> {
 
 /**
  * The classes a pupil can enter or move to: those of the open school
- * years that are not over. `keepId`, the class a stored draft names,
- * stays in the list whatever its year.
+ * years that are not over, without `currentId`, the class a moving pupil
+ * is in. `keepId`, the class a stored draft names, always stays.
  */
-async function classChoices(kind: MovementKind, keepId: number | null) {
+async function classChoices(kind: MovementKind, keepId: number | null, currentId: number | null) {
   if (kind !== 'enter' && kind !== 'move') return []
   const now = iso(today())
   const rows = await SchoolClass.query()
@@ -328,7 +356,8 @@ async function classChoices(kind: MovementKind, keepId: number | null) {
   return rows
     .filter(
       ({ id, academicYear }) =>
-        id === keepId || (!academicYear.isClosed && iso(academicYear.endsOn) >= now)
+        id === keepId ||
+        (id !== currentId && !academicYear.isClosed && iso(academicYear.endsOn) >= now)
     )
     .sort((a, b) => a.academicYear.startsOn.toMillis() - b.academicYear.startsOn.toMillis())
     .map(({ publicId, name, academicYear }) => ({
@@ -348,7 +377,13 @@ async function formFor(
   const days = await ruleDays()
   const history = await pupilHistory(student.id)
   const names = await classNamesOn(days.date, [student.id], { kind: 'school' })
-  const classes = await classChoices(kind, movement?.classId ?? null)
+  const current = history.rows.find(
+    (row) => iso(row.startedOn) <= days.date && iso(row.endedOn) >= days.date
+  )
+  const currentId = kind === 'move' ? (current?.classId ?? null) : null
+  const classes = await classChoices(kind, movement?.classId ?? null, currentId)
+  const beforeFirstDay =
+    kind === 'leave' && leavingWay(history.rows, days.now) === 'before_first_day'
   let reasons: MovementReason[] = []
   if (kind === 'leave') reasons = [...LEAVE_REASONS]
   if (kind === 'delete') reasons = deleteReasonsOf(history, days)
@@ -379,6 +414,7 @@ async function formFor(
         status: movement.status,
       },
       defaults: { effectiveOn },
+      planned: beforeFirstDay ? plannedStart(history.rows, days.now) : null,
     },
   }
 }

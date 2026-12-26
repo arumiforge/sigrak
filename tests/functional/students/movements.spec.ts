@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import { randomUUID } from 'node:crypto'
-import type { DateTime } from 'luxon'
+import { type DateTime, Settings } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import type { EndReason } from '#models/enrollment'
@@ -12,6 +12,7 @@ import { type DeleteReason, type MovementKind } from '#models/student_movement'
 import { defaultJobFor } from '#jobs/default_registry'
 import { scheduledTasks } from '#jobs/schedule'
 import { diskFor, putFile, type StoredFile } from '#services/storage/storage'
+import { settings } from '#configuration/settings'
 import { setGlobalSetting } from '#tests/settings'
 import { asSchool, createMember, createTwoSchools } from '#tests/tenancy'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
@@ -33,7 +34,9 @@ import {
 } from '../../../app/students/movements.js'
 import { STUDENT_PHOTO_PURPOSE } from '../../../app/students/photos.js'
 import {
+  deleteReasonsOf,
   PUPIL_STATUSES,
+  pupilHistory,
   pupilSituation,
   pupilStatuses,
   retentionCutoff,
@@ -58,7 +61,11 @@ const day = (days: number) => today().plus({ days })
  * depends on the season. The first days are 366 days apart, so the years'
  * names, made from them, always differ.
  */
-const YEARS = { previous: [-546, -182], current: [-180, 179], next: [186, 540] } as const
+type Years = Record<'previous' | 'current' | 'next', readonly [number, number]>
+const YEARS: Years = { previous: [-546, -182], current: [-180, 179], next: [186, 540] }
+
+/** Today lies in the holiday: last year ended three days ago, the next one starts in five. */
+const HOLIDAY: Years = { previous: [-361, -3], current: [5, 369], next: [371, 735] }
 
 /** Pupil data that must be found nowhere after a deletion. */
 const PUPIL = {
@@ -107,12 +114,12 @@ async function insertClass(school: School, yearId: number, name: string, grade: 
 
 type ClassRef = Awaited<ReturnType<typeof insertClass>>
 
-async function seed() {
+async function seed(years: Years = YEARS) {
   const { a, b } = await createTwoSchools()
   const { school } = a
-  const previousYear = await insertYear(school, YEARS.previous)
-  const currentYear = await insertYear(school, YEARS.current)
-  const nextYear = await insertYear(school, YEARS.next)
+  const previousYear = await insertYear(school, years.previous)
+  const currentYear = await insertYear(school, years.current)
+  const nextYear = await insertYear(school, years.next)
   const classes = {
     old: await insertClass(school, previousYear, '3A', 3),
     a: await insertClass(school, currentYear, '4A', 4),
@@ -149,6 +156,8 @@ async function seed() {
       .returning('id')
     return Number(row.id)
   }
+  const closePreviousYear = () =>
+    owner().from('academic_years').where('id', previousYear).update({ closed_at: new Date() })
   const asOperator = <T>(work: () => Promise<T>) => asSchool(school, work, operator.user.id)
   const asPrincipal = <T>(work: () => Promise<T>) => asSchool(school, work, principal.user.id)
   const prepare = (kind: MovementKind, input: Partial<MovementInput> = {}) =>
@@ -165,6 +174,7 @@ async function seed() {
     principal,
     pupil,
     enrolled,
+    closePreviousYear,
     asOperator,
     asPrincipal,
     prepare,
@@ -610,6 +620,31 @@ test.group('Students | drafts: preparing and deciding', (group) => {
     assert.equal((error as SchoolYearRuleError).key, 'students.errors.class_in_movement')
   })
 
+  test('leaving waits for the date in WIB, also while UTC is still the day before', async ({
+    assert,
+    cleanup,
+  }) => {
+    const s = await seed()
+    await s.enrolled(s.classes.a, -100, 179)
+    const draft = await s.prepare('leave', { effectiveOn: day(1), reason: 'left' })
+    const midnight = day(1)
+    const at = (minutes: number) => midnight.plus({ minutes })
+    assert.equal(iso(at(30).toUTC()), iso(day(0)))
+    cleanup(() => {
+      Settings.now = () => Date.now()
+    })
+
+    Settings.now = () => at(-30).toMillis()
+    assert.equal(applyBlockedReason(draft, s.principal.user.id), 'not_yet')
+    await assertRule(assert, s.apply(draft), 'leaving_in_future', 'effectiveOn')
+    Settings.now = () => at(30).toMillis()
+    assert.isNull(applyBlockedReason(draft, s.principal.user.id))
+    const applied = await s.apply(draft)
+    assert.isTrue(applied.changed)
+    const [row] = await stored(s.pupil.id)
+    assert.include(row, { until: iso(midnight), reason: 'left' })
+  })
+
   test('the log names every step of a draft, never its notes', async ({ assert }) => {
     const s = await seed()
     const input = KINDS.enter.input(s)
@@ -628,7 +663,31 @@ test.group('Students | drafts: preparing and deciding', (group) => {
         ['movement.applied', s.principal.user.id],
       ]
     )
-    assert.notInclude(JSON.stringify(logs), NOTE)
+
+    const leaving = { effectiveOn: day(0), reason: 'left', note: NOTE } as const
+    const first = await s.prepare('leave', leaving)
+    const returned = await s.asPrincipal(() =>
+      returnMovement(first.publicId, { revision: first.revision, note: NOTE })
+    )
+    await s.apply(
+      await s.asOperator(() =>
+        updateMovement(first.publicId, { ...leaving, submit: true, revision: returned.revision })
+      )
+    )
+    const all = await owner().from('student_data_logs').orderBy('id')
+    assert.deepEqual(
+      all.slice(logs.length).map((row) => row.action),
+      [
+        'movement.submitted',
+        'movement.returned',
+        'movement.submitted',
+        'enrollment.ended',
+        'movement.applied',
+      ]
+    )
+    assert.notInclude(JSON.stringify(all), NOTE)
+    const [row] = await stored(s.pupil.id)
+    assert.isNull(row.note)
   })
 })
 
@@ -705,7 +764,8 @@ test.group('Students | drafts: what each kind does', (group) => {
         from: iso(day(-100)),
         until: iso(day(-2)),
         reason: 'transferred_out',
-        note: NOTE,
+        // The draft's note stays on the draft; the note of the old ending goes with it.
+        note: null,
         // The enrolment keeps its own draft; the log names the one that ended it.
         movementId: null,
         cancelled: false,
@@ -739,10 +799,7 @@ test.group('Students | drafts: what each kind does', (group) => {
 
     const closed = await seed()
     await closed.enrolled(closed.classes.old, -400, -182)
-    await owner()
-      .from('academic_years')
-      .where('id', closed.years.previousYear)
-      .update({ closed_at: new Date() })
+    await closed.closePreviousYear()
     await assertRule(
       assert,
       closed.prepare('leave', { effectiveOn: day(-200), reason: 'left' }),
@@ -883,12 +940,209 @@ test.group('Students | drafts: what each kind does', (group) => {
   })
 })
 
+test.group('Students | drafts: leaving before the first day', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  /** Each pupil on no roll with a first day ahead: the years, the enrolments, how many are kept. */
+  const CASES: Record<
+    string,
+    { years?: Years; before: (s: Seed) => Promise<unknown>; kept: number }
+  > = {
+    'the first enrolment is ahead': {
+      before: (s) => s.enrolled(s.classes.a, 5, 179),
+      kept: 0,
+    },
+    'the pupil left before': {
+      before: async (s) => {
+        await s.enrolled(s.classes.a, -100, -10, 'left')
+        await s.enrolled(s.classes.b, 5, 179)
+        await s.enrolled(s.classes.next, 186, 540)
+      },
+      kept: 1,
+    },
+    'between two years, the old one closed': {
+      years: HOLIDAY,
+      before: async (s) => {
+        await s.enrolled(s.classes.old, -361, -3, 'promoted')
+        await s.enrolled(s.classes.a, 5, 369)
+        await s.closePreviousYear()
+      },
+      kept: 1,
+    },
+    'between two years, new at school': {
+      years: HOLIDAY,
+      before: (s) => s.enrolled(s.classes.a, 5, 369),
+      kept: 0,
+    },
+  }
+
+  for (const [name, { years, before, kept }] of Object.entries(CASES)) {
+    test(`${name}: only what has not started is cancelled`, async ({ assert }) => {
+      const s = await seed(years)
+      await before(s)
+      const rows = await stored(s.pupil.id)
+      const { allowedKinds } = await s.situation()
+      assert.include(allowedKinds, 'leave')
+      assert.notInclude(allowedKinds, 'enter')
+
+      // No date is asked, and one that is sent does not count.
+      const draft = await s.prepare('leave', { reason: 'transferred_out', submit: false })
+      assert.equal(iso(draft.effectiveOn!), iso(day(0)))
+      const submitted = await s.asOperator(() =>
+        updateMovement(draft.publicId, {
+          effectiveOn: day(-30),
+          reason: 'transferred_out',
+          submit: true,
+          revision: draft.revision,
+        })
+      )
+      assert.equal(iso(submitted.effectiveOn!), iso(day(0)))
+      assert.deepEqual(await stored(s.pupil.id), rows)
+
+      const presses = await Promise.all([s.apply(submitted), s.apply(submitted)])
+      assert.sameMembers(
+        presses.map(({ changed }) => changed),
+        [true, false]
+      )
+      const after = await stored(s.pupil.id)
+      assert.deepEqual(after.slice(0, kept), rows.slice(0, kept))
+      for (const [index, row] of after.slice(kept).entries()) {
+        assert.deepEqual(row, { ...rows[kept + index], cancelled: true })
+      }
+      const situation = await s.situation()
+      assert.equal(situation.status, 'left')
+      assert.equal(situation.leftOn, iso(day(0)))
+      assert.include(situation.allowedKinds, 'enter')
+      assert.notInclude(situation.allowedKinds, 'leave')
+      assert.deepEqual(situation.deleteReasons, ['parent_request'])
+
+      const logs = await owner().from('student_data_logs').where('action', 'like', 'enrollment.%')
+      assert.lengthOf(logs, rows.length - kept)
+      for (const log of logs) {
+        assert.equal(log.action, 'enrollment.cancelled')
+        assert.equal(log.changes.byMovementId, draft.id)
+      }
+    })
+  }
+
+  test('refused once an enrolment has started; the operator then gives a last day', async ({
+    assert,
+  }) => {
+    const s = await seed()
+    const enrollment = await s.enrolled(s.classes.a, 5, 179)
+    const draft = await s.prepare('leave', { reason: 'left' })
+    // Three days later: the draft is three days old and the pupil started yesterday.
+    await owner()
+      .from('student_movements')
+      .where('id', draft.id)
+      .update({ effective_on: iso(day(-3)) })
+    await owner()
+      .from('enrollments')
+      .where('id', enrollment)
+      .update({ started_on: iso(day(-1)) })
+    await assertRule(assert, s.apply(draft), 'already_started', null)
+    const [untouched] = await stored(s.pupil.id)
+    assert.include(untouched, { cancelled: false, reason: null })
+
+    const update = (effectiveOn?: DateTime) =>
+      s.asOperator(() =>
+        updateMovement(draft.publicId, {
+          effectiveOn,
+          reason: 'left',
+          submit: true,
+          revision: draft.revision,
+        })
+      )
+    await assertRule(assert, update(), 'date_required', 'effectiveOn')
+    await s.apply(await update(day(0)))
+    const [ended] = await stored(s.pupil.id)
+    assert.include(ended, { until: iso(day(0)), reason: 'left', cancelled: false })
+  })
+
+  test('between two years with the old one open, leaving still ends the old enrolment', async ({
+    assert,
+  }) => {
+    const s = await seed(HOLIDAY)
+    await s.enrolled(s.classes.old, -361, -3, 'promoted')
+    await s.enrolled(s.classes.a, 5, 369)
+    const { status, allowedKinds } = await s.situation()
+    // The class is read on the first day of the year to come.
+    assert.equal(status, 'placed')
+    assert.include(allowedKinds, 'leave')
+    assert.notInclude(allowedKinds, 'enter')
+    const leave = (on: number) => s.prepare('leave', { effectiveOn: day(on), reason: 'left' })
+    await assertRule(assert, leave(0), 'not_on_roll', 'effectiveOn')
+    await s.apply(await leave(-3))
+    const [old, next] = await stored(s.pupil.id)
+    assert.include(old, { until: iso(day(-3)), reason: 'left', cancelled: false })
+    assert.isTrue(next.cancelled)
+    const after = await s.situation()
+    assert.equal(after.status, 'left')
+    assert.equal(after.leftOn, iso(day(-3)))
+  })
+
+  test('between two years a pupil enters the year to come', async ({ assert }) => {
+    const s = await seed(HOLIDAY)
+    await s.enrolled(s.classes.old, -361, -3, 'left')
+    const { status, allowedKinds } = await s.situation()
+    assert.equal(status, 'left')
+    assert.deepEqual(allowedKinds, ['enter', 'wrong_input', 'delete'])
+    const enter = (on: number) =>
+      s.prepare('enter', { class: s.classes.a.publicId, effectiveOn: day(on) })
+    await assertRule(assert, enter(0), 'outside_school_year', 'effectiveOn')
+    await s.apply(await enter(5))
+    const after = await s.situation()
+    assert.equal(after.status, 'placed')
+    assert.isNull(after.leftOn)
+    // Leaving is now a cancelled start again, since the old enrolment ended with a leaving.
+    assert.include(after.allowedKinds, 'leave')
+  })
+
+  test('a graduate stays one: a parent’s request deletes no record, retention does', async ({
+    assert,
+  }) => {
+    const s = await seed()
+    await s.enrolled(s.classes.old, -400, -182, 'graduated')
+    const graduate = await s.situation()
+    assert.equal(graduate.status, 'left')
+    assert.deepEqual(graduate.deleteReasons, [])
+    assert.notInclude(graduate.allowedKinds, 'delete')
+    const request = () => s.prepare('delete', { reason: 'parent_request' })
+    await assertRule(assert, request(), 'delete_not_allowed', 'reason')
+
+    await s.enrolled(s.classes.a, 5, 179)
+    await s.apply(await s.prepare('leave', { reason: 'left' }))
+    const after = await s.situation()
+    assert.equal(after.status, 'left')
+    assert.equal(after.leftOn, iso(day(0)))
+    assert.deepEqual(after.deleteReasons, [])
+    await assertRule(assert, request(), 'delete_not_allowed', 'reason')
+  })
+})
+
 test.group('Students | pupil status and filters', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
 
   test('the filters in SQL and the status of a row say the same', async ({ assert }) => {
     const s = await seed()
     const cancelled = { cancelled_at: new Date() }
+    /** An applied draft as it stands, written past the services. */
+    const applied = (id: number, kind: 'leave' | 'wrong_input', on: number | null = null) =>
+      owner()
+        .table('student_movements')
+        .insert({
+          public_id: randomUUID(),
+          school_id: s.school.id,
+          student_id: id,
+          kind,
+          status: 'applied',
+          effective_on: on === null ? null : iso(day(on)),
+          reason: kind === 'leave' ? 'left' : null,
+          submitted_at: new Date(),
+          applied_at: new Date(),
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
     const cases: Record<string, (id: number) => Promise<unknown>> = {
       'placed today': (id) => s.enrolled(s.classes.a, -100, 179, null, {}, id),
       'placed last day': (id) => s.enrolled(s.classes.a, -100, 0, 'left', {}, id),
@@ -909,6 +1163,39 @@ test.group('Students | pupil status and filters', (group) => {
       },
       'wrong_input all cancelled': (id) =>
         s.enrolled(s.classes.a, -100, 179, 'left', cancelled, id),
+      'left before the first day': async (id) => {
+        await s.enrolled(s.classes.a, 5, 179, null, cancelled, id)
+        await applied(id, 'leave', -50)
+      },
+      'left before the first day, promoted before': async (id) => {
+        await s.enrolled(s.classes.old, -400, -182, 'promoted', {}, id)
+        await applied(id, 'leave', -50)
+      },
+      'left on the last day itself, no reason': async (id) => {
+        await s.enrolled(s.classes.old, -400, -182, null, {}, id)
+        await applied(id, 'leave', -182)
+      },
+      'left again before the first day': async (id) => {
+        await s.enrolled(s.classes.old, -400, -182, 'graduated', {}, id)
+        await applied(id, 'leave', -50)
+      },
+      'unplaced enrolled after the leaving': async (id) => {
+        await applied(id, 'leave', -50)
+        await s.enrolled(s.classes.a, -40, -10, null, {}, id)
+      },
+      'unplaced comes later after the leaving': async (id) => {
+        await applied(id, 'leave', -50)
+        await s.enrolled(s.classes.a, 5, 179, null, {}, id)
+      },
+      'placed after the leaving': async (id) => {
+        await applied(id, 'leave', -50)
+        await s.enrolled(s.classes.a, -40, 179, null, {}, id)
+      },
+      'wrong_input after the leaving': async (id) => {
+        await s.enrolled(s.classes.a, -40, 179, null, cancelled, id)
+        await applied(id, 'leave', -50)
+        await applied(id, 'wrong_input')
+      },
     }
     await owner().from('students').where('id', s.pupil.id).delete()
     for (const [name, arrange] of Object.entries(cases)) {
@@ -953,7 +1240,21 @@ test.group('Students | pupil status and filters', (group) => {
         'left with a cancelled one',
         'unplaced promoted last year',
         'unplaced no reason',
+        'left on the last day itself, no reason',
       ])
+      for (const days of [-182, -181, -50, -49, -10, -9, 0, 1]) {
+        const cutoff = iso(day(days))
+        const names: string[] = []
+        for (const student of students) {
+          const history = await pupilHistory(student.id)
+          const reasons = deleteReasonsOf(history, { date, cutoff })
+          if (reasons.includes('retention_over')) names.push(student.name)
+        }
+        assert.sameMembers(await over(cutoff), names, cutoff)
+      }
+      const kept = await over(iso(day(-50)))
+      assert.notInclude(kept, 'left again before the first day')
+      assert.include(await over(iso(day(-49))), 'left again before the first day')
     })
   })
 
@@ -964,6 +1265,20 @@ test.group('Students | pupil status and filters', (group) => {
     assert.equal(await s.asOperator(() => retentionCutoff()), iso(today().minus({ years: 5 })))
     await setGlobalSetting('students.retention.left_years', 1)
     assert.equal(await s.asOperator(() => retentionCutoff()), iso(today().minus({ years: 1 })))
+
+    await setGlobalSetting('students.retention.left_years', 5)
+    await owner().table('setting_values').insert({
+      key: 'students.retention.left_years',
+      level: 'school',
+      school_id: s.school.id,
+      value: '2',
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    settings.clearCache()
+    const others = () => asSchool(s.other.school, () => retentionCutoff())
+    assert.equal(await s.asOperator(() => retentionCutoff()), iso(today().minus({ years: 2 })))
+    assert.equal(await others(), iso(today().minus({ years: 5 })))
   })
 })
 
@@ -1030,6 +1345,8 @@ async function fillRecord(s: Seed) {
   )
   const leave = await s.prepare('leave', { effectiveOn: day(-1), reason: 'left', note: NOTE })
   await s.apply(leave)
+  // Ending through the service with a note of its own (P5-08) leaves one on the enrolment.
+  await owner().from('enrollments').where('student_id', s.pupil.id).update({ end_note: NOTE })
   const href = [`/murid/${s.pupil.publicId}`, `/murid/draf/${leave.publicId}`]
   for (const path of href) {
     await owner()
@@ -1106,7 +1423,12 @@ test.group('Students | permanent deletion', (group) => {
     assert.include(log, { action: 'student.deleted', student_id: null })
     assert.equal(Number(log.actor_user_id), s.principal.user.id)
     assert.equal(Number(log.school_id), s.school.id)
-    assert.deepEqual(log.changes, { reason: 'parent_request' })
+    // Who submitted the draft and when, since the draft is gone; nothing of the pupil.
+    assert.deepEqual(log.changes, {
+      reason: 'parent_request',
+      submittedBy: s.operator.user.id,
+      submittedAt: draft.submittedAt!.toISO(),
+    })
 
     // The draft went with the pupil: a second press finds nothing.
     await assertNotFound(assert, s.apply(draft))
@@ -1233,7 +1555,7 @@ test.group('Students | permanent deletion', (group) => {
       assert.isTrue(applied.changed)
       assert.lengthOf(await owner().from('students'), 0)
       const log = await owner().from('student_data_logs').firstOrFail()
-      assert.deepEqual(log.changes, { reason })
+      assert.include(log.changes, { reason, submittedBy: s.operator.user.id })
     })
   }
 

@@ -49,6 +49,8 @@ type Props = {
     status: Status
   } | null
   defaults: { effectiveOn: string | null }
+  /** `leave` before the first day: the class it cancels; no date is asked then. */
+  planned: { className: string; startsOn: string } | null
 }
 
 type Fields = { class: string; effectiveOn: string | null; reason: string; note: string }
@@ -170,7 +172,7 @@ function DraftForm({
   movement,
   defaults,
   backHref,
-}: Omit<Props, 'mode'> & { backHref: string }) {
+}: Omit<Props, 'mode' | 'planned'> & { backHref: string }) {
   const t = useT()
   const outcome = useOutcome()
   const element = useRef<HTMLFormElement>(null)

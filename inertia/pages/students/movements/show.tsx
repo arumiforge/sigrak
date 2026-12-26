@@ -34,6 +34,8 @@ type Movement = MovementItem & {
   returnedAt: string | null
   appliedBy: string | null
   appliedAt: string | null
+  /** An open `leave` draft before the first day: the class it cancels. */
+  planned: { className: string; startsOn: string } | null
 }
 
 type Props = {

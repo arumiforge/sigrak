@@ -35,6 +35,8 @@ export type StudentRuleReason =
   | 'leaving_in_future'
   /** Leaving while a later enrolment of the pupil still stands. */
   | 'later_enrollment'
+  /** A leaving before the first day: an enrolment it would cancel has started since (D-697). */
+  | 'already_started'
   /** `moved_class` is written by moving class, not by ending. */
   | 'use_move_class'
   /** The pupil has no uncancelled enrolment to cancel. */

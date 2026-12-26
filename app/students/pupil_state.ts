@@ -11,7 +11,7 @@ import StudentMovement, {
 import { MissingSchoolContextException, SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { today } from '../school_year/academic_years.js'
-import { hasLeft, LEAVING_REASONS, standingEnrollments } from './enrollments.js'
+import { LEAVING_REASONS, leavingWay, standingEnrollments } from './enrollments.js'
 import { rollDate, runningYear } from './roll.js'
 
 /**
@@ -30,9 +30,11 @@ import { rollDate, runningYear } from './roll.js'
 
 /**
  * - `placed`: an uncancelled enrolment covers the date.
- * - `left`: no uncancelled enrolment on or after the date, and the latest
- *   one ended with a leaving reason.
- * - `wrong_input`: there are enrolments, and every one is cancelled.
+ * - `left`: no uncancelled enrolment on or after the date, and either the
+ *   latest one ended with a leaving reason, or the newest applied draft is
+ *   a leaving dated on or after that last day (a pupil who left before the
+ *   first day; possibly no enrolment remains).
+ * - `wrong_input`: not `left`, there are enrolments, and every one is cancelled.
  * - `unplaced`: everyone else.
  */
 export const PUPIL_STATUSES = ['placed', 'unplaced', 'left', 'wrong_input'] as const
@@ -43,10 +45,14 @@ export type StudentQuery = ModelQueryBuilderContract<typeof Student, Student>
 /** The enrolment fields the status needs. */
 type Span = Pick<Enrollment, 'startedOn' | 'endedOn' | 'endReason'>
 
-/** A pupil's enrolments: the uncancelled ones, oldest first, and how many were cancelled. */
+/** What the status, the retention and the drafts are computed from. */
 export interface PupilHistory<Row extends Span = Span> {
+  /** The uncancelled enrolments, oldest first. */
   rows: Row[]
+  /** How many enrolments were cancelled. */
   cancelled: number
+  /** `effective_on` (`YYYY-MM-DD`) of the newest applied draft when that is a leaving, else null. */
+  leaving: string | null
 }
 
 const iso = (date: DateTime) => date.toISODate()!
@@ -60,22 +66,44 @@ const MAX_YEARS = 1000
  * Status
  * -------------------------------------------------------------------- */
 
-export function statusOf({ rows, cancelled }: PupilHistory, date: string): PupilStatus {
-  if (rows.length === 0) return cancelled > 0 ? 'wrong_input' : 'unplaced'
-  if (rows.some((row) => covers(row, date))) return 'placed'
-  const latest = rows.at(-1)!
-  const leaving = (LEAVING_REASONS as readonly (string | null)[]).includes(latest.endReason)
-  return leaving && iso(latest.endedOn) < date ? 'left' : 'unplaced'
+/** The leaving draft that still counts: none of the pupil's enrolments ends after it. */
+function standingLeaving({ rows, leaving }: PupilHistory): string | null {
+  const latest = rows.at(-1)
+  return leaving && (!latest || leaving >= iso(latest.endedOn)) ? leaving : null
 }
 
-/** The status of each of these pupils on `date`, by pupil id (one query, for a list page). */
+/**
+ * The day the retention counts from, and for a pupil who left the day of
+ * leaving: the last day of the latest uncancelled enrolment, or the day of
+ * a leaving draft after it. Null when the pupil has neither.
+ */
+function lastDayOf(history: PupilHistory): string | null {
+  const latest = history.rows.at(-1)
+  return standingLeaving(history) ?? (latest ? iso(latest.endedOn) : null)
+}
+
+export function statusOf(history: PupilHistory, date: string): PupilStatus {
+  const { rows, cancelled } = history
+  if (rows.some((row) => covers(row, date))) return 'placed'
+  const latest = rows.at(-1)
+  if (latest && iso(latest.endedOn) >= date) return 'unplaced'
+  if (standingLeaving(history)) return 'left'
+  if (!latest) return cancelled > 0 ? 'wrong_input' : 'unplaced'
+  const leaving = (LEAVING_REASONS as readonly (string | null)[]).includes(latest.endReason)
+  return leaving ? 'left' : 'unplaced'
+}
+
+const leavingDay = (movement: StudentMovement | null) =>
+  movement?.kind === 'leave' ? iso(movement.effectiveOn!) : null
+
+/** The status of each of these pupils on `date`, by pupil id (two queries, for a list page). */
 export function pupilStatuses(
   studentIds: number[],
   date: string
 ): Promise<Map<number, PupilStatus>> {
   return tenantTransaction(async () => {
     const histories = new Map<number, PupilHistory>(
-      studentIds.map((id) => [id, { rows: [], cancelled: 0 }])
+      studentIds.map((id) => [id, { rows: [], cancelled: 0, leaving: null }])
     )
     if (studentIds.length > 0) {
       const rows = await Enrollment.query()
@@ -86,6 +114,19 @@ export function pupilStatuses(
         const history = histories.get(row.studentId)!
         if (row.cancelledAt) history.cancelled += 1
         else history.rows.push(row)
+      }
+      // One draft per pupil is open at a time, so the highest id was applied last.
+      const newest = await StudentMovement.query()
+        .distinctOn('student_id')
+        .select('student_id', 'kind', 'effective_on')
+        .whereIn('student_id', studentIds)
+        .where('status', 'applied')
+        .orderBy([
+          { column: 'student_id', order: 'asc' },
+          { column: 'id', order: 'desc' },
+        ])
+      for (const movement of newest) {
+        histories.get(movement.studentId)!.leaving = leavingDay(movement)
       }
     }
     return new Map([...histories].map(([id, history]) => [id, statusOf(history, date)]))
@@ -111,11 +152,23 @@ const STANDING = `FROM enrollments e
   WHERE e.student_id = students.id AND e.school_id = students.school_id
     AND e.cancelled_at IS NULL`
 
-const LEFT = `((SELECT e.ended_on < ?::date
-  AND e.end_reason IN (${LEAVING_REASONS.map(() => '?').join(', ')})
-  ${STANDING} ORDER BY e.ended_on DESC LIMIT 1) IS TRUE)`
+const LAST_DAY = `(SELECT max(e.ended_on) ${STANDING})`
 
-const WRONG_INPUT = `(NOT EXISTS (SELECT 1 ${STANDING}) AND EXISTS (
+/** `leaving` of `PupilHistory`. */
+const LEAVING_DAY = `(SELECT CASE WHEN m.kind = 'leave' THEN m.effective_on END
+  FROM student_movements m
+  WHERE m.student_id = students.id AND m.school_id = students.school_id
+    AND m.status = 'applied'
+  ORDER BY m.id DESC LIMIT 1)`
+
+/** Never NULL, so `NOT` works on it. */
+const LEFT = `(COALESCE(${LAST_DAY} < ?::date, true) AND (
+  COALESCE((SELECT e.end_reason IN (${LEAVING_REASONS.map(() => '?').join(', ')})
+    ${STANDING} ORDER BY e.ended_on DESC LIMIT 1), false)
+  OR COALESCE(${LEAVING_DAY} >= COALESCE(${LAST_DAY}, '-infinity'::date), false)))`
+
+/** Without an enrolment that stands, a leaving draft always means the pupil left. */
+const WRONG_INPUT = `(NOT EXISTS (SELECT 1 ${STANDING}) AND ${LEAVING_DAY} IS NULL AND EXISTS (
   SELECT 1 FROM enrollments e
    WHERE e.student_id = students.id AND e.school_id = students.school_id))`
 
@@ -148,11 +201,12 @@ export async function retentionCutoff(now = today()): Promise<string> {
 
 /**
  * Narrows a `students` query to the pupils whose retention is over
- * ("Boleh dihapus"): enrolled once, and the last day of the latest
- * uncancelled enrolment lies before `cutoff`, whatever ended it.
+ * ("Boleh dihapus"): the last day of the latest uncancelled enrolment,
+ * whatever ended it, or the day of a later leaving draft lies before
+ * `cutoff`. GREATEST skips a NULL, so a pupil with neither stays out.
  */
 export function whereRetentionOver(query: StudentQuery, cutoff: string) {
-  query.whereRaw(`(SELECT max(e.ended_on) ${STANDING}) < ?::date`, [cutoff])
+  query.whereRaw(`GREATEST(${LAST_DAY}, ${LEAVING_DAY}) < ?::date`, [cutoff])
 }
 
 /** The reasons to delete the pupil's record that hold now. */
@@ -162,11 +216,13 @@ export function deleteReasonsOf(
 ): DeleteReason[] {
   const status = statusOf(history, when.date)
   const latest = history.rows.at(-1)
+  const lastDay = lastDayOf(history)
   const reasons: DeleteReason[] = []
-  if (latest && iso(latest.endedOn) < when.cutoff) reasons.push('retention_over')
+  if (lastDay && lastDay < when.cutoff) reasons.push('retention_over')
   if (status === 'wrong_input') reasons.push('wrong_input')
-  if (status === 'left') reasons.push('parent_request')
-  if (!latest && history.cancelled === 0) reasons.push('never_placed')
+  // A graduate's record waits for the retention period (D-696).
+  if (status === 'left' && latest?.endReason !== 'graduated') reasons.push('parent_request')
+  if (!lastDay && history.cancelled === 0) reasons.push('never_placed')
   return reasons
 }
 
@@ -192,6 +248,21 @@ export function ruleDays(now = today()): Promise<RuleDays> {
   }))
 }
 
+/** The first enrolment (with class) a leaving before the first day cancels. */
+export interface PlannedStart {
+  className: string
+  /** `YYYY-MM-DD` */
+  startsOn: string
+}
+
+/** The first of these enrolments that has not started, for a pupil on no roll today. */
+export function plannedStart(rows: Enrollment[], now: RuleDays['now']): PlannedStart | null {
+  const day = iso(now)
+  if (rows.some((row) => covers(row, day))) return null
+  const next = rows.find((row) => iso(row.startedOn) > day)
+  return next ? { className: next.schoolClass.name, startsOn: iso(next.startedOn) } : null
+}
+
 /** The pupil's history with class and year, in the open tenant transaction (or its own). */
 export function pupilHistory(studentId: number): Promise<PupilHistory<Enrollment>> {
   return tenantTransaction(async () => {
@@ -201,25 +272,35 @@ export function pupilHistory(studentId: number): Promise<PupilHistory<Enrollment
       .whereNotNull('cancelled_at')
       .count('* as total')
       .first()
-    return { rows, cancelled: Number(counted?.$extras.total ?? 0) }
+    // One draft is open at a time, so the highest id was applied last.
+    const newest = await StudentMovement.query()
+      .select('id', 'kind', 'effective_on')
+      .where('student_id', studentId)
+      .where('status', 'applied')
+      .orderBy('id', 'desc')
+      .first()
+    return {
+      rows,
+      cancelled: Number(counted?.$extras.total ?? 0),
+      leaving: leavingDay(newest),
+    }
   })
 }
 
 /**
  * The kinds of draft that may start for a pupil without an open draft.
- * Class and dates are checked when the draft is saved.
+ * Class and dates are checked when the draft is saved. A pupil whose
+ * first day is still ahead is not entered again: leaving cancels that.
  */
 export function allowedKindsOf(history: PupilHistory<Enrollment>, days: RuleDays): MovementKind[] {
   const { rows } = history
   const closed = (row: Enrollment) => row.schoolClass.academicYear.isClosed
   const placement = rows.find((row) => covers(row, days.date))
-  // The enrolment the pupil would leave: the present one, else the last one that started.
-  const current =
-    placement ?? rows.findLast((row) => iso(row.startedOn) <= iso(days.now)) ?? rows.at(0)
+  const leaving = leavingWay(rows, days.now)
 
   const kinds: MovementKind[] = []
-  if (!placement) kinds.push('enter')
-  if (current && !hasLeft(current, days.now) && !closed(current)) kinds.push('leave')
+  if (!placement && leaving !== 'before_first_day') kinds.push('enter')
+  if (leaving) kinds.push('leave')
   if (placement && placement.endReason === null && !closed(placement)) kinds.push('move')
   if (rows.length > 0 && !rows.some(closed)) kinds.push('wrong_input')
   if (deleteReasonsOf(history, days).length > 0) kinds.push('delete')
@@ -228,7 +309,7 @@ export function allowedKindsOf(history: PupilHistory<Enrollment>, days: RuleDays
 
 export interface PupilSituation {
   status: PupilStatus
-  /** The last day (`YYYY-MM-DD`) of a pupil who left, else null. */
+  /** The last day, or the day of a later leaving draft (`YYYY-MM-DD`), of a pupil who left. */
   leftOn: string | null
   openMovement: { publicId: string; kind: MovementKind; status: MovementStatus } | null
   /** What the operator may start now; empty while a draft is open. */
@@ -250,7 +331,7 @@ export function pupilSituation(studentId: number): Promise<PupilSituation> {
     const status = statusOf(history, days.date)
     return {
       status,
-      leftOn: status === 'left' ? iso(history.rows.at(-1)!.endedOn) : null,
+      leftOn: status === 'left' ? lastDayOf(history) : null,
       openMovement: open ? { publicId: open.publicId, kind: open.kind, status: open.status } : null,
       allowedKinds: open ? [] : allowedKindsOf(history, days),
       deleteReasons: open ? [] : deleteReasonsOf(history, days),

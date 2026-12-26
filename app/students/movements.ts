@@ -18,9 +18,13 @@ import {
   assertMovable,
   cancelAllEnrollments,
   enrol,
+  isBeforeFirstDay,
+  leaveBeforeFirstDay,
   leaveSchool,
+  leavingWay,
   lockStudent,
   moveClass,
+  planBeforeFirstDay,
   planLeaving,
 } from './enrollments.js'
 import { studentDbError, StudentRuleError } from './errors.js'
@@ -68,7 +72,10 @@ export const MAX_NOTE = 500
 export interface MovementInput {
   /** Public id of the class; `enter` and `move`. */
   class?: string | null
-  /** First day in the class (`enter`, `move`) or last day on the roll (`leave`). */
+  /**
+   * First day in the class (`enter`, `move`) or last day on the roll
+   * (`leave`; ignored for a leaving before the first day, which takes today).
+   */
   effectiveOn?: DateTime | null
   /** `leave` and `delete`. */
   reason?: MovementReason | null
@@ -172,7 +179,8 @@ function logMovement(
 /** What a draft would do, with everything its kind needs. */
 type Proposal =
   | { kind: 'enter' | 'move'; schoolClass: SchoolClass; effectiveOn: DateTime }
-  | { kind: 'leave'; effectiveOn: DateTime; reason: LeaveReason }
+  /** `beforeFirstDay`: nothing ends, only what has not started is cancelled (D-697). */
+  | { kind: 'leave'; effectiveOn: DateTime; reason: LeaveReason; beforeFirstDay: boolean }
   | { kind: 'wrong_input' }
   | { kind: 'delete'; reason: DeleteReason }
 
@@ -184,7 +192,12 @@ async function classWithYear(column: 'id' | 'public_id', value: string | number 
 }
 
 /** Reads the form's fields the kind uses; the others are ignored. */
-async function readProposal(kind: MovementKind, input: MovementInput): Promise<Proposal> {
+async function readProposal(
+  kind: MovementKind,
+  input: MovementInput,
+  { rows }: PupilHistory<Enrollment>,
+  { now }: RuleDays
+): Promise<Proposal> {
   if (kind === 'wrong_input') return { kind }
   if (kind === 'delete') {
     if (!input.reason) throw new StudentRuleError('reason_required', 'reason')
@@ -192,8 +205,9 @@ async function readProposal(kind: MovementKind, input: MovementInput): Promise<P
   }
   const needsClass = kind !== 'leave'
   if (needsClass && !input.class) throw new StudentRuleError('class_required', 'class')
-  if (!input.effectiveOn?.isValid) throw new StudentRuleError('date_required', 'effectiveOn')
-  const { effectiveOn } = input
+  const beforeFirstDay = !needsClass && leavingWay(rows, now) === 'before_first_day'
+  const effectiveOn = beforeFirstDay ? now : input.effectiveOn
+  if (!effectiveOn?.isValid) throw new StudentRuleError('date_required', 'effectiveOn')
   if (needsClass) {
     const publicId = UUID.test(input.class!) ? input.class! : null
     return { kind, schoolClass: await classWithYear('public_id', publicId), effectiveOn }
@@ -201,16 +215,22 @@ async function readProposal(kind: MovementKind, input: MovementInput): Promise<P
   if (!(LEAVE_REASONS as readonly unknown[]).includes(input.reason)) {
     throw new StudentRuleError('reason_required', 'reason')
   }
-  return { kind, effectiveOn, reason: input.reason as LeaveReason }
+  return { kind, effectiveOn, reason: input.reason as LeaveReason, beforeFirstDay }
 }
 
 /** The proposal a stored draft holds (its CHECKs promise the fields of its kind). */
-async function storedProposal(movement: StudentMovement): Promise<Proposal> {
+async function storedProposal(
+  movement: StudentMovement,
+  { rows }: PupilHistory<Enrollment>
+): Promise<Proposal> {
   const { kind } = movement
   if (kind === 'wrong_input') return { kind }
   if (kind === 'delete') return { kind, reason: movement.reason as DeleteReason }
   const effectiveOn = movement.effectiveOn!
-  if (kind === 'leave') return { kind, effectiveOn, reason: movement.reason as LeaveReason }
+  if (kind === 'leave') {
+    const beforeFirstDay = isBeforeFirstDay(rows, effectiveOn)
+    return { kind, effectiveOn, reason: movement.reason as LeaveReason, beforeFirstDay }
+  }
   return { kind, schoolClass: await classWithYear('id', movement.classId), effectiveOn }
 }
 
@@ -240,7 +260,8 @@ function assertPossible(
       return
     }
     case 'leave':
-      planLeaving(rows, proposal.effectiveOn, days.now)
+      if (proposal.beforeFirstDay) planBeforeFirstDay(rows, proposal.effectiveOn, days.now)
+      else planLeaving(rows, proposal.effectiveOn, days.now)
       return
     case 'wrong_input':
       if (rows.length === 0) throw new StudentRuleError('nothing_to_cancel')
@@ -322,8 +343,10 @@ export function prepareMovement(
     if (open) throw new StudentRuleError('movement_open')
 
     const note = cleanNote(input.note)
-    const proposal = await readProposal(input.kind, input)
-    assertPossible(proposal, await pupilHistory(student.id), await ruleDays())
+    const history = await pupilHistory(student.id)
+    const days = await ruleDays()
+    const proposal = await readProposal(input.kind, input, history, days)
+    assertPossible(proposal, history, days)
 
     const movement = await StudentMovement.create({
       studentId: student.id,
@@ -358,8 +381,10 @@ export function updateMovement(
     assertRevision(movement, input.revision)
 
     const note = cleanNote(input.note)
-    const proposal = await readProposal(movement.kind, input)
-    assertPossible(proposal, await pupilHistory(student.id), await ruleDays())
+    const history = await pupilHistory(student.id)
+    const days = await ruleDays()
+    const proposal = await readProposal(movement.kind, input, history, days)
+    assertPossible(proposal, history, days)
 
     movement.merge({ ...columnsOf(proposal), note, revision: movement.revision + 1 })
     if (input.submit) {
@@ -436,11 +461,12 @@ export function applyMovement(publicId: string, revision: number): Promise<Appli
     if (blocked === 'own_draft') throw new StudentRuleError('own_draft')
     if (blocked === NOT_YET) throw new StudentRuleError('leaving_in_future', 'effectiveOn')
 
-    const proposal = await storedProposal(movement)
-    assertPossible(proposal, await pupilHistory(student.id), days)
+    const history = await pupilHistory(student.id)
+    const proposal = await storedProposal(movement, history)
+    assertPossible(proposal, history, days)
 
     if (proposal.kind === 'delete') {
-      await deleteStudent(student, proposal.reason)
+      await deleteStudent(student, movement)
       return { kind, changed: true, studentPublicId: null }
     }
     await carryOut(proposal, student, movement)
@@ -476,11 +502,14 @@ async function carryOut(
       })
       return
     case 'leave':
+      if (proposal.beforeFirstDay) {
+        await leaveBeforeFirstDay({ studentId, since: proposal.effectiveOn, movementId })
+        return
+      }
       await leaveSchool({
         studentId,
         endedOn: proposal.effectiveOn,
         reason: proposal.reason,
-        note: movement.note,
         movementId,
       })
       return

@@ -463,6 +463,7 @@ test.group('Student movements | pages', (group) => {
       returnedAt: null,
       appliedBy: null,
       appliedAt: null,
+      planned: null,
     })
     assert.isString(props.movement.submittedAt)
     assert.deepEqual(props.can, { edit: true, remove: true, apply: false, return: false })
@@ -498,6 +499,7 @@ test.group('Student movements | pages', (group) => {
         appliedBy: 'Anggota Uji',
         fromClass: '4A',
         note: null,
+        planned: null,
       })
       assert.isString(after.body().props.movement.appliedAt)
       assert.deepEqual(after.body().props.can, {
@@ -546,10 +548,12 @@ test.group('Student movements | pages', (group) => {
         endsOn: iso(next.endsOn),
       },
     ]
+    // The class Ani is in now would always be refused.
+    const others = classes.filter((choice) => choice.name !== '4A')
     const leaveReasons = ['transferred_out', 'left', 'deceased', 'other']
     const cases = [
       { pupil: here.citra, jenis: 'masuk', kind: 'enter', classes, reasons: [], on: day(0) },
-      { pupil: here.ani, jenis: 'pindah', kind: 'move', classes, reasons: [], on: day(0) },
+      { pupil: here.ani, jenis: 'pindah', kind: 'move', classes: others, reasons: [], on: day(0) },
       {
         pupil: here.ani,
         jenis: 'keluar',
@@ -584,6 +588,7 @@ test.group('Student movements | pages', (group) => {
       page.assertStatus(200)
       assert.equal(page.body().component, 'students/movements/form')
       const { mode, kind, pupil, reasons, movement, defaults } = page.body().props
+      assert.isNull(page.body().props.planned)
       assert.deepEqual(
         { mode, kind, pupil, classes: page.body().props.classes, reasons, movement, defaults },
         {
@@ -617,6 +622,42 @@ test.group('Student movements | pages', (group) => {
       returnNote: null,
       status: 'draft',
     })
+  })
+
+  test('leaving before the first day: the planned class, no date asked', async ({
+    client,
+    assert,
+  }) => {
+    const here = await scene(client)
+    const [, until] = here.whole
+    await enrolled(here.school, here.citra, here.classA, [day(-40), day(-20)], 'transferred_out')
+    await enrolled(here.school, here.citra, here.classB, [day(4), until])
+    const planned = { className: '4B', startsOn: day(4) }
+    const pupil = `/murid/${here.citra.publicId}`
+    const create = await inertiaPage(client, here.operator, `${pupil}/draf/buat?jenis=keluar`)
+    create.assertStatus(200)
+    assert.deepEqual(create.body().props.planned, planned)
+
+    const saved = await outcome(client, here.operator, `${pupil}/draf`, {
+      kind: 'leave',
+      reason: 'left',
+      submit: '1',
+    })
+    assert.equal(saved.success, t('students.movements.submitted'))
+    const shown = async () => {
+      const page = await inertiaPage(client, here.principal, saved.location)
+      const { fromClass, effectiveOn, planned: start } = page.body().props.movement
+      return { fromClass, effectiveOn, planned: start }
+    }
+    assert.deepEqual(await shown(), { fromClass: null, effectiveOn: day(0), planned })
+    const edit = await inertiaPage(client, here.operator, `${saved.location}/ubah`)
+    assert.deepEqual(edit.body().props.planned, planned)
+
+    const applied = await outcome(client, here.principal, `${saved.location}/tetapkan`, {
+      revision: 1,
+    })
+    assert.equal(applied.success, t('students.movements.applied.leave'))
+    assert.deepEqual(await shown(), { fromClass: null, effectiveOn: day(0), planned: null })
   })
 
   test('a kind that is unknown or does not fit goes back to the pupil', async ({
