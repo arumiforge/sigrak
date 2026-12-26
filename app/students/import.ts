@@ -23,10 +23,10 @@ import { currentYear, today, yearsOfSchool } from '../school_year/academic_years
 import type AcademicYear from '../school_year/models/academic_year.js'
 import SchoolClass from '../school_year/models/school_class.js'
 import { logStudentData } from './data_log.js'
-import { enrol, LEAVING_REASONS } from './enrollments.js'
+import { enrol, LEAVING_REASONS, lockStudent } from './enrollments.js'
 import { studentDbError } from './errors.js'
 import { nisKey, parseNis, parseNisn } from './numbers.js'
-import { whereLeavingStands } from './pupil_state.js'
+import { whereEntersLater, whereLeavingStands } from './pupil_state.js'
 
 /**
  * The pupil import (RS-91 part b, D-686, D-687): an `.xlsx` in the
@@ -48,12 +48,13 @@ import { whereLeavingStands } from './pupil_state.js'
  *   class is a warning and changes nothing, as is a pupil who left the
  *   school (`left_school`: the latest enrolment ended with a leaving
  *   reason, graduation only in an earlier school year, or a leaving draft
- *   cancelled the planned start); without a running year the cell is a
- *   warning and the rest of the row is saved.
+ *   cancelled the planned start) or comes back on a later day; without
+ *   a running year the cell is a warning and the rest of the row is saved.
  * - **Preview and *Simpan* (D-687):** both read the uploaded bytes in
  *   the request; the preview saves nothing; *Simpan* reads the file
  *   again, takes the school's import lock, and saves the rows that pass
- *   in one tenant transaction, every log row sharing one `group_id`.
+ *   in one tenant transaction, every log row sharing one `group_id`. A
+ *   pupil who left while it ran is reported as `left_school` too.
  *
  * The report names the row, the column heading and the reason, never a
  * cell value of the file (religion, address and parent numbers stay out
@@ -408,6 +409,8 @@ interface SchoolState {
   byNameAndBirth: Map<string, Student[]>
   names: Set<string>
   year: AcademicYear | null
+  /** First day (`YYYY-MM-DD`) of each school year, by id. */
+  yearStarts: Map<number, string>
   /** Why the Kelas column cannot place anyone, or null. */
   yearProblem: 'no_current_year' | 'year_closed' | null
   classes: Map<string, SchoolClass>
@@ -415,8 +418,9 @@ interface SchoolState {
   classOf: Map<number, SchoolClass>
   /**
    * Pupils whose latest uncancelled enrolment ended with a leaving reason
-   * (any year), or with graduation in an earlier school year, and those
-   * who left before their first day (D-697).
+   * (any year), or with graduation in an earlier school year, those who
+   * left before their first day (D-697), and those without a class this
+   * year who come back on a later day (D-695).
    */
   leftSchool: Set<number>
   startsOn: DateTime
@@ -428,6 +432,51 @@ const LEAVING = new Set<string>(LEAVING_REASONS)
 const nameBirthKey = (name: string, birth: DateTime | null | undefined) =>
   birth ? `${nameKey(name)}|${isoOf(birth)}` : null
 
+/** The pupils (or this one) who left the school, by the rule of `leftSchool`. */
+async function pupilsWhoLeft(
+  { year, yearStarts }: SchoolState,
+  studentId?: number
+): Promise<number[]> {
+  // A pupil whose latest enrolment ended with a leaving reason left the
+  // school (D-687). Graduation counts only when that enrolment belongs to
+  // an earlier school year; an end recorded ahead of time in the current
+  // year (promoted, retained, graduated) still counts as a class this
+  // year. Re-entry goes through the D-304 flow, never through the import.
+  const latest = Enrollment.query()
+    .select('enrollments.student_id', 'enrollments.end_reason', 'classes.academic_year_id')
+    .join('classes', 'classes.id', 'enrollments.class_id')
+    .whereNull('enrollments.cancelled_at')
+    .distinctOn('enrollments.student_id')
+    .orderBy('enrollments.student_id', 'asc')
+    .orderBy('enrollments.started_on', 'desc')
+  // Leaving before the first day only cancels enrolments, so no reason
+  // stands on one; the draft itself says that the pupil left (D-697).
+  const leavers = Student.query().select('id')
+  whereLeavingStands(leavers)
+  if (studentId !== undefined) {
+    latest.where('enrollments.student_id', studentId)
+    leavers.where('id', studentId)
+  }
+  const currentStart = isoOf(year!.startsOn)!
+  const rows = await latest
+  const ended = rows.filter(({ endReason, $extras }) => {
+    if (endReason !== 'graduated') return endReason !== null && LEAVING.has(endReason)
+    const startsOn = yearStarts.get(Number($extras.academic_year_id))
+    return startsOn !== undefined && startsOn < currentStart
+  })
+  const left = await leavers
+  return [...ended.map((enrollment) => enrollment.studentId), ...left.map(({ id }) => id)]
+}
+
+/** The pupils (or this one) who come back after the day the import places from (D-695). */
+async function pupilsEnteringLater({ startsOn }: SchoolState, studentId?: number) {
+  const query = Student.query().select('id')
+  whereEntersLater(query, isoOf(startsOn)!)
+  if (studentId !== undefined) query.where('id', studentId)
+  const rows = await query
+  return rows.map(({ id }) => id)
+}
+
 async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> {
   const students = await Student.query().orderBy('id', 'asc')
   const state: SchoolState = {
@@ -436,6 +485,7 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     byNameAndBirth: new Map(),
     names: new Set(),
     year: null,
+    yearStarts: new Map(),
     yearProblem: null,
     classes: new Map(),
     classOf: new Map(),
@@ -452,36 +502,7 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
 
   const years = await yearsOfSchool()
   const year = currentYear(years, now)
-  const yearStarts = new Map(years.map((item) => [item.id, isoOf(item.startsOn)!]))
-
-  // A pupil whose latest enrolment ended with a leaving reason left the
-  // school (D-687). Graduation counts only when that enrolment belongs to
-  // an earlier school year; an end recorded ahead of time in the current
-  // year (promoted, retained, graduated) still counts as a class this
-  // year. Re-entry goes through the D-304 flow, never through the import.
-  const latest = await Enrollment.query()
-    .select('enrollments.student_id', 'enrollments.end_reason', 'classes.academic_year_id')
-    .join('classes', 'classes.id', 'enrollments.class_id')
-    .whereNull('enrollments.cancelled_at')
-    .distinctOn('enrollments.student_id')
-    .orderBy('enrollments.student_id', 'asc')
-    .orderBy('enrollments.started_on', 'desc')
-  const currentStart = year ? isoOf(year.startsOn)! : null
-  for (const enrollment of latest) {
-    const reason = enrollment.endReason
-    if (!reason || !LEAVING.has(reason)) continue
-    if (reason === 'graduated') {
-      const startsOn = yearStarts.get(Number(enrollment.$extras.academic_year_id))
-      const earlier = currentStart === null || (startsOn !== undefined && startsOn < currentStart)
-      if (!earlier) continue
-    }
-    state.leftSchool.add(enrollment.studentId)
-  }
-  // Leaving before the first day only cancels enrolments, so no reason
-  // stands on one; the draft itself says that the pupil left (D-697).
-  const leavers = Student.query().select('id')
-  whereLeavingStands(leavers)
-  for (const { id } of await leavers) state.leftSchool.add(id)
+  state.yearStarts = new Map(years.map((item) => [item.id, isoOf(item.startsOn)!]))
 
   if (!year || isoOf(year.endsOn)! < isoOf(now)!) {
     state.yearProblem = 'no_current_year'
@@ -493,6 +514,7 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     return state
   }
   state.startsOn = isoOf(year.startsOn)! > isoOf(now)! ? year.startsOn : now
+  state.leftSchool = new Set(await pupilsWhoLeft(state))
   const classes = await SchoolClass.query().where('academic_year_id', year.id)
   const byId = new Map(classes.map((schoolClass) => [schoolClass.id, schoolClass]))
   for (const schoolClass of classes) state.classes.set(nameKey(schoolClass.name), schoolClass)
@@ -504,6 +526,9 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     for (const enrollment of enrollments) {
       state.classOf.set(enrollment.studentId, byId.get(enrollment.classId)!)
     }
+  }
+  for (const id of await pupilsEnteringLater(state)) {
+    if (!state.classOf.has(id)) state.leftSchool.add(id)
   }
   return state
 }
@@ -749,6 +774,17 @@ async function saveRow(plan: RowPlan, state: SchoolState, groupId: string) {
       changes: plan.changes,
       groupId,
     })
+  }
+  // *Tetapkan* may have made the pupil leave since the rows were checked:
+  // under the pupil's lock the answer holds until this import commits.
+  if (plan.placeClass && plan.student) {
+    await lockStudent(student.id)
+    const left = await pupilsWhoLeft(state, student.id)
+    const later = await pupilsEnteringLater(state, student.id)
+    if (left.length > 0 || later.length > 0) {
+      addWarning(plan, 'className', 'left_school')
+      plan.placeClass = null
+    }
   }
   if (plan.placeClass) {
     await enrol({

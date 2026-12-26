@@ -184,6 +184,25 @@ export function whereLeavingStands(query: StudentQuery) {
   query.whereRaw(LEAVING_STANDS)
 }
 
+/**
+ * Narrows a `students` query to the pupils who left and come back after
+ * `date`: the next enrolment to start was written by an entering draft, or
+ * the one before it ended with a leaving reason. Nobody places them
+ * earlier than the principal approved (D-695).
+ */
+export function whereEntersLater(query: StudentQuery, date: string) {
+  query.whereRaw(
+    `EXISTS (
+      SELECT 1 FROM (SELECT e.movement_id ${STANDING} AND e.started_on > ?::date
+        ORDER BY e.started_on LIMIT 1) next
+      WHERE EXISTS (SELECT 1 FROM student_movements m
+          WHERE m.id = next.movement_id AND m.school_id = students.school_id AND m.kind = 'enter')
+        OR (SELECT e.end_reason ${STANDING} AND e.started_on <= ?::date
+          ORDER BY e.started_on DESC LIMIT 1) IN (${LEAVING_REASONS.map(() => '?').join(', ')}))`,
+    [date, date, ...LEAVING_REASONS]
+  )
+}
+
 /** Narrows a `students` query to the pupils with this status on `date`. */
 export function wherePupilStatus(query: StudentQuery, status: PupilStatus, date: string) {
   const left = [date, ...LEAVING_REASONS]
