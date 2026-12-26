@@ -2,7 +2,7 @@
 
 - **Status:** draft for approval (D-541): the owner for behaviour (§2–§9, §14), the developer for §10–§13
 - **Task:** [`RS-62`](../agent/tasks/RS-62-console-validator.md). Part a: data, service, JSON-ready controllers. Part b: console pages (§15)
-- **Decisions:** D-700, D-701, D-702, D-703, D-704, D-705 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
+- **Decisions:** D-700, D-701, D-702, D-703, D-704, D-705, D-706 (rules); D-112, D-113, D-317, D-339, D-364, D-447, D-482, D-541, D-547 (context); D-578 (Peran matrix), D-561 (setting changes), D-085 (forward-only migrations), D-149 (URLs)
 
 A design choice made here, without a decision behind it, is marked **[choice]** with its reason. The owner's answers are in §17.
 
@@ -192,7 +192,7 @@ Pemilik's own actions check the role `owner`, **not** a matrix key: approve, sto
 Rules on top of the matrix:
 
 - **Pemilik is never Tim Validasi.** A person with the owner role gets no `data_review.decide`, even with a second role; one person never gives both approvals in a round, also after a change of role (`other_party`).
-- **Own data (D-339).** Nobody decides on a portion they imported or prepared: their id is in the portion's `prepared_by_ids` or in `imported_by_ids` of a component version. `--by` on `curriculum:import` or `data-review:sync` adds that person to new and changed portions and removes nobody; `data-review:sync --by … --portion <key or path>` adds them to portions that did not change. A `--by` that recorded nobody fails in `data-review:sync` and warns in `curriculum:import`; a sync that creates or changes portions of any kind without a known preparer warns. When the added person already gave a verdict in the current round, that verdict no longer counts: their party's approval is worked out again without it, and the command reports it. A deploy import without `--by` has no name and blocks nobody. The rule also applies to Pemilik in the console, as the version sign-off does today.
+- **Own data (D-339).** Nobody decides on a portion they imported or prepared: their id is in the portion's `prepared_by_ids`. An import counts only for the portions whose content it created or changed (D-706), also when the sync that finds the change runs later or without `--by`; when it is not known which import changed a portion, every recorded importer of the changed version counts. `--by` on `curriculum:import` or `data-review:sync` adds that person to new and changed portions and removes nobody; `data-review:sync --by … --portion <key or path>` adds them to portions that did not change. A `--by` that recorded nobody fails in `data-review:sync` and warns in `curriculum:import`; a sync that creates or changes portions of any kind without a known preparer warns. When the added person already gave a verdict in the current round, that verdict no longer counts: their party's approval is worked out again without it, and the command reports it. A deploy import without `--by` has no name and blocks nobody. The rule also applies to Pemilik in the console, as the version sign-off does today.
 - **Scope only sorts (D-701).** Portions inside the assignment's subject, religion and level scope come first. A Validator without a scope gets the normal order.
 - **School users** reach none of this: no route, no table right.
 
@@ -227,7 +227,7 @@ A hold also ends when the content changes, when Pemilik or Admin releases it, an
 
 The version keeps its statuses (`draft`, `signed_off`, `active`, `retired`); what changes is what publishing needs.
 
-- **Publish** works from `draft`, and from `signed_off` rows that exist today, when **at least one portion that uses the version** is approved and not stopped. For a CP version, that means a portion with the version as a component. A version that holds JP needs **every** portion with it as a component, until P5-04 (D-705; `jp_not_fully_approved`). An approval counts only while the portion's content in the database equals what was approved: a portion the sync skipped, or one imported but not synced yet, refuses the publish with `out_of_sync`, and the publish button and the home page count follow the same rule.
+- **Publish** works from `draft`, and from `signed_off` rows that exist today, when **at least one portion that uses the version** is approved and not stopped. For a CP version, that means a portion with the version as a component. A version that holds JP needs **every** portion with it as a component, until P5-04 (D-705; `jp_not_fully_approved`). An approval counts only while the portion's content in the database equals what was approved: a portion the sync skipped, or one imported but not synced yet, refuses the publish with `out_of_sync`, and the publish button and the home page count follow the same rule. The same refusal applies when the version was imported from a file that is not among the files the portions are built from, or holds JP rows that its files no longer list.
 - The version-level fingerprint check at publish no longer blocks, because portions now carry it. An old sign-off keeps its signer only when the content did not change since and the signer imported nothing into the version; otherwise the record is written as for a draft. The check that the predecessor is published stays.
 - Publishing from `draft` fills `signed_off_at`, `signed_off_fingerprint` and `sign_off_note` in the same transaction, with no signer. The note reads: "Disetujui {count} dari {total} bagian saat diterbitkan." The current page then shows a complete record and the database checks hold.
 - **The version-level sign-off is replaced.** `POST /kurikulum/{version}/sahkan` stays but is refused with `use_data_review`; otherwise one click would skip every checklist. Withdrawing still works for old `signed_off` rows.
@@ -263,7 +263,7 @@ What stopping does for each kind:
 | Kind | Effect |
 |---|---|
 | Curriculum | That subject and phase is not usable. The version stays active, other portions are untouched, and the subject stays in timetables and class lists |
-| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) or the file differs from the portion (`out_of_sync`). When the content changed since the stop, the package may still hold the old data: "Pakai lagi" then only ends the stop and leaves the package in `draft`, to be imported and activated on the calendar or catalog page |
+| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) or the file differs from the portion (`out_of_sync`). When the content changed since the stop, or had no approval at the moment of the stop, the package may still hold the old data: "Pakai lagi" then only ends the stop and leaves the package in `draft`, to be imported and activated on the calendar or catalog page |
 | Other catalogs, taxonomy, regulations, subjects | The portion is not usable, for features that ask the service (§8) |
 | Level profiles | **Not offered**: it would take away the whole level. The page explains this; Pemilik waits for the fix |
 
@@ -543,7 +543,7 @@ The curriculum version page gets a "Bagian yang disetujui" block ({count} dari {
 19. Deciding without the hold is refused. Admin releases a hold, and then the former holder cannot decide.
 20. A hold by an inactive account can be taken over.
 21. Deciding with an old round or fingerprint is refused and saves nothing.
-22. A person in `prepared_by_ids`, or in `imported_by_ids` of any component version, cannot decide or approve.
+22. A person in `prepared_by_ids` cannot decide or approve. An importer is there for the portions their import created or changed, and keeps their approvals of the others (D-706).
 23. A Validator with scope Bahasa Inggris SD can decide on Fikih MI; their own portions come first in the list.
 24. With the setting at 2: one approval gives "Disetujui 1 dari 2" and `usable = false`; the same person again changes nothing; a second person completes it. Raising it to 3 leaves the finished portion approved.
 25. Pemilik cannot use `putuskan`, also with a second Validator role. Admin cannot use `setujui-pemilik`, also when every matrix cell is on.

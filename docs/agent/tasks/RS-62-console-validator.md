@@ -21,7 +21,7 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 ## Read first
 
 - `docs/agent/decisions/process.md`: D-541, D-542, D-547
-- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-705
+- `docs/agent/decisions/domain.md`: D-112, D-113, D-364, D-447, D-700…D-706
 - `docs/agent/decisions/product.md`: D-314, D-317, D-338, D-339
 - `docs/drafts/internal-roles.md` §2, §3, §5
 - `app/curriculum/console/review.ts`, `app/staff/`
@@ -49,6 +49,7 @@ Give Tim Validasi SIGRAK a console role and a data review flow: they re-check th
 | 5 | Rollback of MI's or MTs's JP version | SD and SMP approvals stay | D-704 |
 | 5 | Stopped calendar can be activated again | Refuse it in this PR, small change in `app/calendar` | D-702 |
 | 5 | Publishing a partly approved JP version | Not until each portion is checked (P5-04) | D-705 |
+| 6 | Import of a small change by somebody who approved the version | Only their approvals of the changed portions end | D-706 |
 
 ## Output (part a)
 
@@ -91,7 +92,7 @@ Sebelum selesai: gabungkan origin/main terbaru, jalankan lint, typecheck, tes, d
 
 ## Result
 
-**Part a** (#243): the Validator role with `data_review.view`, `data_review.decide` and `data_review.release`; 133 review portions with content fingerprints and rounds; two separate approvals; stop and resume; publishing by portion; `data-review:sync`; setting `data_review.validator_approvals`. Decisions D-700…D-705. Follow-ups: RS-150 (must be done before anyone gets the Validator role in production), RS-151, RS-152.
+**Part a** (#243): the Validator role with `data_review.view`, `data_review.decide` and `data_review.release`; 133 review portions with content fingerprints and rounds; two separate approvals; stop and resume; publishing by portion; `data-review:sync`; setting `data_review.validator_approvals`. Decisions D-700…D-706. Follow-ups: RS-150 (must be done before anyone gets the Validator role in production), RS-151, RS-152.
 
 - After deploy: run the migrations, then `node ace data-review:sync` once. Name the person who prepared a file with `--by` (and `--portion` for unchanged files), so they cannot approve it (D-339).
 - One portion that is out of sync blocks publishing of its version. A person named as preparer while holding a portion keeps the hold until it is released, but cannot decide.

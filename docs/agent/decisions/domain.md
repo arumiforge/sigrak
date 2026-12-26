@@ -624,3 +624,8 @@ Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines 
 - A version that holds JP (a curriculum structure or a level's allocation) can be published only when every portion that uses it is approved and not stopped. CP and topic versions can still be published while partly approved.
 - This ends once class lists and timetables ask for the approval of each portion (P5-04).
 Reason: classes and timetables read the JP of the active version without checking approval, so hours nobody reviewed would reach schools.
+
+### D-706 — Who counts as preparer of a review portion
+Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines D-339, D-700, D-701
+- Someone who imports a change cannot decide on the portions whose content that import created or changed, and approvals they gave on those portions end. Their approvals of the other portions in the same version stay.
+Reason: with one Validator, a small correction must not take a whole version away from schools.
