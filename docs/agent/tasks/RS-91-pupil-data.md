@@ -6,7 +6,7 @@
 - **Owner:** pw/practical-allen-qsbu98 for c1
 - **Agents and skills:** orchestrator; `database` (migrations, RLS, DB tests), `backend` (models, registry settings, enrolment service, import, routes, tests), `frontend` (import page, later the pupil pages); reviewers `qa` and `security` (D-542); skills `sigrak-session`, `sigrak-interview`, `sigrak-web` (personal data, uploads, NISN, phone), `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review` (D-540)
 - **Approver:** developer (database, backend, security, D-541); the owner merges
-- **Approving PR:** the part's PR (part a: arumiforge/sigrak#225; part b1: arumiforge/sigrak#230; part b2: arumiforge/sigrak#242; part c1: this branch's PR)
+- **Approving PR:** the part's PR (part a: arumiforge/sigrak#225; part b1: arumiforge/sigrak#230; part b2: arumiforge/sigrak#242; part c1: arumiforge/sigrak#244)
 - **Depends on:** RS-90 (`docs/drafts/attendance-design.md` §3, §9, §12), RS-73…RS-77 (settings registry, feature switches), RS-45 (Profil Jenjang)
 - **Can run in parallel with:** RS-92 (owns `app/configuration/registry/schools_users.ts`), RS-46 part d, RS-130
 - **Context budget:** large overall, split into parts a, b, c (D-556); part a medium (100–200K) with the build in sub-agents. Part b estimated large (about 300K: a new import path with a library, validation and logs, plus list and detail pages with field rules), so it is split: **b1** import (medium, about 150K, build in sub-agents) and **b2** pupil list and detail pages (medium, 100–150K). Part c is split the same way: **c1** large for one session, so the main session stays under 200K and only coordinates (interview, props, briefs, reviews), with four runs under 150K each: `database` (about 80K), `backend` (about 140K, a second run if it nears 120K), `frontend` (about 120K), then `qa` and `security` (about 80K each); **c2** medium (100–150K) in its own session
@@ -49,6 +49,11 @@ Each part has its own session and PR. Custom-column values in the import come wi
 - Part c: a promotion recorded ahead of time blocks a mid-year leave (`already_ended`); today only "Salah input" undoes it, which cancels the whole history. The D-304 draft must handle reopening such an ending.
 - Part c, from the b2 reviews: a pupil who left shows "Belum punya kelas" and falls under `penempatan=belum`; leaving is not possible in the app before part c, which gives such pupils their own label and filter. Deleting a pupil also removes the pupil's rows in `recent_items`.
 - Part c: D-686 sends clearing a value to the pupil page; b2 corrects only NISN and NIS, so the other fields still have no place to be cleared or corrected by hand.
+- Part c2: photo files go through `app/students/photos.ts`. Leaving calls its delete helper (D-613), deletion already does. `STUDENT_PHOTO_PURPOSE` is `evidence` for now; give photos their own purpose in `app/services/storage/purposes.ts` before the first upload. An upload takes `lockStudent` first, so it cannot run beside a deletion.
+- Part c2, from the c1 security review: the notes of an applied draft cannot be corrected or cleared by anyone (the trigger `student_movements_applied_final`), although they may hold more than they should and stay as long as the pupil. Allow emptying `note` and `return_note` only, with a log row, and record it in D-697.
+- Part c2, small: a saved draft can be submitted only through its form; a form whose draft changed meanwhile loses what was typed; when a planned entry has started, the edit form opens with the old date, which is refused; a graduate's page does not say why deletion is not offered.
+- RS-94: `rollChanged({ studentId, from, to })` in `app/students/attendance_hook.ts` runs in the transaction of every enrolment write, the import's too, and does nothing yet. It is called when dates on the roll change, not when only an ending's reason does.
+- Deploy of c1: the app and its migrations go out together. `1766700000004` takes the table-level INSERT on `student_data_logs` from the app role, so an older release cannot import pupils or correct numbers; going back to it needs that grant again.
 - Presenters and support views name columns: read-only staff get a permission error on `enrollments.end_note`, `student_custom_values.value` and `student_data_logs.changes` (D-685).
 
 ## Interview answers (part b, 2026-12-19)
@@ -123,13 +128,13 @@ Two runs, one after the other, each under 150K tokens. The schema is fixed (`176
 
 - [x] D-695, D-696 and D-697 recorded before code
 - [x] `student_movements` with RLS, composite FKs and one open draft per pupil; `enrollments (movement_id, school_id)`; database tests
-- [ ] A draft changes nothing before *Tetapkan*; pressed twice or at the same time it takes effect once; an old `revision` is refused
-- [ ] Entering again after leaving; leaving over an ending recorded ahead of time; moving class; "Salah input"
-- [ ] Drafts of another school unreachable; only the operator prepares, only the principal sets, never the same account; teachers see no draft
-- [ ] Label and filter for pupils who left and for "Salah input"; the import's `left_school` text points to the draft
-- [ ] Deletion per D-696 leaves no personal data of the pupil in any table; the log prune job
-- [ ] Pupil pages left out of "Terakhir dibuka"
-- [ ] The attendance hook, noted for RS-94
+- [x] A draft changes nothing before *Tetapkan*; pressed twice or at the same time it takes effect once; an old `revision` is refused
+- [x] Entering again after leaving; leaving over an ending recorded ahead of time; moving class; "Salah input"
+- [x] Drafts of another school unreachable; only the operator prepares, only the principal sets, never the same account; teachers see no draft
+- [x] Label and filter for pupils who left and for "Salah input"; the import's `left_school` text points to the draft
+- [x] Deletion per D-696 leaves no personal data of the pupil in any table; the log prune job
+- [x] Pupil pages left out of "Terakhir dibuka"
+- [x] The attendance hook, noted for RS-94
 - [ ] Every screen state; screenshots at 360 and 1280 px; `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
 
 ## Part b1 plan (D-686, D-687)
@@ -193,7 +198,7 @@ Props are fixed here; `backend` and `frontend` both build to them.
 
 ## Next session
 
-Part c in its own session and branch. First an owner interview (`sigrak-interview`) on the retention of left pupils' records and of `student_data_logs`, then the D-304 draft for leaving and entering. Split off the custom columns and photos if the draft flow fills the session. Start from the part c lines in *Carried into parts b and c*; the pages of b2 are `app/students/pupils.ts` (scope and presenters) and `inertia/pages/students/show.tsx`.
+Part c2 in its own session and branch, after part c1 is merged: the custom column editor with its import values, photos behind `features.student_photos`, a form for one new pupil, and correcting or clearing the other fields on the pupil page (D-695). Medium budget (100–150K) with the building in sub-agents. Start from the c2 lines in *Carried into parts b and c*.
 
 ## Result
 
@@ -213,3 +218,9 @@ Part c in its own session and branch. First an owner interview (`sigrak-intervie
 - Limits of the export: a pupil without NISN, NIS and birth date is read back as a new pupil (D-686 has nothing to match on; the page says so), and a school with more pupils than `students.import.max_rows` exports per class to import the file again.
 - Outside the pages: browser history encrypted, search words and pupil names kept out of recent pages, nginx's access and error logs and the redirect to sign-in. The nginx part works after the owner's next deploy.
 - Reviews: qa and security in three rounds, pass with notes at `7310df6d` (PR body); open points in RS-148 and RS-149.
+
+**Part c1** (arumiforge/sigrak#244, high tier, approver developer; the owner's merge approves it):
+- Drafts at `/murid/draf` for entering (again), leaving, moving class, "Salah input" and deletion: the operator prepares, the principal sets or returns, always two accounts. Nothing changes before *Tetapkan*, which takes effect once (D-695, D-697). Leaving replaces an ending recorded ahead of time and can cancel an entry that has not started.
+- Status label and filters for pupils who left, for "Salah input" and for "Boleh dihapus"; the import's `left_school` text points to the entering draft; pupil pages left out of "Terakhir dibuka".
+- Retention: 5 years after leaving (`students.retention.left_years`, per school), then deleted by two people; the change log is pruned daily after 2 years (`students.retention.log_years`). A deletion leaves one log row without the pupil's data (D-696).
+- Follow-ups: RS-150, RS-151; the rest is carried to c2 and RS-94 above.
