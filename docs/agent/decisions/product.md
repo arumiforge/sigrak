@@ -1818,7 +1818,7 @@ Reason: an account can be reset before it receives a role with access to pupil d
 Accepted · 2026-12-26 · RS-91 part c1 · owner's choice (interview 2026-12-26) · refines D-304, D-614
 - **Kinds now:** entering (also a pupil who left before), leaving, and moving class. Naik, tinggal and lulus stay with P5-08; the letters of mutasi stay with P5-09. Both use the same draft table.
 - **Who:** the operator makes, edits, submits and deletes a draft; the principal presses *Tetapkan* or returns the draft with a note, and the operator then corrects and submits it again or deletes it. Two people are always involved: an account that submitted a draft cannot set it, also after switching role. A school where one account holds both roles needs a second operator account.
-- **An entry that has not started** (a pupil set to enter on a later day who does not come) is cancelled with a leaving draft too; the older history stays. The Excel import (D-687) treats that pupil as one who left: `left_school`, no class.
+- **An entry that has not started** (a pupil set to enter on a later day who does not come) is cancelled with a leaving draft too; the older history stays. The Excel import (D-687) gives such a pupil no class (`left_school`), and neither one whose approved entry starts later.
 - **"Salah input"** on the pupil page is such a draft too and waits for the principal.
 - **A new pupil** is imported first without a class, then gets an entering draft. A form for one new pupil, and correcting or clearing the fields other than NISN and NIS (D-686), come with RS-91 part c2.
 Reason: one rule for every change that moves a pupil on or off the rolls, checked by a second person.
