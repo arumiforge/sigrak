@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import ace from '@adonisjs/core/services/ace'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { withOwnerConnection } from '#tenancy/owner_connection'
 import { createStaff } from '#tests/helpers'
@@ -97,6 +98,20 @@ test.group('Curriculum | owner decision D-482', (group) => {
     await target.refresh()
     assert.equal(target.status, 'draft')
     assert.isNull(target.signedOffAt)
+  })
+
+  test('does not take another data directory in production', async ({ assert, cleanup }) => {
+    await seedImportedVersions()
+    ace.ui.switchMode('raw')
+    cleanup(() => {
+      ace.ui.switchMode('normal')
+      delete (app as { inProduction?: boolean }).inProduction
+    })
+    Object.defineProperty(app, 'inProduction', { value: true, configurable: true })
+    const command = await ace.exec('curriculum:publish-imported', ['--root', '/tidak-ada'])
+    command.assertFailed()
+    const versions = await CurriculumVersion.query()
+    assert.isTrue(versions.every((version) => version.status === 'draft'))
   })
 
   test('tells what it published when the data review cannot be synced', async ({

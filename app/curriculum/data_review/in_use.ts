@@ -5,6 +5,7 @@ import { EXTRACURRICULAR_BASE_CODE } from '#layers/domains/extracurricular_impor
 import DataReviewUnit from '../models/data_review_unit.js'
 import DataReview from '../models/data_review.js'
 import type { Portion } from './portion.js'
+import { importersOf, makersOf } from './people.js'
 import { lockUnit, lockUnitsOfVersion } from './rounds.js'
 import { latestVerdicts } from './state.js'
 import { activeVersions, hasActiveLevel, jpVersions } from './usage.js'
@@ -63,6 +64,7 @@ export async function openRejections(trx: TransactionClientContract, versionCode
   )
   const before = new Set([...active].filter((code) => code !== versionCode))
   const jp = await jpVersions()
+  const importers = await importersOf(trx)
   const reviews = await DataReview.query({ client: trx })
     .whereIn(
       'unitId',
@@ -72,7 +74,8 @@ export async function openRejections(trx: TransactionClientContract, versionCode
   for (const unit of units) {
     if (!hasActiveLevel(unit, active, jp) || hasActiveLevel(unit, before, jp)) continue
     const own = reviews.filter((review) => review.unitId === unit.id)
-    if (!latestVerdicts(own, unit.round).some(({ verdict }) => verdict === 'rejected')) continue
+    const verdicts = latestVerdicts(own, unit.round, makersOf(unit, importers))
+    if (!verdicts.some(({ verdict }) => verdict === 'rejected')) continue
     unit.rejectionOpen = true
     await unit.useTransaction(trx).save()
   }
@@ -108,18 +111,30 @@ export async function deactivatePackage(trx: TransactionClientContract, portion:
 }
 
 /**
- * Gives schools the package of a stopped portion again. Holidays of
- * several school years share one package: while another of them is
- * stopped the package stays off, and that portion takes over the note.
- * The caller has locked them all (`lockForResume`).
- * Answers false when another active package covers the area and year;
- * `trx` is unusable then.
+ * What ending a stop did with the package it had taken away: schools get
+ * it again, it stays a draft because its data changed since the stop, or
+ * it waits for the stop of another portion that shares it.
  */
-export async function reactivatePackage(trx: TransactionClientContract, unit: DataReviewUnit) {
-  const code = unit.stoppedPackage
-  if (!code) return true
-  if (code === NATIONAL_PACKAGE_CODE) {
-    const other = await DataReviewUnit.query({ client: trx })
+export type ResumedPackage = 'active' | 'draft' | 'waiting'
+
+/**
+ * Gives schools the package of a stopped portion again; null when the
+ * stop took none away. After new content the package may still hold the
+ * old data, so it stays a draft until it is imported and activated on
+ * its own page (§7.4). Holidays of several school years share one
+ * package: while another of them is stopped the package stays off, and
+ * that portion takes over the note and the mark of changed content. The
+ * caller has locked them all (`lockForResume`).
+ * Answers `conflict` when another active package covers the area and
+ * year; `trx` is unusable then.
+ */
+export async function reactivatePackage(
+  trx: TransactionClientContract,
+  unit: DataReviewUnit
+): Promise<ResumedPackage | 'conflict' | null> {
+  const { stoppedPackage: code, changedSinceStop: changed } = unit
+  if ((code || changed) && unit.sourcePath?.startsWith(NATIONAL_PATHS)) {
+    const others = await DataReviewUnit.query({ client: trx })
       .where('kind', 'calendar')
       .whereNot('id', unit.id)
       .whereNotNull('stoppedAt')
@@ -128,13 +143,16 @@ export async function reactivatePackage(trx: TransactionClientContract, unit: Da
       .whereLike('sourcePath', `${NATIONAL_PATHS}%`)
       .orderBy('id')
       .forUpdate()
-      .first()
-    if (other) {
-      other.stoppedPackage = code
-      await other.useTransaction(trx).save()
-      return true
+    const heir = others.find((other) => other.stoppedPackage) ?? others.at(0)
+    if (heir) {
+      heir.stoppedPackage ??= code
+      heir.changedSinceStop ||= changed
+      await heir.useTransaction(trx).save()
+      return code ? 'waiting' : null
     }
   }
+  if (!code) return null
+  if (changed) return 'draft'
   try {
     await trx
       .from('layer_packages')
@@ -143,8 +161,8 @@ export async function reactivatePackage(trx: TransactionClientContract, unit: Da
       .update({ status: 'active', updated_at: new Date() })
   } catch (error) {
     // layer_packages_guard: another active official package.
-    if ((error as { code?: string }).code === '23505') return false
+    if ((error as { code?: string }).code === '23505') return 'conflict'
     throw error
   }
-  return true
+  return 'active'
 }

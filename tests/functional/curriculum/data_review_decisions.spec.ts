@@ -28,11 +28,13 @@ import {
   type DataReviewRefusal,
   type DecisionInput,
 } from '../../../app/curriculum/data_review/decisions.js'
+import { lockUnit, startNewRound } from '../../../app/curriculum/data_review/rounds.js'
 import { detailPage, listPage } from '../../../app/curriculum/data_review/pages.js'
 import { waitingWork } from '../../../app/curriculum/data_review/waiting_work.js'
 import { subjectUsage, subjectUsages } from '../../../app/curriculum/data_review/usage.js'
+import type { FilePortion } from '../../../app/curriculum/data_review/portion.js'
 import { publish } from '../../../app/curriculum/console/review.js'
-import { createRealPortion } from './data_review_fixtures.js'
+import { changeFiles, createRealPortion, onlyPortions } from './data_review_fixtures.js'
 
 /**
  * What Tim Validasi and Pemilik do with a portion (RS-62). Numbers in
@@ -497,6 +499,7 @@ test.group('Data review | Tim Validasi', (group) => {
         meta: JSON.stringify({ files: { 'uji.json': { sha256: 'x' } } }),
       })
     const { id } = await versions().where('code', topics).first()
+    await onlyPortions(MTK_A, BIN_A)
     await publish(await person(['curriculum']), Number(id))
     const usages = await subjectUsages(
       { schoolYear: '2026/2027', level: 'sd', region: null, grade: 1 },
@@ -765,6 +768,10 @@ test.group('Data review | packages of schools', (group) => {
     delete row.id
     delete row.usable
     const path = 'calendar/national-holidays-2027-2028.json'
+    await changeFiles((portions) => {
+      const real = portions.get(NATIONAL) as FilePortion
+      portions.set(`file:${path}`, { ...real, key: `file:${path}`, sourcePath: path })
+    })
     const [copy] = await db
       .connection('owner')
       .table('data_review_units')
@@ -773,6 +780,12 @@ test.group('Data review | packages of schools', (group) => {
     return Number(copy.id)
   }
   const stopped = { stopped_at: new Date(), stopped_by_id: 1, stop_reason: 'Uji' }
+
+  /** The round a sync starts for new content; the fingerprint stays, so the files match. */
+  const newContent = (id: number) =>
+    staffTransaction(async (trx) => {
+      await startNewRound(trx, await lockUnit(trx, id), 'content_changed')
+    })
 
   test('content nobody approved does not reach schools through "Pakai lagi"', async ({
     assert,
@@ -814,6 +827,88 @@ test.group('Data review | packages of schools', (group) => {
     await resume(pemilik, first)
     assert.equal(await statusOf(packageId), 'active')
     assert.isNull(await valueOf(second, 'stoppedPackage'))
+  })
+
+  test('new content since the stop leaves the package a draft; a reopened review does not (30)', async ({
+    assert,
+  }) => {
+    const pemilik = await person(['owner'])
+    const id = await createRealPortion(REGION, { owner_approved_at: new Date() })
+    const packageId = await packageFor(REGION_PACKAGE, 'active', true)
+    await stop(pemilik, id, 'Uji')
+    await reopen(pemilik, id)
+    const same = await resume(pemilik, id)
+    assert.equal(same.package, 'active')
+    assert.equal(await statusOf(packageId), 'active')
+
+    await stop(pemilik, id, 'Uji')
+    await newContent(id)
+    await ownerApprove(pemilik, id, await seen(id))
+    const changed = await resume(pemilik, id)
+    assert.equal(changed.package, 'draft')
+    assert.isNull(changed.unit.stoppedAt)
+    assert.isFalse(await valueOf(id, 'changedSinceStop'))
+    assert.equal(await statusOf(packageId), 'draft')
+    const rows = await logs()
+    assert.deepInclude(rows.at(-1)!.changes, { package: REGION_PACKAGE, package_status: 'draft' })
+
+    // The package was a draft, so the next stop takes nothing away.
+    await stop(pemilik, id, 'Uji')
+    const nothing = await resume(pemilik, id)
+    assert.isNull(nothing.package)
+  })
+
+  test('"Pakai lagi" waits until the portion follows the file', async ({ assert }) => {
+    const pemilik = await person(['owner'])
+    const id = await createRealPortion(REGION, {
+      owner_approved_at: new Date(),
+      fingerprint: 'c'.repeat(64),
+      ...stopped,
+      stopped_package: REGION_PACKAGE,
+    })
+    const packageId = await packageFor(REGION_PACKAGE, 'draft', true)
+    await assertRefused(assert, resume(pemilik, id), 'out_of_sync')
+    const { can, blocked } = await detailPage(pemilik, id)
+    assert.isFalse(can.resume)
+    assert.include(blocked, 'out_of_sync')
+    assert.isNotNull(await valueOf(id, 'stoppedAt'))
+    assert.equal(await statusOf(packageId), 'draft')
+  })
+
+  test('a shared package stays a draft whichever stop ends last, when one portion changed', async ({
+    assert,
+  }) => {
+    const pemilik = await person(['owner'])
+    const first = await createRealPortion(NATIONAL, { owner_approved_at: new Date() })
+    const second = await secondYear(first)
+    const packageId = await packageFor(NATIONAL_PACKAGE_CODE, 'active')
+    const activate = () =>
+      db.connection('owner').from('layer_packages').where('id', packageId).update({
+        status: 'active',
+      })
+    // The first holds the note of the package; the changed one ends its stop first or last.
+    for (const [changed, order] of [
+      [first, [first, second]],
+      [second, [second, first]],
+      [first, [second, first]],
+      [second, [first, second]],
+    ] as const) {
+      await activate()
+      await stop(pemilik, first, 'Uji')
+      await stop(pemilik, second, 'Uji')
+      await newContent(changed)
+      await ownerApprove(pemilik, changed, await seen(changed))
+      const [a, b] = [await resume(pemilik, order[0]), await resume(pemilik, order[1])]
+      assert.equal(a.package, order[0] === first ? 'waiting' : null)
+      assert.equal(b.package, 'draft')
+      assert.equal(await statusOf(packageId), 'draft')
+    }
+    await activate()
+    await stop(pemilik, first, 'Uji')
+    await stop(pemilik, second, 'Uji')
+    await resume(pemilik, first)
+    const last = await resume(pemilik, second)
+    assert.equal(last.package, 'active')
   })
 
   test('two people who end stops of one package do not lock each other out', async ({ assert }) => {
@@ -904,6 +999,7 @@ test.group('Data review | waiting work and rights', (group) => {
       return items.find(({ key }) => key === 'curriculum_publish')?.count
     }
     const id = await createRealPortion(MTK_A, {}, 'draft')
+    await onlyPortions(MTK_A)
     assert.equal(await count(), 0)
     await DataReviewUnit.query(owner()).where('id', id).update({ owner_approved_at: new Date() })
     // Approved, but nothing is imported into the versions.

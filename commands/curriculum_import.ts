@@ -54,6 +54,8 @@ export default class CurriculumImport extends BaseCommand {
     const { importCurriculum } = await import('../app/curriculum/import/curriculum_importer.js')
     const { default: StaffUser } = await import('#models/staff_user')
     const { recordImport } = await import('../app/curriculum/console/review.js')
+    const { syncDataReview, syncSummary, withdrawnMessage } =
+      await import('../app/curriculum/data_review/sync.js')
     const { default: CurriculumVersion } =
       await import('../app/curriculum/models/curriculum_version.js')
 
@@ -73,11 +75,12 @@ export default class CurriculumImport extends BaseCommand {
     for (const report of result.files) {
       if (!report.versionCode || report.changes === 0) continue
       if (staff) {
-        await recordImport(staff, report.versionCode, {
+        const withdrawn = await recordImport(staff, report.versionCode, {
           file: report.file,
           changes: report.changes,
         })
         recorded = true
+        if (withdrawn.length > 0) this.logger.warning(withdrawnMessage(withdrawn))
       }
       const version = await CurriculumVersion.findBy('code', report.versionCode)
       if (version && version.status !== 'draft') {
@@ -90,13 +93,12 @@ export default class CurriculumImport extends BaseCommand {
     if (result.profiles) this.#print(result.profiles)
 
     const { DataReviewFilesError } = await import('../app/curriculum/data_review/files.js')
-    const { syncDataReview, syncSummary } = await import('../app/curriculum/data_review/sync.js')
     try {
       const sync = await syncDataReview({ staffId: staff?.id })
       for (const { level, message } of syncSummary(sync)) this.logger[level](message)
       if (staff && !recorded && sync.prepared.length === 0) {
         this.logger.warning(
-          `--by ${staff.email} recorded nobody: nothing changed. Use data-review:sync --by ${staff.email} --portion <key or path>`
+          `--by ${staff.email} recorded nobody: ${sync.skipped.length > 0 ? 'the changed portions were skipped' : 'nothing changed'}. Use data-review:sync --by ${staff.email} --portion <key or path>`
         )
       }
     } catch (error) {

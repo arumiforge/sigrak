@@ -32,6 +32,7 @@ export async function startNewRound(
     contentChangedAt: now,
   })
   if (cause !== 'reopen') unit.ownerApprovedAt = null
+  if (cause === 'content_changed' && unit.stoppedAt) unit.changedSinceStop = true
   await unit.useTransaction(trx).save()
   return unit
 }

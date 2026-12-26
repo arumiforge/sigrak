@@ -335,6 +335,7 @@ test.group('Curriculum | data review tables: checks', (group) => {
       ['claim without a person', { claimed_at: now }, /data_review_units_claim_check/],
       ['stop without a reason', { stopped_at: now, stopped_by_id: 1 }, /_stop_check/],
       ['package without a stop', { stopped_package: 'KAL' }, /_stop_check/],
+      ['change without a stop', { changed_since_stop: true }, /_changed_since_stop_check/],
       ['empty reason', { stopped_at: now, stopped_by_id: 1, stop_reason: '' }, /_stop_reason_/],
       [
         'long reason',

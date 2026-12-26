@@ -18,7 +18,15 @@ import {
   type OverviewRow,
   type ReviewTab,
 } from './overview.js'
-import { activeHolders, decidedFor, isOwnData, isOwner, mayReview, type Holder } from './people.js'
+import {
+  activeHolders,
+  decidedFor,
+  importersOf,
+  isOwner,
+  makersOf,
+  mayReview,
+  type Holder,
+} from './people.js'
 import { isJson, rowsOf, textOf, type Portion } from './portion.js'
 import { currentPortion } from './portions.js'
 import { neededApprovals, validatorState, type ValidatorStateResult } from './state.js'
@@ -132,12 +140,14 @@ export async function detailPage(staff: StaffUser, unitId: number) {
     const holders = await activeHolders(trx, [unit.claimedById])
     const holder = holders.get(unit.claimedById ?? 0) ?? null
     const needed = await neededApprovals(trx)
+    const makers = makersOf(unit, await importersOf(trx))
     const state = validatorState({
       reviews,
       round: unit.round,
       needed,
       validatorApproved: unit.validatorApprovedAt !== null,
       held: holder !== null,
+      makers,
     })
     const names = await staffNames(trx, [
       unit.stoppedById,
@@ -192,7 +202,7 @@ export async function detailPage(staff: StaffUser, unitId: number) {
       versions: await versionsOf(trx, unit),
       needed,
       ...actions(staff, unit, holder, portion, {
-        ownData: await isOwnData(trx, staff, unit),
+        ownData: makers.has(staff.id),
         otherParty: await decidedFor(trx, staff, unit, isOwner(staff) ? 'validator' : 'owner'),
       }),
     }
@@ -258,7 +268,7 @@ function actions(
   if (otherParty && (reviewer || owner)) blocked.push('other_party')
   if (reviewer && holder && !holds) blocked.push('held_by_other')
   if (owner && unit.kind === 'profile') blocked.push('cannot_stop')
-  if (owner && resumeRefusal(unit) === 'not_approved') blocked.push('not_approved')
+  if (owner && resumeRefusal(unit, portion) === 'not_approved') blocked.push('not_approved')
   return {
     can: {
       claim: reviewer && judgeable && !holder,
@@ -266,7 +276,7 @@ function actions(
       release: unit.claimedById !== null && (holds || staffCan(staff, 'data_review.release')),
       ownerApprove: owner && judgeable && unit.ownerApprovedAt === null,
       stop: owner && readable && unit.kind !== 'profile' && unit.stoppedAt === null,
-      resume: owner && resumeRefusal(unit) === null,
+      resume: owner && resumeRefusal(unit, portion) === null,
       wait: owner && readable && unit.rejectionOpen,
       reopen: owner && readable,
     },

@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto'
 import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import app from '@adonisjs/core/services/app'
+import { getActiveTest } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import type { Json } from '../../../app/curriculum/import/context.js'
 import { defaultCurriculumFiles } from '../../../app/curriculum/data_files.js'
-import { loadPortions } from '../../../app/curriculum/data_review/portions.js'
+import type { CurriculumPortion, Portion } from '../../../app/curriculum/data_review/portion.js'
+import { currentPortions, loadPortions } from '../../../app/curriculum/data_review/portions.js'
 import { reviewedDirectories } from '../../../app/curriculum/data_review/files.js'
 import { tempDir } from './fixtures.js'
 
@@ -34,11 +36,13 @@ const kindOf = (code: string) =>
 /**
  * Records the default files of `root` as imported, as `curriculum:import`
  * does in `meta.files`, without the slow import itself (that one has its
- * own tests, and the end-to-end test here runs it).
+ * own tests, and the end-to-end test here runs it). `only` names the
+ * files of a partial import, as paths under `root`.
  */
-export async function recordImported(root: string) {
+export async function recordImported(root: string, only?: string[]) {
   const versions = new Map<string, Record<string, unknown>>()
   for (const file of defaultCurriculumFiles) {
+    if (only && !only.includes(file.replace('docs/data/', ''))) continue
     const path = join(root, file.replace('docs/data/', ''))
     const content = await readFile(path)
     const data = JSON.parse(content.toString('utf8')) as Json
@@ -66,14 +70,49 @@ export async function recordImported(root: string) {
         updated_at: now,
       })
       .knexQuery.onConflict('code')
-      .merge(['meta'])
+      .merge(['meta', 'updated_at'])
   }
+}
+
+/** The tests whose view of docs/data is changed already. */
+const changed = new WeakSet<object>()
+
+/**
+ * Changes which portions the console finds in docs/data, until the test
+ * ends: it works on the set `currentPortions` keeps in memory, so
+ * publishing can be tested without the real files behind each version.
+ */
+export async function changeFiles(change: (portions: Map<string, Portion>) => void) {
+  const { portions } = await currentPortions()
+  const active = getActiveTest()
+  if (!active) throw new Error('changeFiles needs a running test, which puts the files back')
+  if (!changed.has(active)) {
+    changed.add(active)
+    const real = [...portions]
+    active.cleanup(() => {
+      portions.clear()
+      for (const [key, portion] of real) portions.set(key, portion)
+    })
+  }
+  change(portions)
+}
+
+/** Lets docs/data hold only these real portions, all of them imported. */
+export function onlyPortions(...keys: string[]) {
+  return changeFiles((portions) => {
+    for (const [key, portion] of [...portions]) {
+      if (keys.includes(key)) portions.set(key, { ...portion, sources: [] })
+      else portions.delete(key)
+    }
+  })
 }
 
 /**
  * A curriculum portion in the table, approved by Pemilik unless told
  * otherwise, for tests that need a version with (or without) approved
- * portions and not the files behind them. Returns its key.
+ * portions and not the files behind them. For the console docs/data
+ * holds the portions made this way (not a missing one) and no others.
+ * Returns its key.
  */
 export async function createPortion(
   versionCode: string,
@@ -102,6 +141,30 @@ export async function createPortion(
       updated_at: now,
       ...fields,
     })
+  const active = getActiveTest()
+  // A group's setup asks for the row only.
+  if (!active) return key
+  const first = !changed.has(active)
+  await changeFiles((portions) => {
+    if (first) portions.clear()
+    if (fields.missing_since) return
+    portions.set(key, {
+      key,
+      kind: 'curriculum',
+      versionCode,
+      subjectCode,
+      phase: 'A',
+      level: 'sd',
+      usedByLevels: [],
+      versionCodes: (fields.version_codes as string[] | undefined) ?? [versionCode],
+      title: `${subjectCode}, SD Fase A`,
+      fingerprint: 'a'.repeat(64),
+      parts: [],
+      approval: null,
+      namesValidator: false,
+      sources: [],
+    } satisfies CurriculumPortion)
+  })
   return key
 }
 

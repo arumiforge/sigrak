@@ -37,19 +37,22 @@ export async function loadPortions(root = defaultDataDirectory()): Promise<Porti
 let cache: { root: string; signature: string; set: PortionSet } | null = null
 
 /**
- * One portion as the files give it now, for the console: its contents,
- * and its fingerprint to compare with the stored one (`out_of_sync`).
- * The parsed files stay in memory until one of them changes.
+ * All portions as the files give them now, for the console. The parsed
+ * files stay in memory until one of them changes, so a later call only
+ * asks the file system for their times and sizes.
  */
-export async function currentPortion(
-  key: string,
-  root = defaultDataDirectory()
-): Promise<Portion | null> {
+export async function currentPortions(root = defaultDataDirectory()): Promise<PortionSet> {
   if (cache?.root !== root || cache.signature !== (await signatureOf(root, cache.set.files))) {
     const set = await loadPortions(root)
     cache = { root, signature: await signatureOf(root, set.files), set }
   }
-  return cache.set.portions.get(key) ?? null
+  return cache.set
+}
+
+/** One of them: its contents, and its fingerprint to compare with the stored one (`out_of_sync`). */
+export async function currentPortion(key: string, root?: string): Promise<Portion | null> {
+  const { portions } = await currentPortions(root)
+  return portions.get(key) ?? null
 }
 
 async function signatureOf(root: string, files: DataFile[]) {

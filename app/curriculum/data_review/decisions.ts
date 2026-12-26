@@ -9,8 +9,23 @@ import DataReview, { type ReviewVerdict } from '../models/data_review.js'
 import DataReviewRemark from '../models/data_review_remark.js'
 import DataReviewUnit from '../models/data_review_unit.js'
 import { completeChecklist } from './checklists.js'
-import { deactivatePackage, isInUse, lockForResume, reactivatePackage } from './in_use.js'
-import { activeHolders, decidedFor, isOwnData, isOwner, mayReview, type Holder } from './people.js'
+import {
+  deactivatePackage,
+  isInUse,
+  lockForResume,
+  reactivatePackage,
+  type ResumedPackage,
+} from './in_use.js'
+import {
+  activeHolders,
+  decidedFor,
+  importersOf,
+  isOwnData,
+  isOwner,
+  makersOf,
+  mayReview,
+  type Holder,
+} from './people.js'
 import { WHOLE_PORTION, type Portion } from './portion.js'
 import { currentPortion } from './portions.js'
 import { lockUnit, startNewRound } from './rounds.js'
@@ -97,9 +112,11 @@ export function contentRefusal(unit: DataReviewUnit, portion: Portion | null): R
 }
 
 /** Why "Pakai lagi" is refused; its package may not give schools content nobody approved (D-703). */
-export function resumeRefusal(unit: DataReviewUnit): Refusal {
+export function resumeRefusal(unit: DataReviewUnit, portion: Portion | null): Refusal {
   if (unit.missingSince) return 'missing'
   if (!unit.stoppedAt) return 'not_stopped'
+  const content = contentRefusal(unit, portion)
+  if (content) return content
   return unit.stoppedPackage && !unit.ownerApprovedAt && !unit.validatorApprovedAt
     ? 'not_approved'
     : null
@@ -242,17 +259,21 @@ export async function decide(staff: StaffUser, unitId: number, input: DecisionIn
     const reviews = await DataReview.query({ client: trx })
       .where('unitId', unit.id)
       .where('round', unit.round)
+    const makers = makersOf(unit, await importersOf(trx))
     const { complete } = validatorState({
       reviews,
       round: unit.round,
       needed: await neededApprovals(trx),
       validatorApproved: unit.validatorApprovedAt !== null,
       held: false,
+      makers,
     })
     if (complete) unit.validatorApprovedAt ??= DateTime.now()
     // The urgent item: a rejection of data in use opens it, the last one withdrawn closes it.
     if (verdict === 'rejected') unit.rejectionOpen ||= inUse
-    else if (!latestVerdicts(reviews, unit.round).some((row) => row.verdict === 'rejected')) {
+    else if (
+      !latestVerdicts(reviews, unit.round, makers).some((row) => row.verdict === 'rejected')
+    ) {
       unit.rejectionOpen = false
     }
     letGo(unit)
@@ -336,18 +357,36 @@ export async function stop(staff: StaffUser, unitId: number, reason: string) {
   })
 }
 
-/** "Pakai lagi": ends a stop; its package becomes active only when the stop had taken it away. */
-export async function resume(staff: StaffUser, unitId: number) {
+/**
+ * "Pakai lagi": ends a stop. Its package becomes active only when the
+ * stop had taken it away and the content did not change since; `package`
+ * says what became of it, null when the stop took none away.
+ */
+export async function resume(
+  staff: StaffUser,
+  unitId: number
+): Promise<{ unit: DataReviewUnit; package: ResumedPackage | null }> {
   requireThat(isOwner(staff))
+  const portion = await portionOnDisk(unitId)
+  let outcome: ResumedPackage | null = null
   const work: Work = async (trx, unit) => {
-    refuse(resumeRefusal(unit))
+    refuse(resumeRefusal(unit, portion))
     const code = unit.stoppedPackage
-    refuse((await reactivatePackage(trx, unit)) ? null : 'package_conflict')
-    unit.merge({ stoppedAt: null, stoppedById: null, stopReason: null, stoppedPackage: null })
+    const resumed = await reactivatePackage(trx, unit)
+    if (resumed === 'conflict') throw new DataReviewRefusedException('package_conflict')
+    outcome = resumed
+    unit.merge({
+      stoppedAt: null,
+      stoppedById: null,
+      stopReason: null,
+      stoppedPackage: null,
+      changedSinceStop: false,
+    })
     await save(trx, unit)
-    await log(trx, staff, 'resume', unit, code ? { package: code } : {})
+    await log(trx, staff, 'resume', unit, code ? { package: code, package_status: resumed } : {})
   }
-  return change(staff, unitId, work, lockForResume)
+  const unit = await change(staff, unitId, work, lockForResume)
+  return { unit, package: outcome }
 }
 
 /** "Tunggu perbaikan": closes the urgent item; use and the state stay. */

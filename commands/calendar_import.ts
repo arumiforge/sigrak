@@ -46,8 +46,20 @@ export default class CalendarImport extends BaseCommand {
         const outcome = await db.transaction((trx) =>
           calendar.activateCalendarPackage(trx, report.packageCode, null)
         )
-        if (outcome !== 'stopped') report.status = 'active'
-        else {
+        if (outcome === 'activated') report.status = 'active'
+        else if (outcome === 'not_draft') {
+          const row = await db
+            .from('layer_packages')
+            .where('code', report.packageCode)
+            .select('status')
+            .first()
+          report.status = row?.status ?? report.status
+          if (report.status !== 'active') {
+            this.logger.warning(
+              `${report.packageCode}: not activated, the package is ${report.status}`
+            )
+          }
+        } else {
           this.logger.error(
             `${report.packageCode}: not activated, Pemilik stopped its data in the data review`
           )

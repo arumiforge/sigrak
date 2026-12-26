@@ -2,6 +2,7 @@ import { levelFacts, phaseOfGrade } from '#levels/level_service'
 import { CURRICULUM_PHASES, type Phase, type SchoolLevel } from '#levels/school_levels'
 import { SubjectLookup, type Json, type SubjectRef } from '../import/context.js'
 import type { LevelProfile } from '../policy/level_profiles.js'
+import { kindOfFile } from './file_portions.js'
 import { DataReviewFilesError, type DataFile } from './files.js'
 import {
   PartList,
@@ -81,6 +82,7 @@ export function subjectLookup(files: DataFile[]) {
 function cpBlocks(files: DataFile[], subjects: SubjectLookup, uncovered: Set<string>): CpBlock[] {
   const blocks: CpBlock[] = []
   for (const file of files) {
+    uncoveredFields(file, coveredKeys.cp, uncovered)
     const versionCode = String(file.data.version_code)
     const entries = [...rowsOf(file.data.subjects), ...rowsOf(file.data.religions)]
     for (const entry of entries) {
@@ -148,8 +150,42 @@ function cpBlocks(files: DataFile[], subjects: SubjectLookup, uncovered: Set<str
   return blocks
 }
 
-/** What an allocation file says about itself, or what its JP rows already carry. */
-const allocationFacts = ['dataset', 'version_code', 'source', 'level', 'phases', 'grades']
+/**
+ * What a curriculum file says about itself: which data it holds, where
+ * it comes from and how it was made. Nobody needs to approve these.
+ */
+const metadataKeys = [
+  'dataset',
+  'version_code',
+  'part',
+  'source',
+  'authoring',
+  'extraction',
+  'transcription',
+  'schema_changes',
+]
+
+/** Per kind of file, the keys whose content the portions carry (§3.1). */
+const coveredKeys = {
+  cp: ['subjects', 'religions'],
+  topics: ['subjects'],
+  allocation: ['level', 'phases', 'grades', 'notes'],
+}
+
+/**
+ * The other file-level fields (conventions, scope, decisions, totals,
+ * rules) of a file without a portion of its own: nobody reviews them
+ * (§3.2). One line per file.
+ */
+function uncoveredFields(file: DataFile, covered: readonly string[], uncovered: Set<string>) {
+  if (kindOfFile(file.path) !== null) return
+  const keys = Object.keys(withoutReviewKeys(file.data)).filter(
+    (key) => !metadataKeys.includes(key) && !covered.includes(key)
+  )
+  if (keys.length > 0) uncovered.add(`${file.path}: ${keys.sort().join(', ')}`)
+}
+
+/** What a table of an allocation file says that its JP rows already carry. */
 const allocationTableFacts = [
   'grade',
   'grades',
@@ -161,15 +197,10 @@ const allocationTableFacts = [
   'muatan_lokal',
 ]
 
-/**
- * The rest of an allocation file (totals, units, rules, notes no JP row
- * points to): it has no file portion, so nobody reviews it (§3.2).
- */
+/** The rest of an allocation file: totals per table and notes no JP row points to. */
 function uncoveredAllocation(file: DataFile, tables: Json[], uncovered: Set<string>) {
-  const { notes, ...content } = withoutReviewKeys(file.data)
-  for (const key of Object.keys(content)) {
-    if (!allocationFacts.includes(key)) uncovered.add(`${file.path}: ${key}`)
-  }
+  const { notes } = file.data
+  uncoveredFields(file, coveredKeys.allocation, uncovered)
   for (const key of tables.flatMap((table) => Object.keys(table))) {
     if (!allocationTableFacts.includes(key)) uncovered.add(`${file.path}: grades, ${key}`)
   }
@@ -224,8 +255,13 @@ function jpRows(files: DataFile[], uncovered: Set<string>): JpRow[] {
   return rows
 }
 
-function topicSubjects(files: DataFile[], subjects: SubjectLookup): TopicSubject[] {
+function topicSubjects(
+  files: DataFile[],
+  subjects: SubjectLookup,
+  uncovered: Set<string>
+): TopicSubject[] {
   return files.flatMap((file) => {
+    uncoveredFields(file, coveredKeys.topics, uncovered)
     const source = isJson(file.data.source) ? file.data.source : {}
     return rowsOf(file.data.subjects).map((subject) => {
       const code = String(subject.code)
@@ -322,7 +358,7 @@ export function curriculumPortions(
     files.filter(({ data }) => typeof data.dataset === 'string' && test.test(data.dataset))
   const cp = cpBlocks(byDataset(/^cp_/), subjects, uncovered)
   const official = jpRows(byDataset(/^curriculum_structure_|_allocation$/), uncovered)
-  const topics = topicSubjects(byDataset(/^sigrak_curriculum_topics$/), subjects)
+  const topics = topicSubjects(byDataset(/^sigrak_curriculum_topics$/), subjects, uncovered)
   const { uses, structures } = readProfiles(profiles)
 
   /** The versions a level uses, its own first, with the subjects each one holds. */

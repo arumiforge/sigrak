@@ -25,6 +25,8 @@ export interface ValidatorStateInput {
   validatorApproved: boolean
   /** Someone holds the portion. The caller decides whether a hold still counts (§7.1). */
   held: boolean
+  /** Who prepared or imported the data (`makersOf`): their verdicts do not count (§6). */
+  makers: ReadonlySet<number>
 }
 
 export interface ValidatorStateResult {
@@ -41,13 +43,18 @@ export interface ValidatorStateResult {
   complete: boolean
 }
 
-/** The latest verdict per validator in a round. */
-export function latestVerdicts(reviews: readonly VerdictFacts[], round: number) {
+/** The latest verdict per validator in a round, without those of the data's own makers (D-339). */
+export function latestVerdicts(
+  reviews: readonly VerdictFacts[],
+  round: number,
+  makers: ReadonlySet<number>
+) {
   const latest = new Map<number, VerdictFacts>()
   for (const review of reviews) {
     if (review.party !== 'validator' || review.round !== round || review.staffUserId === null) {
       continue
     }
+    if (makers.has(review.staffUserId)) continue
     const known = latest.get(review.staffUserId)
     if (!known || review.id > known.id) latest.set(review.staffUserId, review)
   }
@@ -55,7 +62,8 @@ export function latestVerdicts(reviews: readonly VerdictFacts[], round: number) 
 }
 
 export function validatorState(input: ValidatorStateInput): ValidatorStateResult {
-  const verdicts = latestVerdicts(input.reviews, input.round).map(({ verdict }) => verdict)
+  const latest = latestVerdicts(input.reviews, input.round, input.makers)
+  const verdicts = latest.map(({ verdict }) => verdict)
   const approvals = verdicts.filter((verdict) => verdict === 'approved').length
   const objection = verdicts.includes('rejected')
     ? 'rejected'

@@ -1,15 +1,22 @@
 import { createHash } from 'node:crypto'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
+import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { staffCan } from '#staff/access'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
+import { DataReviewFilesError } from '../data_review/files.js'
+import { importedFiles, outOfSyncCount } from '../data_review/in_sync.js'
 import { openRejections } from '../data_review/in_use.js'
+import { importersOf, makersOf } from '../data_review/people.js'
+import { currentPortions, type PortionSet } from '../data_review/portions.js'
 import { lockUnitsOfVersion, startNewRoundForVersion } from '../data_review/rounds.js'
+import { withdrawVerdictsOf } from '../data_review/withdrawals.js'
 import CurriculumVersion, { type VersionMeta } from '../models/curriculum_version.js'
+import DataReviewUnit from '../models/data_review_unit.js'
 import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
 
 /**
@@ -23,10 +30,13 @@ import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
  * - The contents are approved per portion in the data review, not per
  *   version. The curriculum role (`curriculum.publish`) publishes a
  *   version once at least one portion that uses it is approved; one that
- *   holds JP needs all of them (D-705, until P5-04). Its predecessor (`supersedes_id`) stays active, so the resolver keeps
- *   using it for school years before the new version starts; once a line
- *   has an active version, its unpublished versions are skipped
- *   (PolicyProfileResolver).
+ *   holds JP needs all of them (D-705, until P5-04). Approvals count
+ *   only for the content the database holds: a portion that differs from
+ *   the files, or whose files are not imported, refuses the publish
+ *   (`out_of_sync`). Its predecessor (`supersedes_id`) stays active, so
+ *   the resolver keeps using it for school years before the new version
+ *   starts; once a line has an active version, its unpublished versions
+ *   are skipped (PolicyProfileResolver).
  * - `signed_off` only exists on versions a validator signed off before
  *   the data review: they are published by the same rule, or a
  *   validator (`curriculum.signoff`) withdraws the sign-off.
@@ -48,6 +58,7 @@ export type ReviewRefusal =
   | 'no_data'
   | 'nothing_approved'
   | 'jp_not_fully_approved'
+  | 'out_of_sync'
   | 'use_data_review'
 
 export class CurriculumReviewRefusedException extends Exception {
@@ -104,16 +115,29 @@ export interface PortionCounts {
   total: number
 }
 
-export async function portionCountsOf(versionCode: string): Promise<PortionCounts> {
-  return staffReadTransaction(async (trx) => {
-    const row = (await trx
-      .from('data_review_units')
-      .whereRaw('version_codes @> ARRAY[?]::text[]', [versionCode])
-      .whereNull('missing_since')
-      .select(trx.raw('count(*) AS total, count(*) FILTER (WHERE usable) AS approved'))
-      .first()) as { total: string; approved: string }
-    return { approved: Number(row.approved), total: Number(row.total) }
-  })
+const countPortions = (units: readonly DataReviewUnit[]): PortionCounts => ({
+  approved: units.filter((unit) => unit.usable).length,
+  total: units.filter((unit) => unit.missingSince === null).length,
+})
+
+/** The portions as the files give them now; null when the files cannot be read, so nothing matches. */
+async function portionsOnDisk(root?: string): Promise<PortionSet | null> {
+  try {
+    return await currentPortions(root)
+  } catch (error) {
+    if (!(error instanceof DataReviewFilesError)) throw error
+    logger.error({ err: error }, 'curriculum data files cannot be read')
+    return null
+  }
+}
+
+async function matchesFiles(
+  trx: TransactionClientContract,
+  versionCode: string,
+  units: readonly DataReviewUnit[],
+  set: PortionSet | null
+) {
+  return set !== null && outOfSyncCount(versionCode, units, set, await importedFiles(trx)) === 0
 }
 
 const isUnpublished = (version: CurriculumVersion) =>
@@ -131,11 +155,12 @@ export function publishRefusal(
 }
 
 /**
- * Why the portions of a version do not allow publishing; null when they
+ * Why the approvals of a version do not allow publishing; null when they
  * do. Classes and timetables read the JP of the active version without
  * asking for approval, so JP needs every portion (D-705, until P5-04).
+ * Whether they were given for the current content is asked separately.
  */
-export function portionsRefusal(
+function approvalRefusal(
   version: CurriculumVersion,
   { approved, total }: PortionCounts
 ): Extract<ReviewRefusal, 'nothing_approved' | 'jp_not_fully_approved'> | null {
@@ -143,30 +168,62 @@ export function portionsRefusal(
   return version.kind === 'structure' && approved < total ? 'jp_not_fully_approved' : null
 }
 
+/**
+ * The versions `publish` accepts now, for the console home and the
+ * publish button. The files are asked only for a version that could be
+ * published otherwise, and `currentPortions` keeps them parsed: usually
+ * this costs a few queries, and at most the times of the data files.
+ */
+async function publishableOf(
+  candidates: { version: CurriculumVersion; predecessor: CurriculumVersion | null }[]
+): Promise<CurriculumVersion[]> {
+  const unpublished = candidates.filter(
+    ({ version, predecessor }) => publishRefusal(version, predecessor) === null
+  )
+  if (unpublished.length === 0) return []
+  const read = (trx: TransactionClientContract) =>
+    DataReviewUnit.query({ client: trx }).whereRaw('version_codes && ?::text[]', [
+      unpublished.map(({ version }) => version.code),
+    ])
+  const approvedOf = (units: DataReviewUnit[]) =>
+    unpublished.flatMap(({ version }) => {
+      const own = units.filter((unit) => unit.versionCodes.includes(version.code))
+      return approvalRefusal(version, countPortions(own)) === null ? [{ version, own }] : []
+    })
+  if (approvedOf(await staffReadTransaction(read)).length === 0) return []
+
+  const set = await portionsOnDisk()
+  return staffReadTransaction(async (trx) => {
+    const found: CurriculumVersion[] = []
+    for (const { version, own } of approvedOf(await read(trx))) {
+      if (await matchesFiles(trx, version.code, own, set)) found.push(version)
+    }
+    return found
+  })
+}
+
+export async function canPublish(
+  version: CurriculumVersion,
+  predecessor: CurriculumVersion | null
+): Promise<boolean> {
+  const found = await publishableOf([{ version, predecessor }])
+  return found.length > 0
+}
+
 /** How many versions `publish` accepts now, for the console home. */
 export async function publishableCount(): Promise<number> {
-  return staffReadTransaction(async (trx) => {
-    const versions = await CurriculumVersion.query({ client: trx }).whereIn('status', [
-      'draft',
-      'signed_off',
-    ])
-    if (versions.length === 0) return 0
-    // An unpublished predecessor is among these versions already.
-    const byId = new Map(versions.map((version) => [version.id, version]))
-    const units = (await trx
-      .from('data_review_units')
-      .whereNull('missing_since')
-      .select('version_codes', 'usable')) as { version_codes: string[]; usable: boolean }[]
-    const countsOf = ({ code }: CurriculumVersion): PortionCounts => {
-      const own = units.filter((unit) => unit.version_codes.includes(code))
-      return { approved: own.filter((unit) => unit.usable).length, total: own.length }
-    }
-    return versions.filter(
-      (version) =>
-        portionsRefusal(version, countsOf(version)) === null &&
-        publishRefusal(version, byId.get(version.supersedesId ?? 0) ?? null) === null
-    ).length
-  })
+  const versions = await staffReadTransaction((trx) =>
+    CurriculumVersion.query({ client: trx }).whereIn('status', ['draft', 'signed_off'])
+  )
+  // An unpublished predecessor is among these versions already.
+  const byId = new Map(versions.map((version) => [version.id, version]))
+  const found = await publishableOf(
+    versions.map((version) => ({
+      version,
+      predecessor: byId.get(version.supersedesId ?? 0) ?? null,
+    }))
+  )
+  return found.length
 }
 
 export async function withdrawSignOff(staff: StaffUser, versionId: number) {
@@ -192,8 +249,14 @@ export async function withdrawSignOff(staff: StaffUser, versionId: number) {
   })
 }
 
-export async function publish(staff: StaffUser, versionId: number) {
+/** `root` is the data directory, default `docs/data`; tests give a copy. */
+export async function publish(
+  staff: StaffUser,
+  versionId: number,
+  { root }: { root?: string } = {}
+) {
   requireAbility(staff, 'curriculum.publish')
+  const set = await portionsOnDisk(root)
   return change(async (trx) => {
     const version = await lockVersion(trx, versionId)
     const predecessor =
@@ -202,12 +265,12 @@ export async function publish(staff: StaffUser, versionId: number) {
     if (refusal) throw new CurriculumReviewRefusedException(refusal)
 
     const units = await lockUnitsOfVersion(trx, version.code)
-    const portions: PortionCounts = {
-      approved: units.filter((unit) => unit.usable).length,
-      total: units.filter((unit) => unit.missingSince === null).length,
-    }
-    const notApproved = portionsRefusal(version, portions)
+    const portions = countPortions(units)
+    const notApproved = approvalRefusal(version, portions)
     if (notApproved) throw new CurriculumReviewRefusedException(notApproved)
+    if (!(await matchesFiles(trx, version.code, units, set))) {
+      throw new CurriculumReviewRefusedException('out_of_sync')
+    }
 
     const now = DateTime.now()
     const note = signOffStands(version)
@@ -301,33 +364,51 @@ function clearSignOff(version: CurriculumVersion) {
 /**
  * Records who imported data into a version (`curriculum:import --by`),
  * so they cannot decide on its portions (D-339), and logs the import.
+ * Verdicts they already gave in the current round no longer count.
+ * Returns the keys of those portions. Runs as the database owner.
  */
 export async function recordImport(
   staff: StaffUser,
   versionCode: string,
   details: { file: string; changes: number }
-) {
-  await db.transaction(async (trx) => {
+): Promise<string[]> {
+  return db.transaction(async (trx) => {
     const version = await CurriculumVersion.query({ client: trx })
       .where('code', versionCode)
       .forUpdate()
       .first()
-    if (!version) return
+    if (!version) return []
+    let withdrawn: string[] = []
     if (!version.importedByIds.includes(staff.id)) {
+      const importers = await importersOf(trx)
       await trx
         .from('curriculum_versions')
         .where('id', version.id)
         .update({
           imported_by_ids: trx.raw('array_append(imported_by_ids, ?::bigint)', [staff.id]),
         })
+      // After the version, then its portions: the order publishing locks in (§13).
+      const units = await lockUnitsOfVersion(trx, version.code)
+      const lost = await withdrawVerdictsOf(
+        trx,
+        units.filter((unit) => !makersOf(unit, importers).has(staff.id)),
+        staff.id
+      )
+      withdrawn = lost.map(({ key }) => key)
     }
     await logStaffActivity(
       staff,
       'curriculum.import',
       'curriculum_version',
       version.id,
-      { code: version.code, status: version.status, ...details },
+      {
+        code: version.code,
+        status: version.status,
+        ...details,
+        ...(withdrawn.length > 0 ? { withdrawn_portions: withdrawn.length } : {}),
+      },
       trx
     )
+    return withdrawn
   })
 }

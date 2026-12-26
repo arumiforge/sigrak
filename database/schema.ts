@@ -526,8 +526,10 @@ export class DataReviewRemarkSchema extends BaseModel {
 }
 
 export class DataReviewUnitSchema extends BaseModel {
-  static $columns = ['claimedAt', 'claimedById', 'contentChangedAt', 'createdAt', 'fingerprint', 'id', 'key', 'kind', 'level', 'missingSince', 'ownerApprovedAt', 'phase', 'preparedByIds', 'rejectionOpen', 'round', 'sourcePath', 'stopReason', 'stoppedAt', 'stoppedById', 'stoppedPackage', 'subjectCode', 'title', 'updatedAt', 'usable', 'usedByLevels', 'validatorApprovedAt', 'versionCode', 'versionCodes'] as const
+  static $columns = ['changedSinceStop', 'claimedAt', 'claimedById', 'contentChangedAt', 'createdAt', 'fingerprint', 'id', 'key', 'kind', 'level', 'missingSince', 'ownerApprovedAt', 'phase', 'preparedByIds', 'rejectionOpen', 'round', 'sourcePath', 'stopReason', 'stoppedAt', 'stoppedById', 'stoppedPackage', 'subjectCode', 'title', 'updatedAt', 'usable', 'usedByLevels', 'validatorApprovedAt', 'versionCode', 'versionCodes'] as const
   $columns = DataReviewUnitSchema.$columns
+  @column()
+  declare changedSinceStop: boolean
   @column.dateTime()
   declare claimedAt: DateTime | null
   @column()

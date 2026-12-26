@@ -37,21 +37,29 @@ export async function activeHolders(
   return new Map(people.filter(mayReview).map(({ id, name }) => [id, { id, name }]))
 }
 
-/** Whether the person prepared the portion or imported one of its versions (D-339). */
-export async function isOwnData(
-  client: QueryClientContract,
-  staff: StaffUser,
-  unit: DataReviewUnit
-) {
-  if (unit.preparedByIds.includes(staff.id)) return true
-  if (unit.versionCodes.length === 0) return false
-  const imported = await client
+/** Who imported each curriculum version (`curriculum:import --by`), by its code. */
+export type Importers = ReadonlyMap<string, readonly number[]>
+
+export async function importersOf(client: QueryClientContract): Promise<Importers> {
+  const rows = (await client
     .from('curriculum_versions')
-    .whereIn('code', unit.versionCodes)
-    .whereRaw('?::bigint = ANY(imported_by_ids)', [staff.id])
-    .select('id')
-    .first()
-  return Boolean(imported)
+    .whereRaw('cardinality(imported_by_ids) > 0')
+    .select('code', 'imported_by_ids')) as { code: string; imported_by_ids: (string | number)[] }[]
+  return new Map(rows.map((row) => [row.code, row.imported_by_ids.map(Number)]))
+}
+
+type MadeUnit = Pick<DataReviewUnit, 'preparedByIds' | 'versionCodes'>
+
+/** Who prepared the portion or imported one of its versions: they never decide on it (D-339). */
+export function makersOf(unit: MadeUnit, importers: Importers): ReadonlySet<number> {
+  return new Set([
+    ...unit.preparedByIds,
+    ...unit.versionCodes.flatMap((code) => importers.get(code) ?? []),
+  ])
+}
+
+export async function isOwnData(client: QueryClientContract, staff: StaffUser, unit: MadeUnit) {
+  return makersOf(unit, await importersOf(client)).has(staff.id)
 }
 
 /**

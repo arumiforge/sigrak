@@ -17,13 +17,21 @@ export default class CurriculumPublishImported extends BaseCommand {
     startApp: true,
   }
 
-  @flags.string({ description: 'Data directory for the data review (default: docs/data)' })
+  @flags.string({
+    description: 'Data directory for the data review (default: docs/data); not in production',
+  })
   declare root?: string
 
   /**
    * Runs as the database owner (R3-12): shared reference data, published at deploy by the curriculum role.
    */
   async run() {
+    if (this.root !== undefined && this.app.inProduction) {
+      // The portions must follow the files the versions were imported from.
+      this.logger.error('--root is not available in production')
+      this.exitCode = 1
+      return
+    }
     const { withOwnerConnection } = await import('#tenancy/owner_connection')
     await withOwnerConnection(() => this.#import())
   }

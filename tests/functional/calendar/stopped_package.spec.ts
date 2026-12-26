@@ -167,5 +167,23 @@ test.group('Calendar | packages of stopped data', (group) => {
     catalogAgain.assertSucceeded()
     assert.equal(await statusOf(JATENG_CODE), 'active')
     assert.equal(await statusOf(EXTRACURRICULAR_BASE_CODE), 'active')
+
+    // Active already is no problem; a retired package is told as it is.
+    const told = async () => {
+      ace.ui.logger.flushLogs()
+      const command = await ace.exec('calendar:import', ['--activate'])
+      command.assertSucceeded()
+      return ace.ui.logger
+        .getLogs()
+        .map(({ message }) => message)
+        .filter((line) => line.includes(JATENG_CODE))
+        .join('\n')
+    }
+    assert.match(await told(), /package active$/)
+    await owner().from('layer_packages').where('code', JATENG_CODE).update({ status: 'retired' })
+    const retired = await told()
+    assert.include(retired, 'not activated, the package is retired')
+    assert.notInclude(retired, 'package active')
+    assert.equal(await statusOf(JATENG_CODE), 'retired')
   })
 })

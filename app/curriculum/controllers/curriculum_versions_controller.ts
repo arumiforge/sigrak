@@ -7,11 +7,10 @@ import CurriculumVersion from '../models/curriculum_version.js'
 import { compareVersions } from '../console/compare.js'
 import { impactOf } from '../console/impact.js'
 import {
+  canPublish,
   changedSinceSignOff,
   CurriculumReviewRefusedException,
   isOwnImport,
-  portionCountsOf,
-  portionsRefusal,
   publish,
   publishRefusal,
   rollback,
@@ -307,13 +306,11 @@ export default class CurriculumVersionsController {
     }
     const refusal = publishRefusal(version, predecessor)
     if (publishAbility && refusal === 'predecessor_unpublished') blocked.push(refusal)
-    const publishable = publishAbility && refusal === null
-    const portions = publishable ? await portionCountsOf(version.code) : null
     return {
       // Sign-offs are given per portion now (RS-62 §7.3).
       signOff: false,
       withdraw: signoff && version.status === 'signed_off',
-      publish: portions !== null && portionsRefusal(version, portions) === null,
+      publish: publishAbility && (await canPublish(version, predecessor)),
       rollback: publishAbility && version.status === 'active',
       blocked,
     }

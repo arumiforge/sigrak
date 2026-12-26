@@ -349,6 +349,7 @@ Migrations use prefix `1766800`. Staff ids have no foreign key, like in `1764570
 | `claimed_by_id`, `claimed_at` | null | CHECK both or none |
 | `rejection_open` | boolean | the urgent item; true only for data in use |
 | `stopped_at`, `stopped_by_id`, `stop_reason`, `stopped_package` | null | reason up to 2,000 characters; `stopped_package` is the code of the package that was active |
+| `changed_since_stop` | boolean | the content changed while a package was stopped, so "Pakai lagi" leaves the package a draft |
 | `missing_since` | timestamptz null | §4.2 |
 | `usable` | boolean, generated, stored | §5.3 |
 | `created_at`, `updated_at` | timestamptz | |

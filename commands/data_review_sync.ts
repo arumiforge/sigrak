@@ -8,7 +8,8 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  * `curriculum:import` and `curriculum:publish-imported` end with the
  * same sync. `--by` names who prepared the new and changed portions, so
  * that person cannot decide on them (D-339); `--portion` names portions
- * that did not change. A `--by` that recorded nobody fails.
+ * that did not change. A `--by` that recorded nobody fails, and so does
+ * a `--portion` whose files are not imported yet.
  */
 export default class DataReviewSync extends BaseCommand {
   static commandName = 'data-review:sync'
@@ -66,7 +67,9 @@ export default class DataReviewSync extends BaseCommand {
       for (const { level, message } of syncSummary(report)) this.logger[level](message)
       if (staff && report.prepared.length === 0) {
         this.logger.error(
-          `--by ${staff.email} recorded nobody: no portion is new or changed. Name the portions with --portion <key or path>`
+          report.skipped.length > 0
+            ? `--by ${staff.email} recorded nobody: ${report.skipped.length} portion(s) were skipped, their files are not imported yet. Run curriculum:import --by ${staff.email} first`
+            : `--by ${staff.email} recorded nobody: no portion is new or changed. Name the portions with --portion <key or path>`
         )
         this.exitCode = 1
       }

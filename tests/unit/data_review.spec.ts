@@ -124,7 +124,30 @@ test.group('Data review | state of Tim Validasi', () => {
     staffUserId,
   })
   const state = (reviews: VerdictFacts[], needed = 1, more = {}) =>
-    validatorState({ reviews, round: 1, needed, validatorApproved: false, held: false, ...more })
+    validatorState({
+      reviews,
+      round: 1,
+      needed,
+      validatorApproved: false,
+      held: false,
+      makers: new Set(),
+      ...more,
+    })
+
+  test('ignores verdicts of who prepared or imported the data (D-339)', ({ assert }) => {
+    const makers = new Set([1])
+    const own = verdict(1, 'approved')
+    assert.include(state([own], 1, { makers }), { state: 'waiting', complete: false })
+    assert.include(state([own, verdict(2, 'approved')], 2, { makers }), {
+      state: 'partly_approved',
+      approvals: 1,
+      complete: false,
+    })
+    assert.include(state([verdict(1, 'rejected'), verdict(2, 'approved')], 1, { makers }), {
+      state: 'approved',
+      complete: true,
+    })
+  })
 
   test('counts the latest verdict per person against the needed number', ({ assert }) => {
     assert.equal(state([]).state, 'waiting')

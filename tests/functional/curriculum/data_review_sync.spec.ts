@@ -21,7 +21,17 @@ import {
   startNewRound,
   startNewRoundForVersion,
 } from '../../../app/curriculum/data_review/rounds.js'
-import { syncDataReview, type SyncReport } from '../../../app/curriculum/data_review/sync.js'
+import {
+  syncDataReview,
+  syncSummary,
+  type SyncReport,
+} from '../../../app/curriculum/data_review/sync.js'
+import {
+  publish,
+  recordImport,
+  type CurriculumReviewRefusedException,
+} from '../../../app/curriculum/console/review.js'
+import { setGlobalSetting } from '#tests/settings'
 import {
   fileUsage,
   subjectUsage,
@@ -33,7 +43,12 @@ import { copyData, editData, readData, recordImported } from './data_review_fixt
 const MTK_A = 'curriculum:SIGRAK-SD-2026-R1:MTK:A'
 const FIK_A = 'curriculum:SIGRAK-MI-2026-R1:FIK:A'
 const SMP_MTK = 'curriculum:SIGRAK-SMP-2026-R1:MTK:D'
+const SMP_BIN = 'curriculum:SIGRAK-SMP-2026-R1:BIN:D'
 const GENERAL = 'curriculum/sigrak-sd-2026-r1-umum.json'
+const RELIGION = 'curriculum/sigrak-sd-2026-r1-agama.json'
+const MI_TOPICS = 'curriculum/sigrak-mi-2026-r1.json'
+const MI_JP = 'ALOKASI-MI-KMA-1503-2025'
+const MI_JP_FILE = 'curriculum/mi-allocation-kma-1503-2025.json'
 const FACET = 'taxonomy/facet-a-policy.json'
 
 /** The app role may not read the tables, so the tests look as the owner, like the commands. */
@@ -175,7 +190,7 @@ test.group('Data review | sync', (group) => {
       const path = `curriculum/${file}-allocation-kma-1503-2025.json`
       for (const rest of ['units', 'rules', 'grades, totals', 'notes, muatan_lokal']) {
         assert.isTrue(
-          uncovered.some((line) => line.startsWith(`${path}: ${rest}`)),
+          uncovered.some((line) => line.startsWith(path) && line.includes(rest)),
           `${path}: ${rest}`
         )
       }
@@ -185,6 +200,23 @@ test.group('Data review | sync', (group) => {
         path
       )
     }
+  })
+
+  test('names the file-level fields nobody reviews, one line per file (§3.2)', async ({
+    assert,
+  }) => {
+    await editData(root, GENERAL, (data) => (data.catatan_baru = 'Uji'))
+    const { uncovered } = await loadPortions(root)
+    assert.includeMembers(uncovered, [
+      `${GENERAL}: catatan_baru, conventions, field_labels, scope`,
+      'curriculum/sigrak-mi-2026-r1.json: conventions, scope',
+      'curriculum/cp-umum-sd-bskap-046-2025.json: decision, linked_sets',
+    ])
+    // What a file says about its origin, and files with their own portion, are not listed.
+    const names = uncovered.flatMap((line) => line.split(': ').at(-1)!.split(', '))
+    for (const name of ['source', 'authoring', 'extraction', 'part', 'dataset'])
+      assert.notInclude(names, name)
+    assert.isFalse(uncovered.some((line) => line.startsWith('regulations/')))
   })
 
   test('ignores formatting and review keys, not a row status (5)', async ({ assert }) => {
@@ -425,9 +457,10 @@ test.group('Data review | sync', (group) => {
     assert,
   }) => {
     const staff = await createStaff()
-    await syncDataReview({ root, staffId: staff.id })
+    const preparer = await createStaff()
+    await syncDataReview({ root, staffId: preparer.id })
     const unit = await unitOf(SMP_MTK)
-    assert.deepEqual(unit.preparedByIds, [staff.id])
+    assert.deepEqual(unit.preparedByIds, [preparer.id])
     await DataReview.create(
       {
         unitId: unit.id,
@@ -478,6 +511,207 @@ test.group('Data review | sync', (group) => {
     assert.deepEqual(await valueOf(FIK_A, 'preparedByIds'), [first.id, third.id])
   })
 
+  test('warns about curriculum portions whose new content nobody was named for (§6)', async ({
+    assert,
+  }) => {
+    const first = await syncDataReview({ root })
+    assert.includeMembers(first.withoutPreparer, [MTK_A, SMP_MTK, `file:${FACET}`])
+    const edit = (title: string) =>
+      editData(root, GENERAL, (data) => {
+        subject(data, 'MTK').topics.find((topic: any) => topic.phase === 'A').title = title
+      })
+    await edit('Judul satu')
+    await recordImported(root, [GENERAL, RELIGION])
+    await assertSync(assert, root, { changed: [MTK_A], withoutPreparer: [MTK_A] })
+
+    // Imported with --by, but that sync failed: the next one knows who it was.
+    const staff = await createStaff()
+    await edit('Judul dua')
+    await recordImported(root, [GENERAL, RELIGION])
+    await recordImport(staff, 'SIGRAK-SD-2026-R1', { file: GENERAL, changes: 1 })
+    await assertSync(assert, root, { changed: [MTK_A], withoutPreparer: [] })
+
+    // An importer of earlier content did not make the next one.
+    await edit('Judul tiga')
+    await recordImported(root, [GENERAL, RELIGION])
+    await assertSync(assert, root, { changed: [MTK_A], withoutPreparer: [MTK_A] })
+  })
+
+  /** A verdict of the current round, as the console records it. */
+  async function verdictOf(
+    key: string,
+    staffId: number,
+    party: 'validator' | 'owner' = 'validator',
+    verdict: 'approved' | 'rejected' = 'approved'
+  ) {
+    const unit = await unitOf(key)
+    await DataReview.create(
+      {
+        unitId: unit.id,
+        round: unit.round,
+        fingerprint: unit.fingerprint,
+        party,
+        verdict,
+        source: 'console',
+        staffUserId: staffId,
+        decidedOn: DateTime.now(),
+        checklist: party === 'validator' ? { version: 1, items: {} } : null,
+      },
+      { connection: OWNER_CONNECTION }
+    )
+  }
+
+  test('a verdict of somebody named as preparer later no longer counts (§6, D-339)', async ({
+    assert,
+  }) => {
+    const [maker, other, third] = [await createStaff(), await createStaff(), await createStaff()]
+    await syncDataReview({ root })
+    const now = DateTime.now()
+    await verdictOf(SMP_MTK, maker.id)
+    const mtk = await unitOf(SMP_MTK)
+    await mtk.merge({ validatorApprovedAt: now }).save()
+    // Approved by Pemilik in the file, and rejected by the maker.
+    await verdictOf(FIK_A, maker.id, 'validator', 'rejected')
+    const fik = await unitOf(FIK_A)
+    await fik.merge({ rejectionOpen: true }).save()
+    // Two others are enough without the maker.
+    for (const { id } of [maker, other]) await verdictOf(SMP_BIN, id)
+    const bin = await unitOf(SMP_BIN)
+    await bin.merge({ validatorApprovedAt: now }).save()
+
+    const name = (staffId: number, ...portions: string[]) =>
+      syncDataReview({ root, staffId, portions })
+    const report = await name(maker.id, SMP_MTK, FIK_A, SMP_BIN, MTK_A)
+    assert.sameMembers(report.withdrawn, [SMP_MTK, FIK_A, SMP_BIN])
+    assert.match(
+      syncSummary(report)
+        .map(({ message }) => message)
+        .join('\n'),
+      /3 portion\(s\) already had a verdict/
+    )
+    assert.isFalse(await valueOf(SMP_MTK, 'usable'))
+    assert.isNull(await valueOf(SMP_MTK, 'validatorApprovedAt'))
+    assert.isFalse(await valueOf(FIK_A, 'rejectionOpen'))
+    assert.isNotNull(await valueOf(FIK_A, 'ownerApprovedAt'))
+    assert.isNotNull(await valueOf(SMP_BIN, 'validatorApprovedAt'))
+    // Later syncs do not count it again, and name nobody twice.
+    await assertSync(assert, root, { completed: [], withdrawn: [] })
+    const twice = await name(maker.id, SMP_MTK)
+    assert.deepEqual(twice.withdrawn, [])
+
+    // With two needed, the approval of the remaining person is not enough.
+    await setGlobalSetting('data_review.validator_approvals', 2)
+    await verdictOf(SMP_BIN, third.id)
+    const afterThird = await name(third.id, SMP_BIN)
+    assert.deepEqual(afterThird.withdrawn, [SMP_BIN])
+    assert.isNull(await valueOf(SMP_BIN, 'validatorApprovedAt'))
+    await assertSync(assert, root, { completed: [] })
+  })
+
+  test("Pemilik's own approval falls when they prepared the data; one from the file stays (§6)", async ({
+    assert,
+  }) => {
+    const pemilik = await createStaff(['owner'])
+    await syncDataReview({ root })
+    for (const key of [SMP_MTK, SMP_BIN]) {
+      await verdictOf(key, pemilik.id, 'owner')
+      const unit = await unitOf(key)
+      await unit.merge({ ownerApprovedAt: DateTime.now() }).save()
+      // The approval is kept into the new round, and so is who gave it.
+      await db.transaction((trx) => startNewRound(trx, unit, 'reopen'))
+    }
+    // The file approves the same content after that.
+    const bin = await unitOf(SMP_BIN)
+    await DataReview.create(
+      {
+        unitId: bin.id,
+        round: bin.round,
+        fingerprint: bin.fingerprint,
+        party: 'owner',
+        verdict: 'approved',
+        source: 'file',
+        staffUserId: null,
+        decidedOn: DateTime.now(),
+      },
+      { connection: OWNER_CONNECTION }
+    )
+    // An import counts like --portion, for every portion of the version.
+    const lost = await recordImport(pemilik, 'SIGRAK-SD-2026-R1', { file: GENERAL, changes: 1 })
+    assert.deepEqual(lost, [])
+    await db.table('curriculum_versions').insert({
+      code: 'SIGRAK-SMP-2026-R1',
+      kind: 'topics',
+      name: 'SMP',
+      status: 'draft',
+      meta: '{}',
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    const details = { file: 'smp.json', changes: 1 }
+    assert.deepEqual(await recordImport(pemilik, 'SIGRAK-SMP-2026-R1', details), [SMP_MTK])
+    assert.isNull(await valueOf(SMP_MTK, 'ownerApprovedAt'))
+    assert.isNotNull(await valueOf(SMP_BIN, 'ownerApprovedAt'))
+    assert.isNotNull(await valueOf(MTK_A, 'ownerApprovedAt'))
+    assert.deepEqual(await recordImport(pemilik, 'SIGRAK-SMP-2026-R1', details), [])
+  })
+
+  test('a version is not published on approvals of other content (§7.3)', async ({ assert }) => {
+    const curator = await createStaff(['curriculum'])
+    await syncDataReview({ root })
+    const versions = () => db.from('curriculum_versions').where('code', MI_JP)
+    await versions().update({ status: 'draft', published_at: null })
+    const { id } = await versions().firstOrFail()
+    const refusal = async () => {
+      try {
+        await publish(curator, Number(id), { root })
+        return null
+      } catch (error) {
+        return (error as CurriculumReviewRefusedException).reason
+      }
+    }
+    const editJp = () =>
+      editData(root, MI_JP_FILE, (data) => {
+        for (const table of data.grades) {
+          for (const row of table.subjects) row.uji = (row.uji ?? 0) + 1
+        }
+      })
+    const approveAll = () =>
+      db.from('data_review_units').update({ owner_approved_at: new Date() }) as Promise<unknown>
+
+    // The corrected JP is imported, the topics of the same portions are not: they are skipped.
+    await editJp()
+    await editData(root, GENERAL, (data) => {
+      for (const row of data.subjects) for (const topic of row.topics) topic.title += ' (baru)'
+    })
+    await editData(root, MI_TOPICS, (data) => {
+      for (const row of data.subjects) for (const topic of row.topics) topic.title += ' (baru)'
+    })
+    await recordImported(root, [MI_JP_FILE])
+    const report = await syncDataReview({ root })
+    assert.isTrue(report.skipped.some(({ key }) => key === FIK_A))
+    assert.isTrue(await valueOf(FIK_A, 'usable'))
+    assert.equal(await refusal(), 'out_of_sync')
+
+    await recordImported(root)
+    await syncDataReview({ root })
+    assert.equal(await refusal(), 'nothing_approved')
+    await approveAll()
+
+    // The import is there, its sync is not.
+    await editJp()
+    await recordImported(root)
+    assert.isTrue(await valueOf(FIK_A, 'usable'))
+    assert.equal(await refusal(), 'out_of_sync')
+
+    // The same content again, but a file on disk that is not the imported one.
+    await syncDataReview({ root })
+    await approveAll()
+    await editData(root, MI_JP_FILE, (data) => (data.source.uji = 1))
+    assert.equal(await refusal(), 'out_of_sync')
+    await recordImported(root)
+    assert.isNull(await refusal())
+  })
+
   test('data-review:sync fails when --by recorded nobody, and warns without it (§6)', async ({
     assert,
     cleanup,
@@ -498,7 +732,7 @@ test.group('Data review | sync', (group) => {
       }
     }
     const by = ['--by', staff.email]
-    const warning = /file portion\(s\) new or changed without --by/
+    const warning = /portion\(s\) new or changed without --by/
     const first = await run()
     assert.equal(first.code, 0)
     assert.match(first.output, warning)
@@ -512,6 +746,22 @@ test.group('Data review | sync', (group) => {
     assert.equal(named.code, 0, named.output)
     assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [staff.id])
     assert.deepEqual(await valueOf(`file:${FACET}`, 'preparedByIds'), [staff.id])
+
+    // A portion the sync skips cannot get a preparer: it is named, and nothing is written.
+    await editData(root, GENERAL, (data) => {
+      subject(data, 'MTK').topics.find((topic: any) => topic.phase === 'A').title = 'Judul baru'
+    })
+    const other = await createStaff()
+    const skipped = await run('--by', other.email, '--portion', FIK_A, '--portion', MTK_A)
+    assert.equal(skipped.code, 1)
+    assert.include(skipped.output, `${MTK_A} (${GENERAL})`)
+    assert.notInclude(skipped.output, `${FIK_A} (`)
+    assert.deepEqual(await valueOf(FIK_A, 'preparedByIds'), [])
+    const unnamed = await run('--by', other.email)
+    assert.equal(unnamed.code, 1)
+    assert.include(unnamed.output, 'were skipped')
+    assert.notInclude(unnamed.output, 'no portion is new or changed')
+    await recordImported(root)
 
     for (const wrong of [
       [...by, '--portion', 'curriculum:LAIN:MTK:A'],
