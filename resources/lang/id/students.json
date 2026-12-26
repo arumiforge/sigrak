@@ -298,14 +298,14 @@
       "enter_again": "Masuk lagi",
       "enter_again_hint": "Murid kembali bersekolah. Pilih kelas dan hari pertamanya.",
       "leave": "Keluar",
-      "leave_hint": "Catat hari terakhir dan alasannya.",
+      "leave_hint": "Catat murid yang keluar dari sekolah atau batal masuk.",
       "move": "Pindah kelas",
       "move_hint": "Pindahkan murid ke kelas lain di sekolah ini.",
       "fix_title": "Batalkan atau hapus data",
       "wrong_input": "Salah input",
       "wrong_input_hint": "Batalkan semua data kelas murid ini karena keliru.",
       "delete": "Hapus data murid",
-      "delete_hint": "Hapus semua data murid ini untuk selamanya. Boleh diajukan karena: {reasons}."
+      "delete_hint": "Hapus semua data murid ini untuk selamanya. Alasan yang bisa dipakai: {reasons}."
     }
   },
   "statuses": {
@@ -368,6 +368,8 @@
       "class": "Kelas",
       "from_class": "Dari kelas",
       "to_class": "Ke kelas",
+      "planned_class": "Rencana kelas",
+      "planned_start": "Rencana hari pertama",
       "effective_on": {
         "enter": "Hari pertama di kelas",
         "move": "Hari pertama di kelas baru",
@@ -381,6 +383,7 @@
       "enter": "Ke kelas {to}",
       "move": "Dari kelas {from} ke kelas {to}",
       "leave": "Dari kelas {from}",
+      "leave_planned": "Batal masuk sebelum hari pertama",
       "wrong_input": "Data kelas {from}"
     },
     "effects": {
@@ -388,6 +391,8 @@
       "move": "Murid tercatat di kelas {class} mulai {date}.",
       "move_from": "Hari terakhirnya di kelas {from} adalah {date}.",
       "leave": "Murid tercatat di sekolah sampai {date}. Setelah tanggal itu murid tidak punya kelas. Kelas berikutnya yang sudah tercatat ikut dibatalkan.",
+      "leave_planned": "Rencana masuk kelas {class} mulai {date} dibatalkan, begitu juga kelas berikutnya yang sudah tercatat.",
+      "leave_planned_rest": "Murid tercatat keluar. Riwayat kelas sebelumnya tetap tersimpan.",
       "wrong_input": "Semua data kelas murid ini dibatalkan begitu draf ditetapkan. Data dirinya tetap tersimpan.",
       "delete": "Data diri, foto, riwayat kelas, dan riwayat perubahan murid ini dihapus begitu draf ditetapkan.",
       "delete_final": "Data yang sudah dihapus tidak bisa dikembalikan."
@@ -450,6 +455,8 @@
       "own_draft_body": "Anda tidak bisa menetapkan draf yang Anda ajukan sendiri. Minta operator lain mengajukannya lagi dari akunnya. Kalau kepala sekolah berganti, akun kepala sekolah yang baru juga bisa menetapkannya.",
       "not_yet_title": "Belum bisa ditetapkan",
       "not_yet_body": "Draf ini bisa ditetapkan mulai {date}, hari terakhir murid di sekolah.",
+      "started_title": "Murid ini sudah masuk kelas",
+      "started_body": "Draf ini dibuat sebelum hari pertama murid, jadi tidak bisa ditetapkan lagi. Operator perlu mengisi hari terakhirnya di sekolah.",
       "edit": {
         "draft": "Ubah atau ajukan",
         "submitted": "Ubah draf",
@@ -498,7 +505,8 @@
       "class_hint": "Murid tercatat di kelas ini sampai {date}, akhir tahun ajaran.",
       "date_moved": "Tanggal disesuaikan dengan awal tahun ajaran kelas ini.",
       "leave_later": "Kepala sekolah baru bisa menetapkannya mulai {date}.",
-      "leave_hint": "Murid masih tercatat di sekolah pada hari ini.",
+      "leave_hint": "Murid masih tercatat di sekolah pada tanggal itu.",
+      "not_started": "Murid ini belum mulai di kelas {class}. Hari pertamanya {date}, jadi hari terakhir di sekolah tidak perlu diisi.",
       "no_classes_title": "Belum ada kelas yang bisa dipilih",
       "no_classes_body": "Tambahkan kelas pada tahun ajaran yang masih berjalan, lalu buat draf ini lagi.",
       "to_classes": "Buka halaman Kelas",
@@ -508,7 +516,7 @@
       },
       "reason_gone": "Alasan di draf ini tidak berlaku lagi. Pilih alasan lain.",
       "no_reasons_title": "Data murid ini belum boleh dihapus",
-      "no_reasons_body": "Alasan di draf ini tidak berlaku lagi, dan tidak ada alasan lain. Buka drafnya untuk menghapus draf ini.",
+      "no_reasons_body": "Alasan di draf ini tidak berlaku, dan belum ada alasan lain yang bisa dipakai. Data murid yang lulus baru bisa dihapus setelah masa simpannya habis. Buka drafnya untuk menghapus draf ini.",
       "to_draft": "Buka draf",
       "note": "Catatan untuk kepala sekolah",
       "note_hint": "Tulis yang perlu saja. Jangan tulis soal kesehatan atau masalah keluarga.",

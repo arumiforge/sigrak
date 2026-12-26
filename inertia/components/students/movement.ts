@@ -18,6 +18,13 @@ export type MovementReason =
   | 'parent_request'
   | 'never_placed'
 
+/** The first enrolment that has not started, which a leaving before the first day cancels. */
+export type PlannedStart = {
+  className: string
+  /** `YYYY-MM-DD` */
+  startsOn: string
+}
+
 export type MovementItem = {
   publicId: string
   kind: Kind
@@ -93,11 +100,22 @@ export function useOutcome() {
     fromClass: string | null
     toClass: string | null
     effectiveOn: string | null
+    /** `leave` before the first day. */
+    planned: PlannedStart | null
   }): string[] => {
-    const { kind, fromClass, toClass, effectiveOn } = draft
+    const { kind, fromClass, toClass, effectiveOn, planned } = draft
     if (kind === 'wrong_input') return [t('students.movements.effects.wrong_input')]
     if (kind === 'delete') {
       return [t('students.movements.effects.delete'), t('students.movements.effects.delete_final')]
+    }
+    if (kind === 'leave' && planned) {
+      return [
+        t('students.movements.effects.leave_planned', {
+          class: planned.className,
+          date: formatDate(planned.startsOn),
+        }),
+        t('students.movements.effects.leave_planned_rest'),
+      ]
     }
     if (!effectiveOn) return []
     const date = formatDate(effectiveOn)

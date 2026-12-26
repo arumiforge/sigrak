@@ -21,6 +21,7 @@ import {
   useWhen,
   type MovementItem,
 } from '~/components/students/movement'
+import { leavesNoClass } from '~/components/students/movement_facts'
 
 type Tab = 'open' | 'applied'
 
@@ -80,6 +81,7 @@ export default function StudentMovements({
     const from = item.fromClass ?? ''
     const to = item.toClass ?? ''
     if (item.kind === 'enter') return t('students.movements.summaries.enter', { to })
+    if (leavesNoClass(item)) return t('students.movements.summaries.leave_planned')
     if (!item.fromClass) {
       return item.kind === 'move' ? t('students.movements.summaries.enter', { to }) : null
     }
@@ -124,7 +126,8 @@ export default function StudentMovements({
         const lines = [
           summary(item),
           item.reason && t(`students.movements.reasons.${item.reason}`),
-          item.effectiveOn && formatDate(item.effectiveOn),
+          // Before the first day it is only the day the draft was made.
+          item.effectiveOn && !leavesNoClass(item) && formatDate(item.effectiveOn),
         ].filter(Boolean)
         return lines.length === 0 ? null : (
           <span className="block">

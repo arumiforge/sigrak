@@ -22,7 +22,9 @@ import {
   useOutcome,
   useWhen,
   type MovementItem,
+  type PlannedStart,
 } from '~/components/students/movement'
+import { leavesNoClass, startedSince } from '~/components/students/movement_facts'
 
 type Movement = MovementItem & {
   revision: number
@@ -35,7 +37,7 @@ type Movement = MovementItem & {
   appliedBy: string | null
   appliedAt: string | null
   /** An open `leave` draft before the first day: the class it cancels. */
-  planned: { className: string; startsOn: string } | null
+  planned: PlannedStart | null
 }
 
 type Props = {
@@ -78,7 +80,12 @@ export default function StudentMovement({
   const look = statusLook[status]
   // The principal is the only reader who gets a reason or a right to decide.
   const decides = can.apply || can.return || applyBlockedReason !== null
-  const lines = outcome(movement)
+  const { planned } = movement
+  const noClass = leavesNoClass(movement)
+  const started = startedSince(movement)
+  const lines = started ? [] : outcome(movement)
+  // The server refuses to set it once the pupil has started.
+  const canApply = can.apply && !started
 
   const ask = (next: Action, button: HTMLElement) => {
     opener.current = button
@@ -113,6 +120,14 @@ export default function StudentMovement({
       />
 
       <div ref={state} tabIndex={-1} className="mb-4 space-y-3 outline-none empty:hidden">
+        {started && (
+          <Alert variant="warning" data-testid="draft-started">
+            <AlertTitle>{t('students.movements.detail.started_title')}</AlertTitle>
+            <AlertDescription>
+              <p>{t('students.movements.detail.started_body')}</p>
+            </AlertDescription>
+          </Alert>
+        )}
         <StateNote
           movement={movement}
           decides={decides}
@@ -159,7 +174,23 @@ export default function StudentMovement({
               {movement.toClass && (
                 <Fact label={t('students.movements.fields.to_class')}>{movement.toClass}</Fact>
               )}
-              {movement.effectiveOn && (
+              {noClass && !started && (
+                <Fact label={t('students.movements.fields.kind')}>
+                  {t('students.movements.summaries.leave_planned')}
+                </Fact>
+              )}
+              {planned && (
+                <>
+                  <Fact label={t('students.movements.fields.planned_class')}>
+                    {planned.className}
+                  </Fact>
+                  <Fact label={t('students.movements.fields.planned_start')}>
+                    {formatDate(planned.startsOn)}
+                  </Fact>
+                </>
+              )}
+              {/* Before the first day it is the day the draft was made. */}
+              {movement.effectiveOn && !noClass && (
                 <Fact label={t(`students.movements.fields.effective_on.${kind}`)}>
                   {formatDate(movement.effectiveOn)}
                 </Fact>
@@ -177,7 +208,7 @@ export default function StudentMovement({
         </div>
 
         <div className="min-w-0 space-y-4">
-          {status !== 'applied' && (
+          {status !== 'applied' && (lines.length > 0 || decides || can.edit || can.remove) && (
             <Section
               title={t(
                 decides
@@ -188,15 +219,19 @@ export default function StudentMovement({
               )}
             >
               <div data-testid="draft-actions">
-                {(decides || can.edit || can.remove) && (
-                  <h3 className="text-sm text-muted-foreground">
-                    {t('students.movements.detail.next')}
-                  </h3>
+                {lines.length > 0 && (
+                  <div className="mb-4 last:mb-0">
+                    {(decides || can.edit || can.remove) && (
+                      <h3 className="text-sm text-muted-foreground">
+                        {t('students.movements.detail.next')}
+                      </h3>
+                    )}
+                    <Lines lines={lines} className="mt-1" />
+                  </div>
                 )}
-                <Lines lines={lines} className="mt-1" />
                 {decides && (
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                    {can.apply && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {canApply && (
                       <Button
                         type="button"
                         variant={kind === 'delete' ? 'destructive' : 'default'}
@@ -220,7 +255,7 @@ export default function StudentMovement({
                   </div>
                 )}
                 {(can.edit || can.remove) && (
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     {can.edit && (
                       <Button asChild variant={status === 'submitted' ? 'outline' : 'default'}>
                         <Link

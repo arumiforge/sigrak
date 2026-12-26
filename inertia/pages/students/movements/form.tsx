@@ -9,6 +9,7 @@ import { DatePicker } from '~/components/ui/date_picker'
 import { RadioCard, RadioGroup } from '~/components/ui/radio_group'
 import { Textarea } from '~/components/ui/textarea'
 import { formatDate, formatWeekday } from '~/lib/dates'
+import { toJakartaDate } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import {
@@ -19,8 +20,10 @@ import {
   useOutcome,
   type Kind,
   type MovementReason,
+  type PlannedStart,
   type Status,
 } from '~/components/students/movement'
+import { leavesClassOfRollDate } from '~/components/students/movement_facts'
 
 type ClassChoice = {
   publicId: string
@@ -48,9 +51,10 @@ type Props = {
     returnNote: string | null
     status: Status
   } | null
+  /** The suggested day; for `enter` and `move` the day `pupil.className` is read on. */
   defaults: { effectiveOn: string | null }
   /** `leave` before the first day: the class it cancels; no date is asked then. */
-  planned: { className: string; startsOn: string } | null
+  planned: PlannedStart | null
 }
 
 type Fields = { class: string; effectiveOn: string | null; reason: string; note: string }
@@ -74,6 +78,7 @@ export default function StudentMovementForm({
   reasons,
   movement,
   defaults,
+  planned,
 }: Props) {
   const t = useT()
   const needsClass = kind === 'enter' || kind === 'move'
@@ -93,7 +98,8 @@ export default function StudentMovementForm({
         eyebrowIcon={kindIcon[kind]}
         description={t('students.movements.form.intro')}
         meta={
-          pupil.className
+          // Before a school year starts, that is the class still to come.
+          pupil.className && !planned
             ? t('students.movements.form.now_in', { name: pupil.className })
             : undefined
         }
@@ -156,6 +162,7 @@ export default function StudentMovementForm({
             reasons={reasons}
             movement={movement}
             defaults={defaults}
+            planned={planned}
             backHref={back.href}
           />
         )}
@@ -171,8 +178,9 @@ function DraftForm({
   reasons,
   movement,
   defaults,
+  planned,
   backHref,
-}: Omit<Props, 'mode' | 'planned'> & { backHref: string }) {
+}: Omit<Props, 'mode'> & { backHref: string }) {
   const t = useT()
   const outcome = useOutcome()
   const element = useRef<HTMLFormElement>(null)
@@ -180,6 +188,7 @@ function DraftForm({
   const busy = useRef(false)
   const [offline, setOffline] = useState(false)
   const [dateMoved, setDateMoved] = useState(false)
+  const [today] = useState(() => toJakartaDate())
   const needsClass = kind === 'enter' || kind === 'move'
   const needsReason = kind === 'leave' || kind === 'delete'
   const storedReason = movement?.reason ?? null
@@ -187,7 +196,8 @@ function DraftForm({
 
   const form = useForm<Fields>({
     class: movement?.class ?? '',
-    effectiveOn: movement ? movement.effectiveOn : defaults.effectiveOn,
+    // Before the first day the server takes today.
+    effectiveOn: planned ? null : movement ? movement.effectiveOn : defaults.effectiveOn,
     // One possible reason needs no choice.
     reason: storedReason && !reasonGone ? storedReason : reasons.length === 1 ? reasons[0] : '',
     note: movement?.note ?? '',
@@ -198,9 +208,13 @@ function DraftForm({
   const chosen = classes.find((item) => item.publicId === data.class)
   const lines = outcome({
     kind,
-    fromClass: kind === 'move' ? pupil.className : null,
+    fromClass:
+      kind === 'move' && leavesClassOfRollDate(data.effectiveOn, defaults.effectiveOn, chosen)
+        ? pupil.className
+        : null,
     toClass: chosen?.name ?? null,
     effectiveOn: data.effectiveOn,
+    planned,
   })
 
   // The first field the server refused gets the focus, once its error shows.
@@ -260,10 +274,8 @@ function DraftForm({
     const parts = [`${formatWeekday(data.effectiveOn)}, ${formatDate(data.effectiveOn)}.`]
     if (dateMoved) parts.push(t('students.movements.form.date_moved'))
     if (kind === 'leave') {
-      // For leaving, the default is today.
-      const later = defaults.effectiveOn !== null && data.effectiveOn > defaults.effectiveOn
       parts.push(
-        later
+        data.effectiveOn > today
           ? t('students.movements.form.leave_later', { date: formatDate(data.effectiveOn) })
           : t('students.movements.form.leave_hint')
       )
@@ -290,7 +302,16 @@ function DraftForm({
         </Alert>
       )}
 
-      {(needsClass || kind === 'leave') && (
+      {planned && (
+        <p className="max-w-prose" data-testid="planned-start">
+          {t('students.movements.form.not_started', {
+            class: planned.className,
+            date: formatDate(planned.startsOn),
+          })}
+        </p>
+      )}
+
+      {(needsClass || kind === 'leave') && !planned && (
         <div className="grid items-start gap-6 sm:grid-cols-2">
           {needsClass && (
             <FormField
