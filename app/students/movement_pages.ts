@@ -20,6 +20,7 @@ import {
   plannedStart,
   pupilHistory,
   ruleDays,
+  suggestedLastDay,
 } from './pupil_state.js'
 import { classNamesOn } from './pupils.js'
 
@@ -388,7 +389,7 @@ async function formFor(
   if (kind === 'leave') reasons = [...LEAVE_REASONS]
   if (kind === 'delete') reasons = deleteReasonsOf(history, days)
   let effectiveOn: string | null = null
-  if (kind === 'leave') effectiveOn = iso(days.now)
+  if (kind === 'leave') effectiveOn = suggestedLastDay(history.rows, days.now)
   if (kind === 'enter' || kind === 'move') effectiveOn = days.date
   return {
     allowedKinds: allowedKindsOf(history, days),

@@ -660,6 +660,38 @@ test.group('Student movements | pages', (group) => {
     assert.deepEqual(await shown(), { fromClass: null, effectiveOn: day(0), planned: null })
   })
 
+  test('between two years the leaving form suggests a last day that is accepted', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Libur')
+    const operator = await signInAs(client, school)
+    // More than a year apart, so the names of the years differ.
+    const old = await yearFrom(school, today().minus({ years: 1, days: 3 }))
+    const next = await yearFrom(school, today().plus({ days: 5 }))
+    const pupil = await asSchool(school, () => Student.create({ name: 'Dewi', gender: 'p' }))
+    const lastDay = iso(old.endsOn)
+    assert.isBelow(old.endsOn.toMillis(), today().toMillis())
+    const oldClass = await createClass(school, old, { name: '3A', grade: 3 })
+    const nextClass = await createClass(school, next, { name: '4A' })
+    await enrolled(school, pupil, oldClass, [iso(old.startsOn), lastDay], 'promoted')
+    await enrolled(school, pupil, nextClass, [iso(next.startsOn), iso(next.endsOn)])
+
+    const path = `/murid/${pupil.publicId}/draf`
+    const form = await inertiaPage(client, operator, `${path}/buat?jenis=keluar`)
+    form.assertStatus(200)
+    const { defaults, planned } = form.body().props
+    assert.isNull(planned)
+    assert.deepEqual(defaults, { effectiveOn: lastDay })
+    const saved = await outcome(client, operator, path, {
+      kind: 'leave',
+      reason: 'left',
+      effectiveOn: defaults.effectiveOn,
+      submit: '1',
+    })
+    assert.equal(saved.success, t('students.movements.submitted'))
+  })
+
   test('a kind that is unknown or does not fit goes back to the pupil', async ({
     client,
     assert,

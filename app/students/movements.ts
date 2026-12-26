@@ -30,6 +30,7 @@ import {
 import { studentDbError, StudentRuleError } from './errors.js'
 import {
   deleteReasonsOf,
+  hasStartAhead,
   type PupilHistory,
   pupilHistory,
   type RuleDays,
@@ -248,6 +249,7 @@ function assertPossible(
     case 'enter':
       if (statusOf(history, days.date) === 'placed') throw new StudentRuleError('already_placed')
       assertClassDates(proposal, rows)
+      if (hasStartAhead(rows, days.now)) throw new StudentRuleError('movement_not_possible')
       return
     case 'move': {
       const day = iso(proposal.effectiveOn)

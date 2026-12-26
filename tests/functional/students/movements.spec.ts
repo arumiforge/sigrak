@@ -897,6 +897,35 @@ test.group('Students | drafts: what each kind does', (group) => {
     await assertRule(assert, s.prepare('wrong_input'), 'closed_year')
   })
 
+  test('a pupil whose first day is ahead cannot enter another year, at saving and at applying', async ({
+    assert,
+  }) => {
+    const s = await seed()
+    const input = { class: s.classes.a.publicId, effectiveOn: day(0) }
+    const draft = await s.prepare('enter', input)
+    // Placed in next year's class after the draft was made: no dates overlap.
+    await s.enrolled(s.classes.next, 186, 540)
+    const rows = await stored(s.pupil.id)
+    await assertRule(assert, s.apply(draft), 'movement_not_possible', null)
+    const update = s.asOperator(() =>
+      updateMovement(draft.publicId, { ...input, submit: true, revision: draft.revision })
+    )
+    await assertRule(assert, update, 'movement_not_possible', null)
+    await s.asOperator(() => removeMovement(draft.publicId, draft.revision))
+
+    const before = await s.situation()
+    assert.notInclude(before.allowedKinds, 'enter')
+    await assertRule(assert, s.prepare('enter', input), 'movement_not_possible', null)
+    assert.deepEqual(await stored(s.pupil.id), rows)
+
+    // The same with an older enrolment that leaving would end.
+    await s.enrolled(s.classes.old, -546, -182, 'promoted')
+    const { allowedKinds } = await s.situation()
+    assert.include(allowedKinds, 'leave')
+    assert.notInclude(allowedKinds, 'enter')
+    await assertRule(assert, s.prepare('enter', input), 'movement_not_possible', null)
+  })
+
   test('attendance hears which dates changed, inside the same transaction', async ({
     assert,
     cleanup,

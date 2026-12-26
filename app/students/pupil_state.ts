@@ -263,6 +263,23 @@ export function plannedStart(rows: Enrollment[], now: RuleDays['now']): PlannedS
   return next ? { className: next.schoolClass.name, startsOn: iso(next.startedOn) } : null
 }
 
+/** Whether an enrolment is still to start: then the pupil is not entered again, leaving cancels it. */
+export function hasStartAhead(rows: Enrollment[], now: RuleDays['now']): boolean {
+  return rows.some((row) => iso(row.startedOn) > iso(now))
+}
+
+/**
+ * The last day the leaving form suggests (`YYYY-MM-DD`): today, or the
+ * last day of the enrolment that would end when that is over already, as
+ * between two school years.
+ */
+export function suggestedLastDay(rows: Enrollment[], now: RuleDays['now']): string {
+  const day = iso(now)
+  if (leavingWay(rows, now) !== 'last_day') return day
+  const lastDay = iso(rows.findLast((row) => iso(row.startedOn) <= day)!.endedOn)
+  return lastDay < day ? lastDay : day
+}
+
 /** The pupil's history with class and year, in the open tenant transaction (or its own). */
 export function pupilHistory(studentId: number): Promise<PupilHistory<Enrollment>> {
   return tenantTransaction(async () => {
@@ -299,7 +316,7 @@ export function allowedKindsOf(history: PupilHistory<Enrollment>, days: RuleDays
   const leaving = leavingWay(rows, days.now)
 
   const kinds: MovementKind[] = []
-  if (!placement && leaving !== 'before_first_day') kinds.push('enter')
+  if (!placement && !hasStartAhead(rows, days.now)) kinds.push('enter')
   if (leaving) kinds.push('leave')
   if (placement && placement.endReason === null && !closed(placement)) kinds.push('move')
   if (rows.length > 0 && !rows.some(closed)) kinds.push('wrong_input')
