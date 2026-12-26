@@ -94,6 +94,6 @@ Sebelum selesai: gabungkan origin/main terbaru, jalankan lint, typecheck, tes, d
 
 **Part a** (#243): the Validator role with `data_review.view`, `data_review.decide` and `data_review.release`; 133 review portions with content fingerprints and rounds; two separate approvals; stop and resume; publishing by portion; `data-review:sync`; setting `data_review.validator_approvals`. Decisions D-700…D-706. Follow-ups: RS-150 (must be done before anyone gets the Validator role in production), RS-151, RS-152.
 
-- After deploy: run the migrations, then `node ace data-review:sync` once. Name the person who prepared a file with `--by` (and `--portion` for unchanged files), so they cannot approve it (D-339).
+- After deploy: run the migrations, then `node ace data-review:sync` once. Name the person who prepared a file with `--by` (and `--portion` for unchanged files), so they cannot approve it (D-339). Deploy imports use `--by` too: a change without a name counts for every recorded importer of that version (D-706).
 - One portion that is out of sync blocks publishing of its version. A person named as preparer while holding a portion keeps the hold until it is released, but cannot decide.
 - Pemilik's approvals that come from the files name no person, so the own-data and other-party checks cannot apply to them.

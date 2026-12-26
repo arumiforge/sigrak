@@ -100,6 +100,10 @@ For each portion found in the files:
 
 SMP and MTs files and draft extracts have no importer yet. Their portions exist and can be reviewed, but are not in use, because their versions do not exist in the database.
 
+**Preparers and importers.** Each sync logs a fingerprint per version. A later sync compares with the last one that skipped nothing, and gives new and changed portions the people whose imports of the changed versions were logged since then (§6). The log row holds the keys of the changed, withdrawn and released portions, without names.
+
+**Files outside the set.** When a version was imported from a file that is not one of its data files, the sync warns and publishing is refused (§7.3). Importing the default files again clears it, once the stray file is gone. JP rows that the files no longer list are kept by the import (D-229) and block publishing until they are removed from the database; the count is written at import.
+
 The whole sync is one transaction under an advisory lock, so two syncs cannot run together.
 
 **The files must be in the production image.** `adonisrc.ts` (`metaFiles`) copies `profiles`, `curriculum`, `regulations`, `regions`, `calendar`, `catalogs` and `schools`, and since this task `taxonomy`, without which nine portions would be missing in production. A missing directory is an error with a non-zero exit code, not an empty set.
@@ -263,7 +267,7 @@ What stopping does for each kind:
 | Kind | Effect |
 |---|---|
 | Curriculum | That subject and phase is not usable. The version stays active, other portions are untouched, and the subject stays in timetables and class lists |
-| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) or the file differs from the portion (`out_of_sync`). When the content changed since the stop, or had no approval at the moment of the stop, the package may still hold the old data: "Pakai lagi" then only ends the stop and leaves the package in `draft`, to be imported and activated on the calendar or catalog page |
+| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) or the file differs from the portion (`out_of_sync`). When the content changed since the stop, or had no approval at the moment of the stop, the package may still hold the old data: "Pakai lagi" then only ends the stop and leaves the package in `draft`, to be imported and activated on the calendar or catalog page. The national holidays share one package, so this also applies when another school year of it changed or had no approval |
 | Other catalogs, taxonomy, regulations, subjects | The portion is not usable, for features that ask the service (§8) |
 | Level profiles | **Not offered**: it would take away the whole level. The page explains this; Pemilik waits for the fix |
 
