@@ -580,3 +580,52 @@ Accepted · 2026-12-19 · RS-46 part d · agent decision within D-447, D-452, D-
 - RS-134 handles the flags as RS-61 did for SD/MI: the owner first decides the open points listed in the RS-46 task file *Result* (SB name next to PKY, KKA `cocurricular` at SMP/MTs, content outside Fase D, IPA-E2/IPS-E2 links, safety and consent notes, spelling rule for religious terms, profile sources); then a data task applies the correction flags; then Tim Validasi SIGRAK approves (D-547).
 - Until the owner decides otherwise, D-452 applies to SMP/MTs as to SD/MI: the decree CP text is the reference, and content outside Fase D stays in the data marked `outside_cp` with the reason.
 Reason: the same review path for both levels keeps human review to the flagged items and leaves product choices to the owner.
+
+### D-700 — What Tim Validasi reviews, and in what portions
+Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines D-112, D-364, D-547
+- **All reference data** the owner signs off is reviewed in the console Validator from the first version: curriculum, calendars, catalogs, taxonomy and regulation registry, regulation extracts and level profiles. The TKA frameworks and the region, school and postal code lists are not reviewed for now.
+- **Curriculum** is decided per subject, level and phase (for example Matematika SD Fase A): its CP, TP, ATP order, JP and fokus together. Every other set is decided per file. Remarks point to a part inside it, such as one topic or one CP element.
+- A review holds for the exact content that was reviewed. When that content changes, the portion waits for review again; portions that did not change keep their approval.
+Reason: one kind of review for all data, in portions one person can finish.
+
+### D-701 — Powers and scope of the Validator
+Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines D-338, D-339
+- A Validator may read and decide every portion. The subject, religion and level scope of the assignment only puts their own portions first in the list; it does not limit decisions.
+- A Validator never decides on data they imported or prepared (D-339) and never activates data through that role. `layers.approve` therefore keeps area proposals but loses calendar activation (RS-150).
+- **Approvals needed:** one Validator by default; a setting in the registry can raise the number. Each approval then comes from a different person.
+- **Taking a review:** a Validator starts a review with "Mulai tinjau"; the others see who holds it. Pemilik or Admin can release it.
+Reason: the team is small, so a scope that blocks would leave data waiting; the log shows who decided.
+
+### D-702 — Verdicts: approve, ask for a fix, reject
+Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview)
+- **Setuju:** the portion is correct. The full checklist for that kind of data is required (for curriculum the D-364 list; calendars, catalogs, taxonomy, regulations and profiles have their own).
+- **Minta perbaikan:** the data stays in use. The Validator names the part, gives the reason and may propose replacement text. Tim SIGRAK corrects the source file; nobody edits reference data in the console. The corrected portion comes back for review.
+- **Tolak:** the data has a fundamental error. Data in use stays in use and Pemilik gets an urgent item on the console home: stop using it, or wait for the fix. A rejection alone never stops data.
+- The record shows `Tim Validasi SIGRAK` with the date (D-112), or `Pemilik SIGRAK` for the owner's own approval; the person's name stays in the console log.
+- Waiting and urgent reviews show on the console home only; no email.
+Reason: one person cannot take data away from teachers, and the source files stay the only place where data is corrected.
+
+### D-703 — Who approves first and who activates reviewed data
+Accepted · 2026-12-25 · RS-62 part a · owner's choice (interview) · refines D-317, D-364, D-447, D-547
+- After the D-447 pre-check, new data needs the approval of Pemilik **or** of Tim Validasi, whichever comes first. A portion Pemilik approved stays on Tim Validasi's list for the re-check.
+- Activation is a separate step: Pemilik or the Kurator Kurikulum for curriculum versions, and the staff who already hold the activation power for calendars and catalogs. Approval never activates data by itself.
+- A curriculum version may be activated while only part of it is approved. Teachers get only the approved portions; the others appear once they are approved. This replaces the sign-off of a whole version (D-317).
+- **Corrected data** in use waits like new data: teachers do not get the portion until the new content is approved. Pemilik avoids the gap by approving in the corrected file.
+Reason: finished subjects do not wait for the rest, and reviewing stays apart from activating.
+
+### D-704 — Rolling back a borrowing level's JP version
+Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines D-482, D-703
+- When MI's or MTs's own JP version goes back to draft, the approvals of the SD and SMP portions they borrow stay, and SD and SMP keep using them. The borrowing level cannot use those portions while its JP version is a draft; corrected JP changes their content, so they are reviewed again then.
+- Rolling back any other version (topics, CP, or the owning level's JP) still starts a new review of every portion that uses it.
+Reason: a problem in MI's hours is no reason to take data away from SD teachers.
+
+### D-705 — JP versions are published only when fully approved, for now
+Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines D-703
+- A version that holds JP (a curriculum structure or a level's allocation) can be published only when every portion that uses it is approved and not stopped. CP and topic versions can still be published while partly approved.
+- This ends once class lists and timetables ask for the approval of each portion (P5-04).
+Reason: classes and timetables read the JP of the active version without checking approval, so hours nobody reviewed would reach schools.
+
+### D-706 — Who counts as preparer of a review portion
+Accepted · 2026-12-26 · RS-62 part a · owner's choice (interview) · refines D-339, D-700, D-701
+- Someone who imports a change cannot decide on the portions whose content that import created or changed, and approvals they gave on those portions end. Their approvals of the other portions in the same version stay.
+Reason: with one Validator, a small correction must not take a whole version away from schools.

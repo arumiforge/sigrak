@@ -7,20 +7,16 @@ import CurriculumVersion from '../models/curriculum_version.js'
 import { compareVersions } from '../console/compare.js'
 import { impactOf } from '../console/impact.js'
 import {
+  canPublish,
   changedSinceSignOff,
   CurriculumReviewRefusedException,
   isOwnImport,
   publish,
+  publishRefusal,
   rollback,
-  signOff,
   withdrawSignOff,
-  type ReviewRefusal,
 } from '../console/review.js'
 import { levelReference } from '#levels/level_service'
-
-const signOffValidator = vine.create({
-  note: vine.string().trim().maxLength(2000).optional(),
-})
 
 const compareValidator = vine.create({
   dengan: vine.number().withoutDecimals().positive().optional(),
@@ -31,6 +27,13 @@ const compareValidator = vine.create({
     .regex(/^[A-Z0-9-]+$/)
     .optional(),
 })
+
+/**
+ * The reasons the version page can explain beside the buttons.
+ * `changed_since_signoff` is no longer given: the portions carry the
+ * fingerprint now (RS-62 §7.3).
+ */
+type BlockedReason = 'own_import' | 'changed_since_signoff' | 'predecessor_unpublished'
 
 const KIND_ORDER = { structure: 0, cp: 1, topics: 2 } as const
 const STATUS_ORDER = { active: 0, signed_off: 1, draft: 2, retired: 3 } as const
@@ -104,12 +107,13 @@ function summaryOf(version: CurriculumVersion) {
 
 /**
  * Konsol: Kurikulum (R2-08, D-317). The curriculum versions, one
- * version's page with its sign-off and publication, the comparison with
- * the version it replaces, and the impact report.
+ * version's page with its publication, the comparison with the version
+ * it replaces, and the impact report. The contents are approved per
+ * portion in the data review (RS-62 §7.3).
  *
  * Abilities: `curriculum.view` for every page, `curriculum.signoff` to
- * sign off or withdraw a sign-off (never one's own import, D-339),
- * `curriculum.publish` to publish and roll back. The state changes and
+ * withdraw a sign-off from before the data review, `curriculum.publish`
+ * to publish and roll back. The state changes and
  * their log rows live in app/curriculum/console/review.ts.
  */
 export default class CurriculumVersionsController {
@@ -196,7 +200,7 @@ export default class CurriculumVersionsController {
         at: new Date(row.created_at).toISOString(),
         by: row.staff_name,
       })),
-      can: this.#can(staff, version, predecessor),
+      can: await this.#can(staff, version, predecessor),
     })
   }
 
@@ -251,12 +255,11 @@ export default class CurriculumVersionsController {
     })
   }
 
+  /** Replaced by the data review: signing off a whole version would skip every checklist. */
   async signOff(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, 'curriculum.signoff')
-    const { note } = await ctx.request.validateUsing(signOffValidator)
-    return this.#change(ctx, async (id) => {
-      const version = await signOff(staff, id, note && note.length > 0 ? note : null)
-      return ctx.i18n.t('curriculum.toasts.signed_off', { code: version.code })
+    await authorizeStaff(ctx, 'curriculum.signoff')
+    return this.#change(ctx, async () => {
+      throw new CurriculumReviewRefusedException('use_data_review')
     })
   }
 
@@ -294,28 +297,20 @@ export default class CurriculumVersionsController {
   }
 
   /** What the staff member may do on this version now, and why not. */
-  #can(staff: StaffUser, version: CurriculumVersion, predecessor: CurriculumVersion | null) {
-    const blocked: Extract<
-      ReviewRefusal,
-      'own_import' | 'changed_since_signoff' | 'predecessor_unpublished'
-    >[] = []
+  async #can(staff: StaffUser, version: CurriculumVersion, predecessor: CurriculumVersion | null) {
+    const blocked: BlockedReason[] = []
     const signoff = staffCan(staff, 'curriculum.signoff')
     const publishAbility = staffCan(staff, 'curriculum.publish')
-    const ownImport = isOwnImport(staff, version)
-    if (signoff && version.status === 'draft' && ownImport) blocked.push('own_import')
-    const changed = changedSinceSignOff(version)
-    const predecessorUnpublished =
-      predecessor !== null &&
-      (predecessor.status === 'draft' || predecessor.status === 'signed_off')
-    if (publishAbility && version.status === 'signed_off') {
-      if (changed) blocked.push('changed_since_signoff')
-      if (predecessorUnpublished) blocked.push('predecessor_unpublished')
+    if (signoff && version.status === 'draft' && isOwnImport(staff, version)) {
+      blocked.push('own_import')
     }
+    const refusal = publishRefusal(version, predecessor)
+    if (publishAbility && refusal === 'predecessor_unpublished') blocked.push(refusal)
     return {
-      signOff: signoff && version.status === 'draft' && !ownImport,
+      // Sign-offs are given per portion now (RS-62 §7.3).
+      signOff: false,
       withdraw: signoff && version.status === 'signed_off',
-      publish:
-        publishAbility && version.status === 'signed_off' && !changed && !predecessorUnpublished,
+      publish: publishAbility && (await canPublish(version, predecessor)),
       rollback: publishAbility && version.status === 'active',
       blocked,
     }

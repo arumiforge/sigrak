@@ -3,6 +3,7 @@ import type StaffUser from '#models/staff_user'
 import { queue } from '#services/queue/queues'
 import { queueNames } from '#services/queue/wait_metrics'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
+import { publishableCount } from '../curriculum/console/review.js'
 import { applySchoolScope, schoolScopeOf, staffCan } from './access.js'
 import type { StaffAbility } from './abilities.js'
 
@@ -14,6 +15,10 @@ import type { StaffAbility } from './abilities.js'
  * down) is left out instead of failing the home page.
  */
 
+/**
+ * `curriculum_signoff` is no longer sent: whole versions are not signed
+ * off any more (D-703). The key stays until `inertia/` drops it.
+ */
 export type AttentionKey =
   | 'help_new'
   | 'problems_new'
@@ -67,36 +72,10 @@ const COUNTERS: Counter[] = [
     count: () => problemsWith('triaged'),
   },
   {
-    key: 'curriculum_signoff',
-    ability: 'curriculum.signoff',
-    href: '/kurikulum',
-    // A validator never signs off their own import (D-339).
-    count: (staff) =>
-      staffReadTransaction(async (trx) =>
-        asCount(
-          (await trx
-            .from('curriculum_versions')
-            .where('status', 'draft')
-            .whereRaw('NOT (? = ANY(imported_by_ids))', [staff.id])
-            .count('* as count')
-            .first()) as CountRow
-        )
-      ),
-  },
-  {
     key: 'curriculum_publish',
     ability: 'curriculum.publish',
     href: '/kurikulum',
-    count: () =>
-      staffReadTransaction(async (trx) =>
-        asCount(
-          (await trx
-            .from('curriculum_versions')
-            .where('status', 'signed_off')
-            .count('* as count')
-            .first()) as CountRow
-        )
-      ),
+    count: () => publishableCount(),
   },
   {
     key: 'failed_jobs',

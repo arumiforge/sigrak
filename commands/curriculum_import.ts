@@ -9,8 +9,10 @@ import type { FileReport } from '../app/curriculum/import/report.js'
  * second run changes nothing. Data mismatches are listed; with
  * `--strict` the first file that has any writes nothing and the
  * command fails. `--by <staff email>` records who imported, so that
- * person cannot sign the version off in the curriculum console (R2-08,
- * D-339).
+ * person cannot decide on the portions this import created or changed
+ * (D-339, D-706). Afterwards the data review portions follow the files, as
+ * `data-review:sync` does (RS-62 §4.2), also when a file failed: the
+ * portions of a file that is not imported are skipped.
  */
 export default class CurriculumImport extends BaseCommand {
   static commandName = 'curriculum:import'
@@ -35,7 +37,8 @@ export default class CurriculumImport extends BaseCommand {
   declare verbose: boolean
 
   @flags.string({
-    description: 'Email of the staff member who prepared the files (they cannot sign it off)',
+    description:
+      'Email of the staff member who prepared the files (they cannot decide on what the import changed)',
   })
   declare by?: string
 
@@ -51,6 +54,7 @@ export default class CurriculumImport extends BaseCommand {
     const { importCurriculum } = await import('../app/curriculum/import/curriculum_importer.js')
     const { default: StaffUser } = await import('#models/staff_user')
     const { recordImport } = await import('../app/curriculum/console/review.js')
+    const { syncDataReview, syncSummary } = await import('../app/curriculum/data_review/sync.js')
     const { default: CurriculumVersion } =
       await import('../app/curriculum/models/curriculum_version.js')
 
@@ -65,23 +69,43 @@ export default class CurriculumImport extends BaseCommand {
 
     const result = await importCurriculum({ files: this.files, strict: this.strict })
 
+    let recorded = false
     for (const report of result.files) this.#print(report)
     for (const report of result.files) {
       if (!report.versionCode || report.changes === 0) continue
-      if (staff)
+      if (staff) {
         await recordImport(staff, report.versionCode, {
           file: report.file,
           changes: report.changes,
         })
+        recorded = true
+      }
       const version = await CurriculumVersion.findBy('code', report.versionCode)
       if (version && version.status !== 'draft') {
         // D-229: an import never changes a status; the console shows the change.
         this.logger.warning(
-          `${version.code} is ${version.status}: ${version.status === 'signed_off' ? 'publish now needs a new sign-off' : 'its data changed after publication'}`
+          `${version.code} is ${version.status}: ${version.status === 'signed_off' ? 'its data changed after the sign-off, so publishing records the approved portions instead of the old signer' : 'its data changed after publication'}`
         )
       }
     }
     if (result.profiles) this.#print(result.profiles)
+
+    const { DataReviewFilesError } = await import('../app/curriculum/data_review/files.js')
+    try {
+      const sync = await syncDataReview({ staffId: staff?.id })
+      for (const { level, message } of syncSummary(sync)) this.logger[level](message)
+      if (staff && sync.prepared.length === 0) {
+        this.logger.warning(
+          recorded && sync.skipped.length > 0
+            ? `--by ${staff.email}: ${sync.skipped.length} portion(s) were skipped; the sync that takes them over records this person on those the import changed`
+            : `--by ${staff.email} recorded nobody: no portion is new or changed. Use data-review:sync --by ${staff.email} --portion <key or path>`
+        )
+      }
+    } catch (error) {
+      if (!(error instanceof DataReviewFilesError)) throw error
+      this.logger.error(error.message)
+      this.exitCode = 1
+    }
 
     const mismatches = result.files.reduce((sum, report) => sum + report.mismatches.length, 0)
     if (result.failed) {

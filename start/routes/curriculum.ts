@@ -3,8 +3,9 @@
 | Routes: curriculum console on admin. (R2-08)
 |--------------------------------------------------------------------------
 |
-| Kurikulum (D-317): versions, one version with its sign-off and
-| publication, compare, impact. Each action checks its ability
+| Kurikulum (D-317): versions, one version with its publication,
+| compare, impact. `sahkan` only answers that sign-offs moved to the
+| data review (RS-62 §7.3). Each action checks its ability
 | (`curriculum.view|signoff|publish`) in the controller.
 |
 */

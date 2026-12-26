@@ -1,0 +1,125 @@
+{
+  "title": "Tinjauan data",
+  "kinds": {
+    "curriculum": "Kurikulum",
+    "calendar": "Kalender",
+    "catalog": "Katalog",
+    "taxonomy": "Taksonomi",
+    "regulation_registry": "Daftar peraturan",
+    "regulation": "Ringkasan peraturan",
+    "profile": "Profil jenjang",
+    "subjects": "Daftar mata pelajaran"
+  },
+  "tabs": {
+    "menunggu": "Menunggu tinjauan",
+    "perbaikan": "Perlu perbaikan",
+    "ditolak": "Ditolak",
+    "selesai": "Selesai",
+    "semua": "Semua"
+  },
+  "states": {
+    "in_review": "Sedang ditinjau",
+    "rejected": "Ditolak",
+    "changes_requested": "Perlu perbaikan",
+    "approved": "Disetujui",
+    "partly_approved": "Disetujui {count} dari {needed}",
+    "waiting": "Menunggu ditinjau"
+  },
+  "owner_states": {
+    "approved": "Disetujui Pemilik",
+    "waiting": "Belum disetujui Pemilik"
+  },
+  "verdicts": {
+    "approved": "Setuju",
+    "changes_requested": "Minta perbaikan",
+    "rejected": "Tolak"
+  },
+  "answers": {
+    "ok": "Sesuai",
+    "na": "Tidak berlaku"
+  },
+  "whole_portion": "Seluruh bagian",
+  "checklists": {
+    "curriculum": {
+      "cp_official": "CP sesuai dengan keputusan resmi.",
+      "tp_covers_cp": "TP mencakup seluruh CP pada fase ini.",
+      "atp_and_jp": "Urutan ATP dan jumlah JP sesuai dengan struktur kurikulum.",
+      "focus_linked": "Setiap fokus terhubung dengan TP.",
+      "issues_resolved": "Masalah yang sudah diketahui sudah diselesaikan.",
+      "sources_noted": "Rujukan sudah tercatat."
+    },
+    "calendar": {
+      "dates_official": "Tanggal sesuai dengan keputusan resmi.",
+      "holidays_told_apart": "Hari libur dan cuti bersama dibedakan dengan benar.",
+      "area_level_year": "Wilayah, jenjang, dan tahun ajaran benar.",
+      "sources_noted": "Rujukan sudah tercatat."
+    },
+    "catalog": {
+      "complete_and_unique": "Isi daftar lengkap dan tidak ganda.",
+      "clear_wording": "Nama dan keterangan mudah dipahami.",
+      "levels_fit": "Jenjang yang dipilih sesuai.",
+      "sources_noted": "Rujukan sudah tercatat."
+    },
+    "taxonomy": {
+      "right_group": "Setiap butir ditempatkan pada kelompok yang benar.",
+      "official_terms": "Istilah sesuai dengan sumber resmi.",
+      "no_duplicates": "Tidak ada butir yang ganda.",
+      "sources_noted": "Rujukan sudah tercatat."
+    },
+    "regulation_registry": {
+      "identity_correct": "Nomor, tahun, dan judul peraturan benar.",
+      "validity_correct": "Status berlaku atau dicabut benar.",
+      "links_official": "Tautan membuka sumber resmi."
+    },
+    "regulation": {
+      "summary_faithful": "Ringkasan sesuai dengan isi peraturan.",
+      "numbers_match": "Angka dan batasan sama dengan sumbernya.",
+      "articles_noted": "Pasal atau halaman rujukan tercatat.",
+      "still_valid": "Status peraturan masih berlaku."
+    },
+    "profile": {
+      "grades_phases_minutes": "Kelas, fase, dan lama jam pelajaran benar.",
+      "versions_correct": "Versi kurikulum yang dipakai benar.",
+      "rules_match": "Aturan jenjang sesuai dengan peraturannya."
+    },
+    "subjects": {
+      "names_and_codes": "Nama dan kode mata pelajaran benar.",
+      "levels_correct": "Jenjang setiap mata pelajaran benar.",
+      "religions_match": "Mata pelajaran agama sesuai dengan agamanya."
+    }
+  },
+  "toasts": {
+    "claimed": "Tinjauan dimulai. Bagian ini sekarang Anda pegang.",
+    "released": "Tinjauan dilepas. Orang lain bisa meninjau bagian ini.",
+    "approved": "Persetujuan Anda disimpan.",
+    "changes_requested": "Permintaan perbaikan disimpan.",
+    "rejected": "Penolakan Anda disimpan.",
+    "owner_approved": "Bagian ini disetujui sebagai Pemilik.",
+    "stopped": "Pemakaian bagian ini dihentikan.",
+    "resumed": "Penghentian dicabut. Bagian ini dipakai lagi selama sudah disetujui.",
+    "resumed_active": "Penghentian dicabut. Sekolah bisa memakai data ini lagi.",
+    "resumed_draft": "Penghentian dicabut, tetapi sekolah belum bisa memakai data ini. Kalender atau katalognya masih harus diimpor, lalu diaktifkan di halamannya.",
+    "resumed_waiting": "Penghentian dicabut. Sekolah bisa memakai data ini lagi setelah penghentian bagian lain dari paket yang sama juga dicabut.",
+    "waiting_for_fix": "Bagian ini tetap dipakai sambil menunggu perbaikan.",
+    "reopened": "Tinjauan dibuka lagi untuk Tim Validasi."
+  },
+  "errors": {
+    "held_by_other": "Bagian ini sedang ditinjau {name}.",
+    "not_holder": "Tekan Mulai tinjau sebelum memutuskan.",
+    "not_held": "Bagian ini sedang tidak ditinjau siapa pun.",
+    "content_changed": "Data ini berubah sejak Anda membukanya. Muat ulang halaman dan periksa lagi.",
+    "out_of_sync": "Data ini belum sama dengan berkas sumbernya. Tim SIGRAK harus menyelesaikan pembaruan datanya dulu.",
+    "own_data": "Anda ikut menyiapkan data ini. Minta orang lain meninjaunya.",
+    "checklist_incomplete": "Lengkapi daftar periksa sebelum menyetujui.",
+    "remarks_required": "Tulis minimal satu catatan pada bagian yang bermasalah.",
+    "unknown_part": "Ada catatan untuk bagian yang tidak dikenal. Muat ulang halaman dan periksa lagi.",
+    "other_party": "Anda sudah memutuskan bagian ini dalam peran lain.",
+    "already_approved": "Bagian ini sudah disetujui Pemilik.",
+    "cannot_stop": "Pemakaian bagian ini tidak bisa dihentikan.",
+    "not_stopped": "Pemakaian bagian ini tidak sedang dihentikan.",
+    "no_open_rejection": "Tidak ada penolakan yang menunggu keputusan Anda.",
+    "package_conflict": "Paket lain sudah berlaku untuk wilayah dan tahun ajaran ini.",
+    "not_approved": "Isi terbaru bagian ini belum disetujui. Setujui dulu, lalu pakai lagi.",
+    "missing": "Data ini sudah tidak ada di berkas sumber."
+  }
+}

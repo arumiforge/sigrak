@@ -49,10 +49,18 @@ const RESEARCH_TEAM: StaffAbility[] = [...TEAMS, 'problems.analyse', 'good_pract
 
 /**
  * The owner holds every ability except recording a payment (the person
- * who confirms a payment does not record it, D-340). The owner may open
+ * who confirms a payment does not record it, D-340) and deciding as Tim
+ * Validasi (their own approval is Pemilik's, D-703). The owner may open
  * a school's read-only view without the Support role (D-482).
  */
-const OWNER_EXCLUDED: StaffAbility[] = ['payments.record']
+const OWNER_EXCLUDED: StaffAbility[] = ['payments.record', 'data_review.decide']
+
+/**
+ * Powers a person with the owner role never has, also not through a
+ * second role: one person never gives both approvals of a data portion
+ * (docs/drafts/data-validation-flow.md §6). Checked in access.ts.
+ */
+export const NEVER_WITH_OWNER: readonly StaffAbility[] = ['data_review.decide']
 
 const admin: StaffAbility[] = [
   ...EVERYONE,
@@ -79,6 +87,8 @@ const admin: StaffAbility[] = [
   'embeds.view',
   'embeds.manage',
   'curriculum.view',
+  'data_review.view',
+  'data_review.release',
   'announcements.manage',
   'announcements.write',
   'announcements.public',
@@ -150,6 +160,8 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'embeds.signoff',
     'curriculum.view',
     'curriculum.signoff',
+    'data_review.view',
+    'data_review.decide',
     'reports.view',
   ],
   content: [
@@ -163,6 +175,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'embeds.prepare',
     'curriculum.view',
     'curriculum.draft',
+    'data_review.view',
     'help_requests.view',
     'reports.view',
   ],
@@ -171,6 +184,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     ...RESEARCH_TEAM,
     'curriculum.view',
     'curriculum.publish',
+    'data_review.view',
     'announcements.write',
     'announcements.kind_curriculum',
     'reports.view',

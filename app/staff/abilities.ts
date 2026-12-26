@@ -92,6 +92,17 @@ export const ABILITY_GROUPS = {
     /** Publish a signed-off version and roll back. */
     'curriculum.publish',
   ],
+  /** Tinjauan data (RS-62, D-700…D-703): the reference data under review. */
+  data_review: [
+    'data_review.view',
+    /**
+     * Take a portion and decide as Tim Validasi SIGRAK. Never with the
+     * owner role, also not through a second role (powers.ts).
+     */
+    'data_review.decide',
+    /** Release a review someone else holds. */
+    'data_review.release',
+  ],
   /** Kabar, Acara, Cerita Sekolah and legal pages (R2-05, D-319, D-435, D-477). */
   communication: [
     /** Every Kabar with every target, in the app and on sigrak.com. */

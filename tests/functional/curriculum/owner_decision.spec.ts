@@ -1,7 +1,9 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import ace from '@adonisjs/core/services/ace'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
+import { withOwnerConnection } from '#tenancy/owner_connection'
 import { createStaff } from '#tests/helpers'
 import CurriculumVersion from '../../../app/curriculum/models/curriculum_version.js'
 import { PolicyProfileResolver } from '../../../app/curriculum/policy/policy_profile_resolver.js'
@@ -9,8 +11,11 @@ import { rollback } from '../../../app/curriculum/console/review.js'
 import {
   OWNER_DECISION_NOTE,
   OWNER_DECISION_VERSIONS,
-  publishImportedVersions,
+  publishImportedVersions as publishAsCaller,
 } from '../../../app/curriculum/console/owner_decision.js'
+
+/** As the database owner, like the command and the seeders. */
+const publishImportedVersions = () => withOwnerConnection(publishAsCaller)
 
 /**
  * D-482: the seven imported curriculum versions are signed off and
@@ -93,5 +98,39 @@ test.group('Curriculum | owner decision D-482', (group) => {
     await target.refresh()
     assert.equal(target.status, 'draft')
     assert.isNull(target.signedOffAt)
+  })
+
+  test('does not take another data directory in production', async ({ assert, cleanup }) => {
+    await seedImportedVersions()
+    ace.ui.switchMode('raw')
+    cleanup(() => {
+      ace.ui.switchMode('normal')
+      delete (app as { inProduction?: boolean }).inProduction
+    })
+    Object.defineProperty(app, 'inProduction', { value: true, configurable: true })
+    const command = await ace.exec('curriculum:publish-imported', ['--root', '/tidak-ada'])
+    command.assertFailed()
+    const versions = await CurriculumVersion.query()
+    assert.isTrue(versions.every((version) => version.status === 'draft'))
+  })
+
+  test('tells what it published when the data review cannot be synced', async ({
+    assert,
+    cleanup,
+  }) => {
+    await seedImportedVersions()
+    ace.ui.switchMode('raw')
+    cleanup(() => ace.ui.switchMode('normal'))
+    ace.ui.logger.flushLogs()
+    const command = await ace.exec('curriculum:publish-imported', ['--root', '/tidak-ada'])
+    command.assertFailed()
+    const output = ace.ui.logger
+      .getLogs()
+      .map(({ message }) => message)
+      .join('\n')
+    for (const code of OWNER_DECISION_VERSIONS) assert.include(output, `${code}: published`)
+    assert.include(output, 'Data review not synced')
+    const versions = await CurriculumVersion.query()
+    assert.isTrue(versions.every((version) => version.status === 'active'))
   })
 })

@@ -119,14 +119,34 @@ export async function writeAllocations(
     'subject_allocations.art_branch',
     'subjects.code'
   )) as Row[]
-  for (const row of inDatabase) {
-    if (!keys.has(key(row))) {
-      report.missingRow(
-        'subject_allocation',
-        `Allocation ${row.code} grade ${row.grade} ${row.learning_type} is in the database but not in the file; kept`
-      )
-    }
+  const kept = inDatabase.filter((row) => !keys.has(key(row)))
+  for (const row of kept) {
+    report.missingRow(
+      'subject_allocation',
+      `Allocation ${row.code} grade ${row.grade} ${row.learning_type} is in the database but not in the file; kept`
+    )
   }
+  if (!scope.subjectIds) await recordKept(trx, report, versionId, kept.length)
+}
+
+/** Notes on a JP version how many rows its file does not list: it is not published while there are any. */
+async function recordKept(
+  trx: TransactionClientContract,
+  report: FileReport,
+  versionId: number,
+  kept: number
+) {
+  if (kept > 0) {
+    report.note(
+      'kept_allocations',
+      `${report.versionCode} cannot be published while it holds ${kept} JP row(s) that are not in the file`
+    )
+  }
+  await trx
+    .from('curriculum_versions')
+    .where('id', versionId)
+    .whereRaw(`coalesce((meta->>'kept_allocations')::int, 0) <> ?`, [kept])
+    .update({ meta: trx.raw(`jsonb_set(meta, '{kept_allocations}', ?::jsonb)`, [String(kept)]) })
 }
 
 function gradePhase(report: FileReport, grade: number, phase: unknown, where: string): Phase {

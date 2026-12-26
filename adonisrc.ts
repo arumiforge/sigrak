@@ -162,7 +162,7 @@ export default defineConfig({
      */
     {
       pattern:
-        'docs/data/{profiles,curriculum,regulations,regions,calendar,catalogs,schools}/**/*.json',
+        'docs/data/{profiles,curriculum,regulations,regions,calendar,catalogs,schools,taxonomy}/**/*.json',
       reloadServer: false,
     },
     /**

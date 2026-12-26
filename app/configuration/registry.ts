@@ -3,6 +3,7 @@ import { aiEntries } from './registry/ai.js'
 import { appearanceEntries } from './registry/appearance.js'
 import { businessEntries } from './registry/business.js'
 import { contentCurriculumEntries } from './registry/content_curriculum.js'
+import { dataReviewEntries } from './registry/data_review.js'
 import { integrationEntries } from './registry/integrations.js'
 import { schoolsUsersEntries } from './registry/schools_users.js'
 import { settingsEntries } from './registry/settings.js'
@@ -39,6 +40,7 @@ export const REGISTRY_FILES: Readonly<Record<string, readonly SettingEntry[]>> =
   integrations: integrationEntries,
   ai: aiEntries,
   students: studentsEntries,
+  data_review: dataReviewEntries,
 }
 
 export const ENTRY_LISTS: readonly (readonly SettingEntry[])[] = Object.values(REGISTRY_FILES)

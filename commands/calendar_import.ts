@@ -6,8 +6,8 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  * (R1-08): the SKB holiday file after its D-254 check, and every region
  * calendar file. Packages stay `draft` until the owner (`Pemilik SIGRAK`)
  * signs the data set off (D-547; Tim Validasi SIGRAK re-checks later,
- * RS-62); `--activate` publishes them. Safe to run again: only changes
- * are written.
+ * RS-62); `--activate` publishes them, except data Pemilik stopped in
+ * the data review. Safe to run again: only changes are written.
  */
 export default class CalendarImport extends BaseCommand {
   static commandName = 'calendar:import'
@@ -38,14 +38,34 @@ export default class CalendarImport extends BaseCommand {
         for (const file of await calendar.regionFiles()) {
           done.push(await calendar.importRegionCalendar(trx, { file }))
         }
-        if (this.activate) {
-          for (const report of done) {
-            await calendar.activateCalendarPackage(trx, report.packageCode, null)
-            report.status = 'active'
-          }
-        }
         return done
       })
+      // After the import, not in its transaction: that one locks the packages
+      // first, and a stop in the data review locks in the other order.
+      for (const report of this.activate ? reports : []) {
+        const outcome = await db.transaction((trx) =>
+          calendar.activateCalendarPackage(trx, report.packageCode, null)
+        )
+        if (outcome === 'activated') report.status = 'active'
+        else if (outcome === 'not_draft') {
+          const row = await db
+            .from('layer_packages')
+            .where('code', report.packageCode)
+            .select('status')
+            .first()
+          report.status = row?.status ?? report.status
+          if (report.status !== 'active') {
+            this.logger.warning(
+              `${report.packageCode}: not activated, the package is ${report.status}`
+            )
+          }
+        } else {
+          this.logger.error(
+            `${report.packageCode}: not activated, Pemilik stopped its data in the data review`
+          )
+          this.exitCode = 1
+        }
+      }
       for (const report of reports) {
         this.logger.success(
           `${report.packageCode}: ${report.created} created, ${report.revised} revised, ${report.retired} retired, ${report.unchanged} unchanged; package ${report.status}`

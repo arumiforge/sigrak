@@ -7,6 +7,7 @@ import { isIsoDate } from './dates.js'
 import { officialSourceHosts } from './defaults.js'
 import { calendarMatchKey, eventKey, holidayKey, noteKey } from './keys.js'
 import { EVENT_KINDS, EXAM_TYPES, FRAME_KEYS } from './types.js'
+import { isPackageStopped, type PackageFiles } from '../curriculum/data_review/package_stop.js'
 import { offeredLevels } from '../levels/level_service.js'
 
 /**
@@ -30,6 +31,8 @@ import { offeredLevels } from '../levels/level_service.js'
  */
 
 export const NATIONAL_PACKAGE_CODE = 'SIGRAK-KALENDER-NASIONAL'
+/** One file per school year; together they make the national package. */
+export const HOLIDAY_FILE_PREFIX = 'national-holidays-'
 
 export const calendarDataDir = () => app.makePath('docs/data/calendar')
 
@@ -61,7 +64,7 @@ async function filesMatching(prefix: string) {
     .map((name) => join(calendarDataDir(), name))
 }
 
-export const holidayFiles = () => filesMatching('national-holidays-')
+export const holidayFiles = () => filesMatching(HOLIDAY_FILE_PREFIX)
 export const regionFiles = () => filesMatching('region-')
 
 /** A file of the calendar data folder, by its base name only (no paths from forms). */
@@ -772,15 +775,35 @@ export async function importRegionCalendar(
   return report
 }
 
+export type ActivationOutcome = 'activated' | 'not_draft' | 'stopped'
+
+/** The data files a calendar package is made of, for its stop in the data review (RS-62 §7.4). */
+async function packageFiles(code: string): Promise<PackageFiles> {
+  const pathOf = (file: string) => `calendar/${basename(file)}`
+  if (code === NATIONAL_PACKAGE_CODE) {
+    const files = await holidayFiles()
+    return { sources: files.map(pathOf) }
+  }
+  const sources: string[] = []
+  for (const file of await regionFiles()) {
+    const data = await readJson<RegionFile>(file)
+    if (data.code === code) sources.push(pathOf(file))
+  }
+  return { sources, code }
+}
+
 /**
- * Tim Validasi signed the data off: the package becomes active (staff
- * transaction or owner connection).
+ * The data is signed off: the package becomes active (staff transaction
+ * or owner connection). Every activation comes through here, so data
+ * Pemilik stopped in the data review never reaches schools again
+ * without "Pakai lagi" (D-702).
  */
 export async function activateCalendarPackage(
   client: QueryClientContract,
   code: string,
   staffId: number | null
-) {
+): Promise<ActivationOutcome> {
+  if (await isPackageStopped(client, await packageFiles(code))) return 'stopped'
   const now = new Date()
   const updated = await client
     .from('layer_packages')
@@ -793,5 +816,6 @@ export async function activateCalendarPackage(
       approved_at: now,
       updated_at: now,
     })
-  return Array.isArray(updated) ? updated.length : Number(updated)
+  const changed = Array.isArray(updated) ? updated.length : Number(updated)
+  return changed > 0 ? 'activated' : 'not_draft'
 }

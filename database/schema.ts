@@ -506,6 +506,117 @@ export class CurriculumVersionSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class DataReviewRemarkSchema extends BaseModel {
+  static $columns = ['id', 'partKey', 'partLabel', 'position', 'proposedText', 'reason', 'reviewId'] as const
+  $columns = DataReviewRemarkSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare partKey: string
+  @column()
+  declare partLabel: string
+  @column()
+  declare position: number
+  @column()
+  declare proposedText: string | null
+  @column()
+  declare reason: string
+  @column()
+  declare reviewId: number
+}
+
+export class DataReviewUnitSchema extends BaseModel {
+  static $columns = ['changedSinceStop', 'claimedAt', 'claimedById', 'contentChangedAt', 'createdAt', 'fingerprint', 'id', 'key', 'kind', 'level', 'missingSince', 'ownerApprovedAt', 'phase', 'preparedByIds', 'rejectionOpen', 'round', 'sourcePath', 'stopReason', 'stoppedAt', 'stoppedById', 'stoppedPackage', 'subjectCode', 'title', 'updatedAt', 'usable', 'usedByLevels', 'validatorApprovedAt', 'versionCode', 'versionCodes'] as const
+  $columns = DataReviewUnitSchema.$columns
+  @column()
+  declare changedSinceStop: boolean
+  @column.dateTime()
+  declare claimedAt: DateTime | null
+  @column()
+  declare claimedById: number | null
+  @column.dateTime()
+  declare contentChangedAt: DateTime
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fingerprint: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column()
+  declare kind: string
+  @column()
+  declare level: string | null
+  @column.dateTime()
+  declare missingSince: DateTime | null
+  @column.dateTime()
+  declare ownerApprovedAt: DateTime | null
+  @column()
+  declare phase: string | null
+  @column()
+  declare preparedByIds: number[]
+  @column()
+  declare rejectionOpen: boolean
+  @column()
+  declare round: number
+  @column()
+  declare sourcePath: string | null
+  @column()
+  declare stopReason: string | null
+  @column.dateTime()
+  declare stoppedAt: DateTime | null
+  @column()
+  declare stoppedById: number | null
+  @column()
+  declare stoppedPackage: string | null
+  @column()
+  declare subjectCode: string | null
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare usable: boolean
+  @column()
+  declare usedByLevels: string[]
+  @column.dateTime()
+  declare validatorApprovedAt: DateTime | null
+  @column()
+  declare versionCode: string | null
+  @column()
+  declare versionCodes: string[]
+}
+
+export class DataReviewSchema extends BaseModel {
+  static $columns = ['checklist', 'createdAt', 'decidedOn', 'fingerprint', 'id', 'note', 'party', 'round', 'source', 'staffUserId', 'unitId', 'verdict'] as const
+  $columns = DataReviewSchema.$columns
+  @column()
+  declare checklist: Record<string, unknown> | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare decidedOn: DateTime
+  @column()
+  declare fingerprint: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare note: string | null
+  @column()
+  declare party: string
+  @column()
+  declare round: number
+  @column()
+  declare source: string
+  @column()
+  declare staffUserId: number | null
+  @column()
+  declare unitId: number
+  @column()
+  declare verdict: string
+}
+
 export class EarlyAccessApplicationSchema extends BaseModel {
   static $columns = ['anonymisedAt', 'applicantName', 'createdAt', 'createdSchoolId', 'decidedAt', 'decidedByStaffId', 'declineReason', 'districtId', 'email', 'fromDirectory', 'id', 'kind', 'level', 'message', 'npsn', 'publicId', 'regionId', 'schoolName', 'status', 'updatedAt', 'userId', 'whatsapp'] as const
   $columns = EarlyAccessApplicationSchema.$columns

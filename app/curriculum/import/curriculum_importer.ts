@@ -50,7 +50,7 @@ export interface ImportOptions {
   profilesDirectory?: string
 }
 
-async function readSource(path: string): Promise<SourceFile> {
+export async function readSource(path: string): Promise<SourceFile> {
   const absolute = isAbsolute(path) ? path : resolve(app.makePath(), path)
   let buffer: Buffer
   try {

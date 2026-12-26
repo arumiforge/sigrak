@@ -6,7 +6,7 @@ import StaffUser from '#models/staff_user'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import type { StaffAbility } from './abilities.js'
-import { powersOfRole, roleHas } from './powers.js'
+import { NEVER_WITH_OWNER, powersOfRole, roleHas } from './powers.js'
 import { powerMatrix } from './power_matrix.js'
 import { ROLE_SCOPES, type ScopeField, type StaffRole } from './roles.js'
 import type { SchoolLevel } from '#levels/school_levels'
@@ -58,9 +58,14 @@ export function hasRole(staff: StaffUser, role: StaffRole) {
   return rolesOf(staff).includes(role)
 }
 
+/** Whether the owner role keeps this person from holding `ability` through any role. */
+function barredByOwnerRole(staff: StaffUser, ability: StaffAbility) {
+  return NEVER_WITH_OWNER.includes(ability) && hasRole(staff, 'owner')
+}
+
 /** The assignments of an active staff member that grant `ability`. */
 export function grantsFor(staff: StaffUser, ability: StaffAbility) {
-  if (staff.disabledAt) return []
+  if (staff.disabledAt || barredByOwnerRole(staff, ability)) return []
   return assignmentsOf(staff).filter((assignment) => roleHas(assignment.role, ability))
 }
 
@@ -76,7 +81,7 @@ export function abilitiesOf(staff: StaffUser): StaffAbility[] {
   for (const assignment of assignmentsOf(staff)) {
     for (const ability of powersOfRole(assignment.role)) all.add(ability)
   }
-  return [...all].sort()
+  return [...all].filter((ability) => !barredByOwnerRole(staff, ability)).sort()
 }
 
 /* ----------------------------------------------------------------------

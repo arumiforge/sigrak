@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import app from '@adonisjs/core/services/app'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { FileReport } from './report.js'
 import type { VersionFileMeta, VersionMeta } from '../models/curriculum_version.js'
@@ -103,7 +106,8 @@ export function canonicalJson(value: unknown): string {
 
 /**
  * Creates the version if it does not exist yet (status `draft`, name
- * from the file that creates it) and records the file in `meta.files`.
+ * from the file that creates it) and records the file in `meta.files`,
+ * where files that no longer exist for the version are dropped.
  * An existing version keeps its name and status (D-229).
  */
 export async function ensureVersion(
@@ -143,8 +147,8 @@ export async function ensureVersion(
     )
   }
 
-  const meta: VersionMeta = { ...existing.meta, files: { ...existing.meta.files } }
-  meta.files![input.file] = input.fileMeta
+  const files = await currentFiles(existing.meta.files ?? {}, input)
+  const meta: VersionMeta = { ...existing.meta, files: { ...files, [input.file]: input.fileMeta } }
   if (canonicalJson(meta) === canonicalJson(existing.meta)) {
     report.count('curriculum_versions', { created: 0, updated: 0, unchanged: 1 })
   } else {
@@ -155,6 +159,32 @@ export async function ensureVersion(
     report.count('curriculum_versions', { created: 0, updated: 1, unchanged: 0 })
   }
   return existing.id
+}
+
+/**
+ * The recorded files of a version without those that are gone or belong
+ * to another version now, such as after a rename. Nobody can tell which
+ * rows such a file wrote, so the version's other files count as changed
+ * until they are imported again.
+ */
+async function currentFiles(
+  files: Record<string, VersionFileMeta>,
+  { code, file }: { code: string; file: string }
+) {
+  const others = Object.entries(files).filter(([name]) => name !== file)
+  const kept: typeof others = []
+  for (const entry of others) if (await holdsVersion(entry[0], code)) kept.push(entry)
+  if (kept.length === others.length) return files
+  return Object.fromEntries(kept.map(([name, meta]) => [name, { ...meta, sha256: '' }]))
+}
+
+async function holdsVersion(name: string, code: string) {
+  try {
+    const data = JSON.parse(await readFile(resolve(app.makePath(), name), 'utf8')) as Json | null
+    return data?.version_code === code
+  } catch {
+    return false
+  }
 }
 
 /**

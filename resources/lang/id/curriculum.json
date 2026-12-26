@@ -13,14 +13,14 @@
   },
   "steps": {
     "draft": "Draf",
-    "signed_off": "Disahkan validator",
+    "signed_off": "Bagian disetujui",
     "active": "Diterbitkan",
     "done": "sudah",
     "todo": "belum"
   },
   "list": {
     "title": "Kurikulum",
-    "intro": "Versi data kurikulum: struktur dan JP, CP, serta topik dan TP. Versi baru dipakai sekolah setelah disahkan validator dan diterbitkan kurator kurikulum.",
+    "intro": "Versi data kurikulum: struktur dan JP, CP, serta topik dan TP. Versi baru dipakai sekolah setelah minimal satu bagiannya disetujui di Tinjauan data dan versinya diterbitkan kurator kurikulum.",
     "caption": "Daftar versi kurikulum",
     "version": "Versi",
     "kind": "Jenis",
@@ -42,7 +42,7 @@
     "compare": "Bandingkan",
     "impact": "Lihat dampak",
     "review_title": "Pengesahan dan penerbitan",
-    "review_intro": "Validator mengesahkan isi versi ini, lalu kurator kurikulum menerbitkannya. Validator tidak mengesahkan data yang ia impor sendiri.",
+    "review_intro": "Isi versi ini disetujui per mata pelajaran dan fase di Tinjauan data. Kurator kurikulum dapat menerbitkannya setelah minimal satu bagian disetujui.",
     "imported_by": "Diimpor oleh",
     "imported_by_none": "Tim teknis lewat perintah impor, tanpa nama staf",
     "signed_off": "Disahkan",
@@ -62,14 +62,14 @@
     "publish_confirm": "Terbitkan versi",
     "withdraw": "Batalkan pengesahan",
     "withdraw_title": "Batalkan pengesahan {code}?",
-    "withdraw_body": "Versi ini kembali menjadi draf dan perlu disahkan lagi sebelum diterbitkan.",
+    "withdraw_body": "Versi ini kembali menjadi draf. Versi ini dapat diterbitkan setelah minimal satu bagiannya disetujui di Tinjauan data.",
     "withdraw_confirm": "Batalkan pengesahan",
     "rollback": "Kembalikan ke versi sebelumnya",
     "rollback_title": "Kembalikan {code}?",
-    "rollback_body": "Sekolah kembali memakai {previous}. Versi ini menjadi draf dan perlu disahkan lagi sebelum diterbitkan ulang.",
-    "rollback_body_first": "Versi ini menjadi draf lagi, seperti sebelum diterbitkan, dan perlu disahkan lagi sebelum diterbitkan ulang.",
+    "rollback_body": "Sekolah kembali memakai {previous}. Versi ini menjadi draf dan semua bagiannya perlu ditinjau lagi di Tinjauan data.",
+    "rollback_body_first": "Versi ini menjadi draf lagi, seperti sebelum diterbitkan, dan semua bagiannya perlu ditinjau lagi di Tinjauan data.",
     "rollback_confirm": "Kembalikan versi",
-    "view_only": "Anda dapat melihat versi ini. Pengesahan dilakukan validator dan penerbitan dilakukan kurator kurikulum.",
+    "view_only": "Anda dapat melihat versi ini. Penerbitan dilakukan kurator kurikulum setelah minimal satu bagiannya disetujui di Tinjauan data.",
     "contents_title": "Isi versi",
     "curated": "Mata pelajaran siap dipakai guru",
     "curated_none": "belum ada",
@@ -84,8 +84,8 @@
     "history_empty": "Belum ada perubahan yang tercatat."
   },
   "blocked": {
-    "own_import": "Anda mengimpor data ke versi ini, jadi pengesahan harus dilakukan validator lain.",
-    "changed_since_signoff": "Data versi ini berubah setelah disahkan. Minta validator mengesahkannya lagi sebelum diterbitkan.",
+    "own_import": "Anda mengimpor data ke versi ini, jadi bagian yang berubah karena impor Anda harus ditinjau orang lain.",
+    "changed_since_signoff": "Data versi ini berubah setelah disahkan. Bagian yang berubah perlu disetujui lagi di Tinjauan data.",
     "predecessor_unpublished": "Versi yang digantikan belum diterbitkan. Terbitkan versi itu lebih dulu."
   },
   "counts": {
@@ -231,9 +231,11 @@
     "not_draft": "Versi ini bukan draf lagi. Muat ulang halaman untuk melihat statusnya.",
     "not_signed_off": "Versi ini belum disahkan atau pengesahannya sudah dibatalkan.",
     "not_active": "Versi ini sedang tidak berlaku, jadi tidak bisa dikembalikan.",
-    "own_import": "Anda mengimpor data ke versi ini. Minta validator lain mengesahkannya.",
-    "changed_since_signoff": "Data versi ini berubah setelah disahkan. Minta validator mengesahkannya lagi.",
     "predecessor_unpublished": "Versi yang digantikan belum diterbitkan. Terbitkan versi itu lebih dulu.",
-    "no_data": "Versi ini belum berisi data, jadi belum bisa disahkan."
+    "no_data": "Versi ini belum berisi data, jadi belum bisa diterbitkan.",
+    "nothing_approved": "Belum ada bagian versi ini yang disetujui. Setujui minimal satu bagian di Tinjauan data.",
+    "jp_not_fully_approved": "Versi ini memuat JP. Semua bagian yang memakainya harus disetujui dulu di Tinjauan data.",
+    "out_of_sync": "Data versi ini belum sama dengan berkas sumbernya. Tim SIGRAK harus menyelesaikan pembaruan datanya sebelum versi ini bisa diterbitkan.",
+    "use_data_review": "Pengesahan sekarang dilakukan per mata pelajaran dan fase di Tinjauan data."
   }
 }

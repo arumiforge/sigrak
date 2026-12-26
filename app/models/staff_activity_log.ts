@@ -41,6 +41,8 @@ export const ACTIVITY_SUBJECTS = [
   'package',
   // Texts and terms (RS-75 part c, 1766000000001).
   'text',
+  // Data review portions and syncs (RS-62, 1766800000002).
+  'data_review',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]

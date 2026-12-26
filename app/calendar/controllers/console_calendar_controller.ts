@@ -18,6 +18,7 @@ import {
   importRegionCalendar,
   readJson,
   regionFiles,
+  type ActivationOutcome,
   type HolidayFile,
   type RegionFile,
 } from '../data_files.js'
@@ -218,14 +219,14 @@ export default class ConsoleCalendarController {
   async activate(ctx: HttpContext) {
     const staff = layerStaff(ctx)
     if (!canApproveAreaChange(staff)) throw new LayerAccessDeniedException()
-    const changed = await staffTransaction(async (trx) => {
+    const outcome = await staffTransaction(async (trx): Promise<ActivationOutcome> => {
       const row = (await trx
         .from('layer_packages')
         .where('public_id', ctx.params.package)
         .where('domain', 'calendar')
         .select('code', 'region_id')
         .first()) as { code: string; region_id: number | null } | undefined
-      if (!row) return 0
+      if (!row) return 'not_draft'
       // A scoped approver activates only calendars of their own area (D-482).
       if (!(await canApproveInRegion(staff, row.region_id, trx))) {
         throw new LayerAccessDeniedException()
@@ -233,9 +234,11 @@ export default class ConsoleCalendarController {
       return activateCalendarPackage(trx, row.code, staff.id)
     })
     ctx.session.flash(
-      changed > 0 ? 'success' : 'error',
+      outcome === 'activated' ? 'success' : 'error',
       ctx.i18n.t(
-        changed > 0 ? 'calendar.console.toasts.activated' : 'calendar.console.errors.not_draft'
+        outcome === 'activated'
+          ? 'calendar.console.toasts.activated'
+          : `calendar.console.errors.${outcome}`
       )
     )
     return ctx.response.redirect().toPath(PATH)
