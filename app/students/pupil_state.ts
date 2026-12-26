@@ -161,16 +161,28 @@ const LEAVING_DAY = `(SELECT CASE WHEN m.kind = 'leave' THEN m.effective_on END
     AND m.status = 'applied'
   ORDER BY m.id DESC LIMIT 1)`
 
+/** `standingLeaving`; never NULL. */
+const LEAVING_STANDS = `COALESCE(${LEAVING_DAY} >= COALESCE(${LAST_DAY}, '-infinity'::date), false)`
+
 /** Never NULL, so `NOT` works on it. */
 const LEFT = `(COALESCE(${LAST_DAY} < ?::date, true) AND (
   COALESCE((SELECT e.end_reason IN (${LEAVING_REASONS.map(() => '?').join(', ')})
     ${STANDING} ORDER BY e.ended_on DESC LIMIT 1), false)
-  OR COALESCE(${LEAVING_DAY} >= COALESCE(${LAST_DAY}, '-infinity'::date), false)))`
+  OR ${LEAVING_STANDS}))`
 
 /** Without an enrolment that stands, a leaving draft always means the pupil left. */
 const WRONG_INPUT = `(NOT EXISTS (SELECT 1 ${STANDING}) AND ${LEAVING_DAY} IS NULL AND EXISTS (
   SELECT 1 FROM enrollments e
    WHERE e.student_id = students.id AND e.school_id = students.school_id))`
+
+/**
+ * Narrows a `students` query to the pupils whose applied leaving draft
+ * still counts, whatever their enrolments say: also those who left before
+ * the first day. The import asks this (D-687).
+ */
+export function whereLeavingStands(query: StudentQuery) {
+  query.whereRaw(LEAVING_STANDS)
+}
 
 /** Narrows a `students` query to the pupils with this status on `date`. */
 export function wherePupilStatus(query: StudentQuery, status: PupilStatus, date: string) {
@@ -215,13 +227,13 @@ export function deleteReasonsOf(
   when: { date: string; cutoff: string }
 ): DeleteReason[] {
   const status = statusOf(history, when.date)
-  const latest = history.rows.at(-1)
+  const graduated = history.rows.some((row) => row.endReason === 'graduated')
   const lastDay = lastDayOf(history)
   const reasons: DeleteReason[] = []
   if (lastDay && lastDay < when.cutoff) reasons.push('retention_over')
   if (status === 'wrong_input') reasons.push('wrong_input')
-  // A graduate's record waits for the retention period (D-696).
-  if (status === 'left' && latest?.endReason !== 'graduated') reasons.push('parent_request')
+  // A graduate's record waits for the retention period (D-696), also after entering again.
+  if (status === 'left' && !graduated) reasons.push('parent_request')
   if (!lastDay && history.cancelled === 0) reasons.push('never_placed')
   return reasons
 }

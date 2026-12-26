@@ -251,16 +251,9 @@ function assertPossible(
       assertClassDates(proposal, rows)
       if (hasStartAhead(rows, days.now)) throw new StudentRuleError('movement_not_possible')
       return
-    case 'move': {
-      const day = iso(proposal.effectiveOn)
-      const current = rows.find((row) => iso(row.startedOn) <= day && iso(row.endedOn) >= day)
-      assertMovable(current ?? null, proposal.schoolClass.id, proposal.effectiveOn)
-      assertClassDates(
-        proposal,
-        rows.filter((row) => row !== current)
-      )
+    case 'move':
+      assertMove(proposal, rows)
       return
-    }
     case 'leave':
       if (proposal.beforeFirstDay) planBeforeFirstDay(rows, proposal.effectiveOn, days.now)
       else planLeaving(rows, proposal.effectiveOn, days.now)
@@ -278,11 +271,41 @@ function assertPossible(
   }
 }
 
+interface ClassFrom {
+  schoolClass: SchoolClass
+  effectiveOn: DateTime
+}
+
+function assertMove(target: ClassFrom, rows: Enrollment[]) {
+  const day = iso(target.effectiveOn)
+  const current = rows.find((row) => iso(row.startedOn) <= day && iso(row.endedOn) >= day)
+  assertMovable(current ?? null, target.schoolClass.id, target.effectiveOn)
+  assertClassDates(
+    target,
+    rows.filter((row) => row !== current)
+  )
+}
+
+/**
+ * Whether a pupil with these uncancelled enrolments (oldest first, with
+ * class and year) can move to the class on some day. Only the last
+ * enrolment in the class's school year can be moved within it, and when
+ * any day works, its last day does.
+ */
+export function canMoveTo(schoolClass: SchoolClass, rows: Enrollment[]): boolean {
+  const last = rows.findLast((row) => row.schoolClass.academicYearId === schoolClass.academicYearId)
+  if (!last) return false
+  try {
+    assertMove({ schoolClass, effectiveOn: last.endedOn }, rows)
+    return true
+  } catch (error) {
+    if (error instanceof StudentRuleError) return false
+    throw error
+  }
+}
+
 /** From the first day to the end of the class's open year, without another enrolment (`others`) in it. */
-function assertClassDates(
-  { schoolClass, effectiveOn }: { schoolClass: SchoolClass; effectiveOn: DateTime },
-  others: Enrollment[]
-) {
+function assertClassDates({ schoolClass, effectiveOn }: ClassFrom, others: Enrollment[]) {
   const { academicYear } = schoolClass
   if (academicYear.isClosed) throw new StudentRuleError('closed_year', 'class')
   const from = iso(effectiveOn)

@@ -548,8 +548,8 @@ test.group('Student movements | pages', (group) => {
         endsOn: iso(next.endsOn),
       },
     ]
-    // The class Ani is in now would always be refused.
-    const others = classes.filter((choice) => choice.name !== '4A')
+    // Ani's own class would always be refused, as would a year without an enrolment.
+    const others = classes.filter((choice) => choice.name === '4B')
     const leaveReasons = ['transferred_out', 'left', 'deceased', 'other']
     const cases = [
       { pupil: here.citra, jenis: 'masuk', kind: 'enter', classes, reasons: [], on: day(0) },
@@ -658,6 +658,125 @@ test.group('Student movements | pages', (group) => {
     })
     assert.equal(applied.success, t('students.movements.applied.leave'))
     assert.deepEqual(await shown(), { fromClass: null, effectiveOn: day(0), planned: null })
+  })
+
+  test('an applied leaving keeps its class after "Salah input", and none before the first day', async ({
+    client,
+    assert,
+  }) => {
+    const here = await scene(client)
+    const [, until] = here.whole
+    await enrolled(here.school, here.citra, here.classB, [day(4), until])
+    const apply = async (student: Student, kind: MovementKind, input = {}) => {
+      const movement = await here.prepare(student, kind, input)
+      const path = `/murid/draf/${movement.publicId}`
+      const done = await outcome(client, here.principal, `${path}/tetapkan`, { revision: 1 })
+      assert.equal(done.success, t(`students.movements.applied.${kind}`))
+      return path
+    }
+    const fromClass = async (path: string) => {
+      const page = await inertiaPage(client, here.principal, path)
+      return page.body().props.movement.fromClass as string | null
+    }
+    const started = await apply(here.ani, 'leave', { effectiveOn: today(), reason: 'left' })
+    const planned = await apply(here.citra, 'leave', { reason: 'left' })
+    assert.equal(await fromClass(started), '4A')
+    assert.isNull(await fromClass(planned))
+
+    // Citra came after all, from the very day of the leaving.
+    await apply(here.citra, 'enter', { class: here.classA.publicId, effectiveOn: today() })
+    assert.isNull(await fromClass(planned))
+    for (const student of [here.ani, here.citra]) await apply(student, 'wrong_input')
+    assert.equal(await fromClass(started), '4A')
+    assert.isNull(await fromClass(planned))
+  })
+
+  test('moving offers only classes that can be saved, and the one a draft names', async ({
+    client,
+    assert,
+  }) => {
+    const here = await scene(client)
+    const [, until] = here.whole
+    const next = await yearFrom(here.school, today().plus({ months: 10 }))
+    const nextA = await createClass(here.school, next, { name: '5A', grade: 5 })
+    const nextB = await createClass(here.school, next, { name: '5B', grade: 5 })
+    const nextYear: [string, string] = [iso(next.startsOn), iso(next.endsOn)]
+    const offered = async (path: string) => {
+      const page = await inertiaPage(client, here.operator, path)
+      page.assertStatus(200)
+      const { classes } = page.body().props as { classes: { publicId: string; name: string }[] }
+      return classes.map((choice) => choice.name)
+    }
+    const create = (student: Student) => `/murid/${student.publicId}/draf/buat?jenis=pindah`
+
+    assert.deepEqual(await offered(create(here.ani)), ['4B'])
+    // Placed in next year's 5A already: that year's other class can be saved too.
+    await enrolled(here.school, here.ani, nextA, nextYear)
+    assert.deepEqual(await offered(create(here.ani)), ['4B', '5B'])
+    const draft = await here.prepare(here.ani, 'move', {
+      class: nextB.publicId,
+      effectiveOn: next.endsOn,
+      submit: false,
+    })
+
+    // That enrolment is gone: only the class the draft names stays.
+    await owner()
+      .from('enrollments')
+      .where({ student_id: here.ani.id, class_id: nextA.id })
+      .update({ cancelled_at: new Date() })
+    assert.deepEqual(await offered(`/murid/draf/${draft.publicId}/ubah`), ['4B', '5B'])
+
+    // Next year's ending is recorded already, so nothing there can be moved.
+    await enrolled(here.school, here.budi, nextA, nextYear, 'retained')
+    assert.deepEqual(await offered(create(here.budi)), ['4A'])
+
+    // Moved before: the class of the earlier stay is a choice again.
+    await enrolled(here.school, here.citra, here.classA, [day(-40), day(-11)], 'moved_class')
+    await enrolled(here.school, here.citra, here.classB, [day(-10), until])
+    assert.deepEqual(await offered(create(here.citra)), ['4A'])
+  })
+
+  test('a leaving stored before the first day suggests a day that is accepted once started', async ({
+    client,
+    assert,
+  }) => {
+    const here = await scene(client)
+    const [, until] = here.whole
+    await enrolled(here.school, here.citra, here.classB, [day(4), until])
+    const draft = await here.prepare(here.citra, 'leave', { reason: 'left' })
+    const path = `/murid/draf/${draft.publicId}`
+    const storedDay = async (movementPath: string) => {
+      const page = await inertiaPage(client, here.operator, `${movementPath}/ubah`)
+      const { movement, planned } = page.body().props
+      return { effectiveOn: movement.effectiveOn as string, planned }
+    }
+    // Five days later: the draft is five days old and the pupil started yesterday.
+    await owner()
+      .from('student_movements')
+      .where('id', draft.id)
+      .update({ effective_on: day(-5) })
+    await owner()
+      .from('enrollments')
+      .where('student_id', here.citra.id)
+      .update({ started_on: day(-1) })
+    const shown = await storedDay(path)
+    assert.deepEqual(shown, { effectiveOn: day(0), planned: null })
+    const saved = await outcome(client, here.operator, path, {
+      reason: 'left',
+      effectiveOn: shown.effectiveOn,
+      submit: '1',
+      revision: 1,
+    })
+    assert.equal(saved.success, t('students.movements.submitted'))
+
+    const ordinary = await here.prepare(here.ani, 'leave', {
+      effectiveOn: today().minus({ days: 7 }),
+      reason: 'left',
+    })
+    assert.deepEqual(await storedDay(`/murid/draf/${ordinary.publicId}`), {
+      effectiveOn: day(-7),
+      planned: null,
+    })
   })
 
   test('between two years the leaving form suggests a last day that is accepted', async ({

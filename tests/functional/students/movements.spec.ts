@@ -1147,6 +1147,25 @@ test.group('Students | drafts: leaving before the first day', (group) => {
     assert.deepEqual(after.deleteReasons, [])
     await assertRule(assert, request(), 'delete_not_allowed', 'reason')
   })
+
+  test('a graduate who entered again, started and left stays one too', async ({ assert }) => {
+    const s = await seed()
+    const graduation = await s.enrolled(s.classes.old, -400, -182, 'graduated')
+    await s.enrolled(s.classes.a, -100, 179)
+    await s.apply(await s.prepare('leave', { effectiveOn: day(-1), reason: 'left' }))
+    const after = await s.situation()
+    assert.equal(after.status, 'left')
+    assert.equal(after.leftOn, iso(day(-1)))
+    assert.deepEqual(after.deleteReasons, [])
+    assert.notInclude(after.allowedKinds, 'delete')
+    const request = () => s.prepare('delete', { reason: 'parent_request' })
+    await assertRule(assert, request(), 'delete_not_allowed', 'reason')
+
+    // A graduation that was cancelled is none.
+    await owner().from('enrollments').where('id', graduation).update({ cancelled_at: new Date() })
+    const { deleteReasons } = await s.situation()
+    assert.deepEqual(deleteReasons, ['parent_request'])
+  })
 })
 
 test.group('Students | pupil status and filters', (group) => {

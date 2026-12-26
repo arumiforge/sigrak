@@ -12,7 +12,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { today } from '../school_year/academic_years.js'
 import SchoolClass from '../school_year/models/school_class.js'
 import { isBeforeFirstDay, leavingWay } from './enrollments.js'
-import { type ApplyBlockedReason, applyBlockedReason } from './movements.js'
+import { type ApplyBlockedReason, applyBlockedReason, canMoveTo } from './movements.js'
 import {
   allowedKindsOf,
   deleteReasonsOf,
@@ -127,6 +127,7 @@ function movementQuery() {
 interface Stay {
   startedOn: string
   endedOn: string
+  createdAt: number
   cancelledAt: number | null
   className: string
 }
@@ -140,6 +141,7 @@ async function staysOf(studentIds: number[]) {
       'enrollments.student_id',
       'enrollments.started_on',
       'enrollments.ended_on',
+      'enrollments.created_at',
       'enrollments.cancelled_at',
       'classes.name as class_name'
     )
@@ -150,6 +152,7 @@ async function staysOf(studentIds: number[]) {
     const stay = {
       startedOn: iso(row.startedOn),
       endedOn: iso(row.endedOn),
+      createdAt: row.createdAt.toMillis(),
       cancelledAt: row.cancelledAt?.toMillis() ?? null,
       className: row.$extras.class_name as string,
     }
@@ -162,6 +165,8 @@ async function staysOf(studentIds: number[]) {
  * The class the pupil is (or, once applied, was) taken out of. An
  * applied "Salah input" cancelled the enrolments itself, so there it is
  * the latest one of those cancelled last before the draft was applied.
+ * An applied leaving is read from the enrolments that stood at that
+ * moment, whatever was cancelled or added since.
  */
 function fromClassOf(movement: StudentMovement, stays: Stay[], now: string): string | null {
   const { kind, effectiveOn, appliedAt } = movement
@@ -172,7 +177,12 @@ function fromClassOf(movement: StudentMovement, stays: Stay[], now: string): str
     const last = Math.max(...cancelled.map((stay) => stay.cancelledAt!))
     return cancelled.findLast((stay) => stay.cancelledAt === last)?.className ?? null
   }
-  const standing = stays.filter((stay) => stay.cancelledAt === null)
+  const leftAt = kind === 'leave' ? appliedAt?.toMillis() : undefined
+  const standing = stays.filter(({ createdAt, cancelledAt }) =>
+    leftAt === undefined
+      ? cancelledAt === null
+      : createdAt <= leftAt && (cancelledAt === null || cancelledAt > leftAt)
+  )
   const day = effectiveOn ? iso(effectiveOn) : now
   const stay = standing.findLast(({ startedOn, endedOn }) => {
     if (kind === 'move') return startedOn < day
@@ -343,23 +353,25 @@ export function findPupil(publicId: string): Promise<Student> {
 
 /**
  * The classes a pupil can enter or move to: those of the open school
- * years that are not over, without `currentId`, the class a moving pupil
- * is in. `keepId`, the class a stored draft names, always stays.
+ * years that are not over, and for a move only those that some day can be
+ * saved with, given the pupil's uncancelled enrolments (`rows`). `keepId`,
+ * the class a stored draft names, always stays.
  */
-async function classChoices(kind: MovementKind, keepId: number | null, currentId: number | null) {
+async function classChoices(kind: MovementKind, keepId: number | null, rows: Enrollment[]) {
   if (kind !== 'enter' && kind !== 'move') return []
   const now = iso(today())
-  const rows = await SchoolClass.query()
+  const classes = await SchoolClass.query()
     .select('id', 'public_id', 'name', 'grade', 'academic_year_id')
     .preload('academicYear')
     .orderBy('grade', 'asc')
     .orderBy('name', 'asc')
-  return rows
-    .filter(
-      ({ id, academicYear }) =>
-        id === keepId ||
-        (id !== currentId && !academicYear.isClosed && iso(academicYear.endsOn) >= now)
-    )
+  const offered = (schoolClass: SchoolClass) => {
+    const { academicYear } = schoolClass
+    if (academicYear.isClosed || iso(academicYear.endsOn) < now) return false
+    return kind === 'enter' || canMoveTo(schoolClass, rows)
+  }
+  return classes
+    .filter((schoolClass) => schoolClass.id === keepId || offered(schoolClass))
     .sort((a, b) => a.academicYear.startsOn.toMillis() - b.academicYear.startsOn.toMillis())
     .map(({ publicId, name, academicYear }) => ({
       publicId,
@@ -378,11 +390,7 @@ async function formFor(
   const days = await ruleDays()
   const history = await pupilHistory(student.id)
   const names = await classNamesOn(days.date, [student.id], { kind: 'school' })
-  const current = history.rows.find(
-    (row) => iso(row.startedOn) <= days.date && iso(row.endedOn) >= days.date
-  )
-  const currentId = kind === 'move' ? (current?.classId ?? null) : null
-  const classes = await classChoices(kind, movement?.classId ?? null, currentId)
+  const classes = await classChoices(kind, movement?.classId ?? null, history.rows)
   const beforeFirstDay =
     kind === 'leave' && leavingWay(history.rows, days.now) === 'before_first_day'
   let reasons: MovementReason[] = []
@@ -391,6 +399,12 @@ async function formFor(
   let effectiveOn: string | null = null
   if (kind === 'leave') effectiveOn = suggestedLastDay(history.rows, days.now)
   if (kind === 'enter' || kind === 'move') effectiveOn = days.date
+  // Stored for a start that was still ahead, the day is no last day on the
+  // roll once the pupil has started, so the suggested one takes its place.
+  let storedOn = movement?.effectiveOn ? iso(movement.effectiveOn) : null
+  if (kind === 'leave' && movement && isBeforeFirstDay(history.rows, movement.effectiveOn!)) {
+    storedOn = effectiveOn
+  }
   return {
     allowedKinds: allowedKindsOf(history, days),
     form: {
@@ -408,7 +422,7 @@ async function formFor(
         publicId: movement.publicId,
         revision: movement.revision,
         class: (movement.schoolClass as SchoolClass | null)?.publicId ?? null,
-        effectiveOn: movement.effectiveOn ? iso(movement.effectiveOn) : null,
+        effectiveOn: storedOn,
         reason: movement.reason,
         note: movement.note,
         returnNote: movement.returnNote,

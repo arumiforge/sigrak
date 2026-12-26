@@ -26,6 +26,7 @@ import { logStudentData } from './data_log.js'
 import { enrol, LEAVING_REASONS } from './enrollments.js'
 import { studentDbError } from './errors.js'
 import { nisKey, parseNis, parseNisn } from './numbers.js'
+import { whereLeavingStands } from './pupil_state.js'
 
 /**
  * The pupil import (RS-91 part b, D-686, D-687): an `.xlsx` in the
@@ -46,8 +47,8 @@ import { nisKey, parseNis, parseNisn } from './numbers.js'
  *   or from the year's first day when it has not started. A different
  *   class is a warning and changes nothing, as is a pupil who left the
  *   school (`left_school`: the latest enrolment ended with a leaving
- *   reason, graduation only in an earlier school year); without a
- *   running year the cell is a
+ *   reason, graduation only in an earlier school year, or a leaving draft
+ *   cancelled the planned start); without a running year the cell is a
  *   warning and the rest of the row is saved.
  * - **Preview and *Simpan* (D-687):** both read the uploaded bytes in
  *   the request; the preview saves nothing; *Simpan* reads the file
@@ -414,7 +415,8 @@ interface SchoolState {
   classOf: Map<number, SchoolClass>
   /**
    * Pupils whose latest uncancelled enrolment ended with a leaving reason
-   * (any year), or with graduation in an earlier school year.
+   * (any year), or with graduation in an earlier school year, and those
+   * who left before their first day (D-697).
    */
   leftSchool: Set<number>
   startsOn: DateTime
@@ -475,6 +477,11 @@ async function schoolState(now: ReturnType<typeof today>): Promise<SchoolState> 
     }
     state.leftSchool.add(enrollment.studentId)
   }
+  // Leaving before the first day only cancels enrolments, so no reason
+  // stands on one; the draft itself says that the pupil left (D-697).
+  const leavers = Student.query().select('id')
+  whereLeavingStands(leavers)
+  for (const { id } of await leavers) state.leftSchool.add(id)
 
   if (!year || isoOf(year.endsOn)! < isoOf(now)!) {
     state.yearProblem = 'no_current_year'
