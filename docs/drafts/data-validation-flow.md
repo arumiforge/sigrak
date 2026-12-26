@@ -263,7 +263,7 @@ What stopping does for each kind:
 | Kind | Effect |
 |---|---|
 | Curriculum | That subject and phase is not usable. The version stays active, other portions are untouched, and the subject stays in timetables and class lists |
-| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) |
+| Calendar, extracurricular catalog | The package goes from `active` to `draft` in the same transaction, so schools no longer get it. "Pakai lagi" makes it active again only if it was active when stopped, and is refused while the current content has no approval (D-703) or the file differs from the portion (`out_of_sync`). When the content changed since the stop, the package may still hold the old data: "Pakai lagi" then only ends the stop and leaves the package in `draft`, to be imported and activated on the calendar or catalog page |
 | Other catalogs, taxonomy, regulations, subjects | The portion is not usable, for features that ask the service (§8) |
 | Level profiles | **Not offered**: it would take away the whole level. The page explains this; Pemilik waits for the fix |
 
@@ -553,7 +553,7 @@ The curriculum version page gets a "Bagian yang disetujui" block ({count} dari {
 27. Rejecting data in use sets the urgent item for Pemilik; rejecting data not in use does not.
 28. "Tunggu perbaikan" closes the item, and the portion stays usable and `Ditolak`.
 29. "Hentikan pemakaian" needs a reason and makes only that portion unusable. It survives new content and a new approval; "Pakai lagi" ends it.
-30. Stopping an active calendar sets its package to `draft`; "Pakai lagi" makes it active. A package that was a draft stays a draft.
+30. Stopping an active calendar sets its package to `draft`; "Pakai lagi" makes it active when the content did not change since the stop, and leaves it a draft when it did. A package that was a draft stays a draft.
 31. Stopping a level profile is refused.
 32. "Buka lagi tinjauan" clears Tim Validasi's verdicts and keeps Pemilik's approval.
 
