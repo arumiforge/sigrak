@@ -201,6 +201,7 @@ test.group('Students | list', (group) => {
         gender: 'p',
         className: '4A',
         parentWhatsapp: MASKED,
+        status: 'placed',
       })
       assert.isNull(props.students.data[2].className)
       const text = pagePropsText(page.body())

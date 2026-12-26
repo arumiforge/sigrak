@@ -5,6 +5,7 @@ import { contactMessagesPrune } from '#jobs/contact_messages_prune'
 import { letterheadPrune } from '#jobs/letterhead_prune'
 import { whatsAppInvitationsPrune } from '#jobs/whatsapp_invitations_prune'
 import { schoolRoleEventsPrune } from '#jobs/school_role_events_prune'
+import { studentDataLogsPrune } from '#jobs/student_data_logs_prune'
 import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 import { settings } from '#configuration/settings'
 
@@ -89,6 +90,14 @@ export const scheduledTasks: ScheduledTask[] = [
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: schoolRoleEventsPrune.jobName,
+  },
+  {
+    // Old rows of the change log of pupil data, daily at 04:15 WIB (RS-91, D-696, app/students/log_retention.ts).
+    id: 'student-data-logs-prune',
+    pattern: '15 4 * * *',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: studentDataLogsPrune.jobName,
   },
   {
     // Scheduled setting changes (RS-73 part d, app/configuration/changes.ts).

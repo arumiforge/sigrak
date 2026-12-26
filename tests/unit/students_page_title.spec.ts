@@ -3,12 +3,17 @@ import { test } from '@japa/runner'
 import ts from 'typescript'
 
 /**
- * The tab title of a pupil's page is stored in "Terakhir dibuka", so it
- * is the same words for every pupil and never holds a name (D-694).
+ * The tab title of a page about a pupil stays in the browser's history,
+ * so it is the same words for every pupil and never holds a name (D-694).
  * `PageHeader` falls back to its `title`, the pupil's name, when
  * `headTitle` is missing.
  */
-const PAGE = 'inertia/pages/students/show.tsx'
+const PAGES = [
+  'inertia/pages/students/show.tsx',
+  'inertia/pages/students/movements/index.tsx',
+  'inertia/pages/students/movements/show.tsx',
+  'inertia/pages/students/movements/form.tsx',
+]
 
 /** Every `<PageHeader>` and `<Head>` of a page that could put pupil data in the tab title. */
 function tabTitleProblems(code: string, messages: Record<string, unknown>): string[] {
@@ -67,13 +72,15 @@ function tabTitleProblems(code: string, messages: Record<string, unknown>): stri
   return problems
 }
 
-test.group('Students | tab title of the pupil page', () => {
-  test('it is fixed text, never the name of the pupil', ({ assert }) => {
-    const messages = {
-      students: JSON.parse(readFileSync('resources/lang/id/students.json', 'utf8')),
-    }
-    assert.deepEqual(tabTitleProblems(readFileSync(PAGE, 'utf8'), messages), [])
-  })
+test.group('Students | tab title of the pages about a pupil', () => {
+  test('{$self} has fixed text, never the name of the pupil')
+    .with(PAGES)
+    .run(({ assert }, page) => {
+      const messages = {
+        students: JSON.parse(readFileSync('resources/lang/id/students.json', 'utf8')),
+      }
+      assert.deepEqual(tabTitleProblems(readFileSync(page, 'utf8'), messages), [])
+    })
 
   test('the check sees a missing title and one built from the pupil', ({ assert }) => {
     const messages = { page: { fixed: 'Detail murid', named: 'Murid {name}' } }

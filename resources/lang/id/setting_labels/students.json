@@ -11,6 +11,16 @@
         "label": "Batas baris impor data murid",
         "help": "Jumlah baris data murid paling banyak dalam satu berkas impor. Nilai sekolah diatur oleh Tim SIGRAK."
       }
+    },
+    "retention": {
+      "left_years": {
+        "label": "Lama data murid yang keluar disimpan",
+        "help": "Dalam tahun, dihitung dari hari terakhir murid di sekolah. Setelah itu data murid boleh dihapus, tetapi tidak terhapus sendiri."
+      },
+      "log_years": {
+        "label": "Lama catatan perubahan data murid disimpan",
+        "help": "Dalam tahun, paling sedikit 1. Catatan yang lebih lama terhapus sendiri setiap hari."
+      }
     }
   }
 }

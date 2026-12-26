@@ -13,6 +13,7 @@ import { cookieOf, signIn } from '#tests/accounts'
 import { createSchool, visit } from '#tests/helpers'
 import { pngImage } from '#tests/documents'
 import { asSchool, createMember } from '#tests/tenancy'
+import { prepareMovement } from '../../../app/students/movements.js'
 import TimetableDraft from '../../../app/timetable/models/timetable_draft.js'
 import { createClass, createYear, useCurriculum } from '../school_year/fixtures.js'
 
@@ -43,7 +44,11 @@ const SCHOOL_OWNED: Record<string, (world: World) => string> = {
   helpRequest: (world) => world.ids.helpRequest,
   sha256: (world) => world.ids.letterhead,
   student: (world) => world.ids.student,
+  movement: (world) => world.ids.movement,
 }
+
+/** Routes whose page opens only with a query. */
+const QUERY: Record<string, string> = { 'app.students.movements.create': '?jenis=masuk' }
 
 /** App routes with parameters that do not name a school-owned record. */
 const NOT_SCHOOL_OWNED: Record<string, string> = {
@@ -118,6 +123,21 @@ async function createWorld(name: string): Promise<World> {
   const student = await asSchool(school, () =>
     Student.create({ name: `Pesan rahasia ${name}`, gender: 'p' })
   )
+  // Another pupil's draft: `student` has none open, so its new draft's form opens.
+  const drafted = await asSchool(school, () =>
+    Student.create({ name: `Pesan rahasia ${name}`, gender: 'l' })
+  )
+  const movement = await asSchool(
+    school,
+    () =>
+      prepareMovement(drafted.publicId, {
+        kind: 'delete',
+        reason: 'never_placed',
+        note: `Pesan rahasia ${name}`,
+        submit: false,
+      }),
+    user.id
+  )
   const help = await sendHelpRequest(
     user,
     {
@@ -141,12 +161,14 @@ async function createWorld(name: string): Promise<World> {
       draft: draft.publicId,
       helpRequest: help.publicId,
       student: student.publicId,
+      movement: movement.publicId,
     },
   }
 }
 
-function pathFor(pattern: string, world: World) {
-  return pattern.replace(PARAM, (_match, param: string) => SCHOOL_OWNED[param](world))
+function pathFor(route: { name: string; pattern: string }, world: World) {
+  const path = route.pattern.replace(PARAM, (_match, param: string) => SCHOOL_OWNED[param](world))
+  return `${path}${QUERY[route.name] ?? ''}`
 }
 
 test.group('Tenancy | route sweep over app.', (group) => {
@@ -183,14 +205,14 @@ test.group('Tenancy | route sweep over app.', (group) => {
     assert.isAbove(routes.length, 0)
 
     for (const route of routes) {
-      const own = await visit(client, 'app', pathFor(route.pattern, a), cookieOf(session))
+      const own = await visit(client, 'app', pathFor(route, a), cookieOf(session))
       assert.equal(own.status(), 200, `${route.name}: own record should open (control)`)
 
-      const other = await visit(client, 'app', pathFor(route.pattern, b), cookieOf(session))
+      const other = await visit(client, 'app', pathFor(route, b), cookieOf(session))
       assert.include(
         [403, 404],
         other.status(),
-        `${route.name} ${pathFor(route.pattern, b)}: school B's record answered ${other.status()}`
+        `${route.name} ${pathFor(route, b)}: school B's record answered ${other.status()}`
       )
       assert.notInclude(other.text(), 'Pesan rahasia SD Sapu B', route.name)
     }

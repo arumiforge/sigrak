@@ -56,10 +56,23 @@ const IGNORED_PATHS = [
   '/konfirmasi-email',
 ]
 
+/**
+ * Below `/murid`, only the pages about no one pupil are kept (D-694): any
+ * other address there names a pupil or a draft about one. The browser
+ * leaves them out too (`namesPupil` in
+ * inertia/components/command/palette_logic.ts).
+ */
+const PUPIL_PAGES_KEPT = ['/murid', '/murid/impor', '/murid/draf']
+
+function namesPupil(path: string) {
+  return path.startsWith('/murid/') && !PUPIL_PAGES_KEPT.includes(path.replace(/\/+$/, ''))
+}
+
 export function ignoredPath(href: string) {
   const path = href.split('?')[0]
   return (
     path.startsWith('/__') ||
+    namesPupil(path) ||
     IGNORED_PATHS.some((ignored) => path === ignored || path.startsWith(`${ignored}/`))
   )
 }

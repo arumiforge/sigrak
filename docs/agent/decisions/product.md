@@ -1813,3 +1813,20 @@ Accepted · 2026-12-24 · RS-92 part b2 · owner's choice (conversation 2026-12-
 - **Content:** a row says who, what and when; it never holds the password, the link or the WhatsApp number. Operator and principal read the same rows on Log pengaturan, which never shows whether the principal has read them.
 - **Deleting (developer's design):** neither the app role nor the staff role may delete these rows. The job calls one database function that takes no arguments and deletes only rows older than 30 days. The period is therefore fixed in the database, not a panel setting: a setting would let anyone who can change it empty the log early.
 Reason: an account can be reset before it receives a role with access to pupil data, so listing only Guru BK resets left a gap; a short, fixed period keeps personal data no longer than the principal needs it (UU PDP).
+
+### D-695 — Pupil drafts now: entering, leaving, moving class and "Salah input"; the principal sets them
+Accepted · 2026-12-26 · RS-91 part c1 · owner's choice (interview 2026-12-26) · refines D-304, D-614
+- **Kinds now:** entering (also a pupil who left before), leaving, and moving class. Naik, tinggal and lulus stay with P5-08; the letters of mutasi stay with P5-09. Both use the same draft table.
+- **Who:** the operator makes, edits, submits and deletes a draft; the principal presses *Tetapkan* or returns the draft with a note, and the operator then corrects and submits it again or deletes it. Two people are always involved: an account that submitted a draft cannot set it, also after switching role. A school where one account holds both roles needs a second operator account.
+- **An entry that has not started** (a pupil set to enter on a later day who does not come) is cancelled with a leaving draft too; the older history stays. The Excel import (D-687) gives such a pupil no class (`left_school`), and neither one whose approved entry starts later.
+- **"Salah input"** on the pupil page is such a draft too and waits for the principal.
+- **A new pupil** is imported first without a class, then gets an entering draft. A form for one new pupil, and correcting or clearing the fields other than NISN and NIS (D-686), come with RS-91 part c2.
+Reason: one rule for every change that moves a pupil on or off the rolls, checked by a second person.
+
+### D-696 — Retention of pupil data and of its change log; permanent deletion
+Accepted · 2026-12-26 · RS-91 part c1 · owner's choice (interview 2026-12-26) · UU PDP, keeps D-318
+- **Left pupils** are kept 5 years from their last day, a setting per school. After that the pupil appears under "Boleh dihapus"; nothing is deleted by itself, so the floors of D-318 (graduation data, Buku Induk) hold.
+- **Earlier deletion** is allowed for a pupil whose enrolments were all cancelled as "Salah input", a pupil who left and whose parent asks for it, and a pupil who never had a class. A parent's request does not cover a pupil who ever graduated, also after entering again: that record waits for the retention period.
+- **Who:** the operator proposes with one of these reasons, the principal approves; the two are different accounts (D-695).
+- **Change log:** a `student_data_logs` row is deleted 2 years after it was written, by a daily job, and earlier with the pupil's record. The period is a global setting, never below 1 year. The row that records a deletion holds no personal data and stays.
+Reason: UU PDP asks for a stated period, while a person, not a timer, decides over school records; the log holds old values of sensitive fields, so it lives shorter than the record.

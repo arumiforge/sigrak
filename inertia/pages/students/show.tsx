@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useForm } from '@inertiajs/react'
+import { Link, useForm } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -7,12 +7,20 @@ import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { Section } from '~/components/section'
 import { TextField } from '~/components/text_field'
-import { Alert, AlertDescription } from '~/components/ui/alert'
+import { Alert, AlertActions, AlertDescription, AlertTitle } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
 import { sharedElementName } from '~/lib/motion'
 import { cn } from '~/lib/utils'
+import {
+  draftPath,
+  kindIcon,
+  newDraftPath,
+  type Kind,
+  type MovementReason,
+  type Status,
+} from '~/components/students/movement'
 
 type Student = {
   publicId: string
@@ -44,14 +52,32 @@ type Props = {
   /** Newest first; a Wali kelas gets only their own classes. */
   enrollments: Enrollment[]
   canCorrectNumbers: boolean
+  status: 'placed' | 'unplaced' | 'left' | 'wrong_input'
+  /** The last day of a pupil who left. */
+  leftOn: string | null
+  openMovement: { publicId: string; kind: Kind; status: Status } | null
+  /** The drafts the operator may start now; empty while one is open. */
+  allowedKinds: Kind[]
+  /** Why the record may be deleted now. */
+  deleteReasons: MovementReason[]
 }
 
 /**
  * /murid/{student} (RS-91, D-694): one pupil's identity, parent and
  * classes. The operator corrects NISN and NIS here, since the import
- * refuses a number that differs from the stored one (D-686).
+ * refuses a number that differs from the stored one (D-686), and starts
+ * the drafts about the pupil (D-695).
  */
-export default function StudentPage({ student, enrollments, canCorrectNumbers }: Props) {
+export default function StudentPage({
+  student,
+  enrollments,
+  canCorrectNumbers,
+  status,
+  leftOn,
+  openMovement,
+  allowedKinds,
+  deleteReasons,
+}: Props) {
   const t = useT()
   const [open, setOpen] = useState(false)
   // Every opening starts from the stored numbers, without old errors.
@@ -74,9 +100,14 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
         description={
           student.className
             ? t('students.detail.in_class', { name: student.className })
-            : t('students.fields.no_class')
+            : leftOn
+              ? t('students.detail.left_on', { date: formatDate(leftOn) })
+              : status === 'wrong_input'
+                ? t('students.detail.wrong_input_note')
+                : undefined
         }
         back={{ href: '/murid', label: t('nav.students') }}
+        meta={status !== 'placed' && <StatusChip>{t(`students.statuses.${status}`)}</StatusChip>}
         actions={
           canCorrectNumbers && (
             <Button
@@ -95,6 +126,8 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
           )
         }
       />
+
+      {openMovement && <OpenDraft movement={openMovement} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <Section title={t('students.detail.identity')}>
@@ -181,12 +214,138 @@ export default function StudentPage({ student, enrollments, canCorrectNumbers }:
             </ol>
           )}
         </Section>
+
+        {allowedKinds.length > 0 && (
+          <Changes
+            pupil={student.publicId}
+            returning={status === 'left'}
+            kinds={allowedKinds}
+            deleteReasons={deleteReasons}
+          />
+        )}
       </div>
 
       {canCorrectNumbers && (
         <NumbersDialog key={opening} open={open} student={student} onClose={() => setOpen(false)} />
       )}
     </>
+  )
+}
+
+/** The draft that waits for this pupil; no other can start before it is set or removed. */
+function OpenDraft({ movement }: { movement: NonNullable<Props['openMovement']> }) {
+  const t = useT()
+  const { kind, status, publicId } = movement
+  return (
+    <Alert
+      variant={status === 'returned' ? 'warning' : 'info'}
+      className="mb-4"
+      data-testid="open-draft"
+    >
+      <AlertTitle>
+        {t('students.detail.open_draft.title', { kind: t(`students.movements.kinds.${kind}`) })}
+      </AlertTitle>
+      <AlertDescription>
+        <p>{t(`students.detail.open_draft.${status}`)}</p>
+      </AlertDescription>
+      <AlertActions>
+        <Button asChild variant="outline" size="sm">
+          <Link href={draftPath(publicId)}>{t('students.detail.open_draft.open')}</Link>
+        </Button>
+      </AlertActions>
+    </Alert>
+  )
+}
+
+/**
+ * The drafts the operator may start (D-695), all in one place: entering,
+ * leaving and moving first, what undoes or deletes data apart below.
+ */
+function Changes({
+  pupil,
+  returning,
+  kinds,
+  deleteReasons,
+}: {
+  pupil: string
+  /** The pupil left before, so entering means coming back. */
+  returning: boolean
+  kinds: Kind[]
+  deleteReasons: MovementReason[]
+}) {
+  const t = useT()
+  const fixesId = useId()
+  const text = (kind: Kind) => {
+    const key = kind === 'enter' && returning ? 'enter_again' : kind
+    return {
+      title: t(`students.detail.changes.${key}`),
+      hint: t(`students.detail.changes.${key}_hint`, {
+        reasons: deleteReasons
+          .map((reason) => t(`students.movements.reasons.${reason}`).toLocaleLowerCase('id'))
+          .join(', '),
+      }),
+    }
+  }
+  const moves = kinds.filter((kind) => kind !== 'wrong_input' && kind !== 'delete')
+  const fixes = kinds.filter((kind) => kind === 'wrong_input' || kind === 'delete')
+
+  return (
+    <Section
+      title={t('students.detail.changes.title')}
+      description={t('students.detail.changes.intro')}
+      className="lg:col-span-2"
+    >
+      <div className="space-y-6" data-testid="pupil-changes">
+        {moves.length > 0 && (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {moves.map((kind) => (
+              <li key={kind}>
+                <Link
+                  href={newDraftPath(pupil, kind)}
+                  className="flex h-full items-center gap-3 rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-accent"
+                  data-testid={`change-${kind}`}
+                >
+                  <Icon name={kindIcon[kind]} className="text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{text(kind).title}</span>
+                    <span className="block text-sm text-muted-foreground">{text(kind).hint}</span>
+                  </span>
+                  <Icon name="chevron-right" size={18} className="text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {fixes.length > 0 && (
+          <div className={cn(moves.length > 0 && 'border-t pt-4')}>
+            <h3 id={fixesId} className="font-semibold">
+              {t('students.detail.changes.fix_title')}
+            </h3>
+            <ul aria-labelledby={fixesId} className="mt-1 divide-y">
+              {fixes.map((kind) => (
+                <li
+                  key={kind}
+                  className="flex flex-col gap-2 py-3 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                >
+                  <p className="text-sm text-muted-foreground">{text(kind).hint}</p>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant={kind === 'delete' ? 'destructive-outline' : 'outline'}
+                    className="max-sm:w-full"
+                  >
+                    <Link href={newDraftPath(pupil, kind)} data-testid={`change-${kind}`}>
+                      <Icon name={kindIcon[kind]} />
+                      {text(kind).title}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Section>
   )
 }
 

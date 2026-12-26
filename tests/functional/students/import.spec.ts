@@ -19,7 +19,8 @@ import type School from '#models/school'
 import Student from '#models/student'
 import { cookieOf, inertiaPage, type Session } from '#tests/accounts'
 import { createSchool, visit } from '#tests/helpers'
-import { asSchool } from '#tests/tenancy'
+import { asSchool, createMember } from '#tests/tenancy'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { today } from '../../../app/school_year/academic_years.js'
 import { deleteClass } from '../../../app/school_year/classes.js'
 import { SchoolYearRuleError } from '../../../app/school_year/errors.js'
@@ -27,6 +28,7 @@ import type AcademicYear from '../../../app/school_year/models/academic_year.js'
 import type SchoolClass from '../../../app/school_year/models/school_class.js'
 import { endEnrollment, enrol } from '../../../app/students/enrollments.js'
 import { StudentRuleError, studentDbError } from '../../../app/students/errors.js'
+import { applyMovement, prepareMovement } from '../../../app/students/movements.js'
 import { createClass, createYear, signInAs } from '../school_year/fixtures.js'
 
 /**
@@ -661,6 +663,8 @@ test.group('Students | import', (group) => {
       ofReason(report, 'left_school')[0].message,
       t('students.import.reasons.left_school')
     )
+    // The way back in is the entering draft on the pupil's page (D-695).
+    assert.include(t('students.import.reasons.left_school'), 'draf masuk')
     assert.deepInclude(ofReason(report, 'class_differs')[0], { row: 4, kind: 'warning' })
     assert.deepEqual(
       ofReason(report, 'nisn_differs').map((issue) => [issue.row, issue.column]),
@@ -716,6 +720,208 @@ test.group('Students | import', (group) => {
     assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 2, wrong: 0, placed: 0 })
     assert.deepEqual(await enrolledClass(target, hana), [earlier.id])
     assert.deepEqual(await enrolledClass(target, imam), [classB.id])
+  })
+
+  test('a pupil who left before the first day is not placed; entering again undoes that', async ({
+    client,
+    assert,
+  }) => {
+    // The planned start lies in next year, so the season does not matter.
+    const { school: target, year } = await school()
+    const previous = await createYear(target, startYear() - 1)
+    const next = await createYear(target, startYear() + 1)
+    const operator = await signInAs(client, target)
+    const { user: principal } = await createMember(target, 'principal')
+    const classA = await createClass(target, year, { name: '4A' })
+    const earlier = await createClass(target, previous, { name: '3A' })
+    const later = await createClass(target, next, { name: '5A', grade: 5 })
+
+    const names = ['Baru', 'Naik', 'Kembali', 'Keliru'] as const
+    const nisnOf = (name: (typeof names)[number]) => `009999999${names.indexOf(name)}`
+    const added = new Map<string, Student>()
+    for (const name of names) {
+      const student = await addPupil(target, { name, nisn: nisnOf(name) })
+      added.set(name, student)
+      await asSchool(target, async () => {
+        if (name === 'Naik') {
+          await enrol({ studentId: student.id, classId: earlier.id, startedOn: previous.startsOn })
+          await endEnrollment({
+            studentId: student.id,
+            endedOn: previous.endsOn,
+            reason: 'promoted',
+          })
+        }
+        await enrol({ studentId: student.id, classId: later.id, startedOn: next.startsOn })
+      })
+    }
+    // In a closed year Naik's old enrolment stays "promoted"; only the plan is cancelled.
+    await db
+      .connection('owner')
+      .from('academic_years')
+      .where('id', previous.id)
+      .update({ closed_at: new Date() })
+    const decide = async (name: string, input: Parameters<typeof prepareMovement>[1]) => {
+      const { publicId } = added.get(name)!
+      const draft = await asSchool(target, () => prepareMovement(publicId, input), operator.userId)
+      await asSchool(target, () => applyMovement(draft.publicId, draft.revision), principal.id)
+    }
+    for (const name of ['Baru', 'Naik', 'Kembali']) {
+      await decide(name, { kind: 'leave', reason: 'left', submit: true })
+    }
+    await decide('Kembali', {
+      kind: 'enter',
+      class: classA.publicId,
+      effectiveOn: today(),
+      submit: true,
+    })
+    await decide('Keliru', { kind: 'wrong_input', submit: true })
+
+    const rows = names.map(
+      (name) => [name, nisnOf(name), null, 'Laki-laki', null, null, null, null, null, '4A'] as Row
+    )
+    for (const run of [preview, save]) {
+      const report = await run(client, operator, rows)
+      assert.deepEqual(
+        report.issues.map((issue) => [issue.row, issue.column, issue.reason, issue.kind]),
+        [
+          [2, 'Kelas', 'left_school', 'warning'],
+          [3, 'Kelas', 'left_school', 'warning'],
+        ]
+      )
+      // Only the pupil of "Salah input" is placed, as before.
+      assert.deepEqual(report.counts, { add: 0, update: 1, unchanged: 3, wrong: 0, placed: 1 })
+    }
+    const placed = async (name: string) => enrolledClass(target, added.get(name)!)
+    assert.deepEqual(await placed('Baru'), [])
+    assert.deepEqual(await placed('Naik'), [earlier.id])
+    assert.deepEqual(await placed('Kembali'), [classA.id])
+    assert.deepEqual(await placed('Keliru'), [classA.id])
+  })
+
+  test('a pupil who comes back next year is not placed earlier; one promoted ahead still is', async ({
+    client,
+    assert,
+  }) => {
+    const { school: target, year } = await school()
+    const previous = await createYear(target, startYear() - 1)
+    const next = await createYear(target, startYear() + 1)
+    const operator = await signInAs(client, target)
+    const { user: principal } = await createMember(target, 'principal')
+    const classA = await createClass(target, year, { name: '4A' })
+    const earlier = await createClass(target, previous, { name: '3A' })
+    const later = await createClass(target, next, { name: '5A', grade: 5 })
+
+    /** How last year ended, and whether a draft or the service writes next year's class. */
+    const cases = [
+      { name: 'Keluar', ended: 'left', draft: true },
+      { name: 'Langsung', ended: 'transferred_out', draft: false },
+      { name: 'Pertama', ended: null, draft: true },
+      { name: 'Naik', ended: 'promoted', draft: false },
+    ] as const
+    const added = new Map<string, Student>()
+    for (const [index, { name, ended, draft }] of cases.entries()) {
+      const student = await addPupil(target, { name, nisn: `008888888${index}` })
+      added.set(name, student)
+      const studentId = student.id
+      await asSchool(target, async () => {
+        if (!ended) return
+        await enrol({ studentId, classId: earlier.id, startedOn: previous.startsOn })
+        await endEnrollment({ studentId, endedOn: previous.endsOn, reason: ended })
+      })
+      if (!draft) {
+        await asSchool(target, () =>
+          enrol({ studentId, classId: later.id, startedOn: next.startsOn })
+        )
+        continue
+      }
+      const entering = await asSchool(
+        target,
+        () =>
+          prepareMovement(student.publicId, {
+            kind: 'enter',
+            class: later.publicId,
+            effectiveOn: next.startsOn,
+            submit: true,
+          }),
+        operator.userId
+      )
+      await asSchool(target, () => applyMovement(entering.publicId, 1), principal.id)
+    }
+
+    const rows = [...added.values()].map(
+      ({ name, nisn }) => [name, nisn, null, 'Laki-laki', null, null, null, null, null, '4A'] as Row
+    )
+    for (const run of [preview, save]) {
+      const report = await run(client, operator, rows)
+      assert.deepEqual(
+        report.issues.map((issue) => [issue.row, issue.column, issue.reason, issue.kind]),
+        [2, 3, 4].map((row) => [row, 'Kelas', 'left_school', 'warning'])
+      )
+      assert.deepEqual(report.counts, { add: 0, update: 1, unchanged: 3, wrong: 0, placed: 1 })
+    }
+    const placed = async (name: string) => enrolledClass(target, added.get(name)!)
+    assert.deepEqual(await placed('Keluar'), [earlier.id, later.id])
+    assert.deepEqual(await placed('Langsung'), [earlier.id, later.id])
+    assert.deepEqual(await placed('Pertama'), [later.id])
+    assert.sameMembers(await placed('Naik'), [earlier.id, later.id, classA.id])
+  })
+
+  test('a leaving applied while the import saves is not overrun', async ({ client, assert }) => {
+    const { school: target, year } = await school()
+    const next = await createYear(target, startYear() + 1)
+    const operator = await signInAs(client, target)
+    const { user: principal } = await createMember(target, 'principal')
+    await createClass(target, year, { name: '4A' })
+    const later = await createClass(target, next, { name: '5A', grade: 5 })
+    const lala = await addPupil(target, { name: 'Lala', nisn: '0077777771' })
+    await asSchool(target, () =>
+      enrol({ studentId: lala.id, classId: later.id, startedOn: next.startsOn })
+    )
+    const row: Row = ['Lala', '0077777771', null, 'Laki-laki', ...Array<null>(5).fill(null), '4A']
+    // Before the leaving the import would place the pupil.
+    const before = await preview(client, operator, [row])
+    assert.equal(before.counts.placed, 1)
+    assert.deepEqual(before.issues, [])
+    const draft = await asSchool(
+      target,
+      () => prepareMovement(lala.publicId, { kind: 'leave', reason: 'left', submit: true }),
+      operator.userId
+    )
+
+    // *Tetapkan* stays uncommitted until the import, its rows checked, waits for the pupil.
+    const applied = Promise.withResolvers<void>()
+    const released = Promise.withResolvers<void>()
+    const deciding = asSchool(
+      target,
+      () =>
+        tenantTransaction(async () => {
+          await applyMovement(draft.publicId, draft.revision)
+          applied.resolve()
+          await released.promise
+        }),
+      principal.id
+    )
+    await Promise.race([applied.promise, deciding])
+    const saving = save(client, operator, [row])
+    let waiting = 0
+    for (let tries = 0; tries < 250 && waiting === 0; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      const result = await db.connection('owner').rawQuery(
+        `SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`
+      )
+      waiting = result.rows[0].waiting
+    }
+    released.resolve()
+    const [report] = await Promise.all([saving, deciding])
+    assert.equal(waiting, 1)
+
+    assert.deepEqual(
+      report.issues.map((issue) => [issue.row, issue.column, issue.reason, issue.kind]),
+      [[2, 'Kelas', 'left_school', 'warning']]
+    )
+    assert.deepEqual(report.counts, { add: 0, update: 0, unchanged: 1, wrong: 0, placed: 0 })
+    assert.deepEqual(await enrolledClass(target, lala), [])
   })
 })
 

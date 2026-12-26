@@ -129,9 +129,21 @@ export function cleanSearch(search: string, pathname: string): string {
 }
 
 /**
+ * Below `/murid`, only the pages about no one pupil are kept (D-694): any
+ * other address there names a pupil or a draft about one, so it is never
+ * sent. The server refuses the same ones (`namesPupil` in
+ * app/palette/validators.ts).
+ */
+const PUPIL_PAGES_KEPT = ['/murid', '/murid/impor', '/murid/draf']
+
+export function namesPupil(pathname: string): boolean {
+  return pathname.startsWith('/murid/') && !PUPIL_PAGES_KEPT.includes(pathname.replace(/\/+$/, ''))
+}
+
+/**
  * The entry POSTed to `/terakhir-dibuka` for a page visit (D-506), or
- * null when the visit is not worth keeping: an error page, a page
- * without its own title, or the same address as the last entry. The
+ * null when the visit is not kept: an error page, a page without its own
+ * title, a page about one pupil, or the same address as the last entry. The
  * icon is the one of the menu item the page belongs to; `kind` is
  * "page" for a menu page itself and "record" for anything below it.
  */
@@ -146,7 +158,7 @@ export function buildRecentEntry(
   items: readonly NavItem[],
   isActive: (item: NavItem, url: string) => boolean
 ): RecentEntry | null {
-  if (visit.component.startsWith('errors/')) return null
+  if (visit.component.startsWith('errors/') || namesPupil(visit.pathname)) return null
   const title = titleFromDocument(visit.documentTitle)
   if (!title) return null
   const href = `${visit.pathname}${cleanSearch(visit.search, visit.pathname)}`

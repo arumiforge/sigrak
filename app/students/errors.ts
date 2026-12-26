@@ -7,7 +7,9 @@
  *
  * A reason mapped from a database error (`overlap`,
  * `outside_school_year`, `ends_before_start`, `class_has_enrollments`,
- * `nisn_taken`, `nis_taken`) arrives after PostgreSQL aborted the
+ * `nisn_taken`, `nis_taken`, and for drafts `movement_open`,
+ * `movement_applied`, `own_draft`, `class_in_movement`, `class_not_found`)
+ * may arrive after PostgreSQL aborted the
  * transaction: let it roll back, do not continue in it.
  */
 export type StudentRuleReason =
@@ -33,6 +35,8 @@ export type StudentRuleReason =
   | 'leaving_in_future'
   /** Leaving while a later enrolment of the pupil still stands. */
   | 'later_enrollment'
+  /** A leaving before the first day: an enrolment it would cancel has started since (D-697). */
+  | 'already_started'
   /** `moved_class` is written by moving class, not by ending. */
   | 'use_move_class'
   /** The pupil has no uncancelled enrolment to cancel. */
@@ -43,6 +47,38 @@ export type StudentRuleReason =
   | 'custom_columns_full'
   /** A class still has enrolments, so it cannot be deleted (`enrollments_class_school_foreign`). */
   | 'class_has_enrollments'
+  /** The pupil already left the school, so cannot leave again. */
+  | 'already_left'
+  /** Entering a pupil who is on the roll. */
+  | 'already_placed'
+  /** The class of a draft does not exist in this school (any more) (`student_movements_class_school_foreign`). */
+  | 'class_not_found'
+  /** A draft names the class, so it cannot be deleted (`student_movements_class_school_foreign`). */
+  | 'class_in_movement'
+  /** A draft without the class its kind needs. */
+  | 'class_required'
+  /** A draft without the date its kind needs. */
+  | 'date_required'
+  /** A leaving or deleting draft without a (known) reason. */
+  | 'reason_required'
+  /** The chosen reason to delete does not hold for the pupil (any more) (D-696). */
+  | 'delete_not_allowed'
+  /** Returning a draft without a note. */
+  | 'note_required'
+  /** A note over the longest length. */
+  | 'note_too_long'
+  /** A new draft of a kind that does not fit the pupil now, or of no known kind. */
+  | 'movement_not_possible'
+  /** The pupil already has a draft that is not applied (`student_movements_one_open_per_student`). */
+  | 'movement_open'
+  /** The draft is applied and final (`student_movements_applied_final`). */
+  | 'movement_applied'
+  /** The draft changed after the page was opened (its `revision` is another one). */
+  | 'movement_changed'
+  /** Applying or returning a draft that does not wait for the principal. */
+  | 'movement_not_submitted'
+  /** The account that submitted a draft cannot apply it (`student_movements_two_people_check`, D-695). */
+  | 'own_draft'
   /** Another pupil of the school has this NISN (`students_school_nisn_unique`). */
   | 'nisn_taken'
   /** Another pupil of the school has this NIS, ignoring letter case (`students_school_nis_unique`). */
@@ -61,27 +97,35 @@ export class StudentRuleError extends Error {
   }
 }
 
-/** The PostgreSQL error codes and constraint names the enrolment writes map. */
-const DB_REASONS: Record<
-  string,
-  { code: string; reason: StudentRuleReason; field: string | null }
-> = {
-  enrollments_no_overlap: { code: '23P01', reason: 'overlap', field: 'startedOn' },
+interface MappedReason {
+  reason: StudentRuleReason
+  field: string | null
+}
+
+/** What the enrolment, pupil and draft writes map: constraint name, then PostgreSQL error code. */
+const DB_REASONS: Record<string, Record<string, MappedReason>> = {
+  enrollments_no_overlap: { '23P01': { reason: 'overlap', field: 'startedOn' } },
   enrollments_school_year_check: {
-    code: '23514',
-    reason: 'outside_school_year',
-    field: 'startedOn',
+    '23514': { reason: 'outside_school_year', field: 'startedOn' },
   },
-  enrollments_dates_check: { code: '23514', reason: 'ends_before_start', field: 'endedOn' },
+  enrollments_dates_check: { '23514': { reason: 'ends_before_start', field: 'endedOn' } },
   // Deleting a class (or a year with its classes) that still has enrolments: ON DELETE RESTRICT.
   enrollments_class_school_foreign: {
-    code: '23001',
-    reason: 'class_has_enrollments',
-    field: null,
+    '23001': { reason: 'class_has_enrollments', field: null },
   },
   // A pupil write that clashes with another pupil of the school (D-687).
-  students_school_nisn_unique: { code: '23505', reason: 'nisn_taken', field: 'nisn' },
-  students_school_nis_unique: { code: '23505', reason: 'nis_taken', field: 'nis' },
+  students_school_nisn_unique: { '23505': { reason: 'nisn_taken', field: 'nisn' } },
+  students_school_nis_unique: { '23505': { reason: 'nis_taken', field: 'nis' } },
+  // Drafts (D-697).
+  student_movements_one_open_per_student: { '23505': { reason: 'movement_open', field: null } },
+  student_movements_class_school_foreign: {
+    // Deleting a class a draft names: ON DELETE RESTRICT.
+    '23001': { reason: 'class_in_movement', field: null },
+    // Saving a draft for a class deleted meanwhile.
+    '23503': { reason: 'class_not_found', field: 'classId' },
+  },
+  student_movements_applied_final: { '23514': { reason: 'movement_applied', field: null } },
+  student_movements_two_people_check: { '23514': { reason: 'own_draft', field: null } },
 }
 
 /**
@@ -106,8 +150,8 @@ function withoutDetail(error: unknown): unknown {
  */
 export function enrollmentDbError(error: unknown): unknown {
   const { code, constraint } = (error ?? {}) as { code?: string; constraint?: string }
-  const mapped = constraint ? DB_REASONS[constraint] : undefined
-  if (mapped && mapped.code === code) return new StudentRuleError(mapped.reason, mapped.field)
+  const mapped = constraint && code ? DB_REASONS[constraint]?.[code] : undefined
+  if (mapped) return new StudentRuleError(mapped.reason, mapped.field)
   return withoutDetail(error)
 }
 

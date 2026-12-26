@@ -353,6 +353,15 @@ export type ScannedRoutes = {
     'app.students.export': { paramsTuple?: []; params?: {} }
     'app.students.show': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
     'app.students.numbers': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.index': { paramsTuple?: []; params?: {} }
+    'app.students.movements.show': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.create': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.edit': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.store': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.update': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.destroy': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.apply': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.return': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -533,6 +542,10 @@ export type ScannedRoutes = {
     'app.students.index': { paramsTuple?: []; params?: {} }
     'app.students.export': { paramsTuple?: []; params?: {} }
     'app.students.show': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.index': { paramsTuple?: []; params?: {} }
+    'app.students.movements.show': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.create': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.edit': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -701,6 +714,10 @@ export type ScannedRoutes = {
     'app.students.index': { paramsTuple?: []; params?: {} }
     'app.students.export': { paramsTuple?: []; params?: {} }
     'app.students.show': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.index': { paramsTuple?: []; params?: {} }
+    'app.students.movements.show': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.create': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.edit': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -958,6 +975,11 @@ export type ScannedRoutes = {
     'app.student_import.preview': { paramsTuple?: []; params?: {} }
     'app.student_import.store': { paramsTuple?: []; params?: {} }
     'app.students.numbers': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.store': { paramsTuple: [ParamValue]; params: {'student': ParamValue} }
+    'app.students.movements.update': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.destroy': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.apply': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
+    'app.students.movements.return': { paramsTuple: [ParamValue]; params: {'movement': ParamValue} }
     'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.recent_items.store': { paramsTuple?: []; params?: {} }
     'app.recent_items.clear': { paramsTuple?: []; params?: {} }

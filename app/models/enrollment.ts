@@ -3,6 +3,7 @@ import { compose } from '@adonisjs/core/helpers'
 import { belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Student from '#models/student'
+import StudentMovement from '#models/student_movement'
 import User from '#models/user'
 import { withPublicId } from '#models/mixins/with_public_id'
 import { withSchoolScope } from '#tenancy/with_school_scope'
@@ -38,6 +39,10 @@ export default class Enrollment extends compose(EnrollmentSchema, withPublicId, 
 
   @belongsTo(() => SchoolClass, { foreignKey: 'classId' })
   declare schoolClass: BelongsTo<typeof SchoolClass>
+
+  /** The draft whose *Tetapkan* wrote this enrolment, not the one that ended it (D-697). */
+  @belongsTo(() => StudentMovement, { foreignKey: 'movementId' })
+  declare movement: BelongsTo<typeof StudentMovement>
 
   @belongsTo(() => User, { foreignKey: 'cancelledBy' })
   declare canceller: BelongsTo<typeof User>

@@ -46,6 +46,7 @@ export const RLS_TABLES = [
   'student_custom_fields',
   'student_custom_values',
   'student_data_logs',
+  'student_movements',
   'student_photos',
   'students',
   'supervisor_assignments',

@@ -188,6 +188,45 @@ test.group('Palette | Terakhir dibuka', (group) => {
     assert.lengthOf(await allRows(), 0)
   })
 
+  test('of the pupil pages only those about no one pupil are kept (D-694)', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Murid')
+    const { user } = await createMember(school, 'operator')
+    const session = await signIn(client, 'app', user.email)
+    const id = '01890000-0000-7000-8000-000000000000'
+    const open = async (href: string) => {
+      const response = await postJsonXsrf(client, session, '/terakhir-dibuka', {
+        href,
+        title: 'Uji',
+        kind: 'record',
+      })
+      response.assertStatus(204)
+    }
+    for (const href of [
+      `/murid/${id}`,
+      `/murid/${id}/`,
+      `/murid/${id}?aksi=x`,
+      `/murid/${id}#kelas`,
+      `/murid/${id}/draf/buat?jenis=keluar`,
+      `/murid/draf/${id}`,
+      `/murid/draf/${id}/ubah`,
+      `/murid/${id.toUpperCase()}`,
+    ]) {
+      await open(href)
+    }
+    assert.lengthOf(await allRows(), 0)
+
+    const kept = ['/murid', '/murid?kelas=k1', '/murid/impor', '/murid/draf?status=ditetapkan']
+    for (const href of [...kept, '/murid-baru']) await open(href)
+    const rows = await allRows()
+    assert.deepEqual(
+      rows.map((row) => row.href),
+      [...kept, '/murid-baru']
+    )
+  })
+
   test('clearing empties only that list', async ({ client, assert }) => {
     const first = await createSchool('SD Satu')
     const second = await createSchool('SD Dua')
