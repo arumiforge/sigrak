@@ -51,7 +51,7 @@ Each part has its own session and PR. Custom-column values in the import come wi
 - Part c: D-686 sends clearing a value to the pupil page; b2 corrects only NISN and NIS, so the other fields still have no place to be cleared or corrected by hand.
 - Part c2: photo files go through `app/students/photos.ts`. Leaving calls its delete helper (D-613), deletion already does. `STUDENT_PHOTO_PURPOSE` is `evidence` for now; give photos their own purpose in `app/services/storage/purposes.ts` before the first upload. An upload takes `lockStudent` first, so it cannot run beside a deletion.
 - Part c2, from the c1 security review: the notes of an applied draft cannot be corrected or cleared by anyone (the trigger `student_movements_applied_final`), although they may hold more than they should and stay as long as the pupil. Allow emptying `note` and `return_note` only, with a log row, and record it in D-697.
-- Part c2, small: a saved draft can be submitted only through its form; a form whose draft changed meanwhile loses what was typed; an applied move loses its old class on the draft page once "Salah input" cancels the enrolment; a graduate's page does not say why deletion is not offered.
+- Part c2, small: the import's `left_school` text also meets a pupil whose approved entry starts later, who may never have left (give it its own text, e.g. `enters_later`); time an import that places 2,000 existing pupils (four short queries per placed pupil under lock) and check them in one step if it is slow; a saved draft can be submitted only through its form; a form whose draft changed meanwhile loses what was typed; an applied move loses its old class on the draft page once "Salah input" cancels the enrolment; a graduate's page does not say why deletion is not offered.
 - P5-08, from the c1 reviews: decide with the owner whether "Salah input" and a leaving on the last day may still replace a recorded graduation (today they may until the school year is closed, and the record can then be deleted early); the move form fills in a planned class's own first day, which is refused with `move_on_first_day`.
 - RS-94: `rollChanged({ studentId, from, to })` in `app/students/attendance_hook.ts` runs in the transaction of every enrolment write, the import's too, and does nothing yet. It is called when dates on the roll change, not when only an ending's reason does.
 - Deploy of c1: the app and its migrations go out together. `1766700000004` takes the table-level INSERT on `student_data_logs` from the app role, so an older release cannot import pupils or correct numbers; going back to it needs that grant again.
@@ -136,7 +136,7 @@ Two runs, one after the other, each under 150K tokens. The schema is fixed (`176
 - [x] Deletion per D-696 leaves no personal data of the pupil in any table; the log prune job
 - [x] Pupil pages left out of "Terakhir dibuka"
 - [x] The attendance hook, noted for RS-94
-- [ ] Every screen state; screenshots at 360 and 1280 px; `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
+- [x] Every screen state; screenshots at 360 and 1280 px; `pnpm test`, lint, typecheck and build pass; `qa` and `security` reports in the PR
 
 ## Part b1 plan (D-686, D-687)
 
