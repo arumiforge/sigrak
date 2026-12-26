@@ -25,7 +25,7 @@ export interface ValidatorStateInput {
   validatorApproved: boolean
   /** Someone holds the portion. The caller decides whether a hold still counts (§7.1). */
   held: boolean
-  /** Who prepared or imported the data (`makersOf`): their verdicts do not count (§6). */
+  /** Who prepared the data (`makersOf`): their verdicts do not count (§6). */
   makers: ReadonlySet<number>
 }
 

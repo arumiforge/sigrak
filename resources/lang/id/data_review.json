@@ -97,6 +97,9 @@
     "owner_approved": "Bagian ini disetujui sebagai Pemilik.",
     "stopped": "Pemakaian bagian ini dihentikan.",
     "resumed": "Penghentian dicabut. Bagian ini dipakai lagi selama sudah disetujui.",
+    "resumed_active": "Penghentian dicabut. Sekolah bisa memakai data ini lagi.",
+    "resumed_draft": "Penghentian dicabut, tetapi sekolah belum bisa memakai data ini. Kalender atau katalognya masih harus diimpor, lalu diaktifkan di halamannya.",
+    "resumed_waiting": "Penghentian dicabut. Sekolah bisa memakai data ini lagi setelah penghentian bagian lain dari paket yang sama juga dicabut.",
     "waiting_for_fix": "Bagian ini tetap dipakai sambil menunggu perbaikan.",
     "reopened": "Tinjauan dibuka lagi untuk Tim Validasi."
   },
@@ -105,7 +108,7 @@
     "not_holder": "Tekan Mulai tinjau sebelum memutuskan.",
     "not_held": "Bagian ini sedang tidak ditinjau siapa pun.",
     "content_changed": "Data ini berubah sejak Anda membukanya. Muat ulang halaman dan periksa lagi.",
-    "out_of_sync": "Data ini sedang diperbarui. Coba lagi beberapa menit lagi.",
+    "out_of_sync": "Data ini belum sama dengan berkas sumbernya. Tim SIGRAK harus menyelesaikan pembaruan datanya dulu.",
     "own_data": "Anda ikut menyiapkan data ini. Minta orang lain meninjaunya.",
     "checklist_incomplete": "Lengkapi daftar periksa sebelum menyetujui.",
     "remarks_required": "Tulis minimal satu catatan pada bagian yang bermasalah.",

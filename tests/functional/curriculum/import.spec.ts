@@ -1,4 +1,7 @@
+import { readFile, rename } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import { importCurriculum } from '../../../app/curriculum/import/curriculum_importer.js'
@@ -9,6 +12,7 @@ import { tempDir, topicFile, writeJson } from './fixtures.js'
 
 const subjectsFile = 'docs/data/curriculum/subjects.json'
 const cpGeneralFile = 'docs/data/curriculum/cp-umum-sd-bskap-046-2025.json'
+const miAllocationFile = 'docs/data/curriculum/mi-allocation-kma-1503-2025.json'
 
 async function count(table: string) {
   const row = await db.from(table).count('* as total').first()
@@ -295,6 +299,73 @@ test.group('Curriculum import', (group) => {
     assert.isTrue(report.mismatches.some((finding) => finding.kind === 'semester_jp_short'))
     const changed = await db.from('topics').where('code', 'SIGRAK-UJI-2026-R1-PP-K1-01').first()
     assert.equal(changed.title, 'Judul baru')
+  })
+
+  test('drops the record of a file that is gone, and asks for its other files again', async ({
+    assert,
+  }) => {
+    await importCurriculum({ files: [subjectsFile, cpGeneralFile] })
+    const directory = await tempDir('curriculum')
+    const [old, sibling, elsewhere] = [
+      await writeJson(directory, 'lama.json', topicFile()),
+      await writeJson(directory, 'lain.json', topicFile()),
+      await writeJson(directory, 'pindah.json', topicFile()),
+    ]
+    const first = await importCurriculum({ files: [old, sibling, elsewhere] })
+    assert.isNull(first.failed)
+    const filesOf = async () => {
+      const { meta } = await CurriculumVersion.findByOrFail('code', topicFile().version_code)
+      return Object.fromEntries(
+        Object.entries(meta.files!).map(([name, { sha256 }]) => [name, sha256])
+      )
+    }
+    const { [sibling]: hash } = await filesOf()
+
+    // One is renamed, one belongs to another version now.
+    await rename(old, join(directory, 'baru.json'))
+    await writeJson(directory, 'pindah.json', { ...topicFile(), version_code: 'SIGRAK-LAIN-R1' })
+    await importCurriculum({ files: [join(directory, 'baru.json')] })
+    const renamed = await filesOf()
+    assert.sameMembers(Object.keys(renamed), [join(directory, 'baru.json'), sibling])
+    // What the gone file wrote is unknown, so the sibling counts as not imported.
+    assert.equal(renamed[sibling], '')
+    await importCurriculum({ files: [sibling] })
+    const complete = await filesOf()
+    assert.equal(complete[sibling], hash)
+    assert.equal(complete[join(directory, 'baru.json')], renamed[join(directory, 'baru.json')])
+  })
+
+  test('notes on a JP version the rows its file no longer lists (D-229)', async ({ assert }) => {
+    const directory = await tempDir('curriculum')
+    const data = JSON.parse(await readFile(app.makePath(miAllocationFile), 'utf8'))
+    const run = async () => {
+      const path = await writeJson(directory, 'jp.json', data)
+      const { files, failed } = await importCurriculum({ files: [subjectsFile, path] })
+      assert.isNull(failed)
+      const { meta } = await CurriculumVersion.findByOrFail('code', data.version_code)
+      return { report: files[1], kept: meta.kept_allocations ?? 0 }
+    }
+    const first = await run()
+    assert.equal(first.kept, 0)
+    const total = await count('subject_allocations')
+
+    const rows = data.grades[0].subjects
+    const [removed] = rows.splice(
+      rows.findIndex((row: { key: string }) => row.key === 'fikih'),
+      1
+    )
+    const shorter = await run()
+    assert.isAbove(shorter.kept, 0)
+    assert.equal(shorter.kept, shorter.report.missing.length)
+    assert.equal(await count('subject_allocations'), total)
+    assert.isTrue(shorter.report.notes.some(({ kind }) => kind === 'kept_allocations'))
+    const again = await run()
+    assert.equal(again.kept, shorter.kept)
+    assert.equal(again.report.changes, 0)
+
+    rows.push(removed)
+    const complete = await run()
+    assert.equal(complete.kept, 0)
   })
 
   test('reports data mismatches without stopping; --strict writes nothing from that file', async ({

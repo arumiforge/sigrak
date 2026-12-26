@@ -11,10 +11,8 @@ import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transact
 import { DataReviewFilesError } from '../data_review/files.js'
 import { importedFiles, outOfSyncCount } from '../data_review/in_sync.js'
 import { openRejections } from '../data_review/in_use.js'
-import { importersOf, makersOf } from '../data_review/people.js'
 import { currentPortions, type PortionSet } from '../data_review/portions.js'
 import { lockUnitsOfVersion, startNewRoundForVersion } from '../data_review/rounds.js'
-import { withdrawVerdictsOf } from '../data_review/withdrawals.js'
 import CurriculumVersion, { type VersionMeta } from '../models/curriculum_version.js'
 import DataReviewUnit from '../models/data_review_unit.js'
 import { PolicyProfileResolver } from '../policy/policy_profile_resolver.js'
@@ -90,7 +88,7 @@ export function changedSinceSignOff(version: CurriculumVersion) {
   )
 }
 
-/** Whether `staff` imported into this version, so others must review its portions (D-339). */
+/** Whether `staff` imported into this version; an old sign-off of theirs does not stand (D-339). */
 export function isOwnImport(staff: StaffUser, version: CurriculumVersion) {
   return version.importedByIds.includes(staff.id)
 }
@@ -131,13 +129,15 @@ async function portionsOnDisk(root?: string): Promise<PortionSet | null> {
   }
 }
 
+/** Also false while the version holds JP rows its file no longer lists: the import keeps them (D-229), nobody reviews them. */
 async function matchesFiles(
   trx: TransactionClientContract,
-  versionCode: string,
+  version: CurriculumVersion,
   units: readonly DataReviewUnit[],
   set: PortionSet | null
 ) {
-  return set !== null && outOfSyncCount(versionCode, units, set, await importedFiles(trx)) === 0
+  if (set === null || version.meta.kept_allocations) return false
+  return outOfSyncCount(version.code, units, set, await importedFiles(trx)) === 0
 }
 
 const isUnpublished = (version: CurriculumVersion) =>
@@ -196,7 +196,7 @@ async function publishableOf(
   return staffReadTransaction(async (trx) => {
     const found: CurriculumVersion[] = []
     for (const { version, own } of approvedOf(await read(trx))) {
-      if (await matchesFiles(trx, version.code, own, set)) found.push(version)
+      if (await matchesFiles(trx, version, own, set)) found.push(version)
     }
     return found
   })
@@ -268,7 +268,7 @@ export async function publish(
     const portions = countPortions(units)
     const notApproved = approvalRefusal(version, portions)
     if (notApproved) throw new CurriculumReviewRefusedException(notApproved)
-    if (!(await matchesFiles(trx, version.code, units, set))) {
+    if (!(await matchesFiles(trx, version, units, set))) {
       throw new CurriculumReviewRefusedException('out_of_sync')
     }
 
@@ -362,53 +362,38 @@ function clearSignOff(version: CurriculumVersion) {
 }
 
 /**
- * Records who imported data into a version (`curriculum:import --by`),
- * so they cannot decide on its portions (D-339), and logs the import.
- * Verdicts they already gave in the current round no longer count.
- * Returns the keys of those portions. Runs as the database owner.
+ * Records who imported data into a version (`curriculum:import --by`)
+ * and logs the import. The next sync makes them a preparer of the
+ * portions whose content that import created or changed, also when it
+ * runs later or without `--by`; the other portions of the version and
+ * their approvals stay as they are (D-706). Runs as the database owner.
  */
 export async function recordImport(
   staff: StaffUser,
   versionCode: string,
   details: { file: string; changes: number }
-): Promise<string[]> {
-  return db.transaction(async (trx) => {
+) {
+  await db.transaction(async (trx) => {
     const version = await CurriculumVersion.query({ client: trx })
       .where('code', versionCode)
       .forUpdate()
       .first()
-    if (!version) return []
-    let withdrawn: string[] = []
+    if (!version) return
     if (!version.importedByIds.includes(staff.id)) {
-      const importers = await importersOf(trx)
       await trx
         .from('curriculum_versions')
         .where('id', version.id)
         .update({
           imported_by_ids: trx.raw('array_append(imported_by_ids, ?::bigint)', [staff.id]),
         })
-      // After the version, then its portions: the order publishing locks in (§13).
-      const units = await lockUnitsOfVersion(trx, version.code)
-      const lost = await withdrawVerdictsOf(
-        trx,
-        units.filter((unit) => !makersOf(unit, importers).has(staff.id)),
-        staff.id
-      )
-      withdrawn = lost.map(({ key }) => key)
     }
     await logStaffActivity(
       staff,
       'curriculum.import',
       'curriculum_version',
       version.id,
-      {
-        code: version.code,
-        status: version.status,
-        ...details,
-        ...(withdrawn.length > 0 ? { withdrawn_portions: withdrawn.length } : {}),
-      },
+      { code: version.code, status: version.status, ...details },
       trx
     )
-    return withdrawn
   })
 }

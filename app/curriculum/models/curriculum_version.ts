@@ -22,6 +22,8 @@ export interface VersionFileMeta {
 
 export interface VersionMeta {
   files?: Record<string, VersionFileMeta>
+  /** JP rows of a structure version that its file no longer lists; the import keeps them (D-229). */
+  kept_allocations?: number
   [key: string]: unknown
 }
 

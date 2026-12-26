@@ -8,7 +8,7 @@ import type DataReviewUnit from '../models/data_review_unit.js'
 /**
  * Who acts on a portion (§6): the powers come from the Peran matrix,
  * Pemilik's own actions from the role itself, and nobody decides on
- * data they imported or prepared (D-339).
+ * data they prepared (D-339, D-706).
  */
 
 /** Takes portions and decides as Tim Validasi; never somebody who is Pemilik too. */
@@ -37,30 +37,16 @@ export async function activeHolders(
   return new Map(people.filter(mayReview).map(({ id, name }) => [id, { id, name }]))
 }
 
-/** Who imported each curriculum version (`curriculum:import --by`), by its code. */
-export type Importers = ReadonlyMap<string, readonly number[]>
+/**
+ * Who prepared the content of a portion: they never decide on it
+ * (D-339). An importer is one of them only where their import created
+ * or changed the content (D-706); the sync records that (`importers.ts`).
+ */
+export const makersOf = (unit: Pick<DataReviewUnit, 'preparedByIds'>): ReadonlySet<number> =>
+  new Set(unit.preparedByIds)
 
-export async function importersOf(client: QueryClientContract): Promise<Importers> {
-  const rows = (await client
-    .from('curriculum_versions')
-    .whereRaw('cardinality(imported_by_ids) > 0')
-    .select('code', 'imported_by_ids')) as { code: string; imported_by_ids: (string | number)[] }[]
-  return new Map(rows.map((row) => [row.code, row.imported_by_ids.map(Number)]))
-}
-
-type MadeUnit = Pick<DataReviewUnit, 'preparedByIds' | 'versionCodes'>
-
-/** Who prepared the portion or imported one of its versions: they never decide on it (D-339). */
-export function makersOf(unit: MadeUnit, importers: Importers): ReadonlySet<number> {
-  return new Set([
-    ...unit.preparedByIds,
-    ...unit.versionCodes.flatMap((code) => importers.get(code) ?? []),
-  ])
-}
-
-export async function isOwnData(client: QueryClientContract, staff: StaffUser, unit: MadeUnit) {
-  return makersOf(unit, await importersOf(client)).has(staff.id)
-}
+export const isOwnData = (staff: StaffUser, unit: Pick<DataReviewUnit, 'preparedByIds'>) =>
+  makersOf(unit).has(staff.id)
 
 /**
  * Whether the person already decided on this content for `party`, so they

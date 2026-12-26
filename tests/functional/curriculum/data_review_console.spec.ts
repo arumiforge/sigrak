@@ -21,6 +21,8 @@ import DataReview from '../../../app/curriculum/models/data_review.js'
 import DataReviewUnit from '../../../app/curriculum/models/data_review_unit.js'
 import { claim } from '../../../app/curriculum/data_review/decisions.js'
 import { syncDataReview } from '../../../app/curriculum/data_review/sync.js'
+import { NATIONAL_PACKAGE_CODE } from '#calendar/data_files'
+import { createPackage, layerFixtures } from '#tests/layers'
 import { createRealPortion } from './data_review_fixtures.js'
 
 /**
@@ -33,6 +35,7 @@ import { createRealPortion } from './data_review_fixtures.js'
 const MTK_A = 'curriculum:SIGRAK-SD-2026-R1:MTK:A'
 const FIK_A = 'curriculum:SIGRAK-MI-2026-R1:FIK:A'
 const FACET = 'file:taxonomy/facet-a-policy.json'
+const NATIONAL = 'file:calendar/national-holidays-2026-2027.json'
 const LIST = '/tinjauan-data'
 const FULL = {
   'checklist[cp_official]': 'ok',
@@ -258,6 +261,47 @@ test.group('Data review | console', (group) => {
     assert.isTrue(await valueOf(id, 'usable'))
     const saved = await inertiaPage(client, done.session, '/')
     assert.equal(saved.body().flash?.success, 'Persetujuan Anda disimpan.')
+  })
+
+  test('"Pakai lagi" says what became of the package (30)', async ({ client, assert }) => {
+    await layerFixtures()
+    const { session } = await signedIn(client, ['owner'])
+    const stopped = {
+      owner_approved_at: new Date(),
+      stopped_at: new Date(),
+      stopped_by_id: 1,
+      stop_reason: 'Uji',
+    }
+    const id = await createRealPortion(NATIONAL, stopped)
+    const { id: packageId } = await createPackage({ layer: 'national', status: 'draft' })
+    const table = (name: string) => db.connection('owner').from(name)
+    await table('layer_packages').where('id', packageId).update({ code: NATIONAL_PACKAGE_CODE })
+    const row = await table('data_review_units').where('id', id).first()
+    delete row.id
+    delete row.usable
+    const path = 'calendar/national-holidays-2027-2028.json'
+    await db
+      .connection('owner')
+      .table('data_review_units')
+      .insert({ ...row, key: `file:${path}`, source_path: path })
+
+    let current = session
+    const resumed = async (fields: Record<string, unknown>) => {
+      await table('data_review_units')
+        .where('id', id)
+        .update({ ...stopped, ...fields })
+      const { session: next } = await postForm(client, current, `${LIST}/${id}/pakai-lagi`, {}, '/')
+      const page = await inertiaPage(client, next, '/')
+      current = next
+      return page.body().flash?.success as string
+    }
+    const code = { stopped_package: NATIONAL_PACKAGE_CODE }
+    assert.include(await resumed(code), 'setelah penghentian bagian lain')
+    await table('data_review_units').where('source_path', path).delete()
+    const draft = await resumed({ ...code, changed_since_stop: true })
+    assert.include(draft, 'masih harus diimpor, lalu diaktifkan di halamannya')
+    assert.include(await resumed(code), 'Sekolah bisa memakai data ini lagi.')
+    assert.include(await resumed({}), 'selama sudah disetujui')
   })
 
   test('both pages answer exactly the props of §15', async ({ client, assert }) => {

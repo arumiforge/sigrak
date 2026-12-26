@@ -1,4 +1,4 @@
-import { rm, unlink } from 'node:fs/promises'
+import { readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import type { Assert } from '@japa/assert'
@@ -16,6 +16,7 @@ import DataReview from '../../../app/curriculum/models/data_review.js'
 import DataReviewUnit from '../../../app/curriculum/models/data_review_unit.js'
 import { publishImportedVersions } from '../../../app/curriculum/console/owner_decision.js'
 import { reviewedDirectories } from '../../../app/curriculum/data_review/files.js'
+import { isOwnData } from '../../../app/curriculum/data_review/people.js'
 import { currentPortion, loadPortions } from '../../../app/curriculum/data_review/portions.js'
 import {
   startNewRound,
@@ -635,24 +636,194 @@ test.group('Data review | sync', (group) => {
       },
       { connection: OWNER_CONNECTION }
     )
-    // An import counts like --portion, for every portion of the version.
-    const lost = await recordImport(pemilik, 'SIGRAK-SD-2026-R1', { file: GENERAL, changes: 1 })
-    assert.deepEqual(lost, [])
-    await db.table('curriculum_versions').insert({
-      code: 'SIGRAK-SMP-2026-R1',
-      kind: 'topics',
-      name: 'SMP',
-      status: 'draft',
-      meta: '{}',
-      created_at: new Date(),
-      updated_at: new Date(),
+    const report = await syncDataReview({
+      root,
+      staffId: pemilik.id,
+      portions: [SMP_MTK, SMP_BIN, MTK_A],
     })
-    const details = { file: 'smp.json', changes: 1 }
-    assert.deepEqual(await recordImport(pemilik, 'SIGRAK-SMP-2026-R1', details), [SMP_MTK])
+    assert.deepEqual(report.withdrawn, [SMP_MTK])
     assert.isNull(await valueOf(SMP_MTK, 'ownerApprovedAt'))
     assert.isNotNull(await valueOf(SMP_BIN, 'ownerApprovedAt'))
     assert.isNotNull(await valueOf(MTK_A, 'ownerApprovedAt'))
-    assert.deepEqual(await recordImport(pemilik, 'SIGRAK-SMP-2026-R1', details), [])
+  })
+
+  const SD = 'SIGRAK-SD-2026-R1'
+  const BIN_A = 'curriculum:SIGRAK-SD-2026-R1:BIN:A'
+  const editTopic = (code: string, title: string) =>
+    editData(root, GENERAL, (data) => {
+      subject(data, code).topics.find((topic: any) => topic.phase === 'A').title = title
+    })
+  const lastLog = async () => {
+    const { changes } = await db
+      .from('staff_activity_logs')
+      .where('action', 'data_review.sync')
+      .orderBy('id', 'desc')
+      .firstOrFail()
+    return changes as Record<string, any>
+  }
+
+  test('an importer prepares only the portions the import changed (22, D-706)', async ({
+    assert,
+  }) => {
+    const [validator, other] = [await createStaff(['validator']), await createStaff(['validator'])]
+    await syncDataReview({ root })
+    await db.from('data_review_units').update({ owner_approved_at: null })
+    for (const key of [MTK_A, BIN_A, FIK_A]) {
+      await verdictOf(key, validator.id)
+      const unit = await unitOf(key)
+      await unit.merge({ validatorApprovedAt: DateTime.now() }).save()
+    }
+    // Somebody imported into the version long ago: not into this change.
+    await recordImport(other, SD, { file: GENERAL, changes: 1 })
+    await syncDataReview({ root })
+
+    await editTopic('MTK', 'Judul satu')
+    await recordImported(root)
+    await recordImport(validator, SD, { file: GENERAL, changes: 1 })
+    const report = await syncDataReview({ root, staffId: validator.id })
+    assert.deepEqual(report.changed, [MTK_A])
+    assert.isFalse(await valueOf(MTK_A, 'usable'))
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [validator.id])
+    for (const key of [BIN_A, FIK_A]) {
+      assert.isTrue(await valueOf(key, 'usable'), key)
+      assert.isFalse(isOwnData(validator, await unitOf(key)), key)
+    }
+    const log = await lastLog()
+    assert.deepEqual(log.changed_portions, [MTK_A])
+    await assertSync(assert, root, { completed: [], withdrawn: [] })
+    assert.isTrue(await valueOf(BIN_A, 'usable'))
+  })
+
+  test('a sync that runs later, or names somebody else, knows who imported (22, D-706)', async ({
+    assert,
+  }) => {
+    const [first, second, third] = [await createStaff(), await createStaff(), await createStaff()]
+    // Imported before the first sync ever: the new portions take the person.
+    await recordImport(first, 'SIGRAK-MI-2026-R1', { file: MI_TOPICS, changes: 1 })
+    await syncDataReview({ root })
+    assert.deepEqual(await valueOf(FIK_A, 'preparedByIds'), [first.id])
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [])
+
+    // The JP is imported by one person, while a topic file is still waiting: skipped.
+    await editData(root, MI_JP_FILE, (data) => {
+      const grade = data.grades.find((row: any) => row.grades.includes(1))
+      grade.subjects.find((row: any) => row.key === 'matematika').intrakurikuler += 36
+    })
+    await editTopic('BIN', 'Judul dua')
+    await recordImported(root, [MI_JP_FILE])
+    await recordImport(second, MI_JP, { file: MI_JP_FILE, changes: 1 })
+    const skipped = await syncDataReview({ root, staffId: second.id })
+    assert.deepEqual(skipped.prepared, [])
+    assert.isTrue(skipped.skipped.some(({ key }) => key === MTK_A))
+    // A new round in between hides nothing.
+    await db.transaction(async (trx) => startNewRound(trx, await unitOf(MTK_A), 'reopen'))
+
+    await recordImported(root)
+    await recordImport(third, SD, { file: GENERAL, changes: 1 })
+    const later = await syncDataReview({ root, staffId: third.id })
+    assert.sameMembers(later.changed, [MTK_A, BIN_A])
+    assert.sameMembers(await valueOf(MTK_A, 'preparedByIds'), [second.id, third.id])
+    // Nothing of the older import of another version.
+    assert.notInclude(await valueOf(BIN_A, 'preparedByIds'), first.id)
+
+    // Nobody knows who imported this one: every recorded importer of the version.
+    await editTopic('MTK', 'Judul tiga')
+    await recordImported(root)
+    await db.from('data_review_units').update({ prepared_by_ids: [] })
+    await assertSync(assert, root, { changed: [MTK_A], withoutPreparer: [MTK_A] })
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [third.id])
+    assert.deepEqual(await valueOf(BIN_A, 'preparedByIds'), [])
+  })
+
+  test('publishing between two imports makes nobody else a preparer (D-706)', async ({
+    assert,
+  }) => {
+    const [validator, content] = [await createStaff(), await createStaff()]
+    await syncDataReview({ root })
+    await recordImport(validator, MI_JP, { file: MI_JP_FILE, changes: 1 })
+    await syncDataReview({ root })
+    await db.from('curriculum_versions').where('code', MI_JP).update({ updated_at: new Date() })
+    await editTopic('MTK', 'Judul baru')
+    await recordImported(root, [GENERAL, RELIGION])
+    await recordImport(content, SD, { file: GENERAL, changes: 1 })
+    await assertSync(assert, root, { changed: [MTK_A], withoutPreparer: [] })
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [content.id])
+  })
+
+  test('a change through subjects.json has no known preparer (§6)', async ({ assert }) => {
+    const staff = await createStaff()
+    await syncDataReview({ root })
+    await recordImport(staff, SD, { file: GENERAL, changes: 1 })
+    await syncDataReview({ root })
+    // MI borrows Matematika no more, so its JP leaves the portions.
+    await editData(root, 'curriculum/subjects.json', (data) => {
+      const row = subject(data, 'MTK')
+      row.levels = row.levels.filter((level: string) => level !== 'mi')
+    })
+    const only = await syncDataReview({ root })
+    assert.include(only.changed, MTK_A)
+    assert.include(only.withoutPreparer, MTK_A)
+    assert.deepEqual(await valueOf(MTK_A, 'preparedByIds'), [])
+
+    // Together with a named import nobody can tell them apart.
+    await editData(root, 'curriculum/subjects.json', (data) => {
+      subject(data, 'MTK').levels.push('mi')
+    })
+    await editTopic('BIN', 'Judul baru')
+    await recordImported(root)
+    await recordImport(staff, SD, { file: GENERAL, changes: 1 })
+    const both = await syncDataReview({ root })
+    assert.include(both.withoutPreparer, MTK_A)
+    assert.deepEqual(await valueOf(BIN_A, 'preparedByIds'), [staff.id])
+  })
+
+  test('naming somebody as preparer ends their hold, also without a verdict (§6)', async ({
+    assert,
+  }) => {
+    const [holder, other] = [await createStaff(['validator']), await createStaff(['validator'])]
+    await syncDataReview({ root })
+    for (const [key, { id }] of [
+      [MTK_A, holder],
+      [BIN_A, other],
+    ] as const) {
+      const unit = await unitOf(key)
+      await unit.merge({ claimedById: id, claimedAt: DateTime.now() }).save()
+    }
+    await verdictOf(SMP_MTK, holder.id)
+    const report = await syncDataReview({
+      root,
+      staffId: holder.id,
+      portions: [MTK_A, BIN_A, SMP_MTK],
+    })
+    assert.deepEqual(report.released, [MTK_A])
+    assert.isNull(await valueOf(MTK_A, 'claimedById'))
+    assert.isNull(await valueOf(MTK_A, 'claimedAt'))
+    assert.equal(await valueOf(BIN_A, 'claimedById'), other.id)
+    assert.equal(await valueOf(MTK_A, 'round'), 1)
+    // The log names the portions, no person besides who ran it.
+    const log = await lastLog()
+    assert.deepEqual(log.released_portions, [MTK_A])
+    assert.deepEqual(log.withdrawn_portions, [SMP_MTK])
+    assert.notInclude(JSON.stringify(log), holder.name)
+  })
+
+  test('new content of one school year marks a stop on another year of the package (30)', async ({
+    assert,
+  }) => {
+    const path = 'calendar/national-holidays-2026-2027.json'
+    const next = 'calendar/national-holidays-2027-2028.json'
+    await writeFile(join(root, next), await readFile(join(root, path)))
+    await syncDataReview({ root })
+    const unit = await unitOf(`file:${path}`)
+    const stop = { stoppedAt: DateTime.now(), stoppedById: 1, stopReason: 'Uji' }
+    await unit.merge(stop).save()
+    await editData(root, 'calendar/region-jawa-tengah-2026-2027.json', (data) => (data.uji = 1))
+    await syncDataReview({ root })
+    assert.isFalse(await valueOf(`file:${path}`, 'changedSinceStop'))
+    await editData(root, next, (data) => (data.uji = 1))
+    await assertSync(assert, root, { changed: [`file:${next}`] })
+    assert.isTrue(await valueOf(`file:${path}`, 'changedSinceStop'))
+    assert.equal(await valueOf(`file:${path}`, 'round'), 1)
   })
 
   test('a version is not published on approvals of other content (§7.3)', async ({ assert }) => {
@@ -709,6 +880,20 @@ test.group('Data review | sync', (group) => {
     await editData(root, MI_JP_FILE, (data) => (data.source.uji = 1))
     assert.equal(await refusal(), 'out_of_sync')
     await recordImported(root)
+    // Also from a file elsewhere, whose rows no portion shows.
+    const { meta } = await versions().firstOrFail()
+    const record = (files: object) => versions().update({ meta: JSON.stringify({ files }) })
+    await record({
+      ...meta.files,
+      'tmp/koreksi-jp.json': { sha256: 'x', dataset: 'mi_allocation' },
+    })
+    assert.equal(await refusal(), 'out_of_sync')
+    const { strays } = await syncDataReview({ root })
+    assert.deepEqual(strays, [`${MI_JP}: tmp/koreksi-jp.json`])
+    // Nor while it holds JP rows its file no longer lists (D-229).
+    await versions().update({ meta: JSON.stringify({ files: meta.files, kept_allocations: 1 }) })
+    assert.equal(await refusal(), 'out_of_sync')
+    await record(meta.files)
     assert.isNull(await refusal())
   })
 

@@ -34,7 +34,7 @@ import { waitingWork } from '../../../app/curriculum/data_review/waiting_work.js
 import { subjectUsage, subjectUsages } from '../../../app/curriculum/data_review/usage.js'
 import type { FilePortion } from '../../../app/curriculum/data_review/portion.js'
 import { publish } from '../../../app/curriculum/console/review.js'
-import { changeFiles, createRealPortion, onlyPortions } from './data_review_fixtures.js'
+import { changeFiles, createRealPortion, knowFiles, onlyPortions } from './data_review_fixtures.js'
 
 /**
  * What Tim Validasi and Pemilik do with a portion (RS-62). Numbers in
@@ -130,13 +130,6 @@ async function assertForbidden(assert: Assert, work: Promise<unknown>) {
   )
   assert.instanceOf(error, StaffForbiddenException)
 }
-
-const setImporter = (code: string, staffId: number) =>
-  db
-    .connection('owner')
-    .from('curriculum_versions')
-    .where('code', code)
-    .update({ imported_by_ids: [staffId] })
 
 const clean = () => testUtils.db('owner').truncate()
 
@@ -317,7 +310,7 @@ test.group('Data review | Tim Validasi', (group) => {
     assert.isFalse(await valueOf(id, 'usable'))
   })
 
-  test('who prepared or imported the data cannot take, decide or approve as Pemilik (22, D-339)', async ({
+  test('who prepared the data cannot take, decide or approve as Pemilik; an importer of other portions can (22, D-706)', async ({
     assert,
   }) => {
     const id = await createRealPortion(MTK_A)
@@ -339,24 +332,14 @@ test.group('Data review | Tim Validasi', (group) => {
       })
     await refuseBoth()
 
-    // Any component version counts, not only the topics.
-    await DataReviewUnit.query(owner()).where('id', id).update({ prepared_by_ids: [] })
-    const { versionCodes, versionCode } = await unitOf(id)
-    for (const code of versionCodes) {
-      await db
-        .connection('owner')
-        .from('curriculum_versions')
-        .where('code', code)
-        .update({ imported_by_ids: [staff.id, pemilik.id] })
-      await refuseBoth()
-      await db.connection('owner').from('curriculum_versions').update({ imported_by_ids: [] })
-    }
-    assert.isAbove(versionCodes.length, 1)
     assert.lengthOf(await reviewsOf(id), 0)
 
-    // Somebody else's import changes nothing for them.
-    const colleague = await person(['content'])
-    await setImporter(versionCode!, colleague.id)
+    // They imported into every version, but not the content of this portion.
+    await DataReviewUnit.query(owner()).where('id', id).update({ prepared_by_ids: [] })
+    await db
+      .connection('owner')
+      .from('curriculum_versions')
+      .update({ imported_by_ids: [staff.id, pemilik.id] })
     await decide(staff, id, { ...(await seen(id)), ...approve })
     await ownerApprove(pemilik, id, await seen(id))
     assert.lengthOf(await reviewsOf(id), 2)
@@ -500,6 +483,7 @@ test.group('Data review | Tim Validasi', (group) => {
       })
     const { id } = await versions().where('code', topics).first()
     await onlyPortions(MTK_A, BIN_A)
+    await knowFiles([topics])
     await publish(await person(['curriculum']), Number(id))
     const usages = await subjectUsages(
       { schoolYear: '2026/2027', level: 'sd', region: null, grade: 1 },
@@ -858,6 +842,29 @@ test.group('Data review | packages of schools', (group) => {
     assert.isNull(nothing.package)
   })
 
+  test('a stop on content nobody approved yet leaves the package a draft (30)', async ({
+    assert,
+  }) => {
+    const pemilik = await person(['owner'])
+    // Corrected and synced, but not imported into the package.
+    const id = await createRealPortion(REGION)
+    const packageId = await packageFor(REGION_PACKAGE, 'active', true)
+    await stop(pemilik, id, 'Uji')
+    await ownerApprove(pemilik, id, await seen(id))
+    const { package: result } = await resume(pemilik, id)
+    assert.equal(result, 'draft')
+    assert.equal(await statusOf(packageId), 'draft')
+
+    // The same for another school year of the shared package.
+    const first = await createRealPortion(NATIONAL, { owner_approved_at: new Date() })
+    await secondYear(first, { owner_approved_at: null })
+    const national = await packageFor(NATIONAL_PACKAGE_CODE, 'active')
+    await stop(pemilik, first, 'Uji')
+    const shared = await resume(pemilik, first)
+    assert.equal(shared.package, 'draft')
+    assert.equal(await statusOf(national), 'draft')
+  })
+
   test('"Pakai lagi" waits until the portion follows the file', async ({ assert }) => {
     const pemilik = await person(['owner'])
     const id = await createRealPortion(REGION, {
@@ -1007,7 +1014,20 @@ test.group('Data review | waiting work and rights', (group) => {
     const { versionCode, versionCodes } = await unitOf(id)
     const versions = () => db.connection('owner').from('curriculum_versions')
     await versions().update({ meta: JSON.stringify({ files: { 'uji.json': { sha256: 'x' } } }) })
+    // Imported from a file that is not one of the data files.
+    assert.equal(await count(), 0)
+    await knowFiles(versionCodes)
     assert.equal(await count(), versionCodes.length)
+    // JP rows its file no longer lists (D-229).
+    const structures = () => versions().where('kind', 'structure')
+    const keep = (rows: number) =>
+      structures().update({
+        meta: JSON.stringify({ files: { 'uji.json': { sha256: 'x' } }, kept_allocations: rows }),
+      })
+    const kept = await keep(1)
+    assert.isAbove(Number(kept), 0)
+    assert.equal(await count(), versionCodes.length - Number(kept))
+    await keep(0)
     const other = versionCodes.find((code) => code !== versionCode)!
     const { id: otherId } = await versions().where('code', other).first()
     await versions().where('code', versionCode!).update({ supersedes_id: otherId })

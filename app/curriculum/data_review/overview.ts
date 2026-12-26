@@ -2,7 +2,7 @@ import type { QueryClientContract, TransactionClientContract } from '@adonisjs/l
 import type StaffUser from '#models/staff_user'
 import DataReview from '../models/data_review.js'
 import DataReviewUnit, { type DataReviewKind } from '../models/data_review_unit.js'
-import { activeHolders, importersOf, makersOf, reviewScope, type Holder } from './people.js'
+import { activeHolders, makersOf, reviewScope, type Holder } from './people.js'
 import {
   neededApprovals,
   validatorState,
@@ -43,7 +43,6 @@ export async function loadOverview(
   )
   const retired = await retiredVersions(trx)
   const needed = await neededApprovals(trx)
-  const importers = await importersOf(trx)
   const inScope = reviewScope(staff)
   const rows = units.map((unit): OverviewRow => {
     const holder = holders.get(unit.claimedById ?? 0) ?? null
@@ -56,7 +55,7 @@ export async function loadOverview(
         needed,
         validatorApproved: unit.validatorApprovedAt !== null,
         held: holder !== null,
-        makers: makersOf(unit, importers),
+        makers: makersOf(unit),
       }),
       ownScope: inScope?.(unit) ?? false,
       idle: unit.missingSince !== null || retired.has(unit.versionCode ?? ''),

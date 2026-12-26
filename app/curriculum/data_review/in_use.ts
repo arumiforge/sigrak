@@ -5,7 +5,7 @@ import { EXTRACURRICULAR_BASE_CODE } from '#layers/domains/extracurricular_impor
 import DataReviewUnit from '../models/data_review_unit.js'
 import DataReview from '../models/data_review.js'
 import type { Portion } from './portion.js'
-import { importersOf, makersOf } from './people.js'
+import { makersOf } from './people.js'
 import { lockUnit, lockUnitsOfVersion } from './rounds.js'
 import { latestVerdicts } from './state.js'
 import { activeVersions, hasActiveLevel, jpVersions } from './usage.js'
@@ -17,6 +17,8 @@ import { activeVersions, hasActiveLevel, jpVersions } from './usage.js'
 
 /** The holidays of several school years share one package. */
 const NATIONAL_PATHS = `calendar/${HOLIDAY_FILE_PREFIX}`
+
+const inNationalPackage = (path: string | null) => path?.startsWith(NATIONAL_PATHS) ?? false
 
 /** The package made from the file; null for a set that is only read from its file. */
 export function packageOf(portion: Portion): string | null {
@@ -64,7 +66,6 @@ export async function openRejections(trx: TransactionClientContract, versionCode
   )
   const before = new Set([...active].filter((code) => code !== versionCode))
   const jp = await jpVersions()
-  const importers = await importersOf(trx)
   const reviews = await DataReview.query({ client: trx })
     .whereIn(
       'unitId',
@@ -74,7 +75,7 @@ export async function openRejections(trx: TransactionClientContract, versionCode
   for (const unit of units) {
     if (!hasActiveLevel(unit, active, jp) || hasActiveLevel(unit, before, jp)) continue
     const own = reviews.filter((review) => review.unitId === unit.id)
-    const verdicts = latestVerdicts(own, unit.round, makersOf(unit, importers))
+    const verdicts = latestVerdicts(own, unit.round, makersOf(unit))
     if (!verdicts.some(({ verdict }) => verdict === 'rejected')) continue
     unit.rejectionOpen = true
     await unit.useTransaction(trx).save()
@@ -88,7 +89,7 @@ export async function openRejections(trx: TransactionClientContract, versionCode
  */
 export async function lockForResume(trx: TransactionClientContract, id: number) {
   const { sourcePath } = await DataReviewUnit.query({ client: trx }).where('id', id).firstOrFail()
-  if (!sourcePath?.startsWith(NATIONAL_PATHS)) return lockUnit(trx, id)
+  if (!inNationalPackage(sourcePath)) return lockUnit(trx, id)
   const units = await DataReviewUnit.query({ client: trx })
     .where('kind', 'calendar')
     .whereLike('sourcePath', `${NATIONAL_PATHS}%`)
@@ -108,6 +109,48 @@ export async function deactivatePackage(trx: TransactionClientContract, portion:
     .update({ status: 'draft', updated_at: new Date() })
     .returning('code')
   return changed.length > 0 ? code : null
+}
+
+/**
+ * Whether the package of a portion holds a portion nobody approved now.
+ * Its correction may not be imported yet, so the package may still hold
+ * the old data, and "Pakai lagi" must not bring that back (§7.4).
+ */
+export async function holdsUnapproved(
+  trx: TransactionClientContract,
+  unit: DataReviewUnit,
+  portion: Portion
+) {
+  if (!packageOf(portion)) return false
+  if (!unit.ownerApprovedAt && !unit.validatorApprovedAt) return true
+  if (!inNationalPackage(unit.sourcePath)) return false
+  const other = await trx
+    .from('data_review_units')
+    .where('kind', 'calendar')
+    .whereLike('source_path', `${NATIONAL_PATHS}%`)
+    .whereNull('missing_since')
+    .whereNull('owner_approved_at')
+    .whereNull('validator_approved_at')
+    .first()
+  return other !== null
+}
+
+/**
+ * New content of one school year of national holidays: the package is
+ * not what it was for a stop on another year either (§7.4). `units` are
+ * all portions, locked by the caller.
+ */
+export async function markSharedStops(
+  trx: TransactionClientContract,
+  portion: Portion,
+  units: Iterable<DataReviewUnit>
+) {
+  if (portion.kind !== 'calendar' || !inNationalPackage(portion.sourcePath)) return
+  for (const unit of units) {
+    if (!unit.stoppedAt || !inNationalPackage(unit.sourcePath)) continue
+    unit.changedSinceStop = true
+    await unit.useTransaction(trx).save()
+  }
 }
 
 /**
@@ -133,7 +176,7 @@ export async function reactivatePackage(
   unit: DataReviewUnit
 ): Promise<ResumedPackage | 'conflict' | null> {
   const { stoppedPackage: code, changedSinceStop: changed } = unit
-  if ((code || changed) && unit.sourcePath?.startsWith(NATIONAL_PATHS)) {
+  if ((code || changed) && inNationalPackage(unit.sourcePath)) {
     const others = await DataReviewUnit.query({ client: trx })
       .where('kind', 'calendar')
       .whereNot('id', unit.id)

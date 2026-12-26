@@ -93,7 +93,13 @@ export default class DataReviewsController {
 
   async resume(ctx: HttpContext) {
     const staff = await this.#owner(ctx)
-    return this.#change(ctx, 'resumed', (id) => resume(staff, id))
+    return this.#change(
+      ctx,
+      // The stop took no package away, or its package is active, a draft or waiting now.
+      (result: Awaited<ReturnType<typeof resume>>) =>
+        result.package ? `resumed_${result.package}` : 'resumed',
+      (id) => resume(staff, id)
+    )
   }
 
   async wait(ctx: HttpContext) {
@@ -120,11 +126,16 @@ export default class DataReviewsController {
   }
 
   /** Runs a change and returns to the portion with its message. */
-  async #change(ctx: HttpContext, toast: string, work: (id: number) => Promise<unknown>) {
+  async #change<T>(
+    ctx: HttpContext,
+    toast: string | ((result: T) => string),
+    work: (id: number) => Promise<T>
+  ) {
     const id = this.#unitId(ctx)
     try {
-      await work(id)
-      ctx.session.flash('success', ctx.i18n.t(`data_review.toasts.${toast}`))
+      const result = await work(id)
+      const key = typeof toast === 'string' ? toast : toast(result)
+      ctx.session.flash('success', ctx.i18n.t(`data_review.toasts.${key}`))
     } catch (error) {
       if (!(error instanceof DataReviewRefusedException)) throw error
       ctx.session.flash('error', ctx.i18n.t(`data_review.errors.${error.reason}`, error.values))

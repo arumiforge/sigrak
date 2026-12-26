@@ -4,8 +4,10 @@ import { DateTime } from 'luxon'
 import DataReview from '../models/data_review.js'
 import DataReviewUnit from '../models/data_review_unit.js'
 import { DataReviewFilesError } from './files.js'
-import { importedFiles, notImported } from './in_sync.js'
-import { importersOf, makersOf } from './people.js'
+import { contentMakers } from './importers.js'
+import { markSharedStops } from './in_use.js'
+import { importedFiles, notImported, strayFiles, versionFingerprints } from './in_sync.js'
+import { makersOf } from './people.js'
 import type { Portion } from './portion.js'
 import { loadPortions, type PortionSet } from './portions.js'
 import { startNewRound } from './rounds.js'
@@ -38,6 +40,8 @@ export interface SyncReport {
   prepared: string[]
   /** Of those, the ones whose current verdict by that person no longer counts (§6). */
   withdrawn: string[]
+  /** Portions the person of `--by` held; a preparer does not review them (§6). */
+  released: string[]
   /** New or changed, while nobody is known to have prepared the new content (§6). */
   withoutPreparer: string[]
   /** Got Pemilik's approval from the file (§4.3). */
@@ -52,6 +56,8 @@ export interface SyncReport {
   namesValidator: string[]
   /** CP, JP and files no portion covers, as text. */
   uncovered: string[]
+  /** Files a version was imported from that are not among the data files, as `version: file`. */
+  strays: string[]
 }
 
 /**
@@ -76,15 +82,15 @@ async function syncPortions(
 ): Promise<SyncReport> {
   await trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [LOCK])
   const now = DateTime.now()
-  const outOfSync = notImported(set.files, await importedFiles(trx))
+  const imported = await importedFiles(trx)
+  const outOfSync = notImported(set.files, imported)
   refuseSkipped(set, named, outOfSync)
   const rows = await DataReviewUnit.query({ client: trx }).orderBy('id').forUpdate()
   const units = new Map(rows.map((unit) => [unit.key, unit]))
   const lastFileApproval = await lastFileApprovals(trx)
   const needed = await neededApprovals(trx)
   const verdicts = await openVerdicts(trx)
-  const importers = await importersOf(trx)
-  const imports = options.staffId ? null : await latestImports(trx)
+  const makersOfNew = await contentMakers(trx, set, units, imported)
 
   const report: SyncReport = {
     total: set.portions.size,
@@ -93,6 +99,7 @@ async function syncPortions(
     unchanged: 0,
     prepared: [],
     withdrawn: [],
+    released: [],
     withoutPreparer: [],
     approvedFromFile: [],
     completed: [],
@@ -100,6 +107,9 @@ async function syncPortions(
     missing: [],
     namesValidator: [],
     uncovered: set.uncovered,
+    strays: [...imported.keys()].flatMap((code) =>
+      strayFiles(code, set.files, imported).map((name) => `${code}: ${name}`)
+    ),
   }
 
   for (const portion of set.portions.values()) {
@@ -112,9 +122,14 @@ async function syncPortions(
 
     let unit = units.get(portion.key)
     const fresh = unit?.fingerprint !== portion.fingerprint
-    if (imports && fresh && !hasKnownPreparer(portion, unit, imports)) {
-      report.withoutPreparer.push(portion.key)
+    const makers: number[] = []
+    if (fresh) {
+      const { staffIds, known } = makersOfNew(portion)
+      makers.push(...staffIds)
+      if (!options.staffId && !known) report.withoutPreparer.push(portion.key)
+      await markSharedStops(trx, portion, units.values())
     }
+    if (options.staffId && (fresh || named.has(portion.key))) makers.push(options.staffId)
     if (!unit) {
       unit = new DataReviewUnit()
       unit.merge({
@@ -123,23 +138,26 @@ async function syncPortions(
         fingerprint: portion.fingerprint,
         contentChangedAt: now,
         round: 1,
-        preparedByIds: [],
+        preparedByIds: [...new Set(makers)],
       })
-      if (options.staffId) addPreparer(unit, options.staffId)
       await unit.useTransaction(trx).save()
       report.created.push(portion.key)
     } else {
       mergeChanged(unit, factsOf(portion))
       unit.missingSince = null
-      const knownMaker = makersOf(unit, importers)
-      if (options.staffId && (fresh || named.has(portion.key))) addPreparer(unit, options.staffId)
+      const before = makersOf(unit)
+      if (makers.includes(unit.claimedById ?? 0)) {
+        unit.merge({ claimedById: null, claimedAt: null })
+        report.released.push(portion.key)
+      }
+      addPreparers(unit, makers)
       if (fresh) {
         unit.fingerprint = portion.fingerprint
         await startNewRound(trx, unit, 'content_changed', now)
         report.changed.push(portion.key)
       } else {
         report.unchanged++
-        if (options.staffId && named.has(portion.key) && !knownMaker.has(options.staffId)) {
+        if (options.staffId && named.has(portion.key) && !before.has(options.staffId)) {
           await unit.useTransaction(trx).save()
           const lost = await withdrawVerdictsOf(trx, [unit], options.staffId, now)
           report.withdrawn.push(...lost.map(({ key }) => key))
@@ -178,7 +196,7 @@ async function syncPortions(
         needed,
         validatorApproved: false,
         held: false,
-        makers: makersOf(unit, importers),
+        makers: makersOf(unit),
       })
       if (complete) {
         unit.validatorApprovedAt = now
@@ -211,15 +229,23 @@ async function syncPortions(
     action: 'data_review.sync',
     subject_type: 'data_review',
     subject_id: 'sync',
-    changes: JSON.stringify(countsOf(report)),
+    // Keys only, no names. `versions` is what `contentMakers` compares with later.
+    changes: JSON.stringify({
+      ...countsOf(report),
+      changed_portions: report.changed,
+      withdrawn_portions: report.withdrawn,
+      released_portions: report.released,
+      versions: versionFingerprints(imported),
+    }),
     created_at: now.toJSDate(),
   })
   return report
 }
 
 /** Nobody is ever removed: who prepared earlier content still knows the portion (D-339). */
-function addPreparer(unit: DataReviewUnit, staffId: number) {
-  if (!unit.preparedByIds.includes(staffId)) unit.preparedByIds = [...unit.preparedByIds, staffId]
+function addPreparers(unit: DataReviewUnit, staffIds: readonly number[]) {
+  const all = [...new Set([...unit.preparedByIds, ...staffIds])]
+  if (all.length > unit.preparedByIds.length) unit.preparedByIds = all
 }
 
 /** The keys `--portion` names; a name that matches nothing is an error, before anything is written. */
@@ -248,48 +274,6 @@ function refuseSkipped(
   if (skipped.length === 0) return
   throw new DataReviewFilesError(
     `--portion recorded nobody: the files of ${skipped.length} portion(s) are not imported yet: ${skipped.join('; ')}. Run curriculum:import first`
-  )
-}
-
-interface VersionImport {
-  /** The version's row changed last: an import, but also a publish or rollback. */
-  changedAt: Date
-  /** The last import that named its preparer (`curriculum:import --by`). */
-  namedAt: Date | null
-}
-
-async function latestImports(trx: TransactionClientContract) {
-  const rows = (await trx
-    .from('curriculum_versions as v')
-    .select('v.code', 'v.updated_at as changedAt')
-    .select(
-      trx.raw(`(SELECT max(l.created_at) FROM staff_activity_logs l
-        WHERE l.action = 'curriculum.import' AND l.subject_type = 'curriculum_version'
-          AND l.subject_id = v.id::text) AS "namedAt"`)
-    )) as (VersionImport & { code: string })[]
-  return new Map<string, VersionImport>(rows.map((row) => [row.code, row]))
-}
-
-/**
- * Whether somebody was named for the new content of a portion while this
- * sync names nobody: an earlier `curriculum:import --by` of each version
- * that changed since the portion did. When that cannot be told apart
- * (also for a new portion) all its versions count: a warning too many is
- * better than data whose maker is not kept from deciding on it.
- */
-function hasKnownPreparer(
-  portion: Portion,
-  unit: DataReviewUnit | undefined,
-  imports: ReadonlyMap<string, VersionImport>
-) {
-  if (portion.kind !== 'curriculum') return false
-  const versions = portion.versionCodes.map((code) => imports.get(code))
-  const since = unit?.contentChangedAt.toMillis()
-  const changed = versions.filter(
-    (version) => since !== undefined && version && version.changedAt.getTime() > since
-  )
-  return (changed.length > 0 ? changed : versions).every(
-    (version) => version?.namedAt && version.namedAt >= version.changedAt
   )
 }
 
@@ -366,10 +350,6 @@ async function openVerdicts(trx: TransactionClientContract) {
 const firstKeys = (keys: readonly string[]) =>
   `${keys.slice(0, 5).join(', ')}${keys.length > 5 ? ', …' : ''}`
 
-/** What the commands say about verdicts that no longer count; also after `recordImport`. */
-export const withdrawnMessage = (keys: readonly string[]) =>
-  `${keys.length} portion(s) already had a verdict of the person named with --by; it no longer counts, and the approval was worked out again without it (D-339): ${firstKeys(keys)}`
-
 /** The report as log lines for the commands. */
 export function syncSummary(
   report: SyncReport
@@ -389,7 +369,16 @@ export function syncSummary(
     })
   }
   if (report.withdrawn.length > 0) {
-    lines.push({ level: 'warning', message: withdrawnMessage(report.withdrawn) })
+    lines.push({
+      level: 'warning',
+      message: `${report.withdrawn.length} portion(s) already had a verdict of the person named with --by; it no longer counts, and the approval was worked out again without it (D-339): ${firstKeys(report.withdrawn)}`,
+    })
+  }
+  for (const stray of report.strays) {
+    lines.push({
+      level: 'warning',
+      message: `${stray} is not one of the data files, so the version cannot be published. Correct the file in docs/data, delete this one and run curriculum:import again`,
+    })
   }
   const unnamed = report.withoutPreparer.length
   if (unnamed > 0) {

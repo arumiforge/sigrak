@@ -5,6 +5,7 @@ import app from '@adonisjs/core/services/app'
 import { getActiveTest } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import type { Json } from '../../../app/curriculum/import/context.js'
+import type { VersionMeta } from '../../../app/curriculum/models/curriculum_version.js'
 import { defaultCurriculumFiles } from '../../../app/curriculum/data_files.js'
 import type { CurriculumPortion, Portion } from '../../../app/curriculum/data_review/portion.js'
 import { currentPortions, loadPortions } from '../../../app/curriculum/data_review/portions.js'
@@ -83,18 +84,43 @@ const changed = new WeakSet<object>()
  * publishing can be tested without the real files behind each version.
  */
 export async function changeFiles(change: (portions: Map<string, Portion>) => void) {
-  const { portions } = await currentPortions()
+  const { portions, files } = await currentPortions()
   const active = getActiveTest()
   if (!active) throw new Error('changeFiles needs a running test, which puts the files back')
   if (!changed.has(active)) {
     changed.add(active)
     const real = [...portions]
+    const realFiles = [...files]
     active.cleanup(() => {
+      files.splice(0, files.length, ...realFiles)
       portions.clear()
       for (const [key, portion] of real) portions.set(key, portion)
     })
   }
   change(portions)
+}
+
+/**
+ * Makes the files a version was imported from count as data files, for
+ * versions made from temporary ones. Each takes the place of a file that
+ * belongs to no version, under its path: `currentPortions` reads all
+ * files again when a path in the list is not on disk. Call it after
+ * `changeFiles`, which puts the files back.
+ */
+export async function knowFiles(versionCodes: string[]) {
+  const { files } = await currentPortions()
+  const rows = (await db
+    .connection('owner')
+    .from('curriculum_versions')
+    .whereIn('code', versionCodes)
+    .select('code', 'meta')) as { code: string; meta: VersionMeta }[]
+  for (const { code, meta } of rows) {
+    for (const [name, { sha256 }] of Object.entries(meta.files ?? {})) {
+      if (files.some((file) => file.name === name && file.data.version_code === code)) continue
+      const spare = files.findIndex(({ data }) => !data.version_code)
+      files[spare] = { path: files[spare].path, name, sha256, data: { version_code: code } }
+    }
+  }
 }
 
 /** Lets docs/data hold only these real portions, all of them imported. */
@@ -145,6 +171,7 @@ export async function createPortion(
   // A group's setup asks for the row only.
   if (!active) return key
   const first = !changed.has(active)
+  const versionCodes = (fields.version_codes as string[] | undefined) ?? [versionCode]
   await changeFiles((portions) => {
     if (first) portions.clear()
     if (fields.missing_since) return
@@ -156,7 +183,7 @@ export async function createPortion(
       phase: 'A',
       level: 'sd',
       usedByLevels: [],
-      versionCodes: (fields.version_codes as string[] | undefined) ?? [versionCode],
+      versionCodes,
       title: `${subjectCode}, SD Fase A`,
       fingerprint: 'a'.repeat(64),
       parts: [],
@@ -165,6 +192,7 @@ export async function createPortion(
       sources: [],
     } satisfies CurriculumPortion)
   })
+  await knowFiles(versionCodes)
   return key
 }
 

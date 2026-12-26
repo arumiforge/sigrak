@@ -18,15 +18,7 @@ import {
   type OverviewRow,
   type ReviewTab,
 } from './overview.js'
-import {
-  activeHolders,
-  decidedFor,
-  importersOf,
-  isOwner,
-  makersOf,
-  mayReview,
-  type Holder,
-} from './people.js'
+import { activeHolders, decidedFor, isOwner, makersOf, mayReview, type Holder } from './people.js'
 import { isJson, rowsOf, textOf, type Portion } from './portion.js'
 import { currentPortion } from './portions.js'
 import { neededApprovals, validatorState, type ValidatorStateResult } from './state.js'
@@ -140,7 +132,7 @@ export async function detailPage(staff: StaffUser, unitId: number) {
     const holders = await activeHolders(trx, [unit.claimedById])
     const holder = holders.get(unit.claimedById ?? 0) ?? null
     const needed = await neededApprovals(trx)
-    const makers = makersOf(unit, await importersOf(trx))
+    const makers = makersOf(unit)
     const state = validatorState({
       reviews,
       round: unit.round,

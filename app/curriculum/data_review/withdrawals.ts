@@ -2,18 +2,18 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import DataReview from '../models/data_review.js'
 import type DataReviewUnit from '../models/data_review_unit.js'
-import { importersOf, makersOf } from './people.js'
+import { makersOf } from './people.js'
 import { latestVerdicts, neededApprovals, validatorState } from './state.js'
 
 /**
- * Somebody who already decided turns out to have prepared or imported
- * the data (§6, D-339): their verdicts of the current round no longer
+ * Somebody who already decided turns out to have prepared the data
+ * (§6, D-339): their verdicts of the current round no longer
  * count. The rows stay (append-only); `latestVerdicts` skips them from
  * now on, and here the approvals that rested on them are worked out
  * again. An approval from a file names no person and stays.
  *
  * The caller has locked the portions and recorded the person as preparer
- * or importer in `trx`. Changed portions are saved here. Returns the
+ * in `trx`. Changed portions are saved here. Returns the
  * portions whose current verdicts lost one.
  */
 export async function withdrawVerdictsOf(
@@ -30,7 +30,6 @@ export async function withdrawVerdictsOf(
   const candidates = units.filter(({ id }) => ids.has(id))
   if (candidates.length === 0) return []
 
-  const importers = await importersOf(trx)
   const needed = await neededApprovals(trx)
   const all = await DataReview.query({ client: trx })
     .whereIn(
@@ -52,7 +51,7 @@ export async function withdrawVerdictsOf(
 
     if (asOwner) unit.ownerApprovedAt = null
     if (own.length > 0) {
-      const makers = makersOf(unit, importers)
+      const makers = makersOf(unit)
       const { complete } = validatorState({
         reviews,
         round: unit.round,

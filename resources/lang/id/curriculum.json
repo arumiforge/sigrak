@@ -84,7 +84,7 @@
     "history_empty": "Belum ada perubahan yang tercatat."
   },
   "blocked": {
-    "own_import": "Anda mengimpor data ke versi ini, jadi bagian-bagiannya harus ditinjau orang lain.",
+    "own_import": "Anda mengimpor data ke versi ini, jadi bagian yang berubah karena impor Anda harus ditinjau orang lain.",
     "changed_since_signoff": "Data versi ini berubah setelah disahkan. Bagian yang berubah perlu disetujui lagi di Tinjauan data.",
     "predecessor_unpublished": "Versi yang digantikan belum diterbitkan. Terbitkan versi itu lebih dulu."
   },
@@ -235,7 +235,7 @@
     "no_data": "Versi ini belum berisi data, jadi belum bisa diterbitkan.",
     "nothing_approved": "Belum ada bagian versi ini yang disetujui. Setujui minimal satu bagian di Tinjauan data.",
     "jp_not_fully_approved": "Versi ini memuat JP. Semua bagian yang memakainya harus disetujui dulu di Tinjauan data.",
-    "out_of_sync": "Data versi ini sedang diperbarui. Coba lagi beberapa menit lagi.",
+    "out_of_sync": "Data versi ini belum sama dengan berkas sumbernya. Tim SIGRAK harus menyelesaikan pembaruan datanya sebelum versi ini bisa diterbitkan.",
     "use_data_review": "Pengesahan sekarang dilakukan per mata pelajaran dan fase di Tinjauan data."
   }
 }

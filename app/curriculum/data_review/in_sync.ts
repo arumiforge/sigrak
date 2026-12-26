@@ -4,6 +4,7 @@ import type { VersionMeta } from '../models/curriculum_version.js'
 import type DataReviewUnit from '../models/data_review_unit.js'
 import { contentRefusal } from './decisions.js'
 import type { DataFile } from './files.js'
+import { fingerprint } from './portion.js'
 import type { PortionSet } from './portions.js'
 
 /**
@@ -12,16 +13,43 @@ import type { PortionSet } from './portions.js'
  * published only while its portions were approved for that same content.
  */
 
-/** SHA-256 per imported curriculum file, by the name the import records in `meta.files`. */
-export type ImportedFiles = ReadonlyMap<string, string>
+/** SHA-256 of the imported files per version, by the name the import records in `meta.files`. */
+export type ImportedFiles = ReadonlyMap<string, ReadonlyMap<string, string>>
 
 export async function importedFiles(client: QueryClientContract): Promise<ImportedFiles> {
-  const rows = (await client.from('curriculum_versions').select('meta')) as { meta: VersionMeta }[]
+  const rows = (await client.from('curriculum_versions').select('code', 'meta')) as {
+    code: string
+    meta: VersionMeta
+  }[]
   return new Map(
-    rows.flatMap(({ meta }) =>
-      Object.entries(meta.files ?? {}).map(([name, file]) => [name, file.sha256] as const)
-    )
+    rows.map(({ code, meta }) => [
+      code,
+      new Map(Object.entries(meta.files ?? {}).map(([name, file]) => [name, file.sha256])),
+    ])
   )
+}
+
+/** One hash per version of the files it was imported from, to see later which versions changed. */
+export function versionFingerprints(imported: ImportedFiles): Record<string, string> {
+  return Object.fromEntries(
+    [...imported].map(([code, files]) => [code, fingerprint([...files].map(String).sort())])
+  )
+}
+
+/**
+ * The files a version was imported from that are not its data files: a
+ * copy somewhere else, or one that was renamed or removed. No portion
+ * shows what they wrote. The next import drops those that are gone.
+ */
+export function strayFiles(
+  versionCode: string,
+  files: readonly DataFile[],
+  imported: ImportedFiles
+): string[] {
+  const own = new Set(
+    files.filter(({ data }) => data.version_code === versionCode).map(({ name }) => name)
+  )
+  return [...(imported.get(versionCode)?.keys() ?? [])].filter((name) => !own.has(name))
 }
 
 /**
@@ -41,7 +69,7 @@ export function notImported(
     files
       .filter(({ path, name, sha256, data }) => {
         if (!data.version_code) return false
-        const known = imported.get(name)
+        const known = imported.get(String(data.version_code))?.get(name)
         if (known !== undefined) return known !== sha256
         return byDefault.has(`docs/data/${path}`) || data.version_code === ownVersion
       })
@@ -52,7 +80,8 @@ export function notImported(
 /**
  * How many portions of a version differ from what the database holds:
  * changed or new content the sync did not take over yet, or files that
- * are not imported. `units` are the version's portions in the table.
+ * are not imported; and the files it was imported from that no portion
+ * shows (`strayFiles`). `units` are the version's portions in the table.
  */
 export function outOfSyncCount(
   versionCode: string,
@@ -72,5 +101,5 @@ export function outOfSyncCount(
   const added = [...set.portions.values()].filter(
     ({ key, versionCodes }) => versionCodes.includes(versionCode) && !known.has(key)
   )
-  return changed.length + added.length
+  return changed.length + added.length + strayFiles(versionCode, set.files, imported).length
 }

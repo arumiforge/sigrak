@@ -206,7 +206,7 @@ test.group('Curriculum console | publish, rollback, old sign-offs', (group) => {
     assert.equal(unchanged.exitCode, 0)
     assert.deepEqual(await importersOf(next), [])
 
-    // They approved a portion of the version before; that no longer counts (§6).
+    // They approved a portion of the version before; this import does not change it (D-706).
     const portion = await createPortion(NEW, 'PP', {
       owner_approved_at: null,
       validator_approved_at: new Date(),
@@ -235,12 +235,13 @@ test.group('Curriculum console | publish, rollback, old sign-offs', (group) => {
     assert.equal(command.exitCode, 0)
     assert.deepEqual(await importersOf(next), [content.id])
     assert.deepEqual(await actionsOf(next), ['curriculum.import'])
-    const withdrawn = await portionRow(portion)
-    assert.isNull(withdrawn.validator_approved_at)
-    assert.isFalse(withdrawn.usable)
+    const kept = await portionRow(portion)
+    assert.isNotNull(kept.validator_approved_at)
+    assert.deepEqual(kept.prepared_by_ids, [])
     const output = ace.ui.logger.getLogs().map(({ message }) => message)
+    // The file is not one of docs/data, so no portion shows what it wrote.
     assert.isTrue(
-      output.some((line) => /no longer counts/.test(line) && line.includes(portion)),
+      output.some((line) => /not one of the data files/.test(line) && line.includes(newFile)),
       output.join('\n')
     )
   }).timeout(60_000)

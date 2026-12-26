@@ -11,6 +11,7 @@ import DataReviewUnit from '../models/data_review_unit.js'
 import { completeChecklist } from './checklists.js'
 import {
   deactivatePackage,
+  holdsUnapproved,
   isInUse,
   lockForResume,
   reactivatePackage,
@@ -19,7 +20,6 @@ import {
 import {
   activeHolders,
   decidedFor,
-  importersOf,
   isOwnData,
   isOwner,
   makersOf,
@@ -188,7 +188,7 @@ export async function claim(staff: StaffUser, unitId: number) {
   const portion = await portionOnDisk(unitId)
   return change(staff, unitId, async (trx, unit) => {
     refuse(contentRefusal(unit, portion))
-    refuse((await isOwnData(trx, staff, unit)) ? 'own_data' : null)
+    refuse(isOwnData(staff, unit) ? 'own_data' : null)
     refuse((await decidedFor(trx, staff, unit, 'owner')) ? 'other_party' : null)
     if (unit.claimedById === staff.id) return
     const holder = await holderOf(trx, unit)
@@ -223,7 +223,7 @@ export async function decide(staff: StaffUser, unitId: number, input: DecisionIn
   const portion = await portionOnDisk(unitId)
   return change(staff, unitId, async (trx, unit) => {
     checkSeen(unit, portion, input)
-    refuse((await isOwnData(trx, staff, unit)) ? 'own_data' : null)
+    refuse(isOwnData(staff, unit) ? 'own_data' : null)
     refuse((await decidedFor(trx, staff, unit, 'owner')) ? 'other_party' : null)
     if (unit.claimedById !== staff.id) {
       const holder = await holderOf(trx, unit)
@@ -259,7 +259,7 @@ export async function decide(staff: StaffUser, unitId: number, input: DecisionIn
     const reviews = await DataReview.query({ client: trx })
       .where('unitId', unit.id)
       .where('round', unit.round)
-    const makers = makersOf(unit, await importersOf(trx))
+    const makers = makersOf(unit)
     const { complete } = validatorState({
       reviews,
       round: unit.round,
@@ -311,7 +311,7 @@ export async function ownerApprove(staff: StaffUser, unitId: number, input: Seen
   const portion = await portionOnDisk(unitId)
   return change(staff, unitId, async (trx, unit) => {
     checkSeen(unit, portion, input)
-    refuse((await isOwnData(trx, staff, unit)) ? 'own_data' : null)
+    refuse(isOwnData(staff, unit) ? 'own_data' : null)
     refuse((await decidedFor(trx, staff, unit, 'validator')) ? 'other_party' : null)
     refuse(unit.ownerApprovedAt ? 'already_approved' : null)
     const now = DateTime.now()
@@ -350,6 +350,8 @@ export async function stop(staff: StaffUser, unitId: number, reason: string) {
       stoppedById: staff.id,
       stopReason: reason,
       stoppedPackage,
+      // The package may hold older data than what is approved until "Pakai lagi".
+      changedSinceStop: await holdsUnapproved(trx, unit, portion!),
       rejectionOpen: false,
     })
     await save(trx, unit)
@@ -359,8 +361,9 @@ export async function stop(staff: StaffUser, unitId: number, reason: string) {
 
 /**
  * "Pakai lagi": ends a stop. Its package becomes active only when the
- * stop had taken it away and the content did not change since; `package`
- * says what became of it, null when the stop took none away.
+ * stop had taken it away, with approved content that did not change
+ * since; `package` says what became of it, null when the stop took none
+ * away.
  */
 export async function resume(
   staff: StaffUser,
